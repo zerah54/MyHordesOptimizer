@@ -9,6 +9,8 @@ import { Observable, of } from 'rxjs';
 import type { Mock, MockInstance } from 'vitest';
 
 import { RefinementViewDTO } from '../../_abstract_model/dto/refinement.dto';
+import { HomeEnum } from '../../_abstract_model/enum/home.enum';
+import { BuildingPlanService } from '../../_abstract_model/services/building-plan.service';
 import { BuiltBuildingsService } from '../../_abstract_model/services/built-buildings.service';
 import { Citizen } from '../../_abstract_model/types/citizen.class';
 import { TownDetails } from '../../_abstract_model/types/town-details.class';
@@ -16,6 +18,8 @@ import { SnackbarService } from '../../_core/services/snackbar.service';
 import { setTown } from '../../_core/utilities/localstorage.util';
 import { encodeSnapshot, TOOL_SNAPSHOT_PARAM } from '../../_core/utilities/tool-snapshot.util';
 import { ToolPresetsComponent } from '../../_shared/tool-presets/tool-presets.component';
+import { HomeReferentialDTO } from '../../my-town/buildings/planning/home-referential.types';
+import { BuildingPlanContentDTO, BuildingPlanDTO, BuildingPlansDTO, emptyPlanContent } from '../../my-town/buildings/planning/plan.types';
 import { OverflowComponent, ScenarioResult } from './overflow.component';
 
 describe('OverflowComponent', (): void => {
@@ -23,15 +27,32 @@ describe('OverflowComponent', (): void => {
     let component: OverflowComponent;
     /** Chantiers construits renvoyés par la doublure du service ; nul = état indisponible. */
     let built_uids: ReadonlySet<string> | null;
+    /** Propositions de chantiers renvoyées par la doublure du service. */
+    let plans: BuildingPlanDTO[];
+    /** Référentiel des maisons de la doublure : habitations niveaux 1 et 2. */
+    const HOMES: HomeReferentialDTO = {
+        levels: [
+            { level: 1, label: 'Zelt', icon: '', def: 1, ap: 2, apUrbanism: 2, resources: [], resourcesUrbanism: [], buildingUid: null, allowsUpgrades: true, theft: false },
+            { level: 2, label: 'Baracke', icon: '', def: 4, ap: 4, apUrbanism: 4, resources: [], resourcesUrbanism: [], buildingUid: null, allowsUpgrades: true, theft: false }
+        ],
+        upgrades: []
+    };
 
     beforeEach((): void => {
         setTown(null);
         built_uids = null;
+        plans = [];
         TestBed.configureTestingModule({
             imports: [OverflowComponent],
             providers: [
                 provideHttpClient(withXhr()), provideHttpClientTesting(),
-                { provide: BuiltBuildingsService, useValue: { builtUids: (): Observable<ReadonlySet<string> | null> => of(built_uids) } }
+                { provide: BuiltBuildingsService, useValue: { builtUids: (): Observable<ReadonlySet<string> | null> => of(built_uids) } },
+                {
+                    provide: BuildingPlanService, useValue: {
+                        getPlans: (): Observable<BuildingPlansDTO> => of({ plans } as unknown as BuildingPlansDTO),
+                        getHomeReferential: (): Observable<HomeReferentialDTO> => of(HOMES)
+                    }
+                }
             ]
         });
         fixture = TestBed.createComponent(OverflowComponent);
@@ -531,11 +552,15 @@ describe('OverflowComponent', (): void => {
     });
 
     describe('bascule « Ma ville »', (): void => {
-        /** Répond aux trois requêtes de préremplissage « Ma ville » (un citoyen nommé Alice). */
-        const flushTown = (town_fixture: ComponentFixture<OverflowComponent>): void => {
+        /**
+         * Répond aux requêtes de préremplissage « Ma ville » (un citoyen nommé Alice, habitation niveau 1).
+         * @param {ComponentFixture<OverflowComponent>} town_fixture Composant.
+         * @param {number} house_level Niveau d'habitation d'Alice.
+         */
+        const flushTown = (town_fixture: ComponentFixture<OverflowComponent>, house_level: number = 1): void => {
             const http_mock: HttpTestingController = TestBed.inject(HttpTestingController);
             http_mock.expectOne((req: HttpRequest<unknown>): boolean => req.url.includes('/Fetcher/citizens')).flush({
-                citizens: { '1': { id: 1, name: 'Alice', dead: false, jobUid: null, houseDefense: 10, home: { content: {} } } },
+                citizens: { '1': { id: 1, name: 'Alice', dead: false, jobUid: null, houseDefense: 10, home: { content: { [HomeEnum.HOUSE_LEVEL.key]: house_level } } } },
                 lastUpdateInfo: {}
             });
             http_mock.expectOne((req: HttpRequest<unknown>): boolean => req.url.includes('/attaqueEstimation/AttackCalculation'))
@@ -574,6 +599,45 @@ describe('OverflowComponent', (): void => {
             flushTown(town_fixture);
 
             expect(town_fixture.componentInstance['citizen_defenses']()[0]).toEqual(expect.objectContaining({ label: 'Alice', defense: 10 + 2 + 4 }));
+        });
+
+        it('plan de chantiers effectif du jour : ses travaux de maison s\'ajoutent à la défense, case décochable', (): void => {
+            const content: BuildingPlanContentDTO = { ...emptyPlanContent(), citizens: [{ userId: 1, tasks: [{ kind: 'home', level: 2, pa: 4 }] }] };
+            plans = [
+                { id: 1, day: 5, name: 'A', isEffective: true, version: 1, authorId: 1, authorName: 'A', content, lastUpdateInfo: null },
+                { id: 2, day: 6, name: 'B', isEffective: true, version: 1, authorId: 1, authorName: 'A', content: emptyPlanContent(), lastUpdateInfo: null }
+            ];
+            setTown(Object.assign(new TownDetails(), {
+                town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
+                is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
+            }));
+            const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+            const town_component: OverflowComponent = town_fixture.componentInstance;
+            town_fixture.detectChanges();
+            flushTown(town_fixture);
+
+            // Habitation 1 → 2 : +3.
+            expect(town_component['citizen_defenses']()[0].defense).toBe(10 + 2 + 3);
+
+            town_component['use_plan_homes'] = false;
+            town_component['changePlanHomes']();
+            expect(town_component['citizen_defenses']()[0].defense).toBe(10 + 2);
+        });
+
+        it('plan de chantiers effectif : une habitation de niveau inconnu n\'ajoute rien', (): void => {
+            plans = [{
+                id: 1, day: 5, name: 'A', isEffective: true, version: 1, authorId: 1, authorName: 'A', lastUpdateInfo: null,
+                content: { ...emptyPlanContent(), citizens: [{ userId: 1, tasks: [{ kind: 'home', level: 2, pa: 4 }] }] }
+            }];
+            setTown(Object.assign(new TownDetails(), {
+                town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
+                is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
+            }));
+            const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+            town_fixture.detectChanges();
+            flushTown(town_fixture, -1);
+
+            expect(town_fixture.componentInstance['citizen_defenses']()[0].defense).toBe(10 + 2);
         });
 
         it('recocher restitue les noms et les défenses reconstituées, pas celles saisies entre-temps', (): void => {

@@ -2,25 +2,31 @@ import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal, W
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 
-import { dailyActionAp, dailyActionDefaultUses, DailyActionEnum, dailyActionMaxUses } from '../../../../_abstract_model/enum/daily-action.enum';
+import { DailyActionEnum, dailyActionMaxUses } from '../../../../_abstract_model/enum/daily-action.enum';
 import { Imports } from '../../../../_abstract_model/types/_types';
-import { Citizen } from '../../../../_abstract_model/types/citizen.class';
-import { HeroSkillLevels } from '../../../../_abstract_model/types/hero-skill-levels';
 import { bulkAddTask, BulkTaskTemplate } from '../bulk-task.util';
-import { cascadeAp, HomeUpgradeRef, upgradesAllowed } from '../home-upgrades.util';
-import { BuildingPlanContentDTO, PlanCitizenDTO, PlanTaskDTO, PlanTaskKind } from '../plan.types';
-import { CitizenRef, currentHomeLevel, HomeLevelRef } from '../plan-evaluation.util';
+import { HomeUpgradeRef } from '../home-upgrades.util';
+import { BuildingPlanContentDTO, isPoolTask, PlanCitizenDTO, PlanItemDTO, PlanPool, PlanTaskDTO, PlanTaskKind } from '../plan.types';
+import { CitizenRef, HomeLevelRef } from '../plan-evaluation.util';
 import { PlanningStore } from '../planning.store';
 import { toNonNegativeInt } from '../planning-input.util';
-import { actionAllowedFor, plannableActions, upgradeAp } from '../task-edit.util';
+import {
+    citizenPool,
+    citizenUpgradesAllowed,
+    taskAction,
+    taskActionAllowed,
+    taskCalculatedPa,
+    tasksBeforePoolTask,
+    taskTargetLevel,
+    taskUses
+} from '../pool-tasks.util';
+import { plannableActions } from '../task-edit.util';
 import { PlanningTaskFieldsComponent, TaskFieldsHomeLevel } from '../task-fields/planning-task-fields.component';
 
 const material_modules: Imports = [MatButtonModule, MatDialogModule];
 
-/** Citoyens à qui donner la consigne (ceux cochés à l'ouverture). */
-export interface PlanningBulkTaskDialogData {
-    user_ids: number[];
-}
+/** Citoyens à qui donner la consigne (ceux cochés à l'ouverture), ou poche entière (la fenêtre se ferme alors sur la tâche décrite, à prérégler avec `task`). */
+export type PlanningBulkTaskDialogData = { user_ids: number[] } | { pool: PlanPool; task?: PlanTaskDTO };
 
 /** Fenêtre « Ajouter une consigne » aux citoyens cochés, mêmes champs que l'édition en ligne ; se ferme sur le nombre de citoyens servis. */
 @Component({
@@ -34,11 +40,29 @@ export class PlanningBulkTaskDialogComponent {
 
     protected readonly store: PlanningStore = inject(PlanningStore);
     protected readonly data: PlanningBulkTaskDialogData = inject<PlanningBulkTaskDialogData>(MAT_DIALOG_DATA);
-    private readonly dialog_ref: MatDialogRef<PlanningBulkTaskDialogComponent, number> = inject<MatDialogRef<PlanningBulkTaskDialogComponent, number>>(MatDialogRef);
+    private readonly dialog_ref: MatDialogRef<PlanningBulkTaskDialogComponent, number | PlanTaskDTO> = inject<MatDialogRef<PlanningBulkTaskDialogComponent, number | PlanTaskDTO>>(MatDialogRef);
+
+    /** Poche visée en mode « consigne pour tous », absente pour des citoyens cochés. */
+    protected readonly pool: PlanPool | null = 'pool' in this.data ? this.data.pool : null;
+
+    /** Vrai en modification d'une consigne globale existante. */
+    protected readonly editing: boolean = 'pool' in this.data && this.data.task !== undefined;
+
+    /** Citoyens visés : ceux cochés, ou ceux de la poche. */
+    protected readonly user_ids: Signal<number[]> = computed((): number[] => {
+        if (!('pool' in this.data)) {
+            return this.data.user_ids;
+        }
+        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const pool: PlanPool = this.data.pool;
+        return draft === null ? [] : this.store.citizens()
+            .filter((citizen: CitizenRef): boolean => citizenPool(draft, citizen) === pool)
+            .map((citizen: CitizenRef): number => citizen.userId);
+    });
 
     /** Actions proposables ce jour et permises à au moins un citoyen visé, comme dans l'édition en ligne. */
     protected readonly action_options: Signal<DailyActionEnum[]> = computed((): DailyActionEnum[] => plannableActions(this.store.displayable_actions())
-        .filter((action: DailyActionEnum): boolean => this.data.user_ids.some((user_id: number): boolean => this.actionAllowed(action, user_id))));
+        .filter((action: DailyActionEnum): boolean => this.user_ids().some((user_id: number): boolean => this.actionAllowed(action, user_id))));
 
     /** Niveaux de maison proposés en plus du niveau suivant de chacun : tous en chaos ou en Pandémonium, aucun sinon (un agrandissement par jour). */
     protected readonly home_levels: Signal<TaskFieldsHomeLevel[]> = computed((): TaskFieldsHomeLevel[] => !this.store.unlimited_home_levels() ? []
@@ -46,9 +70,9 @@ export class PlanningBulkTaskDialogComponent {
             .filter((home: HomeLevelRef): boolean => home.level >= 1)
             .sort((a: HomeLevelRef, b: HomeLevelRef): number => a.level - b.level));
 
-    /** Travaux personnels permis à au moins un citoyen visé (habitation au niveau 1 ou plus). */
+    /** Travaux personnels permis à au moins un citoyen visé (héros, habitation au niveau 1 ou plus, consignes globales comprises). */
     protected readonly upgrade_allowed: Signal<boolean> = computed((): boolean =>
-        this.data.user_ids.some((user_id: number): boolean => upgradesAllowed(this.draftTasks(user_id), currentHomeLevel(this.citizenRef(user_id), null))));
+        this.user_ids().some((user_id: number): boolean => citizenUpgradesAllowed(this.citizenRef(user_id), this.draftTasks(user_id))));
 
     protected readonly uses_default_label: string = $localize`Proposées à chacun`;
     protected readonly level_default_label: string = $localize`Niveau suivant de chacun`;
@@ -64,13 +88,19 @@ export class PlanningBulkTaskDialogComponent {
     /** PA imposés à tous ; nuls = calculés pour chacun (0 pour une consigne libre). */
     protected readonly pa: WritableSignal<number | null> = signal<number | null>(null);
 
+    /** PA imposés proposés : consigne libre ou ajout à des citoyens cochés (en mode poche, les autres types sont toujours calculés). */
+    protected readonly pa_shown: Signal<boolean> = computed((): boolean => this.pool === null || this.kind() === 'free');
+
     protected readonly upgrade: Signal<HomeUpgradeRef | undefined> = computed((): HomeUpgradeRef | undefined =>
         this.store.home_upgrades().find((candidate: HomeUpgradeRef): boolean => candidate.key === this.upgrade_key()));
 
     /** Utilisations possibles au plus parmi les citoyens visés, pour l'action choisie. */
     protected readonly max_uses: Signal<number> = computed((): number => {
-        const action: DailyActionEnum | undefined = DailyActionEnum.getByKey<DailyActionEnum>(this.action_key() ?? '');
-        return action === undefined ? 1 : Math.max(1, ...this.data.user_ids.map((user_id: number): number => dailyActionMaxUses(action, this.jobKey(user_id), this.heroSkills(user_id))));
+        const action: DailyActionEnum | undefined = taskAction(this.action_key());
+        return action === undefined ? 1 : Math.max(1, ...this.user_ids().map((user_id: number): number => {
+            const citizen: CitizenRef | undefined = this.citizenRef(user_id);
+            return dailyActionMaxUses(action, citizen?.jobKey ?? null, citizen?.heroSkills ?? null);
+        }));
     });
 
     /** Choix proposés pour le nombre d'utilisations. */
@@ -79,7 +109,7 @@ export class PlanningBulkTaskDialogComponent {
 
     /** Formulaire complet et écriture permise. */
     protected readonly valid: Signal<boolean> = computed((): boolean => {
-        if (!this.store.can_edit() || this.data.user_ids.length === 0) {
+        if (!this.store.can_edit() || (this.pool === null && this.user_ids().length === 0)) {
             return false;
         }
         switch (this.kind()) {
@@ -93,6 +123,19 @@ export class PlanningBulkTaskDialogComponent {
                 return this.label().trim() !== '';
         }
     });
+
+    public constructor() {
+        const task: PlanTaskDTO | undefined = 'pool' in this.data ? this.data.task : undefined;
+        if (task !== undefined) {
+            this.kind.set(task.kind);
+            this.action_key.set(task.kind === 'action' ? (task.ref ?? null) : this.action_key());
+            this.upgrade_key.set(task.kind === 'homeUpgrade' ? (task.ref ?? null) : this.upgrade_key());
+            this.level.set(task.level ?? null);
+            this.uses.set(task.count ?? null);
+            this.label.set(task.label ?? '');
+            this.pa.set(task.kind === 'free' ? task.pa : null);
+        }
+    }
 
     /**
      * Change le type de consigne ; niveau et utilisations sont à rechoisir.
@@ -136,16 +179,38 @@ export class PlanningBulkTaskDialogComponent {
             return;
         }
         const template: BulkTaskTemplate = this.template();
+        if (this.pool !== null) {
+            this.dialog_ref.close(this.poolTask(template));
+            return;
+        }
         const pa_of: (user_id: number) => number = this.paOf();
         const count_of: ((user_id: number) => number) | undefined = this.countOf();
         const level_of: ((user_id: number) => number | null) | undefined = this.levelOf();
-        const action: DailyActionEnum | undefined = this.kind() === 'action' ? DailyActionEnum.getByKey<DailyActionEnum>(this.action_key() ?? '') : undefined;
-        const user_ids: number[] = this.data.user_ids.filter((user_id: number): boolean => action === undefined || this.actionAllowed(action, user_id));
+        const action: DailyActionEnum | undefined = this.kind() === 'action' ? taskAction(this.action_key()) : undefined;
+        const user_ids: number[] = this.user_ids().filter((user_id: number): boolean => action === undefined || this.actionAllowed(action, user_id));
         let added: number = 0;
         this.store.updateDraft((content: BuildingPlanContentDTO): void => {
             added = bulkAddTask(content, user_ids, template, pa_of, count_of, level_of);
         });
         this.dialog_ref.close(added);
+    }
+
+    /**
+     * Tâche de poche décrite par le formulaire : niveau et utilisations nuls = ceux de chacun, PA calculés pour chacun sauf consigne libre.
+     * @param {BulkTaskTemplate} template Consigne décrite.
+     * @returns {PlanTaskDTO} Tâche.
+     */
+    private poolTask(template: BulkTaskTemplate): PlanTaskDTO {
+        switch (template.kind) {
+            case 'action':
+                return { kind: 'action', ref: template.ref, count: this.uses(), pa: 0 };
+            case 'homeUpgrade':
+                return { kind: 'homeUpgrade', ref: template.ref, level: this.level(), pa: 0 };
+            case 'home':
+                return { kind: 'home', level: this.level(), pa: 0 };
+            default:
+                return { kind: 'free', label: this.label().trim(), pa: this.pa() ?? 0 };
+        }
     }
 
     /**
@@ -170,21 +235,16 @@ export class PlanningBulkTaskDialogComponent {
      * @returns {((user_id: number) => number) | undefined} Calcul des utilisations, absent hors action.
      */
     private countOf(): ((user_id: number) => number) | undefined {
-        const action: DailyActionEnum | undefined = this.kind() === 'action' ? DailyActionEnum.getByKey<DailyActionEnum>(this.action_key() ?? '') : undefined;
+        const action: DailyActionEnum | undefined = this.kind() === 'action' ? taskAction(this.action_key()) : undefined;
         if (action === undefined) {
             return undefined;
         }
         const uses: number | null = this.uses();
-        return (user_id: number): number => {
-            const job_key: string | null = this.jobKey(user_id);
-            const hero_skills: HeroSkillLevels | null = this.heroSkills(user_id);
-            return uses === null ? dailyActionDefaultUses(action, job_key, hero_skills) : Math.min(uses, dailyActionMaxUses(action, job_key, hero_skills));
-        };
+        return (user_id: number): number => taskUses(action, uses, this.citizenRef(user_id));
     }
 
     /**
-     * Niveau visé de chaque citoyen pour un travail de maison : le niveau choisi, sinon le suivant du sien ; nul pour qui l'a déjà
-     * atteint, dont le niveau suivant est inconnu, ou sans habitation pour une amélioration (comme dans l'édition en ligne).
+     * Niveau visé de chaque citoyen pour un travail de maison (comme dans l'édition en ligne).
      * @returns {((user_id: number) => number | null) | undefined} Calcul du niveau, absent hors travaux de maison.
      */
     private levelOf(): ((user_id: number) => number | null) | undefined {
@@ -193,25 +253,13 @@ export class PlanningBulkTaskDialogComponent {
             return undefined;
         }
         const upgrade: HomeUpgradeRef | undefined = kind === 'homeUpgrade' ? this.upgrade() : undefined;
-        const upgrade_key: string | null = upgrade?.key ?? null;
         const target: number | null = this.level();
         const homes: ReadonlyMap<number, HomeLevelRef> = this.store.homes();
-        return (user_id: number): number | null => {
-            const current: number | null = currentHomeLevel(this.citizenRef(user_id), upgrade_key);
-            if (kind === 'home' && target === null) {
-                return current !== null && homes.has(current + 1) ? current + 1 : null;
-            }
-            if (upgrade !== undefined && !upgradesAllowed(this.draftTasks(user_id), currentHomeLevel(this.citizenRef(user_id), null))) {
-                return null;
-            }
-            const level: number | null = target ?? (upgrade === undefined ? null : Math.min((current ?? 0) + 1, upgrade.max_level));
-            return level === null || (current !== null && current >= level) ? null : level;
-        };
+        return (user_id: number): number | null => taskTargetLevel(kind, upgrade, target, this.citizenRef(user_id), this.draftTasks(user_id), homes);
     }
 
     /**
-     * PA de la consigne pour un citoyen : ceux saisis s'il y en a, sinon selon son métier et ses utilisations pour une action, des
-     * niveaux manquants au référentiel pour la maison et les améliorations.
+     * PA de la consigne pour un citoyen : ceux saisis s'il y en a, sinon les PA calculés pour lui.
      * @returns {(user_id: number) => number} Calcul des PA.
      */
     private paOf(): (user_id: number) => number {
@@ -220,26 +268,13 @@ export class PlanningBulkTaskDialogComponent {
             return (): number => imposed;
         }
         const level_of: ((user_id: number) => number | null) | undefined = this.levelOf();
-        switch (this.kind()) {
-            case 'action': {
-                const action: DailyActionEnum | undefined = DailyActionEnum.getByKey<DailyActionEnum>(this.action_key() ?? '');
-                const count_of: ((user_id: number) => number) | undefined = this.countOf();
-                return (user_id: number): number =>
-                    (action === undefined ? 0 : dailyActionAp(action, this.jobKey(user_id), count_of?.(user_id) ?? null, this.heroSkills(user_id)));
-            }
-            case 'homeUpgrade': {
-                const upgrade: HomeUpgradeRef | undefined = this.upgrade();
-                return (user_id: number): number => (upgrade === undefined ? 0
-                    : cascadeAp((value: number): number => upgradeAp(upgrade, value), currentHomeLevel(this.citizenRef(user_id), upgrade.key), level_of?.(user_id) ?? 0));
-            }
-            case 'home': {
-                const homes: ReadonlyMap<number, HomeLevelRef> = this.store.homes();
-                return (user_id: number): number =>
-                    cascadeAp((value: number): number => homes.get(value)?.ap ?? 0, currentHomeLevel(this.citizenRef(user_id), null), level_of?.(user_id) ?? 0);
-            }
-            default:
-                return (): number => 0;
-        }
+        const count_of: ((user_id: number) => number) | undefined = this.countOf();
+        const kind: PlanTaskKind = this.kind();
+        const action: DailyActionEnum | undefined = taskAction(this.action_key());
+        const upgrade: HomeUpgradeRef | undefined = this.upgrade();
+        const homes: ReadonlyMap<number, HomeLevelRef> = this.store.homes();
+        return (user_id: number): number =>
+            taskCalculatedPa(kind, action, upgrade, level_of?.(user_id) ?? 0, count_of?.(user_id) ?? null, this.citizenRef(user_id), homes);
     }
 
     /**
@@ -249,38 +284,11 @@ export class PlanningBulkTaskDialogComponent {
      * @returns {boolean} Vrai si permise.
      */
     private actionAllowed(action: DailyActionEnum, user_id: number): boolean {
-        return actionAllowedFor(action, this.citizenRef(user_id)?.banned === true, this.store.chaos());
+        return taskActionAllowed(action, this.citizenRef(user_id), this.store.chaos());
     }
 
     /**
-     * Citoyen complet (métier, compétences).
-     * @param {number} user_id Identifiant du citoyen.
-     * @returns {Citizen | undefined} Citoyen, absent s'il est inconnu.
-     */
-    private fullCitizen(user_id: number): Citizen | undefined {
-        return this.store.citizens_full().find((citizen: Citizen): boolean => citizen.id === user_id);
-    }
-
-    /**
-     * Clé du métier d'un citoyen.
-     * @param {number} user_id Identifiant du citoyen.
-     * @returns {string | null} Clé `JobEnum`, nulle si inconnue.
-     */
-    private jobKey(user_id: number): string | null {
-        return this.fullCitizen(user_id)?.job?.key ?? null;
-    }
-
-    /**
-     * Compétences héroïques d'un citoyen.
-     * @param {number} user_id Identifiant du citoyen.
-     * @returns {HeroSkillLevels | null} Niveaux, nuls si inconnus.
-     */
-    private heroSkills(user_id: number): HeroSkillLevels | null {
-        return this.fullCitizen(user_id)?.hero_skills ?? null;
-    }
-
-    /**
-     * Citoyen retenu dans le budget.
+     * Citoyen retenu dans le budget, avec son métier et ses compétences héroïques.
      * @param {number} user_id Identifiant du citoyen.
      * @returns {CitizenRef | undefined} Citoyen, absent s'il est inconnu.
      */
@@ -289,11 +297,20 @@ export class PlanningBulkTaskDialogComponent {
     }
 
     /**
-     * Consignes actuelles d'un citoyen.
+     * Consignes vues par la consigne décrite pour un citoyen, comme au gel : les siennes puis les copies des consignes globales
+     * placées avant elle (à son rang en modification, en fin de poche sinon).
      * @param {number} user_id Identifiant du citoyen.
      * @returns {PlanTaskDTO[]} Consignes.
      */
     private draftTasks(user_id: number): PlanTaskDTO[] {
-        return this.store.draft()?.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === user_id)?.tasks ?? [];
+        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const citizen: CitizenRef | undefined = this.citizenRef(user_id);
+        if (draft === null || citizen === undefined) {
+            return draft?.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === user_id)?.tasks ?? [];
+        }
+        const pool: PlanPool = this.pool ?? citizenPool(draft, citizen);
+        const id: string | null | undefined = 'pool' in this.data ? this.data.task?.id : undefined;
+        const index: number | undefined = typeof id === 'string' ? draft.programs[pool].findIndex((item: PlanItemDTO): boolean => isPoolTask(item) && item.task.id === id) : undefined;
+        return tasksBeforePoolTask(draft, pool, citizen, this.store.pool_task_context(), index);
     }
 }

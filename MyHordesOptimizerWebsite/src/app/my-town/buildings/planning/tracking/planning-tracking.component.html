@@ -185,7 +185,7 @@
                                                   [disabled]="!store.can_track() || store.isPending(row.citizen.id, entry.task) || locked(entry.task, entry.status)"
                                                   (change)="onToggle($event, row.citizen.id, entry)"/>
                                 }
-                                <button type="button" class="task-label" data-action="edit-task" [disabled]="!canEditTask(entry)"
+                                <button type="button" class="task-label" data-action="edit-task" [disabled]="!canEditTask(row.citizen.id, entry)"
                                         [matMenuTriggerFor]="task_menu"
                                         [matMenuTriggerData]="{ user_id: row.citizen.id, index: index, task_id: entry.task.id ?? null }">
                                     @if (taskIconOf(entry.task); as icon) {

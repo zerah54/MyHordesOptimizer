@@ -1,13 +1,15 @@
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ANIMATION_MODULE_TYPE } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
 
 import { BuildingProgress, StepResult } from '../building-progress.util';
 import { BuildingUpgradesDTO } from '../building-upgrades.types';
-import { BuildingPlanContentDTO, emptyPlanContent, isBuildingStep, PlanItemDTO, PlanPool, PlanStepDTO } from '../plan.types';
-import { BuildingRef, DayEvaluation } from '../plan-evaluation.util';
+import { BuildingPlanContentDTO, emptyPlanContent, isBuildingStep, PlanItemDTO, PlanPool, PlanStepDTO, PlanTaskDTO, PlanTaskItemDTO } from '../plan.types';
+import { BuildingRef, CitizenRef, DayEvaluation } from '../plan-evaluation.util';
 import { PlanningStore } from '../planning.store';
-import { createFakeStore, FAKE_REGULAR_CITIZENS, fakeEvaluation, FakePlanningStore } from '../planning.store.fake';
+import { createFakeStore, FAKE_CITIZENS, FAKE_REGULAR_CITIZENS, fakeEvaluation, FakePlanningStore } from '../planning.store.fake';
 import { PlanningProgramComponent } from './planning-program.component';
 
 function content(): BuildingPlanContentDTO {
@@ -552,6 +554,203 @@ describe('PlanningProgramComponent', (): void => {
 
             expect(fake.draft()?.eveningVoteBuildingId).toBe(3);
             expect(fake.draft()?.eveningSecondVoteBuildingId).toBeNull();
+        });
+    });
+
+    describe('consignes globales de poche', (): void => {
+        function withPoolTask(): BuildingPlanContentDTO {
+            const plan: BuildingPlanContentDTO = content();
+            plan.programs.regular.push({ kind: 'task', task: { id: 't1', kind: 'free', label: 'Puits', pa: 2 }, note: 'vite', budgetPa: null });
+            return plan;
+        }
+
+        function poolTaskRow(): HTMLElement {
+            return root().querySelector<HTMLElement>('section.pool[data-pool="regular"] .item.pool-task') as HTMLElement;
+        }
+
+        it('un bouton « consigne pour tous » par poche, à côté de celui de la consigne texte', async (): Promise<void> => {
+            await render();
+
+            for (const pool of ['banned', 'regular']) {
+                const section: HTMLElement = root().querySelector<HTMLElement>(`section.pool[data-pool="${pool}"]`) as HTMLElement;
+                expect(section.querySelector('button[data-action="add-pool-task"]')).not.toBeNull();
+                expect(section.querySelector('button[data-action="add-instruction"]')).not.toBeNull();
+            }
+        });
+
+        it('rend la consigne : déplaçable, libellé, note à la suite', async (): Promise<void> => {
+            await render(withPoolTask());
+
+            const row: HTMLElement = poolTaskRow();
+            expect(row).not.toBeNull();
+            expect(row.querySelector('.handle')).not.toBeNull();
+            expect(row.textContent).toContain('Puits');
+            expect((row.querySelector('input[data-field="note"]') as HTMLInputElement).value).toBe('vite');
+        });
+
+        it('lecture seule : la note est affichée à la suite', async (): Promise<void> => {
+            await render(withPoolTask());
+            fake.can_edit.set(false);
+            fixture.detectChanges();
+
+            expect(poolTaskRow().textContent).toContain('— vite');
+        });
+
+        it('« PA comptés » négatif : le champ affiche la valeur retenue', async (): Promise<void> => {
+            await render(withPoolTask());
+
+            const input: HTMLInputElement = poolTaskRow().querySelector<HTMLInputElement>('input[data-field="budget-pa"]') as HTMLInputElement;
+            type(input, '-3');
+
+            expect(input.value).toBe('0');
+        });
+
+        it('menu : passer chez les bannis déplace la consigne globale', async (): Promise<void> => {
+            await render(withPoolTask());
+            poolTaskRow().querySelector<HTMLButtonElement>('button[data-action="item-menu"]')?.click();
+            fixture.detectChanges();
+            document.querySelector<HTMLButtonElement>('.mat-mdc-menu-panel button[data-action="switch-pool"]')?.click();
+            fixture.detectChanges();
+
+            expect(regular().length).toBe(3);
+            expect(fake.draft()?.programs.banned[1]).toEqual(expect.objectContaining({ kind: 'task' }));
+        });
+
+        it('« PA comptés » : placeholder = PA automatiques de la poche, saisie vide = null', async (): Promise<void> => {
+            vi.useFakeTimers();
+            await render(withPoolTask());
+
+            const input: HTMLInputElement = poolTaskRow().querySelector<HTMLInputElement>('input[data-field="budget-pa"]') as HTMLInputElement;
+            expect(input.placeholder).toBe(String(fake.store.effective_draft() !== null ? 2 * fake.store.pool_task_context().citizens.filter((c: CitizenRef): boolean => !c.banned).length : 0));
+            type(input, '7');
+            vi.advanceTimersByTime(500);
+            expect((regular()[3] as { budgetPa: number | null }).budgetPa).toBe(7);
+            type(input, '');
+            vi.advanceTimersByTime(500);
+            expect((regular()[3] as { budgetPa: number | null }).budgetPa).toBeNull();
+        });
+
+        it('le bouton note ouvre le champ de note', async (): Promise<void> => {
+            vi.useFakeTimers();
+            await render(withPoolTask());
+            poolTaskRow().querySelector<HTMLButtonElement>('button[data-action="note"]')?.click();
+            fixture.detectChanges();
+
+            const input: HTMLInputElement = poolTaskRow().querySelector<HTMLInputElement>('input[data-field="note"]') as HTMLInputElement;
+            type(input, 'autre');
+            vi.advanceTimersByTime(500);
+            expect((regular()[3] as { note: string | null }).note).toBe('autre');
+        });
+
+        it('menu : modifier et supprimer', async (): Promise<void> => {
+            await render(withPoolTask());
+            poolTaskRow().querySelector<HTMLButtonElement>('button[data-action="item-menu"]')?.click();
+            fixture.detectChanges();
+
+            expect(document.querySelector('.mat-mdc-menu-panel button[data-action="edit-pool-task"]')).not.toBeNull();
+            document.querySelector<HTMLButtonElement>('.mat-mdc-menu-panel button[data-action="remove"]')?.click();
+            fixture.detectChanges();
+            expect(regular().length).toBe(3);
+        });
+
+        describe('niveaux figés des consignes de maison', (): void => {
+            interface TestablePoolTasks {
+                addPoolTask: (pool: PlanPool) => void;
+                editPoolTask: (pool: PlanPool, index: number) => void;
+                switchPool: (pool: PlanPool, index: number) => void;
+            }
+
+            function dialogReturns(task: PlanTaskDTO): void {
+                vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(task) } as unknown as MatDialogRef<unknown>);
+            }
+
+            function testable(): TestablePoolTasks {
+                return fixture.componentInstance as unknown as TestablePoolTasks;
+            }
+
+            function withHomeTask(): BuildingPlanContentDTO {
+                const plan: BuildingPlanContentDTO = content();
+                plan.programs.regular.push({ kind: 'task', task: { id: 'h1', kind: 'home', level: null, pa: 0 }, frozen: { '99': { level: 5, pa: 50 } } });
+                return plan;
+            }
+
+            it('l\'ajout fige le niveau suivant et les PA de chaque citoyen de la poche au niveau connu', async (): Promise<void> => {
+                await render();
+                dialogReturns({ kind: 'home', level: null, pa: 0 });
+                testable().addPoolTask('regular');
+
+                expect((regular()[3] as PlanTaskItemDTO).frozen).toEqual({ '3': { level: 2, pa: 4 } });
+            });
+
+            it('la modification remplace le gel', async (): Promise<void> => {
+                await render(withHomeTask());
+                dialogReturns({ kind: 'home', level: 2, pa: 0 });
+                testable().editPoolTask('regular', 3);
+
+                expect((regular()[3] as PlanTaskItemDTO).frozen).toEqual({ '3': { level: 2, pa: 4 } });
+            });
+
+            it('jour à venir : ni l\'ajout, ni la modification, ni le changement de poche ne gèlent', async (): Promise<void> => {
+                await render(withHomeTask());
+                fake.selected_day.set(11);
+                dialogReturns({ kind: 'home', level: null, pa: 0 });
+                testable().addPoolTask('regular');
+                expect((regular()[4] as PlanTaskItemDTO).frozen ?? null).toBeNull();
+
+                dialogReturns({ kind: 'home', level: 2, pa: 0 });
+                testable().editPoolTask('regular', 3);
+                expect((regular()[3] as PlanTaskItemDTO).frozen ?? null).toBeNull();
+
+                testable().switchPool('regular', 3);
+                expect((fake.draft()?.programs.banned[1] as PlanTaskItemDTO).frozen ?? null).toBeNull();
+            });
+
+            it('la modification sans changer la cible (type, ref, niveau choisi) garde les entrées existantes et complète les autres', async (): Promise<void> => {
+                const plan: BuildingPlanContentDTO = content();
+                plan.programs.regular.push({ kind: 'task', task: { id: 'h1', kind: 'home', level: null, pa: 0 }, note: 'avant', frozen: { '3': { level: 2, pa: 4 } } });
+                await render(plan);
+                fake.citizens.set(FAKE_CITIZENS.map((citizen: CitizenRef): CitizenRef => (citizen.userId === 3 ? { ...citizen, homeLevel: 2 } : citizen)));
+                dialogReturns({ kind: 'home', level: null, pa: 0 });
+                testable().editPoolTask('regular', 3);
+
+                expect((regular()[3] as PlanTaskItemDTO).frozen).toEqual({ '3': { level: 2, pa: 4 } });
+            });
+
+            it('la modification des utilisations d\'une action regèle', async (): Promise<void> => {
+                const plan: BuildingPlanContentDTO = content();
+                plan.programs.regular.push({ kind: 'task', task: { id: 'a1', kind: 'action', ref: 'home_crows', count: null, pa: 0 }, frozen: { '3': { pa: 9 } } });
+                await render(plan);
+                dialogReturns({ kind: 'action', ref: 'home_crows', count: 1, pa: 0 });
+                testable().editPoolTask('regular', 3);
+
+                expect((regular()[3] as PlanTaskItemDTO).frozen?.['3']).toEqual({ pa: 1 });
+            });
+
+            it('le changement de poche refige pour les citoyens de la nouvelle poche', async (): Promise<void> => {
+                await render(withHomeTask());
+                fake.citizens.set(FAKE_CITIZENS.map((citizen: CitizenRef): CitizenRef => (citizen.banned ? { ...citizen, homeLevel: 1 } : citizen)));
+                testable().switchPool('regular', 3);
+
+                expect((fake.draft()?.programs.banned[1] as PlanTaskItemDTO).frozen).toEqual({ '2': { level: 2, pa: 4 } });
+            });
+
+            it('le glisser-déposer dans la même poche garde le gel', async (): Promise<void> => {
+                await render(withHomeTask());
+                (fixture.componentInstance as unknown as TestableProgram).onDrop({ previousContainer: { data: 'regular' }, container: { data: 'regular' }, previousIndex: 3, currentIndex: 0 } as unknown as CdkDragDrop<PlanPool>);
+
+                expect((regular()[0] as PlanTaskItemDTO).frozen).toEqual({ '99': { level: 5, pa: 50 } });
+            });
+        });
+
+        it('lecture seule : ni champ ni bouton', async (): Promise<void> => {
+            await render(withPoolTask());
+            fake.can_edit.set(false);
+            fixture.detectChanges();
+
+            const row: HTMLElement = poolTaskRow();
+            expect(row.querySelector('input')).toBeNull();
+            expect(row.querySelector('button')).toBeNull();
+            expect(row.querySelector('.handle')).toBeNull();
         });
     });
 });

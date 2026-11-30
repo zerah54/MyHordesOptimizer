@@ -1,7 +1,7 @@
 import { DailyActionEnum } from '../../../_abstract_model/enum/daily-action.enum';
 import { detailedBasePa, GHOUL_PA_MALUS, resolveGhoul, TECHNICIAN_CP } from './budget.util';
-import { CitizenRef, DayEvaluation } from './plan-evaluation.util';
 import { budgetModeOf, BuildingPlanContentDTO, PlanCitizenDTO, PlanPool, PlanTaskDTO } from './plan.types';
+import { CitizenRef, DayEvaluation } from './plan-evaluation.util';
 
 /** Catégorie d'une ligne de la ventilation du budget. */
 export type BudgetCategory = 'basePa' | 'ghouls' | 'expeditionRab' | 'expeditions' | 'technicianCp' | 'program' | 'home' | 'homeUpgrade' | `action:${string}` | 'free' | 'townLines' | 'overCommitted';
@@ -16,7 +16,8 @@ export interface BudgetRow {
  * Ventilation du budget de la journée par poche : PA de base, expéditions, PC du technicien, puis dépenses (programme, maisons,
  * actions, consignes libres), lignes de la ville et PA qu'un citoyen surengagé ne peut pas fournir ; la somme de chaque poche
  * égale son reste. Une ligne nulle dans les deux poches est omise, sauf les PA de base.
- * En mode simple : PA de base des ouvriers, malus des goules, rab d'expédition global, programme et lignes de la ville.
+ * En mode simple : PA de base des ouvriers, malus des goules, PC des techniciens ouvriers, rab d'expédition global, programme et lignes de la ville.
+ * Un citoyen va dans la poche que lui donne la case « banni » du plan, sinon son état dans le jeu.
  * @param {BuildingPlanContentDTO} content Contenu du plan.
  * @param {readonly CitizenRef[]} citizens Citoyens retenus dans le budget.
  * @param {DayEvaluation} evaluation Évaluation de la journée.
@@ -34,12 +35,13 @@ export function budgetBreakdown(content: BuildingPlanContentDTO, citizens: reado
     const pools: PlanPool[] = ['banned', 'regular'];
     rows.set('basePa', { banned: 0, regular: 0 });
     for (const citizen of citizens) {
-        const pool: PlanPool = citizen.banned ? 'banned' : 'regular';
         const entry: PlanCitizenDTO | undefined = content.citizens.find((candidate: PlanCitizenDTO): boolean => candidate.userId === citizen.userId);
+        const pool: PlanPool = (entry?.banned ?? citizen.banned) ? 'banned' : 'regular';
         if (simple) {
             if (entry?.worker === true) {
                 add('basePa', pool, content.basePa);
                 add('ghouls', pool, resolveGhoul(entry, citizen.ghoul) ? -Math.min(content.basePa, GHOUL_PA_MALUS) : 0);
+                add('technicianCp', pool, citizen.technician ? TECHNICIAN_CP : 0);
             }
             continue;
         }
@@ -53,8 +55,9 @@ export function budgetBreakdown(content: BuildingPlanContentDTO, citizens: reado
     }
     if (!simple) {
         for (const citizen of citizens) {
-            const pool: PlanPool = citizen.banned ? 'banned' : 'regular';
-            const tasks: PlanTaskDTO[] = content.citizens.find((candidate: PlanCitizenDTO): boolean => candidate.userId === citizen.userId)?.tasks ?? [];
+            const entry: PlanCitizenDTO | undefined = content.citizens.find((candidate: PlanCitizenDTO): boolean => candidate.userId === citizen.userId);
+            const pool: PlanPool = (entry?.banned ?? citizen.banned) ? 'banned' : 'regular';
+            const tasks: PlanTaskDTO[] = entry?.tasks ?? [];
             for (const task of tasks) {
                 add(taskCategory(task), pool, -task.pa);
             }

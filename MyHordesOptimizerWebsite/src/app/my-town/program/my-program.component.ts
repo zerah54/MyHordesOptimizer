@@ -30,7 +30,7 @@ import { BuildingPlanContentDTO, PlanCitizenDTO, PlanTaskDTO } from '../building
 import { CitizenRef, DayEvaluation } from '../buildings/planning/plan-evaluation.util';
 import { PlanningStore } from '../buildings/planning/planning.store';
 import { stepLabel, taskLabel } from '../buildings/planning/planning-labels.util';
-import { MyProgram, myProgram } from '../buildings/planning/program/my-program.util';
+import { MyProgram, myProgram, MyProgramItem } from '../buildings/planning/program/my-program.util';
 import { taskLocked, TaskStatus, taskStatus } from '../buildings/planning/task-status.util';
 import { expeditionLabel } from '../expeditions/expedition-orders/order-labels';
 import { scoutsLairBuilt } from '../expeditions/expedition-resources.util';
@@ -138,7 +138,7 @@ export class MyProgramComponent implements OnInit {
     /** Programme du citoyen connecté ; nul s'il n'est pas citoyen vivant de la ville ou sans évaluation. */
     protected readonly program: Signal<MyProgram | null> = computed((): MyProgram | null => {
         const me: Me | null = user();
-        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const draft: BuildingPlanContentDTO | null = this.store.effective_draft();
         const evaluation: DayEvaluation | null = this.store.evaluation();
         if (me === null || draft === null || evaluation === null) {
             return null;
@@ -149,7 +149,7 @@ export class MyProgramComponent implements OnInit {
     /** Jour passé (plus évalué) : consignes du jour et consignes individuelles du joueur, en lecture seule. */
     protected readonly past: Signal<PastProgram | null> = computed((): PastProgram | null => {
         const me: Me | null = user();
-        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const draft: BuildingPlanContentDTO | null = this.store.effective_draft();
         if (me === null || draft === null || this.store.selected_day() >= this.store.current_day
             || !this.store.citizens().some((citizen: CitizenRef): boolean => citizen.userId === +me.id)) {
             return null;
@@ -162,17 +162,26 @@ export class MyProgramComponent implements OnInit {
         };
     });
 
-    /** États des consignes du joueur, dans l'ordre affiché ; recalculés à chaque coche (citoyen modifié en place). */
+    /** Consignes du joueur : individuelles, puis globales (copies du citoyen) dans l'ordre du programme. */
+    private readonly all_tasks: Signal<PlanTaskDTO[]> = computed((): PlanTaskDTO[] => {
+        const program: MyProgram | null = this.program();
+        const past: PastProgram | null = this.past();
+        return program === null
+            ? past?.tasks ?? []
+            : [...program.tasks, ...program.items.flatMap((item: MyProgramItem): PlanTaskDTO[] => (item.kind === 'task' ? [item.task] : []))];
+    });
+
+    /** États des consignes du joueur (`all_tasks`, même ordre) ; recalculés à chaque coche (citoyen modifié en place). */
     protected readonly task_statuses: Signal<TaskStatus[]> = computed((): TaskStatus[] => {
         const program: MyProgram | null = this.program();
         const past: PastProgram | null = this.past();
         const user_id: number | undefined = program?.citizen.userId ?? past?.userId;
         const me: Citizen | undefined = this.store.citizens_full().find((citizen: Citizen): boolean => citizen.id === user_id);
-        return (program?.tasks ?? past?.tasks ?? []).map((task: PlanTaskDTO): TaskStatus =>
+        return this.all_tasks().map((task: PlanTaskDTO): TaskStatus =>
             (me === undefined ? { done: false, source: null } : taskStatus(task, me, this.store.selected_day())));
     });
 
-    /** Consignes individuelles faites. */
+    /** Consignes faites. */
     protected readonly tasks_done: Signal<number> = computed((): number => this.task_statuses().filter((status: TaskStatus): boolean => status.done).length);
 
     /** Le jour affiché est le jour courant. */
@@ -288,6 +297,15 @@ export class MyProgramComponent implements OnInit {
     protected onToggle(event: MatCheckboxChange, user_id: number, task: PlanTaskDTO, status: TaskStatus): void {
         event.source.checked = status.done;
         this.store.setTaskDone(user_id, task, event.checked);
+    }
+
+    /**
+     * État d'une consigne du joueur.
+     * @param {PlanTaskDTO} task Consigne (même instance que dans `all_tasks`).
+     * @returns {TaskStatus} État.
+     */
+    protected statusOf(task: PlanTaskDTO): TaskStatus {
+        return this.task_statuses()[this.all_tasks().indexOf(task)];
     }
 
     /**

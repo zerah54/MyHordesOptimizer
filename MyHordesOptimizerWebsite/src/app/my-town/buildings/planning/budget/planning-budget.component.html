@@ -184,6 +184,24 @@
                     </td>
                 </tr>
             }
+            @for (line of pool_task_lines(); track $index; let index = $index) {
+                <tr class="pool-task-line">
+                    <td>{{ line.label }}</td>
+                    @if (store.banned_pool_shown()) {
+                        <td>
+                            @if (line.pool === 'banned') {
+                                <ng-container i18n>Bannis</ng-container>
+                            } @else {
+                                <ng-container i18n>Non-bannis</ng-container>
+                            }
+                        </td>
+                    }
+                    <td>
+                        <mho-icon-ap [value]="signed(linePa(line, draft.townLines.length + index))"/>
+                    </td>
+                    <td></td>
+                </tr>
+            }
         </tbody>
     </table>
     <div class="line-actions">

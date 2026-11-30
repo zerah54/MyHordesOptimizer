@@ -8,6 +8,7 @@ import {
     expeditionPaByCitizen,
     GHOUL_PA_MALUS,
     poolBudgets,
+    SimpleBudgetCitizen,
     simpleCitizenCapacity,
     TECHNICIAN_CP
 } from './budget.util';
@@ -155,7 +156,7 @@ describe('budget.util', (): void => {
     });
 
     describe('capacité du budget simple', (): void => {
-        const worker: { userId: number; banned: boolean; worker: boolean; ghoul: boolean } = { userId: 1, banned: false, worker: true, ghoul: false };
+        const worker: SimpleBudgetCitizen = { userId: 1, banned: false, worker: true, ghoul: false, technician: false };
 
         it('un ouvrier non goule a la base entière, sans PC', (): void => {
             const capacity: CitizenCapacity = simpleCitizenCapacity(worker, 19);
@@ -176,6 +177,17 @@ describe('budget.util', (): void => {
 
         it('la capacité ne passe jamais sous zéro', (): void => {
             expect(simpleCitizenCapacity({ ...worker, ghoul: true }, 4).capacity).toBe(0);
+        });
+
+        it('un ouvrier technicien ajoute ses PC, banni ou non', (): void => {
+            const capacity: CitizenCapacity = simpleCitizenCapacity({ ...worker, technician: true, banned: true }, 19);
+            expect(capacity.cpCapacity).toBe(TECHNICIAN_CP);
+            expect(capacity.capacity).toBe(19 + TECHNICIAN_CP);
+            expect(capacity.banned).toBe(true);
+        });
+
+        it('un technicien non ouvrier n\'apporte rien', (): void => {
+            expect(simpleCitizenCapacity({ ...worker, worker: false, technician: true }, 19).capacity).toBe(0);
         });
 
         it('les paliers de PA de base valent 18 (b6) et 19 (b7)', (): void => {

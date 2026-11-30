@@ -121,7 +121,7 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.BuildingPlans
     {
         /// <summary><c>Building.IdBuilding</c> ; null pour une consigne.</summary>
         public int? BuildingId { get; set; }
-        /// <summary><c>build</c>, <c>repair</c> ou <c>instruction</c>.</summary>
+        /// <summary><c>build</c>, <c>repair</c>, <c>instruction</c> ou <c>task</c>.</summary>
         public string Kind { get; set; } = "build";
         /// <summary><c>finish</c>, <c>leave</c> ou <c>survive</c> ; null pour un contenu antérieur (déduit de <see cref="TargetRemaining"/>).</summary>
         public string? Mode { get; set; }
@@ -131,6 +131,23 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.BuildingPlans
         public string? Note { get; set; }
         /// <summary>Texte d'une consigne.</summary>
         public string? Text { get; set; }
+        /// <summary>Sorte <c>task</c> : consigne posée une fois pour toute la poche.</summary>
+        public PlanTaskDto? Task { get; set; }
+        /// <summary>Sorte <c>task</c> : PA réservés à la consigne dans le budget de la poche ; null = aucun.</summary>
+        public int? BudgetPa { get; set; }
+        /// <summary>Sorte <c>task</c>, maison, amélioration ou action : copie figée pour chaque citoyen de la poche (clé = userId).</summary>
+        public Dictionary<string, PlanFrozenTargetDto>? Frozen { get; set; }
+    }
+
+    public class PlanFrozenTargetDto
+    {
+        /// <summary>Maison ou amélioration : niveau visé ; 0 pour une action ou une copie omise.</summary>
+        public int Level { get; set; }
+        /// <summary>Action : utilisations prévues ; null = une.</summary>
+        public int? Count { get; set; }
+        public int Pa { get; set; }
+        /// <summary>Copie omise pour ce citoyen (jamais affichée ni comptée).</summary>
+        public bool? Omitted { get; set; }
     }
 
     public class PlanDefenseSourceDto

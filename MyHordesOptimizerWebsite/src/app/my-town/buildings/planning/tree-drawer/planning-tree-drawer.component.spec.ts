@@ -245,22 +245,19 @@ describe('PlanningTreeDrawerComponent', (): void => {
         expect(names()).toEqual(['Mur', 'Porte']);
     });
 
-    it('le filtre par ressource garde les construits, en retrait et hors du total', async (): Promise<void> => {
+    it('un chantier construit n\'affiche plus son coût et sort du filtre par ressource', async (): Promise<void> => {
         await render();
         const buildings: WritableSignal<ReadonlyMap<number, BuildingRef>> = fake.store.buildings as WritableSignal<ReadonlyMap<number, BuildingRef>>;
         buildings.set(new Map<number, BuildingRef>([...buildings(), [3, { ...buildings().get(3) as BuildingRef, resources: [{ itemId: 5, count: 4 }] }]]));
         fixture.detectChanges();
 
+        expect(row(3).querySelectorAll('.resources li').length).toBe(0);
+
         row(1).querySelector<HTMLElement>('.resources li')?.click();
         fixture.detectChanges();
 
-        expect(names()).toEqual(['Mur', 'Porte']);
-        expect(row(3).classList).toContain('dimmed');
-        expect(row(1).classList).not.toContain('dimmed');
-        expect(root().querySelector('[data-field="resource-total"]')?.textContent).toMatch(/2\D+1/);
-
-        click('hide-built');
         expect(names()).toEqual(['Mur']);
+        expect(root().querySelector('[data-field="resource-total"]')?.textContent).toMatch(/2\D+1/);
     });
 
     it('trie par défense par PA, avec le ratio affiché', async (): Promise<void> => {

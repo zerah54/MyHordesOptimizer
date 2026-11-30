@@ -1,6 +1,13 @@
-import { emptyPlanContent, isBuildingStep, PlanItemDTO, PlanStepDTO, stepMode } from './plan.types';
+import { emptyPlanContent, isBuildingStep, isPoolTask, PlanItemDTO, PlanStepDTO, stepMode } from './plan.types';
 
 describe('plan.types', (): void => {
+    it('un élément task n\'est ni une étape de chantier ni une consigne texte', (): void => {
+        const task: PlanItemDTO = { kind: 'task', task: { id: 'g1', kind: 'free', label: 'x', pa: 0 } };
+        expect(isBuildingStep(task)).toBe(false);
+        expect(isPoolTask(task)).toBe(true);
+        expect(isPoolTask({ kind: 'instruction', text: 'a' })).toBe(false);
+    });
+
     it('isBuildingStep distingue les étapes de chantier des consignes', (): void => {
         const build: PlanItemDTO = { buildingId: 1, kind: 'build', targetRemaining: 0 };
         const repair: PlanItemDTO = { buildingId: 1, kind: 'repair', targetRemaining: 0 };

@@ -18,7 +18,7 @@ import { Me } from '../../_abstract_model/types/me.class';
 import { Ruin } from '../../_abstract_model/types/ruin.class';
 import { TownDetails } from '../../_abstract_model/types/town-details.class';
 import { setTown, setUser } from '../../_core/utilities/localstorage.util';
-import { BuildingPlanContentDTO, emptyPlanContent } from '../buildings/planning/plan.types';
+import { BuildingPlanContentDTO, emptyPlanContent, PlanTaskDTO } from '../buildings/planning/plan.types';
 import { PlanningStore } from '../buildings/planning/planning.store';
 import { createFakeStore, fakeEvaluation, FakePlanningStore } from '../buildings/planning/planning.store.fake';
 import { ExpeditionOrderEditorService } from '../expeditions/expedition-orders/expedition-order-editor.service';
@@ -441,6 +441,22 @@ describe('MyProgramComponent', (): void => {
 
         boxes[1].click();
         expect(fake.actions['setTaskDone']).toHaveBeenCalledWith(1, { id: 'f', kind: 'free', label: 'Puits', pa: 3 }, true);
+    });
+
+    it('consigne globale : à sa place dans le programme, avec sa case, sa note et ses PA, hors des consignes individuelles', async (): Promise<void> => {
+        const copy: PlanTaskDTO = { id: 'g', kind: 'free', label: 'Puits', pa: 4 };
+        await render(content({
+            programs: { regular: [{ kind: 'task', task: { ...copy, pa: 0 }, note: 'vite' }, { buildingId: 1, kind: 'build', targetRemaining: 0 }], banned: [] },
+            citizens: [{ userId: 1, tasks: [copy] }]
+        }));
+
+        expect(root().querySelector('.tasks')).toBeNull();
+        const first: HTMLElement = root().querySelector<HTMLElement>('.steps li') as HTMLElement;
+        expect(first.textContent).toContain('Puits');
+        expect(first.textContent).toContain('— vite');
+        expect(first.querySelector('mho-icon-ap')).not.toBeNull();
+        first.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
+        expect(fake.actions['setTaskDone']).toHaveBeenCalledWith(1, copy, true);
     });
 
     it('un clic sans écriture réussie laisse la case dans l\'état réel', async (): Promise<void> => {

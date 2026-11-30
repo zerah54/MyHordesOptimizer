@@ -48,6 +48,8 @@ export class PlanningTaskFieldsComponent {
     public readonly label: InputSignal<string> = input<string>('');
     /** PA affichés ; nuls = champ vide. */
     public readonly pa: InputSignal<number | null> = input<number | null>(null);
+    /** Affiche le champ PA ; masqué quand ils sont toujours calculés. */
+    public readonly showPa: InputSignal<boolean> = input<boolean>(true);
 
     public readonly kindChange: OutputEmitterRef<PlanTaskKind> = output<PlanTaskKind>();
     public readonly actionChange: OutputEmitterRef<string> = output<string>();

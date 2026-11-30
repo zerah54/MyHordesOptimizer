@@ -22,6 +22,7 @@ import { BuildingPlanContentDTO, BuildingPlanDTO, emptyPlanContent, PlanPool, Pl
 import { PlanAlert, planAlerts } from './plan-alerts.util';
 import { BuildingRef, CitizenRef, DayEvaluation, DayInput, evaluateDay, HomeLevelRef, WORKSHOP_UID } from './plan-evaluation.util';
 import { PlanConflict, PlanLockState, PlanningStore, PlanSaveState } from './planning.store';
+import { expandPoolTasks, PoolTaskContext } from './pool-tasks.util';
 import { ToggleContext } from './program-edit.util';
 import { ResourceCount } from './resources.util';
 import { taskLockKey } from './task-status.util';
@@ -45,11 +46,14 @@ export function fakeCatalog(): Building[] {
     }));
 }
 
-/** Citoyens de test : un normal, un banni, un technicien. */
+/** Métiers des citoyens de test, dans l'ordre de FAKE_CITIZENS. */
+const FAKE_JOBS: JobEnum[] = [JobEnum.SCAVENGER, JobEnum.SCOUT, JobEnum.TECHNICIAN];
+
+/** Citoyens de test : une fouineuse, un éclaireur banni, une technicienne. */
 export const FAKE_CITIZENS: CitizenRef[] = [
-    { userId: 1, name: 'Alice', banned: false, technician: false, homeLevel: null, upgradeLevels: new Map<string, number>([['restLevel', 1]]) },
-    { userId: 2, name: 'Bob', banned: true, technician: false, homeLevel: null, upgradeLevels: new Map<string, number>([['restLevel', 0]]) },
-    { userId: 3, name: 'Chloé', banned: false, technician: true, homeLevel: 1, upgradeLevels: new Map<string, number>([['restLevel', 0]]) }
+    { userId: 1, name: 'Alice', banned: false, technician: false, jobKey: FAKE_JOBS[0].key, heroSkills: null, homeLevel: null, upgradeLevels: new Map<string, number>([['restLevel', 1]]) },
+    { userId: 2, name: 'Bob', banned: true, technician: false, jobKey: FAKE_JOBS[1].key, heroSkills: null, homeLevel: null, upgradeLevels: new Map<string, number>([['restLevel', 0]]) },
+    { userId: 3, name: 'Chloé', banned: false, technician: true, jobKey: FAKE_JOBS[2].key, heroSkills: null, homeLevel: 1, upgradeLevels: new Map<string, number>([['restLevel', 0]]) }
 ];
 
 /** Citoyens de test d'une ville sans banni. */
@@ -60,9 +64,8 @@ export const FAKE_REGULAR_CITIZENS: CitizenRef[] = FAKE_CITIZENS.filter((citizen
  * @returns {Citizen[]} Citoyens.
  */
 export function fakeFullCitizens(): Citizen[] {
-    const jobs: JobEnum[] = [JobEnum.SCAVENGER, JobEnum.SCOUT, JobEnum.TECHNICIAN];
     return FAKE_CITIZENS.map((ref: CitizenRef, index: number): Citizen => {
-        const citizen: Citizen = Object.assign(new Citizen(), { id: ref.userId, name: ref.name, is_shunned: ref.banned, is_dead: false, job: jobs[index], daily_actions: [] as DailyAction[] });
+        const citizen: Citizen = Object.assign(new Citizen(), { id: ref.userId, name: ref.name, is_shunned: ref.banned, is_dead: false, job: FAKE_JOBS[index], daily_actions: [] as DailyAction[] });
         citizen.home = Object.assign(new Home(), {
             content: [
                 { element: HomeEnum.HOUSE_LEVEL, value: ref.homeLevel ?? 0 },
@@ -223,6 +226,13 @@ export function createFakeStore(content: BuildingPlanContentDTO = emptyPlanConte
     const edits: KeyedDebounce = new KeyedDebounce(400);
     const banned_pool_shown: Signal<boolean> = computed((): boolean =>
         bannedPoolShown(draft() ?? emptyPlanContent(), fake.citizens(), fake.evaluation()?.hasSlavery ?? false));
+    const homes: ReadonlyMap<number, HomeLevelRef> = FAKE_HOMES;
+    const pool_task_context: Signal<PoolTaskContext> = computed((): PoolTaskContext => ({
+        citizens: fake.citizens(),
+        homes,
+        homeUpgrades: fake.home_upgrades(),
+        chaos: fake.chaos_forced()
+    }));
     const store: PlanningStore = {
         ...fake,
         ...actions,
@@ -234,9 +244,14 @@ export function createFakeStore(content: BuildingPlanContentDTO = emptyPlanConte
         days: signal([10, 11, 12]),
         buildings: signal<ReadonlyMap<number, BuildingRef>>(FAKE_BUILDINGS),
         plannable_buildings: signal<BuildingRef[]>(Array.from(FAKE_BUILDINGS.values())),
-        homes: signal<ReadonlyMap<number, HomeLevelRef>>(FAKE_HOMES),
+        homes: signal<ReadonlyMap<number, HomeLevelRef>>(homes),
         banned_pool_forced: computed((): boolean => bannedPoolForced(draft() ?? emptyPlanContent(), fake.citizens(), fake.evaluation()?.hasSlavery ?? false)),
         banned_pool_shown,
+        pool_task_context,
+        effective_draft: computed((): BuildingPlanContentDTO | null => {
+            const value: BuildingPlanContentDTO | null = draft();
+            return value === null ? null : expandPoolTasks(value, pool_task_context());
+        }),
         chaos: computed((): boolean => fake.chaos_forced() || (fake.selected_day() > 10 && draft()?.chaos === true)),
         visible_pools: computed((): PlanPool[] => banned_pool_shown() ? ['banned', 'regular'] : ['regular']),
         alerts: computed((): PlanAlert[] => {

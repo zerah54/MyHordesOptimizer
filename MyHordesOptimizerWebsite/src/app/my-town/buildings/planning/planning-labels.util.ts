@@ -76,7 +76,7 @@ export function stepLabel(label: string, result: StepResult, max_life: number): 
 }
 
 /**
- * Libellé d'une consigne : niveau de maison traduit, action de chantier, amélioration et niveau visé, ou texte libre ;
+ * Libellé d'une consigne : niveau de maison traduit (ou niveau suivant de chacun), action de chantier, amélioration et niveau visé, ou texte libre ;
  * « — » s'il est vide.
  * @param {PlanTaskDTO} task Consigne du citoyen.
  * @param {ReadonlyMap<number, HomeLevelRef>} homes Niveaux de maison du référentiel.
@@ -84,7 +84,7 @@ export function stepLabel(label: string, result: StepResult, max_life: number): 
  */
 export function taskLabel(task: PlanTaskDTO, homes: ReadonlyMap<number, HomeLevelRef>): string {
     if (task.kind === 'home') {
-        return task.level === undefined || task.level === null ? '—' : (homes.get(task.level)?.label ?? `#${task.level}`);
+        return task.level === undefined || task.level === null ? $localize`Améliorer sa maison (niveau suivant)` : (homes.get(task.level)?.label ?? `#${task.level}`);
     }
     if (task.kind === 'action') {
         const label: string = DailyActionEnum.getByKey<DailyActionEnum>(task.ref ?? '')?.getLabel() ?? task.ref ?? '—';

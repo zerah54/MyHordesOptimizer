@@ -1,5 +1,19 @@
 import { BuildingProgress } from './building-progress.util';
-import { BuildingPlanContentDTO, isBuildingStep, PlanCitizenDTO, PlanItemDTO, PlanLossDTO, PlanPool, PlanStepDTO, PlanStepMode, PlanTaskDTO } from './plan.types';
+import {
+    BuildingPlanContentDTO,
+    isBuildingStep,
+    isPoolTask,
+    PlanCitizenDTO,
+    PlanFrozenTargetDTO,
+    PlanItemDTO,
+    PlanLossDTO,
+    PlanPool,
+    PlanStepDTO,
+    PlanStepMode,
+    PlanTaskDTO,
+    PlanTaskItemDTO
+} from './plan.types';
+import { newTaskId } from './task-id.util';
 
 /** Ce qu'il faut savoir des chantiers pour cocher dans l'arbre : parents, avancement au début du jour, pertes de PV la nuit. */
 export interface ToggleContext {
@@ -160,8 +174,72 @@ export function addInstruction(content: BuildingPlanContentDTO, pool: PlanPool, 
  */
 export function setInstructionText(content: BuildingPlanContentDTO, position: ItemPosition, text: string): void {
     const item: PlanItemDTO | undefined = content.programs[position.pool][position.index];
-    if (item !== undefined && !isBuildingStep(item)) {
+    if (item !== undefined && !isBuildingStep(item) && !isPoolTask(item)) {
         item.text = text;
+    }
+}
+
+/**
+ * Ajoute une consigne globale en fin de poche ; la tâche reçoit un identifiant neuf si elle n'en a pas.
+ * @param {BuildingPlanContentDTO} content Copie de travail (modifiée).
+ * @param {PlanPool} pool Poche.
+ * @param {PlanTaskDTO} task Tâche décrite.
+ * @param {Record<string, PlanFrozenTargetDTO> | null} frozen Niveaux figés (maison), nuls sinon.
+ */
+export function addPoolTask(content: BuildingPlanContentDTO, pool: PlanPool, task: PlanTaskDTO, frozen: Record<string, PlanFrozenTargetDTO> | null = null): void {
+    const id: string = typeof task.id === 'string' && task.id !== '' ? task.id : newTaskId();
+    content.programs[pool].push(frozen === null ? { kind: 'task', task: { ...task, id } } : { kind: 'task', task: { ...task, id }, frozen });
+}
+
+/**
+ * Consigne globale à une position, ou rien.
+ * @param {BuildingPlanContentDTO} content Copie de travail.
+ * @param {ItemPosition} position Position.
+ * @returns {PlanTaskItemDTO | undefined} Consigne globale.
+ */
+function poolTaskAt(content: BuildingPlanContentDTO, position: ItemPosition): PlanTaskItemDTO | undefined {
+    const item: PlanItemDTO | undefined = content.programs[position.pool][position.index];
+    return item !== undefined && isPoolTask(item) ? item : undefined;
+}
+
+/**
+ * Remplace la tâche d'une consigne globale et ses niveaux figés ; identifiant, note et PA comptés sont conservés.
+ * @param {BuildingPlanContentDTO} content Copie de travail (modifiée).
+ * @param {ItemPosition} position Consigne globale.
+ * @param {PlanTaskDTO} task Nouvelle tâche.
+ * @param {Record<string, PlanFrozenTargetDTO> | null} frozen Nouveaux niveaux figés (maison), nuls sinon.
+ */
+export function replacePoolTask(content: BuildingPlanContentDTO, position: ItemPosition, task: PlanTaskDTO, frozen: Record<string, PlanFrozenTargetDTO> | null = null): void {
+    const item: PlanTaskItemDTO | undefined = poolTaskAt(content, position);
+    if (item !== undefined) {
+        item.task = { ...task, id: item.task.id };
+        item.frozen = frozen;
+    }
+}
+
+/**
+ * Note d'une consigne globale ; vide = pas de note.
+ * @param {BuildingPlanContentDTO} content Copie de travail (modifiée).
+ * @param {ItemPosition} position Consigne globale.
+ * @param {string} note Texte saisi.
+ */
+export function setPoolTaskNote(content: BuildingPlanContentDTO, position: ItemPosition, note: string): void {
+    const item: PlanTaskItemDTO | undefined = poolTaskAt(content, position);
+    if (item !== undefined) {
+        item.note = note.trim() === '' ? null : note;
+    }
+}
+
+/**
+ * PA comptés d'une consigne globale ; nul = calcul automatique.
+ * @param {BuildingPlanContentDTO} content Copie de travail (modifiée).
+ * @param {ItemPosition} position Consigne globale.
+ * @param {number | null} value PA, nuls pour le calcul automatique.
+ */
+export function setPoolTaskBudgetPa(content: BuildingPlanContentDTO, position: ItemPosition, value: number | null): void {
+    const item: PlanTaskItemDTO | undefined = poolTaskAt(content, position);
+    if (item !== undefined) {
+        item.budgetPa = value;
     }
 }
 
@@ -220,6 +298,10 @@ export function setInstructions(content: BuildingPlanContentDTO, text: string): 
  * @returns {PlanItemDTO | null} Élément nettoyé, nul pour une consigne vide.
  */
 function sanitizeItem(item: PlanItemDTO): PlanItemDTO | null {
+    if (isPoolTask(item)) {
+        const note: string = (item.note ?? '').trim();
+        return { ...item, note: note === '' ? null : note };
+    }
     if (!isBuildingStep(item)) {
         const text: string = item.text.trim();
         return text === '' ? null : { kind: 'instruction', text };

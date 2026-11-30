@@ -1,19 +1,22 @@
 import { BuildingPlanContentDTO, isBuildingStep, PlanCitizenDTO, PlanItemDTO } from './plan.types';
+import { freezePoolTasksForDay, PoolTaskContext } from './pool-tasks.util';
 import { sanitizeContent } from './program-edit.util';
 
 /**
  * Contenu à copier vers un autre jour : copie profonde sans les étapes de construction des chantiers déjà construits
- * (réparations et consignes conservées), budget validé remis à nul.
+ * (réparations et consignes conservées), budget validé remis à nul ; consignes globales regelées sur l'état actuel vers le jour
+ * courant, sans gel vers un jour à venir.
  * @param {BuildingPlanContentDTO} content Contenu source (non modifié).
  * @param {ReadonlySet<number>} built_ids Chantiers déjà construits.
+ * @param {PoolTaskContext} context Contexte de répartition actuel.
+ * @param {boolean} today Copie vers le jour courant.
  * @returns {BuildingPlanContentDTO} Nouveau contenu.
  */
-export function contentForCopy(content: BuildingPlanContentDTO, built_ids: ReadonlySet<number>): BuildingPlanContentDTO {
+export function contentForCopy(content: BuildingPlanContentDTO, built_ids: ReadonlySet<number>, context: PoolTaskContext, today: boolean): BuildingPlanContentDTO {
     const copy: BuildingPlanContentDTO = sanitizeContent(structuredClone(content));
     const keep = (item: PlanItemDTO): boolean => !isBuildingStep(item) || item.kind !== 'build' || !built_ids.has(item.buildingId);
     copy.programs = { banned: copy.programs.banned.filter(keep), regular: copy.programs.regular.filter(keep) };
-    copy.validatedBudget = null;
-    return copy;
+    return { ...freezePoolTasksForDay(copy, context, today, true), validatedBudget: null };
 }
 
 /** Parties d'une proposition à copier depuis un autre jour. */

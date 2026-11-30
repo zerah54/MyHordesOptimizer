@@ -18,6 +18,7 @@ import { catchError, debounceTime, forkJoin, of, Subject, take } from 'rxjs';
 
 import { RefinementViewDTO } from '../../_abstract_model/dto/refinement.dto';
 import { HomeEnum } from '../../_abstract_model/enum/home.enum';
+import { BuildingPlanService } from '../../_abstract_model/services/building-plan.service';
 import { BuiltBuildingsService } from '../../_abstract_model/services/built-buildings.service';
 import { TownService } from '../../_abstract_model/services/town.service';
 import { TownStatisticsService } from '../../_abstract_model/services/town-statistics.service';
@@ -34,6 +35,10 @@ import { decodeSnapshot, toBoundedNumber, TOOL_SNAPSHOT_PARAM } from '../../_cor
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
 import { ToolPresetsComponent } from '../../_shared/tool-presets/tool-presets.component';
 import { FORTIFIED_HOMES_UID } from '../../my-town/buildings/planning/defense-rules.const';
+import { HomeReferentialDTO } from '../../my-town/buildings/planning/home-referential.types';
+import { BuildingPlanDTO, BuildingPlansDTO } from '../../my-town/buildings/planning/plan.types';
+import { CitizenRef, homeDefenseGainsByCitizen } from '../../my-town/buildings/planning/plan-evaluation.util';
+import { citizenRefs, homeLevelRefs } from '../../my-town/buildings/planning/planning-data.util';
 
 /** Nombre de paliers d'habitation dans le jeu (niveaux 0 à 8 : Lit de camp → Château). */
 const HOUSE_LEVEL_COUNT: number = 9;
@@ -249,6 +254,7 @@ export class OverflowComponent implements OnInit {
     private readonly town_statistics_service: TownStatisticsService = inject(TownStatisticsService);
     private readonly town_service: TownService = inject(TownService);
     private readonly built_buildings_service: BuiltBuildingsService = inject(BuiltBuildingsService);
+    private readonly building_plan_service: BuildingPlanService = inject(BuildingPlanService);
     private readonly destroy_ref: DestroyRef = inject(DestroyRef);
     private readonly router: Router = inject(Router);
     private readonly snackbar_service: SnackbarService = inject(SnackbarService);
@@ -258,6 +264,10 @@ export class OverflowComponent implements OnInit {
     private known_citizens: Citizen[] = [];
     /** Chantier « Habitations fortifiées » construit ; faux s'il est inconnu (état non synchronisé). */
     private fortified_homes: boolean = false;
+    /** Défense de maison gagnée par citoyen avec le plan de chantiers effectif du jour ; nulle sans plan effectif lisible. */
+    protected planned_home_gains: ReadonlyMap<number, number> | null = null;
+    /** Ajoute à la défense des citoyens les travaux de maison du plan de chantiers effectif du jour. */
+    protected use_plan_homes: boolean = true;
     // --- Résultats déterministes ---
     private overflow_after_defense: number = 0;
     /** Demandes de recalcul émises par les champs de saisie, regroupées par {@link COMPUTE_DEBOUNCE_MS}. */
@@ -351,6 +361,35 @@ export class OverflowComponent implements OnInit {
             this.citizen_defenses.set([]);
             this.compute();
         }
+    }
+
+    /** Recalcule la défense des citoyens connus avec ou sans les travaux de maison du plan de chantiers. */
+    protected changePlanHomes(): void {
+        this.citizen_defenses.set([]);
+        this.compute();
+    }
+
+    /**
+     * Citoyens vus par le plan de chantiers ; une habitation de niveau inconnu (-1) n'est pas comptée de 0, car sa défense est
+     * déjà dans `house_defense`.
+     * @param {Citizen[]} citizens Citoyens vivants.
+     * @returns {CitizenRef[]} Citoyens du plan.
+     */
+    private plannableCitizens(citizens: Citizen[]): CitizenRef[] {
+        const unknown_level: Set<number> = new Set<number>(citizens
+            .filter((citizen: Citizen): boolean => (this.houseLevelOf(citizen) ?? -1) < 0)
+            .map((citizen: Citizen): number => citizen.id));
+        return citizenRefs(citizens).map((ref: CitizenRef): CitizenRef => unknown_level.has(ref.userId) ? { ...ref, homeLevel: null } : ref);
+    }
+
+    /**
+     * Défense reconstituée d'un citoyen connu, plus ses travaux de maison du plan de chantiers effectif si la case est cochée.
+     * @param {Citizen} citizen Citoyen.
+     * @returns {number} Défense.
+     */
+    private knownCitizenDefense(citizen: Citizen): number {
+        const planned: number = this.use_plan_homes ? this.planned_home_gains?.get(citizen.id) ?? 0 : 0;
+        return computeReconstructedHomeDefense(citizen, this.fortified_homes) + planned;
     }
 
     /** Écrase la défense de chaque citoyen par la défense par défaut. Sans effet si le champ est vidé. */
@@ -512,10 +551,17 @@ ${this.formatPercent(overflow_min)} – ${this.formatPercent(overflow_max)} du d
             refinement: this.town_statistics_service.getRefinement(town.day)
                 .pipe(take(1), catchError(() => of(null))),
             built: this.built_buildings_service.builtUids()
+                .pipe(take(1), catchError(() => of(null))),
+            plans: this.building_plan_service.getPlans()
+                .pipe(take(1), catchError(() => of(null))),
+            homes: this.building_plan_service.getHomeReferential()
                 .pipe(take(1), catchError(() => of(null)))
         })
             .pipe(takeUntilDestroyed(this.destroy_ref))
-            .subscribe(({ attack, citizens: citizensInfo, refinement, built }: { attack: EstimationsResult | null; citizens: CitizenInfo | null; refinement: RefinementViewDTO | null; built: ReadonlySet<string> | null }) => {
+            .subscribe(({ attack, citizens: citizensInfo, refinement, built, plans, homes }: {
+                attack: EstimationsResult | null; citizens: CitizenInfo | null; refinement: RefinementViewDTO | null; built: ReadonlySet<string> | null;
+                plans: BuildingPlansDTO | null; homes: HomeReferentialDTO | null
+            }) => {
                 this.fortified_homes = built?.has(FORTIFIED_HOMES_UID) ?? false;
                 // Le max affiné est la plus basse valeur sûre : il prime sur le max estimé.
                 if (refinement?.status === 'Valid' && refinement.attackMax !== null) {
@@ -538,6 +584,10 @@ ${this.formatPercent(overflow_min)} – ${this.formatPercent(overflow_max)} du d
                     }
                     this.house_counts.set(counts);
                     this.known_citizens = citizens;
+                    const effective: BuildingPlanDTO | undefined = plans?.plans.find((plan: BuildingPlanDTO): boolean => plan.day === town.day && plan.isEffective);
+                    this.planned_home_gains = effective === undefined || homes === null
+                        ? null
+                        : homeDefenseGainsByCitizen(effective.content, this.plannableCitizens(citizens), homeLevelRefs(homes, new Map<string, number>(), this.locale));
                     this.citizen_defenses.set([]);
                     this.nb_alive.set(citizens.length);
                 }
@@ -661,7 +711,7 @@ ${this.formatPercent(overflow_min)} – ${this.formatPercent(overflow_max)} du d
                 additions.push({
                     label: this.known_citizens[i]?.name ?? this.genericCitizenLabel(i),
                     named: !!this.known_citizens[i],
-                    defense: this.known_citizens[i] ? computeReconstructedHomeDefense(this.known_citizens[i], this.fortified_homes) : this.home_defense
+                    defense: this.known_citizens[i] ? this.knownCitizenDefense(this.known_citizens[i]) : this.home_defense
                 });
             }
             citizen_defenses = citizen_defenses.concat(additions);

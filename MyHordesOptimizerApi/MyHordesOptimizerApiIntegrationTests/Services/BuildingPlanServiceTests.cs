@@ -1,4 +1,7 @@
+using MyHordesOptimizerApi.Repository.Interfaces;
 using AutoMapper;
+using Microsoft.Extensions.Caching.Memory;
+using Moq;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using MyHordesOptimizerApi;
@@ -32,7 +35,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             _factory = factory;
         }
 
-        private IBuildingPlanService NewService(int userId, int? tokenMapId = null)
+        private IBuildingPlanService NewService(int userId, int? tokenMapId = null, IMyHordesCodeRepository? codeRepository = null, IMemoryCache? cache = null)
         {
             var provider = _factory.Services.CreateScope().ServiceProvider;
             var userInfo = provider.GetRequiredService<IUserInfoProvider>();
@@ -43,7 +46,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                 userInfo,
                 new TownAccessService(provider.GetRequiredService<IServiceScopeFactory>(), userInfo),
                 provider.GetRequiredService<TownSyncLock>(),
-                provider.GetRequiredService<IMapper>());
+                provider.GetRequiredService<IMapper>(),
+                codeRepository ?? provider.GetRequiredService<IMyHordesCodeRepository>(),
+                cache ?? provider.GetRequiredService<IMemoryCache>());
         }
 
         private MhoContext NewContext() => _factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
@@ -73,6 +78,23 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             second.IsEffective.Should().BeFalse();
             first.Version.Should().Be(0);
             first.Content.AllowedOverflow.Should().Be(10);
+        }
+
+        [Fact]
+        public async Task Save_ReadsTheHomeReferentialOnlyOnce()
+        {
+            var town = Seed();
+            var real = _factory.Services.GetRequiredService<IMyHordesCodeRepository>();
+            var repository = new Mock<IMyHordesCodeRepository>();
+            repository.Setup(r => r.GetHomeLevels()).Returns(real.GetHomeLevels);
+            repository.Setup(r => r.GetHomeUpgrades()).Returns(real.GetHomeUpgrades);
+            using var cache = new MemoryCache(new MemoryCacheOptions());
+
+            await NewService(town.Alive, codeRepository: repository.Object, cache: cache).SavePlanAsync(town.TownId, NewRequest());
+            await NewService(town.Alive, codeRepository: repository.Object, cache: cache).SavePlanAsync(town.TownId, NewRequest(name: "Plan B"));
+
+            repository.Verify(r => r.GetHomeLevels(), Times.Once());
+            repository.Verify(r => r.GetHomeUpgrades(), Times.Once());
         }
 
         [Fact]

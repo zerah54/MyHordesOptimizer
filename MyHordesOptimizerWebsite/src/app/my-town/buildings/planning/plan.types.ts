@@ -34,8 +34,28 @@ export interface PlanInstructionDTO {
     text: string;
 }
 
-/** Élément d'un programme : étape de chantier ou consigne. */
-export type PlanItemDTO = PlanStepDTO | PlanInstructionDTO;
+/** Consigne globale de poche : tâche (même forme que les consignes individuelles) posée une fois pour toute la poche. */
+export interface PlanTaskItemDTO {
+    kind: 'task';
+    task: PlanTaskDTO;
+    note?: string | null;
+    budgetPa?: number | null;
+    /** Maison, amélioration ou action : copie figée pour chaque citoyen de la poche (clé = userId) ; absent = calcul direct. */
+    frozen?: Record<string, PlanFrozenTargetDTO> | null;
+}
+
+/** Copie d'une consigne de poche figée pour un citoyen ; `level` jamais nul (entier côté API), absent hors maison. */
+export interface PlanFrozenTargetDTO {
+    level?: number;
+    /** Action : utilisations prévues, absentes = une. */
+    count?: number | null;
+    pa: number;
+    /** Consigne omise pour ce citoyen : jamais affichée ni comptée. */
+    omitted?: boolean | null;
+}
+
+/** Élément d'un programme : étape de chantier, consigne texte ou tâche de poche. */
+export type PlanItemDTO = PlanStepDTO | PlanInstructionDTO | PlanTaskItemDTO;
 
 /** Consigne individuelle d'un citoyen et son coût : maison, amélioration (`ref` = clé `HomeEnum`), action de chantier (`ref` = clé d'action) ou libre. */
 export interface PlanTaskDTO {
@@ -259,7 +279,16 @@ export function emptyPlanContent(): BuildingPlanContentDTO {
  * @returns {boolean} Vrai pour une étape de chantier.
  */
 export function isBuildingStep(item: PlanItemDTO): item is PlanStepDTO {
-    return item.kind !== 'instruction';
+    return item.kind === 'build' || item.kind === 'repair';
+}
+
+/**
+ * Tâche de poche (consigne globale).
+ * @param {PlanItemDTO} item Élément du programme.
+ * @returns {boolean} Vrai pour une tâche de poche.
+ */
+export function isPoolTask(item: PlanItemDTO): item is PlanTaskItemDTO {
+    return item.kind === 'task';
 }
 
 /**

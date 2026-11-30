@@ -214,6 +214,8 @@ export function citizenRefs(citizens: Citizen[]): CitizenRef[] {
                 ghoul: citizen.status?.is_ghoul === true,
                 technician: citizen.job?.key === JobEnum.TECHNICIAN.key,
                 heroic: citizen.job === undefined || citizen.job === null ? undefined : citizen.job.key !== JobEnum.CITIZEN.key,
+                jobKey: citizen.job?.key ?? null,
+                heroSkills: citizen.hero_skills ?? null,
                 homeLevel: typeof house?.value === 'number' ? Math.max(house.value, 0) : null,
                 upgradeLevels: upgradeLevelsOf(citizen)
             };

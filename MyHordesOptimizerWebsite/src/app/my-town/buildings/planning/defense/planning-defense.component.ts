@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -12,13 +13,13 @@ import { Imports } from '../../../../_abstract_model/types/_types';
 import { Building } from '../../../../_abstract_model/types/building.class';
 import { IconApComponent } from '../../../../_shared/icon-ap/icon-ap.component';
 import { BuildingProgress } from '../building-progress.util';
-import { BuildingPlanContentDTO, PlanDefenseSourceDTO, PlanLossDTO, PlanLossKind } from '../plan.types';
+import { BuildingPlanContentDTO, PlanDefenseSourceDTO, PlanLossDTO } from '../plan.types';
 import { BuildingRef, PlannedLoss } from '../plan-evaluation.util';
 import { PlanningStore } from '../planning.store';
 import { toNonNegativeInt } from '../planning-input.util';
 
 const angular_common: Imports = [FormsModule];
-const material_modules: Imports = [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule];
+const material_modules: Imports = [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule];
 
 /** Chantier proposé pour une perte prévue. */
 interface LossCandidate {
@@ -27,9 +28,15 @@ interface LossCandidate {
     icon: string;
 }
 
+/** Chantier construit au soir dont l'évolution peut être ignorée cette nuit. */
+interface IgnorableUpgrade extends LossCandidate {
+    bonus: number;
+    ignored: boolean;
+}
+
 /**
- * Panneau « Défense » : sources de défense libres (objets posés, veilleurs…) et pertes prévues cette nuit (chantier laissé
- * détruire, bonus d'évolution perdu).
+ * Panneau « Défense » : sources de défense libres (objets posés, veilleurs…), chantiers laissés détruire cette nuit et
+ * évolutions ignorées ce soir.
  */
 @Component({
     selector: 'mho-planning-defense',
@@ -57,6 +64,33 @@ export class PlanningDefenseComponent {
         return candidates.sort((a: LossCandidate, b: LossCandidate): number => a.label.localeCompare(b.label));
     });
 
+    /** Nombre de chantiers laissés détruire. */
+    protected readonly destroyed_count: Signal<number> = computed((): number =>
+        (this.store.draft()?.losses ?? []).filter((loss: PlanLossDTO): boolean => loss.kind === 'destroyed').length);
+
+    /** Chantiers construits au soir à bonus d'évolution, avec leur bonus et l'état de la case « ignorée ce soir ». */
+    protected readonly ignorable_upgrades: Signal<IgnorableUpgrade[]> = computed((): IgnorableUpgrade[] => {
+        const bonuses: ReadonlyMap<number, number> = this.store.evaluation()?.upgradeBonuses ?? new Map<number, number>();
+        const ignored: Set<number> = new Set<number>((this.store.draft()?.losses ?? [])
+            .filter((loss: PlanLossDTO): boolean => loss.kind === 'bonus')
+            .map((loss: PlanLossDTO): number => loss.buildingId));
+        return this.loss_candidates()
+            .filter((candidate: LossCandidate): boolean => bonuses.has(candidate.id))
+            .map((candidate: LossCandidate): IgnorableUpgrade => ({ ...candidate, bonus: bonuses.get(candidate.id) ?? 0, ignored: ignored.has(candidate.id) }));
+    });
+
+    /**
+     * Ignore ou rétablit l'évolution d'un chantier cette nuit (perte « bonus »).
+     * @param {number} building_id Chantier.
+     * @param {boolean} ignored Vrai pour l'ignorer.
+     */
+    protected setUpgradeIgnored(building_id: number, ignored: boolean): void {
+        this.store.updateDraft((content: BuildingPlanContentDTO): void => {
+            const others: PlanLossDTO[] = (content.losses ?? []).filter((loss: PlanLossDTO): boolean => loss.kind !== 'bonus' || loss.buildingId !== building_id);
+            content.losses = ignored ? [...others, { buildingId: building_id, kind: 'bonus' }] : others;
+        });
+    }
+
     /**
      * Défense retirée par une perte prévue, telle que l'évaluation la compte ; nulle si le chantier n'est pas construit au soir.
      * @param {PlanLossDTO} loss Perte prévue.
@@ -66,9 +100,11 @@ export class PlanningDefenseComponent {
         return this.store.evaluation()?.losses.find((candidate: PlannedLoss): boolean => candidate.buildingId === loss.buildingId && candidate.kind === loss.kind)?.defense ?? null;
     }
 
-    /** Ajoute une perte : premier chantier construit qui n'en a pas encore, laissé détruire. */
+    /** Ajoute une destruction : premier chantier construit qui n'en a pas encore. */
     protected addLoss(): void {
-        const used: Set<number> = new Set<number>((this.store.draft()?.losses ?? []).map((loss: PlanLossDTO): number => loss.buildingId));
+        const used: Set<number> = new Set<number>((this.store.draft()?.losses ?? [])
+            .filter((loss: PlanLossDTO): boolean => loss.kind === 'destroyed')
+            .map((loss: PlanLossDTO): number => loss.buildingId));
         const candidate: LossCandidate | undefined = this.loss_candidates().find((entry: LossCandidate): boolean => !used.has(entry.id)) ?? this.loss_candidates()[0];
         if (candidate === undefined) {
             return;
@@ -79,15 +115,15 @@ export class PlanningDefenseComponent {
     }
 
     /**
-     * Change le chantier ou le type d'une perte.
+     * Change le chantier d'une destruction.
      * @param {number} index Rang de la perte.
-     * @param {Partial<PlanLossDTO>} change Champ modifié.
+     * @param {number} building_id Chantier.
      */
-    protected setLoss(index: number, change: Partial<PlanLossDTO>): void {
+    protected setLossBuilding(index: number, building_id: number): void {
         this.store.updateDraft((content: BuildingPlanContentDTO): void => {
             const loss: PlanLossDTO | undefined = content.losses?.[index];
             if (loss !== undefined) {
-                Object.assign(loss, change);
+                loss.buildingId = building_id;
             }
         });
     }
@@ -101,17 +137,6 @@ export class PlanningDefenseComponent {
             content.losses?.splice(index, 1);
         });
     }
-
-    /**
-     * Libellé d'un type de perte.
-     * @param {PlanLossKind} kind Type.
-     * @returns {string} Libellé.
-     */
-    protected lossKindLabel(kind: PlanLossKind): string {
-        return kind === 'destroyed' ? $localize`Détruit cette nuit` : $localize`Bonus d'évolution perdu cette nuit`;
-    }
-
-    protected readonly loss_kinds: PlanLossKind[] = ['destroyed', 'bonus'];
 
     /** Ajoute une source de défense vide. */
     protected addSource(): void {

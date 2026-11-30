@@ -122,6 +122,20 @@ describe('PlanningBudgetComponent', (): void => {
         expect(fake.draft()?.townLines[0].label).toBe('');
     });
 
+    it('affiche en lecture seule la ligne « PA comptés » d\'une consigne globale, après les lignes éditables', async (): Promise<void> => {
+        const plan: BuildingPlanContentDTO = content();
+        plan.programs.regular.push({ kind: 'task', task: { id: 'g', kind: 'free', label: 'Puits', pa: 1 }, budgetPa: 6 });
+        await render(plan);
+
+        const rows: HTMLElement[] = Array.from(root().querySelectorAll<HTMLElement>('table.lines tbody tr'));
+        expect(rows.length).toBe(2);
+        expect(rows[0].classList.contains('line')).toBe(true);
+        expect(rows[1].classList.contains('pool-task-line')).toBe(true);
+        expect(rows[1].querySelector('input, button, mat-select')).toBeNull();
+        expect(rows[1].textContent).toContain('Puits');
+        expect(rows[1].querySelector('mho-icon-ap')?.textContent).toContain('-6');
+    });
+
     it('lecture seule : les lignes de la ville ne se modifient pas', async (): Promise<void> => {
         await render();
         fake.can_edit.set(false);

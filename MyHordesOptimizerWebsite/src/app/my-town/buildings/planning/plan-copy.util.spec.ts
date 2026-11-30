@@ -1,5 +1,15 @@
-import { BuildingPlanContentDTO, emptyPlanContent, PlanItemDTO } from './plan.types';
+import { BuildingPlanContentDTO, emptyPlanContent, PlanItemDTO, PlanTaskItemDTO } from './plan.types';
 import { contentForCopy, mergeCopiedParts } from './plan-copy.util';
+import { CitizenRef, HomeLevelRef } from './plan-evaluation.util';
+import { PoolTaskContext } from './pool-tasks.util';
+
+/** Contexte de répartition : une citoyenne au niveau 3, niveaux 2 à 5 à 10 PA par niveau. */
+function context(): PoolTaskContext {
+    const citizen: CitizenRef = { userId: 1, name: 'A', banned: false, technician: false, homeLevel: 3, upgradeLevels: null };
+    const homes: Map<number, HomeLevelRef> = new Map<number, HomeLevelRef>([2, 3, 4, 5].map((level: number): [number, HomeLevelRef] =>
+        [level, { level, label: `Niv ${level}`, def: 0, ap: level * 10, apUrbanism: level * 10, resources: [], resourcesUrbanism: [] }]));
+    return { citizens: [citizen], homes, homeUpgrades: [], chaos: false };
+}
 
 function source(): BuildingPlanContentDTO {
     return {
@@ -19,8 +29,38 @@ function source(): BuildingPlanContentDTO {
 }
 
 describe('contentForCopy', (): void => {
+    function withPoolTasks(): BuildingPlanContentDTO {
+        return {
+            ...emptyPlanContent(),
+            programs: {
+                banned: [],
+                regular: [
+                    { kind: 'task', task: { id: 'h', kind: 'home', level: null, pa: 0 }, frozen: { '1': { level: 3, pa: 30 }, '99': { level: 2, pa: 20 } } },
+                    { kind: 'task', task: { id: 'a', kind: 'action', ref: 'home_crows', pa: 0 } },
+                    { kind: 'task', task: { id: 'f', kind: 'free', label: 'x', pa: 2 } }
+                ]
+            }
+        };
+    }
+
+    it('vers le jour courant : regèle les consignes globales calculées sur l\'état actuel, consigne libre non gelée', (): void => {
+        const content: BuildingPlanContentDTO = withPoolTasks();
+        const [home, action, free]: PlanItemDTO[] = contentForCopy(content, new Set<number>(), context(), true).programs.regular;
+
+        expect((home as PlanTaskItemDTO).frozen).toEqual({ '1': { level: 4, pa: 40 } });
+        expect((action as PlanTaskItemDTO).frozen).toEqual({ '1': { pa: 1 } });
+        expect('frozen' in free).toBe(false);
+        expect((content.programs.regular[0] as PlanTaskItemDTO).frozen).toEqual({ '1': { level: 3, pa: 30 }, '99': { level: 2, pa: 20 } });
+    });
+
+    it('vers un jour à venir : retire le gel (calcul direct jusqu\'au jour venu)', (): void => {
+        const items: PlanItemDTO[] = contentForCopy(withPoolTasks(), new Set<number>(), context(), false).programs.regular;
+
+        expect(items.some((item: PlanItemDTO): boolean => 'frozen' in item)).toBe(false);
+    });
+
     it('retire les étapes de construction des chantiers construits, dans les deux sections', (): void => {
-        const copy: BuildingPlanContentDTO = contentForCopy(source(), new Set<number>([1]));
+        const copy: BuildingPlanContentDTO = contentForCopy(source(), new Set<number>([1]), context(), true);
 
         expect(copy.programs.banned).toEqual([{ buildingId: 2, kind: 'build', targetRemaining: 0 }]);
         expect(copy.programs.regular.map((item: PlanItemDTO): unknown => ('buildingId' in item ? `${item.buildingId}${item.kind}` : item.kind)))
@@ -29,7 +69,7 @@ describe('contentForCopy', (): void => {
 
     it('garde les consignes, remet le budget validé à nul et ne modifie pas l\'original', (): void => {
         const original: BuildingPlanContentDTO = source();
-        const copy: BuildingPlanContentDTO = contentForCopy(original, new Set<number>([1]));
+        const copy: BuildingPlanContentDTO = contentForCopy(original, new Set<number>([1]), context(), true);
 
         expect(copy.instructions).toBe('Consigne');
         expect(copy.validatedBudget).toBeNull();
@@ -38,7 +78,7 @@ describe('contentForCopy', (): void => {
     });
 
     it('rien de construit : tout est repris', (): void => {
-        const copy: BuildingPlanContentDTO = contentForCopy(source(), new Set<number>());
+        const copy: BuildingPlanContentDTO = contentForCopy(source(), new Set<number>(), context(), true);
 
         expect(copy.programs).toEqual(source().programs);
     });

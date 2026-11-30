@@ -1,8 +1,9 @@
 import { BUILDING_EMOTES } from './building-emotes.const';
 import { budgetPost, FORUM_POST_LIMIT, mention, PostContext, programPost, splitForum } from './forum-post.util';
-import { BuildingPlanContentDTO, emptyPlanContent } from './plan.types';
+import { BuildingPlanContentDTO, emptyPlanContent, PlanTaskDTO } from './plan.types';
 import { BuildingRef, DayInput } from './plan-evaluation.util';
 import { FAKE_BUILDINGS, FAKE_CITIZENS, FAKE_HOMES, FAKE_REGULAR_CITIZENS, fakeEvaluation } from './planning.store.fake';
+import { expandPoolTasks } from './pool-tasks.util';
 
 function context(content: BuildingPlanContentDTO, evaluation_overrides: Partial<DayInput> = {}): PostContext {
     return {
@@ -146,6 +147,15 @@ describe('forum-post.util', (): void => {
             expect(text).toContain('Guitare : +40:ap:');
             expect(text).toContain('Portes : -2:ap:');
             expect(text).toContain('Budget : 82:ap: · Coût : 40:ap: · Reste : 42:ap:');
+        });
+
+        it('liste aussi la ligne « PA comptés » d\'une consigne globale, après les lignes ville', (): void => {
+            const content: BuildingPlanContentDTO = plan();
+            content.programs.regular.push({ kind: 'task', task: { id: 'g', kind: 'free', label: 'Puits', pa: 1 }, budgetPa: 6 });
+            const expanded: BuildingPlanContentDTO = expandPoolTasks(content, { citizens: FAKE_CITIZENS, homes: FAKE_HOMES, homeUpgrades: [], chaos: false });
+            const text: string = joined(budgetPost({ ...context(content), evaluation: fakeEvaluation(expanded) }));
+
+            expect(text).toContain('Portes : -2:ap:\n:middot: Puits : -6:ap:');
         });
 
         it('ligne liée à une source : PA calculés, pas la valeur stockée', (): void => {
@@ -322,6 +332,40 @@ describe('forum-post.util', (): void => {
     });
 
     describe('programPost', (): void => {
+        describe('consigne globale', (): void => {
+            function withTask(task: PlanTaskDTO, note?: string): BuildingPlanContentDTO {
+                return {
+                    ...emptyPlanContent(),
+                    citizens: [{ userId: 1, tasks: [{ kind: 'free', label: 'Perso', pa: 0 }] }],
+                    programs: { banned: [], regular: [{ buildingId: 1, kind: 'build', targetRemaining: 0 }, { kind: 'task', task, note }, { kind: 'instruction', text: 'Fin' }] }
+                };
+            }
+
+            it('une ligne à sa place, sans PA pour une habitation, avec sa note', (): void => {
+                const lines: string = joined(programPost(context(withTask({ id: 'g1', kind: 'home', level: 2, pa: 4 }, 'vite'))));
+
+                expect(lines).toMatch(/:middot: Mur[^\n]*\n:home: [^\n]*— vite\n\[i\]Fin\[\/i\]/);
+                expect(lines).not.toContain('(4:ap:)');
+            });
+
+            it('PA affichés pour une consigne libre, aucun pour une action (PA propres à chacun)', (): void => {
+                expect(joined(programPost(context(withTask({ id: 'g1', kind: 'free', label: 'Puits', pa: 3 }))))).toContain('Puits (3:ap:)');
+                expect(joined(programPost(context(withTask({ id: 'g1', kind: 'action', ref: 'home_crows', pa: 0 }))))).not.toContain(':ap:)');
+            });
+
+            it('habitation au niveau suivant de chacun : libellé explicite', (): void => {
+                expect(joined(programPost(context(withTask({ id: 'g1', kind: 'home', level: null, pa: 0 }))))).toContain(':home: Améliorer sa maison (niveau suivant)');
+            });
+
+            it('ne cite aucun citoyen et laisse le bloc des consignes individuelles', (): void => {
+                const text: string = joined(programPost(context(withTask({ id: 'g1', kind: 'home', level: 2, pa: 4 }, 'NOTEGLOBALE'))));
+
+                expect(text.match(/Consignes individuelles pour/g)?.length).toBe(1);
+                expect(text.split('Consignes individuelles pour')[1].split('[/collapse]')[0]).toContain('Perso');
+                expect(text.split('Consignes individuelles pour')[1].split('[/collapse]')[0]).not.toContain('NOTEGLOBALE');
+            });
+        });
+
         function plan(): BuildingPlanContentDTO {
             return {
                 ...emptyPlanContent(),

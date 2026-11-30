@@ -26,7 +26,7 @@ export class CitizenFiltersStore {
 
     /** Toutes les lignes du jour affiché. */
     public readonly rows: Signal<TrackingRow[]> = computed((): TrackingRow[] => {
-        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const draft: BuildingPlanContentDTO | null = this.store.effective_draft();
         return draft === null ? [] : trackingRows(this.store.citizens_full(), this.store.citizens(), draft, this.store.selected_day(), this.store.homes());
     });
 

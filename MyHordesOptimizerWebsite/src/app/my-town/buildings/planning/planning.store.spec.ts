@@ -7,7 +7,7 @@ import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import type { Mock, MockInstance } from 'vitest';
 
 import { environment } from '../../../../environments/environment';
-import { DailyActionEnum } from '../../../_abstract_model/enum/daily-action.enum';
+import { dailyActionAp, DailyActionEnum } from '../../../_abstract_model/enum/daily-action.enum';
 import { PlanLockDTO, RealtimeBuildingPlansService } from '../../../_abstract_model/realtime-services/realtime-building-plans.service';
 import { AuthenticationService } from '../../../_abstract_model/services/authentication.service';
 import { BuildingPlanService } from '../../../_abstract_model/services/building-plan.service';
@@ -24,18 +24,24 @@ import { TownContextService } from '../../../_core/services/town-context.service
 import { getMaxAttack } from '../../../_core/utilities/estimations.util';
 import { setObservedTown, setTown, setUser } from '../../../_core/utilities/localstorage.util';
 import { simulatedCitizens } from '../../../pre-town/simulated-citizens.util';
+import { CitizenCapacity } from './budget.util';
 import {
     BuildingPlanContentDTO,
     BuildingPlanDTO,
     BuildingPlanRequestDTO,
     BuildingPlansDTO,
     emptyPlanContent,
+    PlanCitizenDTO,
+    PlanFrozenTargetDTO,
+    PlanItemDTO,
     PlanTaskDTO,
+    PlanTaskItemDTO,
     TownBuildingStateDTO
 } from './plan.types';
 import { BuildingRef, DayEvaluation, URBANISM_UID } from './plan-evaluation.util';
 import { AUTOSAVE_DELAY_MS, AUTOSAVE_MAX_WAIT_MS, PlanningStore } from './planning.store';
-import { ToggleContext } from './program-edit.util';
+import { freezePoolTask } from './pool-tasks.util';
+import { moveItem, ToggleContext } from './program-edit.util';
 import { TaskCheckService } from './task-check.service';
 
 const TODAY: number = 10;
@@ -370,6 +376,118 @@ describe('PlanningStore', (): void => {
 
             expect(store.evaluation()).toBeNull();
             expect(store.banned_pool_forced()).toBe(true);
+        });
+    });
+
+    describe('consignes globales de poche', (): void => {
+        const GLOBAL_TASK: PlanItemDTO = { kind: 'task', task: { id: 'g1', kind: 'action', ref: 'x', pa: 1 } };
+
+        function paCapacity(user_id: number): number | undefined {
+            return store.evaluation()?.capacities.find((capacity: CitizenCapacity): boolean => capacity.userId === user_id)?.paCapacity;
+        }
+
+        function createTwoCitizens(): PlanningStore {
+            return create(plans_dto([plan()]), {
+                citizens: [
+                    Object.assign(new Citizen(), { id: 1, name: 'A', is_dead: false }),
+                    Object.assign(new Citizen(), { id: 2, name: 'B', is_dead: false, is_shunned: true })
+                ]
+            });
+        }
+
+        it('la capacité baisse de 1 PA dans la poche cible seulement, selon la poche du programme', (): void => {
+            store = createTwoCitizens();
+            const base_a: number = paCapacity(1) ?? 0;
+            const base_b: number = paCapacity(2) ?? 0;
+
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.programs.regular.push(GLOBAL_TASK);
+            });
+            expect(paCapacity(1)).toBe(base_a - 1);
+            expect(paCapacity(2)).toBe(base_b);
+
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                moveItem(content, { pool: 'regular', index: content.programs.regular.length - 1 }, { pool: 'banned', index: 0 });
+            });
+            expect(paCapacity(1)).toBe(base_a);
+            expect(paCapacity(2)).toBe(base_b - 1);
+        });
+
+        it('Fouiller les déchets : copié chez les non-bannis le jour où le chaos est coché, pas le jour sans chaos', (): void => {
+            const trash: PlanItemDTO = { kind: 'task', task: { id: 'g2', kind: 'action', ref: 'trash', pa: 1 } };
+            const programs: BuildingPlanContentDTO['programs'] = { banned: [], regular: [trash] };
+            store = create(plans_dto([
+                plan(),
+                plan({ id: 8, day: TODAY + 1, content: { ...emptyPlanContent(), programs } }),
+                plan({ id: 9, day: TODAY + 2, content: { ...emptyPlanContent(), programs, chaos: true } })
+            ]));
+            store.selectDay(TODAY + 1);
+            const without_chaos: number = paCapacity(1) ?? 0;
+            store.selectDay(TODAY + 2);
+            const with_chaos: number = paCapacity(1) ?? 0;
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.programs.regular = [];
+            });
+
+            // PA de la copie = PA par utilisation x utilisations proposées (mêmes helpers que le dialogue d'ajout en masse).
+            expect(with_chaos).toBe((paCapacity(1) ?? 0) - dailyActionAp(DailyActionEnum.TRASH, null));
+            expect(without_chaos).toBe(paCapacity(1) ?? 0);
+        });
+
+        it('Fouiller les déchets : copié le jour suivant un chaos coché un jour intermédiaire', (): void => {
+            const trash: PlanItemDTO = { kind: 'task', task: { id: 'g2', kind: 'action', ref: 'trash', pa: 1 } };
+            store = create(plans_dto([
+                plan(),
+                plan({ id: 8, day: TODAY + 1, content: { ...emptyPlanContent(), chaos: true } }),
+                plan({ id: 9, day: TODAY + 2, content: { ...emptyPlanContent(), programs: { banned: [], regular: [trash] } } })
+            ]));
+            store.selectDay(TODAY + 2);
+            const with_copy: number = paCapacity(1) ?? 0;
+            const tasks: PlanTaskDTO[] = store.effective_draft()?.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === 1)?.tasks ?? [];
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.programs.regular = [];
+            });
+
+            expect(tasks.map((task: PlanTaskDTO): string | null | undefined => task.id)).toEqual(['g2']);
+            expect(with_copy).toBe((paCapacity(1) ?? 0) - dailyActionAp(DailyActionEnum.TRASH, null));
+        });
+
+        it('enregistrement du jour courant : complète le gel des arrivants dans l\'envoi et la copie de travail, entrées existantes gardées', async (): Promise<void> => {
+            store = createTwoCitizens();
+            save_plan.mockImplementation((request: BuildingPlanRequestDTO): Observable<BuildingPlanDTO> => of(plan({ version: 4, content: request.content })));
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.programs.regular.push({ ...GLOBAL_TASK, frozen: { '99': { pa: 7 } } } as PlanTaskItemDTO);
+            });
+            store.save();
+            await settle();
+
+            const expected: Record<string, PlanFrozenTargetDTO> = { '1': { pa: 1 }, '99': { pa: 7 } };
+            expect((save_plan.mock.calls[0][0].content.programs.regular.at(-1) as PlanTaskItemDTO).frozen).toEqual(expected);
+            expect((store.draft()?.programs.regular.at(-1) as PlanTaskItemDTO).frozen).toEqual(expected);
+        });
+
+        it('enregistrement d\'un jour à venir : envoie les consignes globales sans gel', async (): Promise<void> => {
+            const programs: BuildingPlanContentDTO['programs'] = { banned: [], regular: [{ ...GLOBAL_TASK, frozen: { '1': { pa: 1 } } } as PlanTaskItemDTO] };
+            store = create(plans_dto([plan(), plan({ id: 8, day: TODAY + 1, content: { ...emptyPlanContent(), programs } })]));
+            save_plan.mockImplementation((request: BuildingPlanRequestDTO): Observable<BuildingPlanDTO> => of(plan({ id: 8, day: TODAY + 1, version: 4, content: request.content })));
+            store.selectDay(TODAY + 1);
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.basePa = 21;
+            });
+            store.save();
+            await settle();
+
+            expect('frozen' in save_plan.mock.calls[0][0].content.programs.regular[0]).toBe(false);
+        });
+
+        it('effective_draft porte la copie dans citizens[].tasks, draft non', (): void => {
+            store = createTwoCitizens();
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.programs.regular.push(GLOBAL_TASK);
+            });
+
+            expect(store.draft()?.citizens.flatMap((entry: PlanCitizenDTO): PlanTaskDTO[] => entry.tasks)).toEqual([]);
+            expect(store.effective_draft()?.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === 1)?.tasks.length).toBe(1);
         });
     });
 
@@ -2136,6 +2254,16 @@ describe('PlanningStore', (): void => {
             expect(save_plan.mock.calls[0][0].content.programs.regular).toEqual([{ buildingId: 9, kind: 'build', targetRemaining: 0 }]);
         });
 
+        it('vers un jour à venir : consignes globales copiées sans gel', (): void => {
+            const programs: BuildingPlanContentDTO['programs'] = { banned: [], regular: [{ kind: 'task', task: { id: 'h', kind: 'home', level: null, pa: 0 }, frozen: { '1': { level: 3, pa: 30 } } }] };
+            store = createCopy([plan({ content: { ...emptyPlanContent(), programs } })]);
+            save_plan.mockReturnValue(of(plan({ id: 9, day: TODAY + 1, name: 'Copie' })));
+
+            store.copyPlanBetweenDays(TODAY, TODAY + 1, 'Copie');
+
+            expect('frozen' in save_plan.mock.calls[0][0].content.programs.regular[0]).toBe(false);
+        });
+
         it('jour source sans proposition : aucune sauvegarde', (): void => {
             store = createCopy();
 
@@ -2183,6 +2311,21 @@ describe('PlanningStore', (): void => {
             expect(store.draft()?.instructions).toBe('Source');
             expect(store.draft()?.basePa).toBe(19);
             expect(store.dirty()).toBe(true);
+        });
+
+        it('copie depuis un autre jour : les gels du jour source sont recalculés sur les niveaux actuels', (): void => {
+            const task: PlanTaskDTO = { id: 'h', kind: 'home', level: null, pa: 0 };
+            const source: BuildingPlanDTO = plan({
+                id: 8, day: TODAY + 1,
+                content: { ...emptyPlanContent(), programs: { banned: [], regular: [{ kind: 'task', task, frozen: { '999': { level: 9, pa: 99 } } }] } }
+            });
+            store = createCopy([plan(), source]);
+
+            store.copyPlanFromDay(TODAY + 1, { budget: false, programs: true });
+
+            const draft: BuildingPlanContentDTO = store.draft() as BuildingPlanContentDTO;
+            expect((draft.programs.regular[0] as PlanTaskItemDTO).frozen).toEqual(freezePoolTask(draft, 'regular', task, store.pool_task_context()));
+            expect((draft.programs.regular[0] as PlanTaskItemDTO).frozen?.['999']).toBeUndefined();
         });
 
         it('depuis un jour sans proposition ou sans partie choisie : rien ne change', (): void => {

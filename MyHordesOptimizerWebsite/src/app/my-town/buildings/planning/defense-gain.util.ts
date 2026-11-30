@@ -74,7 +74,8 @@ function consumedDefenseItems(resources: readonly ResourceCount[], defense_item_
 /**
  * Défense réellement gagnée par la ville avec les chantiers terminés et les montées de maison de la journée :
  * - défense propre des chantiers ;
- * - moins la défense des objets de défense consommés en banque (arrondi de la banque à l'inférieur, comme le jeu) ;
+ * - moins la défense des objets de défense consommés en banque par les chantiers et les travaux de maison (arrondi de la banque
+ *   à l'inférieur, comme le jeu) ;
  * - Habitations fortifiées : +4 par maison de citoyen vivant, comptée à 40 % (80 % avec Quartiers circulaires) ;
  * - Quartiers circulaires : la défense des maisons passe de 40 % à 80 % ;
  * - Fixations de défenses : multiplicateur des objets de défense +0,5 ;
@@ -87,6 +88,7 @@ function consumedDefenseItems(resources: readonly ResourceCount[], defense_item_
  * @param {DefenseGainContext} context État de la ville au début de la journée.
  * @param {number} voted_item_step Hausse du multiplicateur des objets de défense par le vote du soir sur les Fixations.
  * @param {number | null} voted_scale Échelle de la défense après le vote du soir sur l'Ajustement défensif, nulle sans.
+ * @param {readonly ResourceCount[]} home_resources Ressources consommées par les travaux de maison de la journée.
  * @returns {DefenseGainResult} Gain et composantes au soir.
  */
 export function defenseGain(
@@ -94,7 +96,8 @@ export function defenseGain(
     home_raw_gain: number,
     context: DefenseGainContext,
     voted_item_step: number = 0,
-    voted_scale: number | null = null
+    voted_scale: number | null = null,
+    home_resources: readonly ResourceCount[] = []
 ): DefenseGainResult {
     const factors: TownDefenseFactors = context.factors;
     const completed_uids: ReadonlySet<string> = new Set<string>(completed.map((building: BuildingRef): string => building.uid));
@@ -108,6 +111,7 @@ export function defenseGain(
     const consumed: number = Math.min(
         factors.defenseItems,
         completed.reduce((sum: number, building: BuildingRef): number => sum + consumedDefenseItems(building.resources, context.defenseItemIds), 0)
+            + consumedDefenseItems(home_resources, context.defenseItemIds)
     );
     const item_factor_after: number = factors.itemFactor + (is_new(DEFENSE_FIXINGS_UID) ? DEFENSE_FIXINGS_STEP : 0) + voted_item_step;
     const items_before: number = Math.floor(factors.defenseItems * factors.itemFactor);
@@ -206,6 +210,7 @@ const DEFAULT_RANK: number = 4;
  * @param {number} voted_item_step Hausse du multiplicateur des objets de défense par le vote du soir sur les Fixations.
  * @param {ReadonlyMap<number, BuildingRef>} buildings Chantiers par id, pour remonter les parents.
  * @param {number | null} voted_scale Échelle de la défense après le vote du soir sur l'Ajustement défensif, nulle sans.
+ * @param {readonly ResourceCount[]} home_resources Ressources consommées par les travaux de maison de la journée.
  * @returns {PlannedDefense} Défense par chantier et gain du vote.
  */
 export function plannedDefenseGains(
@@ -215,10 +220,11 @@ export function plannedDefenseGains(
     context: DefenseGainContext,
     voted_item_step: number,
     buildings: ReadonlyMap<number, BuildingRef> = new Map<number, BuildingRef>(),
-    voted_scale: number | null = null
+    voted_scale: number | null = null,
+    home_resources: readonly ResourceCount[] = []
 ): PlannedDefense {
     const total = (buildings: readonly BuildingRef[], voted: boolean): number =>
-        defenseGain(buildings, home_raw_gain, context, voted ? voted_item_step : 0, voted ? voted_scale : null).total;
+        defenseGain(buildings, home_raw_gain, context, voted ? voted_item_step : 0, voted ? voted_scale : null, home_resources).total;
     const vote_rank: number = voted_scale !== null ? SCALE_VOTE_RANK : VOTE_RANK;
     const rank = (building: BuildingRef): number => GAIN_RANKS.get(building.uid) ?? DEFAULT_RANK;
     // null : le vote.

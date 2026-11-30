@@ -1,8 +1,9 @@
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Injector, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -17,12 +18,41 @@ import { Building } from '../../../../_abstract_model/types/building.class';
 import { IconApComponent } from '../../../../_shared/icon-ap/icon-ap.component';
 import { repairLifeAfterPa, repairPaFor, StepIssue, StepResult } from '../building-progress.util';
 import { BuildingUpgradesDTO, upgradeLevelText } from '../building-upgrades.types';
-import { BuildingPlanContentDTO, isBuildingStep, PlanItemDTO, PlanPool, PlanStepDTO, PlanStepKind, PlanStepMode, stepMode } from '../plan.types';
+import { PlanningBulkTaskDialogComponent, PlanningBulkTaskDialogData } from '../bulk-task-dialog/planning-bulk-task-dialog.component';
+import {
+    BuildingPlanContentDTO,
+    isBuildingStep,
+    isPoolTask,
+    PlanFrozenTargetDTO,
+    PlanItemDTO,
+    PlanPool,
+    PlanStepDTO,
+    PlanStepKind,
+    PlanStepMode,
+    PlanTaskDTO,
+    PlanTaskItemDTO,
+    stepMode
+} from '../plan.types';
 import { stepIssueLabel } from '../plan-alerts.util';
 import { BuildingRef, DayEvaluation, EveningVote, WORKSHOP_UID } from '../plan-evaluation.util';
 import { PlanningStore } from '../planning.store';
 import { toNonNegativeInt } from '../planning-input.util';
-import { addInstruction, ItemPosition, moveItem, removeItem, setInstructions, setInstructionText, setStepMode, setStepNote } from '../program-edit.util';
+import { taskIcon, taskLabel } from '../planning-labels.util';
+import { freezePoolTask, poolTaskAutoPa, PoolTaskContext, sameFreezeTarget } from '../pool-tasks.util';
+import {
+    addInstruction,
+    addPoolTask,
+    ItemPosition,
+    moveItem,
+    removeItem,
+    replacePoolTask,
+    setInstructions,
+    setInstructionText,
+    setPoolTaskBudgetPa,
+    setPoolTaskNote,
+    setStepMode,
+    setStepNote
+} from '../program-edit.util';
 import { repairHpPerAp } from '../workshop.util';
 
 const angular_common: Imports = [FormsModule, NgTemplateOutlet];
@@ -65,6 +95,8 @@ export class PlanningProgramComponent {
     public readonly choose: OutputEmitterRef<PlanPool> = output<PlanPool>();
 
     protected readonly store: PlanningStore = inject(PlanningStore);
+    private readonly dialog: MatDialog = inject(MatDialog);
+    private readonly injector: Injector = inject(Injector);
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
     protected readonly issueLabel: (issue: StepIssue) => string = stepIssueLabel;
     private readonly locale: string = moment.locale();
@@ -98,6 +130,170 @@ export class PlanningProgramComponent {
      */
     protected asStep(item: PlanItemDTO): PlanStepDTO | null {
         return isBuildingStep(item) ? item : null;
+    }
+
+    /**
+     * Consigne globale, ou nul pour un autre élément.
+     * @param {PlanItemDTO} item Élément.
+     * @returns {PlanTaskItemDTO | null} Consigne globale.
+     */
+    protected asPoolTask(item: PlanItemDTO): PlanTaskItemDTO | null {
+        return isPoolTask(item) ? item : null;
+    }
+
+    /**
+     * Libellé d'une consigne globale.
+     * @param {PlanTaskDTO} task Tâche.
+     * @returns {string} Libellé.
+     */
+    protected taskText(task: PlanTaskDTO): string {
+        return taskLabel(task, this.store.homes());
+    }
+
+    /**
+     * Icône d'une consigne globale, vide sans icône.
+     * @param {PlanTaskDTO} task Tâche.
+     * @returns {string} Chemin de l'icône.
+     */
+    protected taskImage(task: PlanTaskDTO): string {
+        const img: string = taskIcon(task);
+        return img === '' ? '' : HORDES_IMG_REPO + img;
+    }
+
+    /** PA calculés de chaque consigne globale pour sa poche (par identifiant), recalculés une fois par changement du contenu. */
+    private readonly auto_pa: Signal<ReadonlyMap<string, number>> = computed((): ReadonlyMap<string, number> => {
+        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const result: Map<string, number> = new Map<string, number>();
+        if (draft === null) {
+            return result;
+        }
+        const context: PoolTaskContext = this.store.pool_task_context();
+        for (const pool of ['banned', 'regular'] as PlanPool[]) {
+            for (const item of draft.programs[pool]) {
+                if (isPoolTask(item) && typeof item.task.id === 'string') {
+                    result.set(item.task.id, poolTaskAutoPa(draft, pool, item, context));
+                }
+            }
+        }
+        return result;
+    });
+
+    /**
+     * PA calculés d'une consigne globale pour sa poche, proposés quand « PA comptés » est vide.
+     * @param {PlanTaskDTO} task Tâche.
+     * @returns {number} PA.
+     */
+    protected autoPa(task: PlanTaskDTO): number {
+        return this.auto_pa().get(task.id ?? '') ?? 0;
+    }
+
+    /**
+     * Ouvre la fenêtre de consigne globale ; la tâche validée est passée à `apply`.
+     * @param {PlanPool} pool Poche.
+     * @param {PlanTaskDTO | undefined} task Tâche à modifier, absente pour un ajout.
+     * @param {(task: PlanTaskDTO) => void} apply Application de la tâche validée.
+     */
+    private openPoolTask(pool: PlanPool, task: PlanTaskDTO | undefined, apply: (task: PlanTaskDTO) => void): void {
+        this.dialog.open<PlanningBulkTaskDialogComponent, PlanningBulkTaskDialogData, PlanTaskDTO | number>(PlanningBulkTaskDialogComponent, {
+            injector: this.injector,
+            data: { pool, task },
+            width: '28rem',
+            maxWidth: '95vw'
+        }).afterClosed().subscribe((result: PlanTaskDTO | number | undefined): void => {
+            if (typeof result === 'object') {
+                apply(result);
+            }
+        });
+    }
+
+    /**
+     * Gel d'une consigne globale à son rang, seulement le jour courant (un jour à venir reste en calcul direct jusqu'à ce jour).
+     * @param {BuildingPlanContentDTO} content Copie de travail.
+     * @param {PlanPool} pool Poche.
+     * @param {PlanTaskDTO} task Consigne.
+     * @param {number} [index] Rang dans le programme de la poche ; absent = en fin.
+     * @returns {Record<string, PlanFrozenTargetDTO> | null} Gel, nul hors jour courant ou pour une consigne libre.
+     */
+    private freeze(content: BuildingPlanContentDTO, pool: PlanPool, task: PlanTaskDTO, index?: number): Record<string, PlanFrozenTargetDTO> | null {
+        return this.store.selected_day() === this.store.current_day ? freezePoolTask(content, pool, task, this.store.pool_task_context(), index) : null;
+    }
+
+    /**
+     * Ajoute une consigne globale en fin de poche.
+     * @param {PlanPool} pool Poche.
+     */
+    protected addPoolTask(pool: PlanPool): void {
+        this.openPoolTask(pool, undefined, (task: PlanTaskDTO): void => {
+            this.store.updateDraft((content: BuildingPlanContentDTO): void => addPoolTask(content, pool, task, this.freeze(content, pool, task)));
+        });
+    }
+
+    /**
+     * Rouvre la fenêtre prérempli pour modifier une consigne globale.
+     * @param {PlanPool} pool Poche.
+     * @param {number} index Rang.
+     */
+    protected editPoolTask(pool: PlanPool, index: number): void {
+        const item: PlanItemDTO | undefined = this.items(pool)[index];
+        if (item === undefined || !isPoolTask(item)) {
+            return;
+        }
+        const id: string | null | undefined = item.task.id;
+        this.openPoolTask(pool, item.task, (task: PlanTaskDTO): void => {
+            this.store.flushEdits();
+            this.store.updateDraft((content: BuildingPlanContentDTO): void => {
+                for (const candidate of ['banned', 'regular'] as PlanPool[]) {
+                    const position: number = content.programs[candidate].findIndex((entry: PlanItemDTO): boolean => isPoolTask(entry) && entry.task.id === id);
+                    if (position >= 0) {
+                        const item: PlanTaskItemDTO = content.programs[candidate][position] as PlanTaskItemDTO;
+                        const fresh: Record<string, PlanFrozenTargetDTO> | null = this.freeze(content, candidate, task, position);
+                        // Même cible : un travail déjà fait n'est pas reciblé, seuls les citoyens sans entrée sont gelés.
+                        replacePoolTask(content, { pool: candidate, index: position }, task, fresh !== null && sameFreezeTarget(item.task, task) ? { ...fresh, ...item.frozen } : fresh);
+                        return;
+                    }
+                }
+            });
+        });
+    }
+
+    /**
+     * Note d'une consigne globale, appliquée après un court délai.
+     * @param {PlanPool} pool Poche.
+     * @param {number} index Rang.
+     * @param {string} value Saisie.
+     */
+    protected onPoolTaskNote(pool: PlanPool, index: number, value: string): void {
+        this.store.deferEdit(`note:${pool}:${index}`, (content: BuildingPlanContentDTO): void => {
+            setPoolTaskNote(content, { pool, index }, value);
+        });
+    }
+
+    /**
+     * PA comptés d'une consigne globale, appliqués après un court délai ; vide = calcul automatique.
+     * @param {PlanPool} pool Poche.
+     * @param {number} index Rang.
+     * @param {unknown} value Saisie.
+     * @param {HTMLInputElement} input Champ, resynchronisé sur la valeur retenue.
+     */
+    protected onBudgetPa(pool: PlanPool, index: number, value: unknown, input: HTMLInputElement): void {
+        const parsed: number | null = value === '' || value === null || value === undefined ? null : toNonNegativeInt(value);
+        if (parsed !== null && String(parsed) !== String(value)) {
+            input.value = String(parsed);
+        }
+        this.store.deferEdit(`budget:${pool}:${index}`, (content: BuildingPlanContentDTO): void => {
+            setPoolTaskBudgetPa(content, { pool, index }, parsed);
+        });
+    }
+
+    /**
+     * Vrai si le champ de note d'une consigne globale est visible : note existante ou saisie en cours.
+     * @param {PlanPool} pool Poche.
+     * @param {number} index Rang.
+     * @param {PlanTaskItemDTO} item Consigne globale.
+     * @returns {boolean} Vrai si visible.
+     */
+    protected showsPoolTaskNote(pool: PlanPool, index: number, item: PlanTaskItemDTO): boolean {
+        return (item.note ?? '') !== '' || this.noting().has(`${pool}:${index}`);
     }
 
     /**
@@ -543,6 +739,7 @@ export class PlanningProgramComponent {
 
     /**
      * Déplace un élément ; les saisies en attente sont appliquées avant (leurs rangs changent) et les champs de note refermés.
+     * Une consigne globale qui change de poche refige ses niveaux pour sa nouvelle poche.
      * @param {ItemPosition} from Position actuelle.
      * @param {ItemPosition} to Position voulue.
      */
@@ -552,6 +749,12 @@ export class PlanningProgramComponent {
         }
         this.store.flushEdits();
         this.noting.set(new Set<string>());
-        this.store.updateDraft((content: BuildingPlanContentDTO): void => moveItem(content, from, to));
+        this.store.updateDraft((content: BuildingPlanContentDTO): void => {
+            const item: PlanItemDTO | undefined = content.programs[from.pool][from.index];
+            moveItem(content, from, to);
+            if (item !== undefined && from.pool !== to.pool && isPoolTask(item)) {
+                item.frozen = this.freeze(content, to.pool, item.task, content.programs[to.pool].indexOf(item));
+            }
+        });
     }
 }

@@ -6,6 +6,7 @@ import { Citizen } from '../../../_abstract_model/types/citizen.class';
 import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
 import { Expedition } from '../../../_abstract_model/types/expedition.class';
 import { ExpeditionPart, ExpeditionPartRoute } from '../../../_abstract_model/types/expedition-part.class';
+import { HeroSkillLevels } from '../../../_abstract_model/types/hero-skill-levels';
 import { Home } from '../../../_abstract_model/types/home.class';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { ExpeditionPartPa } from './budget.util';
@@ -178,6 +179,13 @@ describe('planning-data.util', (): void => {
         it('reconnaît les héros par leur métier, inconnu sans métier', (): void => {
             const refs: CitizenRef[] = citizenRefs([citizen({ id: 1, job: JobEnum.CITIZEN }), citizen({ id: 2, job: JobEnum.TECHNICIAN }), citizen({ id: 3 })]);
             expect(refs.map((ref: CitizenRef): boolean | undefined => ref.heroic)).toEqual([false, true, undefined]);
+        });
+
+        it('reprend la clé du métier et les compétences héroïques', (): void => {
+            const hero_skills: HeroSkillLevels = { s: 1, u: null, p: null, e: null, r: null };
+            const ref: CitizenRef = citizenRefs([citizen({ job: JobEnum.TECHNICIAN, hero_skills })])[0];
+            expect(ref.jobKey).toBe(JobEnum.TECHNICIAN.key);
+            expect(ref.heroSkills).toEqual(hero_skills);
         });
 
         it('lit le niveau de maison, null quand il est absent', (): void => {

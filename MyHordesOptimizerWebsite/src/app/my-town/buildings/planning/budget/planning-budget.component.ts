@@ -45,10 +45,14 @@ export class PlanningBudgetComponent {
 
     /** Ventilation de la journée, vide sans évaluation. */
     protected readonly rows: Signal<BudgetRow[]> = computed((): BudgetRow[] => {
-        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const draft: BuildingPlanContentDTO | null = this.store.effective_draft();
         const evaluation: DayEvaluation | null = this.store.evaluation();
         return draft === null || evaluation === null ? [] : budgetBreakdown(draft, this.store.citizens(), evaluation);
     });
+
+    /** Lignes « PA comptés » des consignes globales, ajoutées par la répartition après les lignes de la ville (lecture seule). */
+    protected readonly pool_task_lines: Signal<PlanTownLineDTO[]> = computed((): PlanTownLineDTO[] =>
+        this.store.effective_draft()?.townLines.slice(this.store.draft()?.townLines.length ?? 0) ?? []);
 
     /** Sources proposées à l'ajout, dans l'ordre des boutons. */
     protected readonly presets: readonly SourcePreset[] = [
@@ -62,7 +66,7 @@ export class PlanningBudgetComponent {
 
     /** Date de validation du budget, mise en forme selon la langue du site ; nulle sans validation. */
     protected readonly validated_at: Signal<string | null> = computed((): string | null => {
-        const validated_at: string | undefined = this.store.draft()?.validatedBudget?.validatedAt;
+        const validated_at: string | undefined = this.store.effective_draft()?.validatedBudget?.validatedAt;
         return validated_at === undefined ? null : moment(validated_at).format('L LT');
     });
 
@@ -152,7 +156,7 @@ export class PlanningBudgetComponent {
      * @returns {number} PA.
      */
     protected linePa(line: PlanTownLineDTO, index: number): number {
-        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const draft: BuildingPlanContentDTO | null = this.store.effective_draft();
         return this.store.evaluation()?.linePa[index] ?? (draft === null ? line.pa : resolveTownLinePa(line, this.store.citizens(), draft));
     }
 

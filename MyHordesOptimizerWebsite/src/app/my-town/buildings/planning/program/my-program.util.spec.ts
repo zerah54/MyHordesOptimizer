@@ -1,5 +1,5 @@
 import { StepResult } from '../building-progress.util';
-import { BuildingPlanContentDTO, emptyPlanContent, PlanStepDTO } from '../plan.types';
+import { BuildingPlanContentDTO, emptyPlanContent, PlanStepDTO, PlanTaskDTO } from '../plan.types';
 import { DayEvaluation } from '../plan-evaluation.util';
 import { FAKE_CITIZENS, fakeEvaluation } from '../planning.store.fake';
 import { MyProgram, myProgram, MyProgramItem } from './my-program.util';
@@ -47,6 +47,21 @@ describe('myProgram', (): void => {
         expect(result.steps.map((step: StepResult): number => step.step.buildingId)).toEqual([3]);
     });
 
+    it('la case « banni » du plan l\'emporte sur l\'état du jeu', (): void => {
+        const plan: BuildingPlanContentDTO = content({
+            programs: { regular: [BUILD_WALL], banned: [REPAIR_GATE] },
+            citizens: [{ userId: 1, tasks: [], banned: true }, { userId: 2, tasks: [], banned: false }]
+        });
+
+        const soon_banned: MyProgram = program_of(1, plan) as MyProgram;
+        expect(soon_banned.steps.map((step: StepResult): number => step.step.buildingId)).toEqual([3]);
+        expect(soon_banned.notices).toContain('banned-forbidden');
+
+        const regular: MyProgram = program_of(2, plan) as MyProgram;
+        expect(regular.steps.map((step: StepResult): number => step.step.buildingId)).toEqual([1]);
+        expect(regular.notices).toEqual([]);
+    });
+
     it('banni sans BDE : construction interdite, seules les réparations restent', (): void => {
         const plan: BuildingPlanContentDTO = content({ programs: { regular: [], banned: [BUILD_WALL, REPAIR_GATE] } });
 
@@ -63,7 +78,7 @@ describe('myProgram', (): void => {
 
         const items: MyProgramItem[] = (program_of(1, plan) as MyProgram).items;
 
-        expect(items.map((item: MyProgramItem): string => (item.kind === 'step' ? `#${item.result.step.buildingId}` : item.text))).toEqual(['#1', 'Attendre l\'expé', '#3']);
+        expect(items.map((item: MyProgramItem): string => (item.kind === 'step' ? `#${item.result.step.buildingId}` : item.kind === 'instruction' ? item.text : ''))).toEqual(['#1', 'Attendre l\'expé', '#3']);
     });
 
     it('banni sans BDE : les consignes de sa poche restent avec les réparations', (): void => {
@@ -96,6 +111,32 @@ describe('myProgram', (): void => {
         const plan: BuildingPlanContentDTO = content({ citizens: [{ userId: 1, tasks: [{ kind: 'free', label: 'Gros chantier', pa: 25 }] }] });
 
         expect((program_of(1, plan) as MyProgram).notices).toContain('over-committed');
+    });
+
+    describe('consigne globale', (): void => {
+        const GLOBAL: PlanTaskDTO = { id: 'g1', kind: 'free', label: 'Puits', pa: 0 };
+
+        it('l\'élément devient un item task portant la copie du citoyen, hors de sa liste perso', (): void => {
+            const plan: BuildingPlanContentDTO = content({
+                programs: { regular: [BUILD_WALL, { kind: 'task', task: GLOBAL, note: 'vite' }], banned: [] },
+                citizens: [{ userId: 1, tasks: [{ ...GLOBAL, pa: 5 }, { id: 'p1', kind: 'free', label: 'Perso', pa: 1 }] }]
+            });
+
+            const result: MyProgram = program_of(1, plan) as MyProgram;
+
+            expect(result.items[1]).toEqual({ kind: 'task', task: { ...GLOBAL, pa: 5 }, note: 'vite' });
+            expect(result.tasks.map((task: PlanTaskDTO): string | null | undefined => task.id)).toEqual(['p1']);
+        });
+
+        it('absente quand la copie est omise, note nulle par défaut', (): void => {
+            const plan: BuildingPlanContentDTO = content({
+                programs: { regular: [{ kind: 'task', task: GLOBAL }], banned: [] },
+                citizens: [{ userId: 1, tasks: [{ ...GLOBAL }] }, { userId: 2, tasks: [] }]
+            });
+
+            expect((program_of(2, plan) as MyProgram).items).toEqual([]);
+            expect((program_of(1, plan) as MyProgram).items).toEqual([{ kind: 'task', task: GLOBAL, note: null }]);
+        });
     });
 
     it('PA d\'expédition du citoyen, 0 par défaut', (): void => {

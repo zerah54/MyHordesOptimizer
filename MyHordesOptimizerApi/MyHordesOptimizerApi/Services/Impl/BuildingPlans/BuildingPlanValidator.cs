@@ -2,6 +2,7 @@
 using MyHordesOptimizerApi.Exceptions;
 using MyHordesOptimizerApi.Extensions;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -19,7 +20,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
         private const int MaxPa = 1000;
         private const int MaxItemValue = 10000;
         private const int MaxPlanTier = 2;
-        private const int MaxUpgradeLevel = 20;
+        private const int MaxFrozenTargets = 100;
         /// <summary>Utilisations d'une action dans la journée : jusqu'à 5 fouilles des déchets (Fouineur 4, +1 par compétence héroïque).</summary>
         private const int MaxActionUses = 5;
         private static readonly string[] Pools = { "banned", "regular" };
@@ -43,7 +44,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             return trimmed;
         }
 
-        public static string SerializeContent(BuildingPlanContentDto? content)
+        public static string SerializeContent(BuildingPlanContentDto? content, HomeLimits limits)
         {
             if (content is null)
             {
@@ -80,7 +81,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
                 Check(citizen.Tasks.Count <= MaxRows, "Trop de tâches pour un citoyen.");
                 foreach (var task in citizen.Tasks)
                 {
-                    ValidateTask(task);
+                    ValidateTask(task, limits);
                 }
                 var ids = citizen.Tasks.Where(task => task.Id is not null).Select(task => task.Id).ToList();
                 Check(ids.Distinct().Count() == ids.Count, "Identifiant de tâche en double.");
@@ -94,7 +95,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             }
             foreach (var step in content.Programs.Banned.Concat(content.Programs.Regular))
             {
-                ValidateStep(step);
+                ValidateStep(step, limits);
             }
             foreach (var source in content.DefenseSources)
             {
@@ -114,8 +115,8 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             Check(values.Values.All(value => value >= 0 && value <= MaxItemValue), "Valeur d'objet invalide.");
         }
 
-        /// <summary>Une action porte sa clé ; une amélioration structurée (avec clé) porte un niveau visé.</summary>
-        private static void ValidateTask(PlanTaskDto task)
+        /// <summary>Une action porte sa clé ; une maison (nul admis : niveau suivant) ou une amélioration structurée (nul admis pour une consigne de poche : « chacun ») porte un niveau visé dans les bornes du référentiel.</summary>
+        private static void ValidateTask(PlanTaskDto task, HomeLimits limits, bool allowOpenLevel = false)
         {
             Check(TaskKinds.Contains(task.Kind), $"Type de tâche inconnu : {task.Kind}.");
             Check(task.Id is null || TaskIdPattern.IsMatch(task.Id), "Identifiant de tâche invalide.");
@@ -125,13 +126,40 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             Check(task.Kind != "action" || !string.IsNullOrWhiteSpace(task.Ref), "Action sans référence.");
             // La clé d'action finit dans l'URL des actions quotidiennes : seules des clés `a_z` sont admises.
             Check(task.Kind != "action" || ActionKeyPattern.IsMatch(task.Ref!), "Référence d'action invalide.");
-            Check(task.Kind != "homeUpgrade" || task.Ref is null || (task.Level >= 1 && task.Level <= MaxUpgradeLevel), "Niveau d'amélioration invalide.");
+            Check(task.Kind != "home" || task.Level is null || (task.Level >= 1 && task.Level <= limits.MaxHomeLevel), "Niveau d'habitation invalide.");
+            if (task.Kind == "homeUpgrade" && task.Ref is not null)
+            {
+                Check((allowOpenLevel && task.Level is null) || (task.Level >= 1 && task.Level <= limits.MaxUpgradeLevel(task.Ref)), "Niveau d'amélioration invalide.");
+            }
             Check(task.Count is null || (task.Kind == "action" && task.Count >= 1 && task.Count <= MaxActionUses), "Nombre d'utilisations invalide.");
         }
 
-        /// <summary>Une étape porte un chantier (build/repair) ou un texte (instruction), jamais les deux.</summary>
-        private static void ValidateStep(PlanStepDto step)
+        /// <summary>Une étape porte un chantier (build/repair), un texte (instruction) ou une tâche de poche (task), jamais plusieurs.</summary>
+        private static void ValidateStep(PlanStepDto step, HomeLimits limits)
         {
+            if (step.Kind != "task")
+            {
+                Check(step.Task is null && step.BudgetPa is null && step.Frozen is null, "Seule une consigne de poche porte une tâche, un budget ou des niveaux figés.");
+            }
+            if (step.Kind == "task")
+            {
+                Check(step.BuildingId is null && step.Text is null && step.Mode is null, "Une consigne de poche ne porte ni chantier, ni texte, ni mode.");
+                Check(step.Task is not null, "Consigne de poche sans tâche.");
+                Check(step.Task!.Id is not null, "Consigne de poche sans identifiant.");
+                ValidateTask(step.Task, limits, allowOpenLevel: true);
+                Check(step.Note is null || step.Note.Length <= MaxText, "Note d'étape trop longue.");
+                Check(step.BudgetPa is null || (step.BudgetPa >= 0 && step.BudgetPa <= MaxPa), "Budget de consigne invalide.");
+                if (step.Frozen is { } frozen)
+                {
+                    Check(step.Task.Kind != "free", "Une consigne libre n'est pas figée.");
+                    Check(frozen.Values.All(target => target is null || target.Count is null || (step.Task.Kind == "action" && target.Count >= 1 && target.Count <= MaxActionUses)), "Utilisations figées invalides.");
+                    Check(frozen.Count <= MaxFrozenTargets, "Trop de niveaux figés.");
+                    Check(frozen.Keys.All(key => int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0), "Citoyen de niveau figé invalide.");
+                    var maxFrozenLevel = step.Task.Kind == "home" ? limits.MaxHomeLevel : step.Task.Kind == "homeUpgrade" && step.Task.Ref is not null ? limits.MaxUpgradeLevel(step.Task.Ref) : 0;
+                    Check(frozen.Values.All(target => target is not null && target.Level >= 0 && target.Level <= maxFrozenLevel && target.Pa >= 0 && target.Pa <= MaxPa), "Niveau figé invalide.");
+                }
+                return;
+            }
             if (step.Kind == "instruction")
             {
                 Check(step.BuildingId is null, "Une consigne ne porte pas de chantier.");

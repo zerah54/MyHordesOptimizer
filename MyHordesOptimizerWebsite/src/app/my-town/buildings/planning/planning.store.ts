@@ -45,6 +45,7 @@ import { contentForCopy, CopyParts, mergeCopiedParts } from './plan-copy.util';
 import { BuildingRef, CitizenRef, DayEvaluation, evaluateDays, homeCosts, HomeLevelRef, URBANISM_UID } from './plan-evaluation.util';
 import { buildDayInputs } from './plan-inputs.util';
 import { bankMap, buildingRefs, builtUidsOf, citizenRefs, hasSlaveryOf, homeLevelRefs, itemValueMap } from './planning-data.util';
+import { expandPoolTasks, freezePoolTasksForDay, PoolTaskContext } from './pool-tasks.util';
 import { sanitizeContent, ToggleContext } from './program-edit.util';
 import { TaskCheckService } from './task-check.service';
 import { withTaskIds } from './task-id.util';
@@ -268,7 +269,7 @@ export class PlanningStore {
 
     /** Ville en chaos le jour affiché : imposé, ou coché sur la proposition d'un jour à venir. */
     public readonly chaos: Signal<boolean> = computed((): boolean =>
-        this.chaos_forced() || (this._selected_day() > this.current_day && this._draft()?.chaos === true));
+        this.dayChaos(this.chaos_forced(), this._selected_day(), this._draft()));
 
     /** Agrandissements de maison sans limite d'un par jour : ville en chaos ou en Pandémonium. */
     public readonly unlimited_home_levels: Signal<boolean> = computed((): boolean => this.chaos() || this.hardMode());
@@ -337,6 +338,31 @@ export class PlanningStore {
     /** Balises forum des objets, par uid. */
     public readonly item_emotes: Signal<ItemEmotesDTO> = computed((): ItemEmotesDTO => this.static_data()?.item_emotes ?? {});
 
+    /**
+     * Chaos d'un jour : déjà imposé, ou coché sur la proposition d'un jour à venir.
+     * @param {boolean} forced Chaos imposé ce jour (ville en chaos ou jour précédent en chaos).
+     * @param {number} day Jour.
+     * @param {BuildingPlanContentDTO | null} content Contenu du jour.
+     * @returns {boolean} Vrai si la ville est en chaos ce jour.
+     */
+    private dayChaos(forced: boolean, day: number, content: BuildingPlanContentDTO | null): boolean {
+        return forced || (day > this.current_day && content?.chaos === true);
+    }
+
+    /** Contexte de répartition des consignes globales : citoyens, maisons et chaos du jour affiché. */
+    public readonly pool_task_context: Signal<PoolTaskContext> = computed((): PoolTaskContext => ({
+        citizens: this.citizens(),
+        homes: this.homes(),
+        homeUpgrades: this.home_upgrades(),
+        chaos: this.chaos()
+    }));
+
+    /** Copie de travail dont les consignes globales sont recopiées chez chaque citoyen de leur poche ; lecture seule des consommateurs. */
+    public readonly effective_draft: Signal<BuildingPlanContentDTO | null> = computed((): BuildingPlanContentDTO | null => {
+        const draft: BuildingPlanContentDTO | null = this._draft();
+        return draft === null ? null : expandPoolTasks(draft, this.pool_task_context());
+    });
+
     /** Évaluation du jour sélectionné, chaînée depuis aujourd'hui ; nulle pour un jour passé ou sans copie de travail. */
     public readonly evaluation: Signal<DayEvaluation | null> = computed((): DayEvaluation | null => {
         const data: PlanningStatic | null = this.static_data();
@@ -346,9 +372,13 @@ export class PlanningStore {
         if (data === null || plans === null || draft === null || day < this.current_day) {
             return null;
         }
+        const context: PoolTaskContext = this.pool_task_context();
         const contents: BuildingPlanContentDTO[] = [];
+        let chaos: boolean = getTown()?.is_chaos === true;
         for (let current: number = this.current_day; current <= day; current++) {
-            contents.push(current === day ? draft : (this.effectivePlanOf(plans, current)?.content ?? emptyPlanContent()));
+            const content: BuildingPlanContentDTO = current === day ? draft : (this.effectivePlanOf(plans, current)?.content ?? emptyPlanContent());
+            chaos = this.dayChaos(chaos, current, content);
+            contents.push(expandPoolTasks(content, { ...context, chaos }));
         }
         const inputs: ReturnType<typeof buildDayInputs> = buildDayInputs(
             { data: { ...data, plans }, days: this.loaded_days(), hard_mode: this.hardMode(), locale: moment.locale() },
@@ -499,7 +529,7 @@ export class PlanningStore {
         if (to_day < this.current_day) {
             return;
         }
-        const copied: BuildingPlanContentDTO | null = this.copySource(from_day);
+        const copied: BuildingPlanContentDTO | null = this.copySource(from_day, to_day);
         if (copied !== null) {
             this.addPlan(name.slice(0, 64), copied, to_day);
         }
@@ -514,7 +544,7 @@ export class PlanningStore {
         if (!parts.budget && !parts.programs) {
             return;
         }
-        const copied: BuildingPlanContentDTO | null = this.copySource(from_day);
+        const copied: BuildingPlanContentDTO | null = this.copySource(from_day, this._selected_day());
         if (copied !== null) {
             this.updateDraft((content: BuildingPlanContentDTO): void => {
                 Object.assign(content, mergeCopiedParts(content, copied, parts));
@@ -774,9 +804,10 @@ export class PlanningStore {
     /**
      * Contenu à copier depuis un jour : copie de travail pour le jour affiché, sinon proposition effective (ou la première) de ce jour.
      * @param {number} from_day Jour source.
+     * @param {number} to_day Jour cible : gel des consignes globales le jour courant, aucun gel pour un jour à venir.
      * @returns {BuildingPlanContentDTO | null} Contenu prêt à copier, nul sans proposition.
      */
-    private copySource(from_day: number): BuildingPlanContentDTO | null {
+    private copySource(from_day: number, to_day: number): BuildingPlanContentDTO | null {
         let source: BuildingPlanContentDTO | null;
         if (from_day === this._selected_day()) {
             this.flushEdits();
@@ -791,7 +822,7 @@ export class PlanningStore {
         const built_ids: Set<number> = new Set<number>((this.static_data()?.state.buildings ?? [])
             .filter((state: TownBuildingStateDTO): boolean => state.isBuilt)
             .map((state: TownBuildingStateDTO): number => state.buildingId));
-        return contentForCopy(source, built_ids);
+        return contentForCopy(source, built_ids, this.pool_task_context(), to_day === this.current_day);
     }
 
     private addPlan(name: string, content: BuildingPlanContentDTO, day: number = this._selected_day()): void {
@@ -946,14 +977,20 @@ export class PlanningStore {
     }
 
     /**
-     * Envoie la copie de travail de la proposition sélectionnée, avec la version lue.
+     * Envoie la copie de travail de la proposition sélectionnée, avec la version lue ; le gel des consignes globales y est d'abord
+     * complété (jour courant) ou retiré (jour à venir), copie de travail comprise.
      * @returns {Promise<boolean>} Vrai si l'enregistrement est accepté.
      */
     private sendDraft(): Promise<boolean> {
         const plan: BuildingPlanDTO | null = this.selected_plan();
-        const draft: BuildingPlanContentDTO | null = this._draft();
-        if (plan === null || draft === null) {
+        const unfrozen: BuildingPlanContentDTO | null = this._draft();
+        if (plan === null || unfrozen === null) {
             return Promise.resolve(true);
+        }
+        const draft: BuildingPlanContentDTO = plan.day < this.current_day ? unfrozen
+            : freezePoolTasksForDay(unfrozen, this.pool_task_context(), plan.day === this.current_day);
+        if (draft !== unfrozen) {
+            this._draft.set(draft);
         }
         const sent: number = this.revision;
         const epoch: number = this.draft_epoch;

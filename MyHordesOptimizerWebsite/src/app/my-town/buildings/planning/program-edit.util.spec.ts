@@ -1,16 +1,20 @@
 import { BuildingProgress } from './building-progress.util';
-import { BuildingPlanContentDTO, emptyPlanContent, isBuildingStep, PlanItemDTO, PlanStepDTO } from './plan.types';
+import { BuildingPlanContentDTO, emptyPlanContent, isBuildingStep, PlanItemDTO, PlanStepDTO, PlanTaskDTO, PlanTaskItemDTO } from './plan.types';
 import {
     addInstruction,
+    addPoolTask,
     canToggleBuilding,
     defaultStep,
     hasBuilding,
     moveItem,
     removeItem,
+    replacePoolTask,
     sanitizeContent,
     setInstructions,
     setInstructionText,
     setPlanTier,
+    setPoolTaskBudgetPa,
+    setPoolTaskNote,
     setStepMode,
     setStepNote,
     toggleBuilding,
@@ -153,6 +157,27 @@ describe('program-edit.util', (): void => {
             expect(hasBuilding(content.programs.regular, 2)).toBe(true);
         });
 
+        it('setInstructionText ne modifie pas un élément task', (): void => {
+            const content: BuildingPlanContentDTO = emptyPlanContent();
+            content.programs.regular = [{ kind: 'task', task: { id: 'g1', kind: 'free', label: 'x', pa: 0 } }];
+            setInstructionText(content, { pool: 'regular', index: 0 }, 'Ignoré');
+            expect(content.programs.regular[0]).toEqual({ kind: 'task', task: { id: 'g1', kind: 'free', label: 'x', pa: 0 } });
+        });
+
+        it('sanitizeContent garde les éléments task, note rognée (vide → null), budgetPa conservé', (): void => {
+            const content: BuildingPlanContentDTO = emptyPlanContent();
+            const task: PlanTaskDTO = { id: 'g1', kind: 'free', label: 'x', pa: 0 };
+            content.programs.regular = [
+                { kind: 'task', task, note: '  ', budgetPa: 12 },
+                { kind: 'task', task, note: ' si soif ' },
+                { kind: 'task', task, budgetPa: undefined }
+            ];
+            const clean: PlanItemDTO[] = sanitizeContent(content).programs.regular;
+            expect(clean[0]).toEqual({ kind: 'task', task, note: null, budgetPa: 12 });
+            expect(clean[1]).toEqual({ kind: 'task', task, note: 'si soif' });
+            expect((clean[2] as { budgetPa?: number | null }).budgetPa ?? null).toBeNull();
+        });
+
         it('removeItem retire l\'élément désigné', (): void => {
             const content: BuildingPlanContentDTO = sample();
             removeItem(content, { pool: 'regular', index: 1 });
@@ -231,5 +256,76 @@ describe('program-edit.util', (): void => {
             expect(sanitizeContent(content).citizens[0].tasks.map((task: { id?: string | null }): string | null | undefined => task.id)).toEqual(['b', 'c']);
             expect(content.citizens[0].tasks.length).toBe(3);
         });
+    });
+});
+
+describe('consignes globales de poche', (): void => {
+    function poolItem(content: BuildingPlanContentDTO): PlanTaskItemDTO {
+        return content.programs.regular[0] as PlanTaskItemDTO;
+    }
+
+    function withTask(): BuildingPlanContentDTO {
+        const content: BuildingPlanContentDTO = emptyPlanContent();
+        content.programs.regular.push({ kind: 'task', task: { id: 'keep', kind: 'action', ref: 'a', count: null, pa: 0 }, note: 'n', budgetPa: 5 });
+        return content;
+    }
+
+    it('addPoolTask ajoute en fin de poche avec un id neuf', (): void => {
+        const content: BuildingPlanContentDTO = emptyPlanContent();
+        addPoolTask(content, 'regular', { kind: 'home', level: null, pa: 0 });
+
+        const item: PlanTaskItemDTO = poolItem(content);
+        expect(item.kind).toBe('task');
+        expect(typeof item.task.id).toBe('string');
+        expect(item.task.id).not.toBe('');
+    });
+
+    it('addPoolTask garde l\'id fourni', (): void => {
+        const content: BuildingPlanContentDTO = emptyPlanContent();
+        addPoolTask(content, 'banned', { id: 'x', kind: 'free', label: 'l', pa: 2 });
+
+        expect((content.programs.banned[0] as PlanTaskItemDTO).task.id).toBe('x');
+    });
+
+    it('replacePoolTask remplace la tâche en gardant id, note et budgetPa', (): void => {
+        const content: BuildingPlanContentDTO = withTask();
+        replacePoolTask(content, { pool: 'regular', index: 0 }, { kind: 'free', label: 'z', pa: 1 });
+
+        const item: PlanTaskItemDTO = poolItem(content);
+        expect(item.task).toEqual({ id: 'keep', kind: 'free', label: 'z', pa: 1 });
+        expect(item.note).toBe('n');
+        expect(item.budgetPa).toBe(5);
+    });
+
+    it('addPoolTask et replacePoolTask posent les niveaux figés, remplacés à la modification', (): void => {
+        const content: BuildingPlanContentDTO = emptyPlanContent();
+        addPoolTask(content, 'regular', { id: 'h', kind: 'home', level: null, pa: 0 }, { '1': { level: 3, pa: 30 } });
+        expect(poolItem(content).frozen).toEqual({ '1': { level: 3, pa: 30 } });
+        replacePoolTask(content, { pool: 'regular', index: 0 }, { kind: 'home', level: 4, pa: 0 }, { '1': { level: 4, pa: 70 } });
+        expect(poolItem(content).frozen).toEqual({ '1': { level: 4, pa: 70 } });
+        replacePoolTask(content, { pool: 'regular', index: 0 }, { kind: 'free', label: 'z', pa: 1 }, null);
+        expect(poolItem(content).frozen).toBeNull();
+    });
+
+    it('sanitizeContent garde les niveaux figés', (): void => {
+        const content: BuildingPlanContentDTO = emptyPlanContent();
+        content.programs.regular.push({ kind: 'task', task: { id: 'h', kind: 'home', pa: 0 }, frozen: { '7': { level: 2, pa: 12 } } });
+        expect((sanitizeContent(content).programs.regular[0] as PlanTaskItemDTO).frozen).toEqual({ '7': { level: 2, pa: 12 } });
+    });
+
+    it('setPoolTaskNote : vide -> null', (): void => {
+        const content: BuildingPlanContentDTO = withTask();
+        setPoolTaskNote(content, { pool: 'regular', index: 0 }, 'abc');
+        expect(poolItem(content).note).toBe('abc');
+        setPoolTaskNote(content, { pool: 'regular', index: 0 }, '  ');
+        expect(poolItem(content).note).toBeNull();
+    });
+
+    it('setPoolTaskBudgetPa : valeur ou null', (): void => {
+        const content: BuildingPlanContentDTO = withTask();
+        setPoolTaskBudgetPa(content, { pool: 'regular', index: 0 }, 12);
+        expect(poolItem(content).budgetPa).toBe(12);
+        setPoolTaskBudgetPa(content, { pool: 'regular', index: 0 }, null);
+        expect(poolItem(content).budgetPa).toBeNull();
     });
 });

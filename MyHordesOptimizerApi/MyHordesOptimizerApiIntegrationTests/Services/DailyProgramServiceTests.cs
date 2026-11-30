@@ -1,4 +1,6 @@
+using MyHordesOptimizerApi.Repository.Interfaces;
 using AutoMapper;
+using Microsoft.Extensions.Caching.Memory;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using MyHordesOptimizerApi;
@@ -62,7 +64,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                 userInfo,
                 new TownAccessService(provider.GetRequiredService<IServiceScopeFactory>(), userInfo),
                 provider.GetRequiredService<TownSyncLock>(),
-                provider.GetRequiredService<IMapper>());
+                provider.GetRequiredService<IMapper>(),
+                provider.GetRequiredService<IMyHordesCodeRepository>(),
+                provider.GetRequiredService<IMemoryCache>());
         }
 
         private MhoContext NewContext() => _factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();

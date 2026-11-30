@@ -1,5 +1,5 @@
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
-import { CitizenCapacity } from './budget.util';
+import { CitizenCapacity, TECHNICIAN_CP } from './budget.util';
 import { BuildingProgress } from './building-progress.util';
 import { RankedCandidate } from './defense.util';
 import { neutralDefenseFactors } from './defense-gain.util';
@@ -15,6 +15,7 @@ import {
     DayInput,
     evaluateDay,
     evaluateDays,
+    homeDefenseGainsByCitizen,
     HomeLevelRef,
     PYRE_UID,
     URBANISM_UID,
@@ -216,6 +217,45 @@ describe('plan-evaluation.util', (): void => {
             expect(evaluation.projectedDefense).toBe(1001);
             expect(evaluation.needs.get(5)).toBe(1);
             expect(evaluation.capacities[0].capacity).toBe(15);
+        });
+
+        it('les objets de défense consommés par une montée de maison sont retirés du gain et du classement', (): void => {
+            const homes: Map<number, HomeLevelRef> = new Map<number, HomeLevelRef>([
+                [1, { level: 1, label: 'Zelt', def: 1, ap: 2, apUrbanism: 2, resources: [], resourcesUrbanism: [] }],
+                [2, { level: 2, label: 'Bunker', def: 14, ap: 7, apUrbanism: 7, resources: [{ itemId: 5, count: 1 }, { itemId: 8, count: 3 }], resourcesUrbanism: [] }]
+            ]);
+            const citizens: CitizenRef[] = [{ userId: 1, name: 'A', banned: false, technician: false, homeLevel: 1, upgradeLevels: null }];
+
+            const evaluation: DayEvaluation = evaluateDay(input(
+                { citizens: [{ userId: 1, tasks: [{ kind: 'home', level: 2, pa: 7 }] }] },
+                { homes, citizens, defenseItemIds: new Set<number>([8]), defenseFactors: { ...neutralDefenseFactors(), defenseItems: 10 } }
+            ));
+
+            // Maison 1 → 2 : +13 de défense de maison, dont la ville compte 40 % (5), moins 3 objets de défense.
+            expect(evaluation.defenseGains.homes).toBe(2);
+            expect(evaluation.projectedDefense).toBe(1002);
+            expect(evaluation.ranking.find((candidate: RankedCandidate): boolean => candidate.label === 'Bunker')?.def).toBe(2);
+        });
+
+        it('homeDefenseGainsByCitizen : habitation au plus haut niveau visé et renforts d\'un héros, par citoyen', (): void => {
+            const homes: Map<number, HomeLevelRef> = new Map<number, HomeLevelRef>([
+                [1, { level: 1, label: 'Zelt', def: 1, ap: 2, apUrbanism: 2, resources: [], resourcesUrbanism: [] }],
+                [2, { level: 2, label: 'Baracke', def: 4, ap: 4, apUrbanism: 4, resources: [], resourcesUrbanism: [] }],
+                [3, { level: 3, label: 'Hütte', def: 9, ap: 5, apUrbanism: 4, resources: [], resourcesUrbanism: [] }]
+            ]);
+            const citizens: CitizenRef[] = [
+                { userId: 1, name: 'A', banned: false, technician: false, homeLevel: 1, upgradeLevels: new Map<string, number>([[HomeEnum.HOUSE_DEFENSE.key, 0]]) },
+                { userId: 2, name: 'B', banned: false, technician: false, homeLevel: null, upgradeLevels: null }
+            ];
+            const plan: BuildingPlanContentDTO = {
+                ...emptyPlanContent(),
+                citizens: [
+                    { userId: 1, tasks: [{ kind: 'home', level: 2, pa: 4 }, { kind: 'home', level: 3, pa: 5 }, { kind: 'homeUpgrade', ref: HomeEnum.HOUSE_DEFENSE.key, level: 2, pa: 2 }] },
+                    { userId: 2, tasks: [{ kind: 'home', level: 2, pa: 4 }] }
+                ]
+            };
+
+            expect(homeDefenseGainsByCitizen(plan, citizens, homes)).toEqual(new Map<number, number>([[1, 8 + 2]]));
         });
 
         describe('renforts et clôture (travaux personnels)', (): void => {
@@ -682,6 +722,16 @@ describe('plan-evaluation.util', (): void => {
             expect(carried.buildingLevels.has('gate')).toBe(false);
         });
 
+        it('détruit et évolution ignorée : le bonus ne compte pas cette nuit et n\'est pas retiré deux fois le lendemain', (): void => {
+            const [day1, day2]: DayEvaluation[] = evaluateDays([
+                input({ losses: [{ buildingId: 3, kind: 'destroyed' }, { buildingId: 3, kind: 'bonus' }] }, { upgrades, buildingLevels: levels }),
+                input({}, { upgrades })
+            ]);
+
+            expect(day1.projectedDefense).toBe(985);
+            expect(day2.projectedDefense).toBe(980);
+        });
+
         it('le bonus perdu suit le niveau voté le soir même', (): void => {
             const evaluation: DayEvaluation = evaluateDay(input(
                 { eveningVoteBuildingId: 3, losses: [{ buildingId: 3, kind: 'bonus' }] },
@@ -690,6 +740,12 @@ describe('plan-evaluation.util', (): void => {
 
             expect(evaluation.losses[0].defense).toBe(45);
             expect(evaluation.projectedDefense).toBe(985);
+        });
+
+        it('évolutions du soir : bonus de chaque chantier construit, au niveau voté le soir même', (): void => {
+            expect(evaluateDay(input({}, { upgrades, buildingLevels: levels })).upgradeBonuses).toEqual(new Map<number, number>([[3, 15]]));
+            expect(evaluateDay(input({ eveningVoteBuildingId: 3 }, { upgrades, buildingLevels: levels })).upgradeBonuses).toEqual(new Map<number, number>([[3, 45]]));
+            expect(evaluateDay(input({}, { upgrades })).upgradeBonuses).toEqual(new Map<number, number>());
         });
 
         it('ignore un chantier non construit au soir ou temporaire', (): void => {
@@ -799,14 +855,14 @@ describe('plan-evaluation.util', (): void => {
             expect(budget([{ userId: 1, tasks: [], worker: true, ghoul: false }])).toBe(19);
         });
 
-        it('compte les ouvriers (goule déduite), le reste des expéditions et les lignes ville', (): void => {
+        it('compte les ouvriers (goule déduite, PC du technicien), le reste des expéditions et les lignes ville', (): void => {
             const evaluation: DayEvaluation = evaluateDay(input({
                 budgetMode: 'simple',
                 citizens: SIMPLE_CITIZENS,
                 expeditionRab: 100,
                 townLines: [{ pool: 'regular', label: 'Ligne', pa: 40 }]
             }));
-            expect(evaluation.budgets.regular.budget).toBe(19 + 13 + 100 + 40);
+            expect(evaluation.budgets.regular.budget).toBe(19 + 13 + TECHNICIAN_CP + 100 + 40);
         });
 
         it('sans ouvrier, le budget est le reste des expéditions et les lignes', (): void => {

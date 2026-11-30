@@ -1,4 +1,4 @@
-import { ANIMATION_MODULE_TYPE, WritableSignal } from '@angular/core';
+import { ANIMATION_MODULE_TYPE, Signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
@@ -28,7 +28,7 @@ describe('PlanningBulkTaskDialogComponent', (): void => {
      * Ouvre la fenêtre pour des citoyens donnés.
      * @param {number[]} user_ids Citoyens visés.
      */
-    async function render(user_ids: number[] = [1, 2]): Promise<void> {
+    async function render(user_ids: number[] = [1, 2], data: PlanningBulkTaskDialogData = { user_ids }): Promise<void> {
         fake = createFakeStore(emptyPlanContent());
         close = vi.fn();
         await TestBed.configureTestingModule({
@@ -37,7 +37,7 @@ describe('PlanningBulkTaskDialogComponent', (): void => {
                 { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
                 { provide: PlanningStore, useValue: fake.store },
                 { provide: MatDialogRef, useValue: { close } },
-                { provide: MAT_DIALOG_DATA, useValue: <PlanningBulkTaskDialogData>{ user_ids } }
+                { provide: MAT_DIALOG_DATA, useValue: data }
             ]
         }).compileComponents();
         fixture = TestBed.createComponent(PlanningBulkTaskDialogComponent);
@@ -286,5 +286,92 @@ describe('PlanningBulkTaskDialogComponent', (): void => {
         fixture.detectChanges();
 
         expect((fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[data-action="bulk-confirm"]')?.disabled).toBe(true);
+    });
+
+    describe('mode poche', (): void => {
+        it('action : se ferme sur la tâche décrite, sans écrire dans le contenu', async (): Promise<void> => {
+            await render([], { pool: 'regular' });
+            const before: string = JSON.stringify(fake.draft());
+            const key: string | null = form().action_key();
+            confirm();
+
+            expect(close).toHaveBeenCalledWith(expect.objectContaining({ kind: 'action', ref: key, count: null }));
+            expect(JSON.stringify(fake.draft())).toBe(before);
+        });
+
+        it('modification : titre et bouton « Modifier »', async (): Promise<void> => {
+            await render([], { pool: 'regular', task: { kind: 'free', label: 'Puits', pa: 3 } });
+            const root: HTMLElement = fixture.nativeElement as HTMLElement;
+
+            expect(root.querySelector('h2')?.textContent).toContain('Modifier');
+            expect(root.querySelector('button[data-action="bulk-confirm"]')?.textContent).toContain('Modifier');
+        });
+
+        it('citoyens visés : ceux de la poche', async (): Promise<void> => {
+            await render([], { pool: 'banned' });
+
+            expect((fixture.nativeElement as HTMLElement).querySelector('.target strong')?.textContent?.trim()).toBe('1');
+        });
+
+        it('préremplit le formulaire depuis la tâche', async (): Promise<void> => {
+            await render([], { pool: 'regular', task: { kind: 'free', label: 'Puits', pa: 3 } });
+
+            expect(form().kind()).toBe('free');
+            expect(form().label()).toBe('Puits');
+            expect(form().pa()).toBe(3);
+        });
+
+        it('travaux personnels : interdits si aucun citoyen de la poche n\'est héros (métier inconnu = permis)', async (): Promise<void> => {
+            await render([], { pool: 'regular' });
+            const internals: { upgrade_allowed: Signal<boolean> } = fixture.componentInstance as unknown as { upgrade_allowed: Signal<boolean> };
+            fake.citizens.set(FAKE_CITIZENS.map((citizen: CitizenRef): CitizenRef => ({ ...citizen, homeLevel: 1, heroic: false })));
+            expect(internals.upgrade_allowed()).toBe(false);
+
+            fake.citizens.set(FAKE_CITIZENS.map((citizen: CitizenRef): CitizenRef => ({ ...citizen, homeLevel: 1, heroic: citizen.userId === 3 ? undefined : false })));
+            expect(internals.upgrade_allowed()).toBe(true);
+        });
+
+        it('travaux personnels : débloqués par une habitation globale de la poche', async (): Promise<void> => {
+            await render([], { pool: 'regular' });
+            const internals: { upgrade_allowed: Signal<boolean> } = fixture.componentInstance as unknown as { upgrade_allowed: Signal<boolean> };
+            fake.citizens.set(FAKE_CITIZENS.map((citizen: CitizenRef): CitizenRef => ({ ...citizen, homeLevel: 0 })));
+            expect(internals.upgrade_allowed()).toBe(false);
+
+            fake.draft.set({ ...emptyPlanContent(), programs: { banned: [], regular: [{ kind: 'task', task: { id: 'h', kind: 'home', level: null, pa: 0 } }] } });
+            expect(internals.upgrade_allowed()).toBe(true);
+        });
+
+        it('travaux personnels en modification : seule une habitation globale placée avant la consigne les débloque, comme pour le gel', async (): Promise<void> => {
+            const rest: PlanTaskDTO = { id: 'r', kind: 'homeUpgrade', ref: 'restLevel', level: null, pa: 0 };
+            const house: PlanTaskDTO = { id: 'h', kind: 'home', level: null, pa: 0 };
+            await render([], { pool: 'regular', task: rest });
+            const internals: { upgrade_allowed: Signal<boolean> } = fixture.componentInstance as unknown as { upgrade_allowed: Signal<boolean> };
+            fake.citizens.set(FAKE_CITIZENS.map((citizen: CitizenRef): CitizenRef => ({ ...citizen, homeLevel: 0 })));
+
+            fake.draft.set({ ...emptyPlanContent(), programs: { banned: [], regular: [{ kind: 'task', task: rest }, { kind: 'task', task: house }] } });
+            expect(internals.upgrade_allowed()).toBe(false);
+
+            fake.draft.set({ ...emptyPlanContent(), programs: { banned: [], regular: [{ kind: 'task', task: house }, { kind: 'task', task: rest }] } });
+            expect(internals.upgrade_allowed()).toBe(true);
+        });
+
+        it('habitation : niveau nul = chacun', async (): Promise<void> => {
+            await render([], { pool: 'regular' });
+            form().kind.set('home');
+            confirm();
+
+            expect(close).toHaveBeenCalledWith(expect.objectContaining({ kind: 'home', level: null }));
+        });
+
+        it('consigne libre : PA imposés repris ; pas de champ PA pour les autres types', async (): Promise<void> => {
+            await render([], { pool: 'regular' });
+            expect((fixture.nativeElement as HTMLElement).querySelector('[data-field="task-pa"]')).toBeNull();
+            form().kind.set('free');
+            form().label.set('Puits');
+            form().pa.set(4);
+            confirm();
+
+            expect(close).toHaveBeenCalledWith(expect.objectContaining({ kind: 'free', label: 'Puits', pa: 4 }));
+        });
     });
 });

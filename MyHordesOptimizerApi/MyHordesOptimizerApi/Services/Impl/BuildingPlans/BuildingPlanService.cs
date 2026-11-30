@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.BuildingPlans;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.BuildingPlans.Request;
@@ -7,6 +8,8 @@ using MyHordesOptimizerApi.Exceptions;
 using MyHordesOptimizerApi.Extensions;
 using MyHordesOptimizerApi.Models;
 using MyHordesOptimizerApi.Providers.Interfaces;
+using MyHordesOptimizerApi.Repository.Interfaces;
+using MyHordesOptimizerApi.Services.Caching;
 using MyHordesOptimizerApi.Services.Impl.Locking;
 using MyHordesOptimizerApi.Services.Interfaces;
 using System.Collections.Generic;
@@ -26,14 +29,18 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
         protected ITownAccessService TownAccessService { get; init; }
         protected TownSyncLock TownSyncLock { get; init; }
         protected IMapper Mapper { get; init; }
+        protected IMyHordesCodeRepository CodeRepository { get; init; }
+        protected IMemoryCache Cache { get; init; }
 
-        public BuildingPlanService(MhoContext dbContext, IUserInfoProvider userInfoProvider, ITownAccessService townAccessService, TownSyncLock townSyncLock, IMapper mapper)
+        public BuildingPlanService(MhoContext dbContext, IUserInfoProvider userInfoProvider, ITownAccessService townAccessService, TownSyncLock townSyncLock, IMapper mapper, IMyHordesCodeRepository codeRepository, IMemoryCache cache)
         {
             DbContext = dbContext;
             UserInfoProvider = userInfoProvider;
             TownAccessService = townAccessService;
             TownSyncLock = townSyncLock;
             Mapper = mapper;
+            CodeRepository = codeRepository;
+            Cache = cache;
         }
 
         private sealed record TownInfo(int IdTown, int Day, bool IsFinished);
@@ -98,7 +105,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             var town = await LoadTownOrThrowAsync(mapId);
             await EnsureCanEditAsync(town, mapId);
             var name = BuildingPlanValidator.NormalizeName(request.Name);
-            var content = BuildingPlanValidator.SerializeContent(request.Content);
+            var content = BuildingPlanValidator.SerializeContent(request.Content, Cache.GetOrCreate(ReferentialCacheKeys.HomeLimits, _ => HomeLimits.FromReferential(CodeRepository.GetHomeLevels(), CodeRepository.GetHomeUpgrades()))!);
             if (request.Day < 1)
             {
                 throw new MhoTechnicalException($"Jour {request.Day} invalide : le premier jour est le 1.");

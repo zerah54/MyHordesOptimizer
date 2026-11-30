@@ -1,4 +1,5 @@
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
+import { HeroSkillLevels } from '../../../_abstract_model/types/hero-skill-levels';
 import { FENCE_DEFENSE, reinforcementDefense } from '../../../_abstract_model/utils/citizen-home-defense.util';
 import { BudgetLine, CitizenCapacity, citizenCapacity, detailedBasePa, PoolBudget, poolBudgets, resolveGhoul, simpleCitizenCapacity } from './budget.util';
 import { BuildingProgress, evaluateProgram, remainingAp, StepResult } from './building-progress.util';
@@ -16,12 +17,11 @@ import {
     defenseGain,
     DefenseGainContext,
     DefenseGainResult,
-    homeDefenseFactor,
     PlannedDefense,
     plannedDefenseGains,
     TownDefenseFactors
 } from './defense-gain.util';
-import { CEMETERY_UID, CIRCULAR_QUARTERS_UID, DEFENSE_ADJUSTMENT_UID, DEFENSE_FIXINGS_STEP, DEFENSE_FIXINGS_UID } from './defense-rules.const';
+import { CEMETERY_UID, DEFENSE_ADJUSTMENT_UID, DEFENSE_FIXINGS_STEP, DEFENSE_FIXINGS_UID } from './defense-rules.const';
 import { cascadeLevels } from './home-upgrades.util';
 import { nightLifeLoss, ownNightLoss } from './night-survival.util';
 import { budgetModeOf, BuildingPlanContentDTO, PlanCitizenDTO, PlanLossDTO, PlanLossKind, PlanPool, PlanTaskDTO, PlanTownLineDTO } from './plan.types';
@@ -67,6 +67,10 @@ export interface CitizenRef {
     technician: boolean;
     /** Métier héroïque : seuls les héros tirent de la défense des renforts et de la clôture ; absent = inconnu, compté comme héros. */
     heroic?: boolean;
+    /** Clé `JobEnum` du métier ; absente ou nulle = inconnu. */
+    jobKey?: string | null;
+    /** Compétences héroïques ; absentes ou nulles = inconnues. */
+    heroSkills?: HeroSkillLevels | null;
     homeLevel: number | null;
     /** Niveau de chaque amélioration de maison par clé `HomeEnum` (absente = 0) ; nul sans données de maison. */
     upgradeLevels: ReadonlyMap<string, number> | null;
@@ -185,6 +189,8 @@ export interface DayEvaluation {
     secondVote: EveningVote | null;
     /** Pertes prévues sur des chantiers construits au soir. */
     losses: PlannedLoss[];
+    /** Bonus d'évolution, échelle comprise, des chantiers construits au soir (hors temporaires), au niveau du soir ; absent si nul. */
+    upgradeBonuses: Map<number, number>;
 }
 
 /** Valeurs qui se reportent d'un jour au suivant. */
@@ -215,7 +221,7 @@ export function evaluateDay(input: DayInput): DayEvaluation {
         const banned: boolean = entry?.banned ?? citizen.banned;
         if (simple) {
             return simpleCitizenCapacity(
-                { userId: citizen.userId, banned, worker: entry?.worker === true, ghoul: resolveGhoul(entry, citizen.ghoul) },
+                { userId: citizen.userId, banned, worker: entry?.worker === true, ghoul: resolveGhoul(entry, citizen.ghoul), technician: citizen.technician },
                 content.basePa
             );
         }
@@ -243,25 +249,26 @@ export function evaluateDay(input: DayInput): DayEvaluation {
     const completed_ids: number[] = results
         .filter((result: StepResult): boolean => result.completes && result.step.kind === 'build')
         .map((result: StepResult): number => result.step.buildingId);
-    const home_tasks: { citizen: CitizenRef | undefined; level: number }[] = homeTasks(content, input.citizens);
     const gain_context: DefenseGainContext = defenseGainContext(input);
+    const home_resources: ResourceCount[] = homeWorkResources(content, input, gain_context.builtBefore.has(URBANISM_UID)).flat();
     const needs: Map<number, number> = sumResources([
         ...completed_ids.map((id: number): ResourceCount[] => input.buildings.get(id)?.resources ?? []),
-        ...homeWorkResources(content, input, gain_context.builtBefore.has(URBANISM_UID))
+        home_resources
     ]);
 
     const completed_refs: BuildingRef[] = completed_ids
         .map((id: number): BuildingRef | undefined => input.buildings.get(id))
         .filter((building: BuildingRef | undefined): building is BuildingRef => building !== undefined);
-    const home_raw_gain: number = homesDefense(home_tasks, input.homes) + homeUpgradesDefense(content, input.citizens);
+    const home_raw_gain: number = Array.from(homeDefenseGainsByCitizen(content, input.citizens, input.homes).values())
+        .reduce((sum: number, gain: number): number => sum + gain, 0);
     const double_vote: boolean = builtInEvening(progress_after, input.buildings, PYRE_UID);
     const vote_ids: (number | null)[] = eveningVoteIds(content, double_vote);
     const voted_item_step: number = votedItemStep(input, vote_ids);
     const voted_scale: number | null = votedScale(input, vote_ids);
-    const gain: DefenseGainResult = defenseGain(completed_refs, home_raw_gain, gain_context, voted_item_step, voted_scale);
-    const homes_gain: number = defenseGain([], home_raw_gain, gain_context).total;
+    const gain: DefenseGainResult = defenseGain(completed_refs, home_raw_gain, gain_context, voted_item_step, voted_scale, home_resources);
+    const homes_gain: number = defenseGain([], home_raw_gain, gain_context, 0, null, home_resources).total;
     const planned: PlannedDefense = plannedDefenseGains(
-        completed_refs, pendingBuildings(input, completed_ids), home_raw_gain, gain_context, voted_item_step, input.buildings, voted_scale
+        completed_refs, pendingBuildings(input, completed_ids), home_raw_gain, gain_context, voted_item_step, input.buildings, voted_scale, home_resources
     );
     // Le gain indirect des votes (objets de défense, échelle) est porté une seule fois, par le premier vote concerné.
     const indirect_vote_id: number | null | undefined = vote_ids.find((vote_id: number | null): boolean =>
@@ -316,6 +323,7 @@ export function evaluateDay(input: DayInput): DayEvaluation {
         doubleVote: double_vote,
         secondVote: second_vote,
         losses,
+        upgradeBonuses: eveningUpgradeBonuses(input, progress_after, [vote, second_vote], gain.factorsAfter.scale),
         homeWorkPa: content.citizens.reduce((sum: number, entry: PlanCitizenDTO): number =>
             sum + tasksPa(entry.tasks.filter((task: PlanTaskDTO): boolean => task.kind === 'home' || task.kind === 'homeUpgrade')), 0)
     };
@@ -377,6 +385,29 @@ function plannedLosses(input: DayInput, progress: ReadonlyMap<number, BuildingPr
         const defense: number = loss.kind === 'bonus' ? bonus : state.def + bonus;
         return [{ buildingId: loss.buildingId, kind: loss.kind, defense: Math.round(defense * scale) }];
     });
+}
+
+/**
+ * Bonus d'évolution des chantiers construits au soir (hors temporaires), au niveau du soir, échelle comprise ; seuls les bonus
+ * non nuls sont gardés.
+ * @param {DayInput} input Entrée de la journée.
+ * @param {ReadonlyMap<number, BuildingProgress>} progress Avancement au soir.
+ * @param {readonly (EveningVote | null)[]} votes Évolutions votées.
+ * @param {number} scale Échelle de la défense au soir.
+ * @returns {Map<number, number>} Bonus par id de chantier.
+ */
+function eveningUpgradeBonuses(input: DayInput, progress: ReadonlyMap<number, BuildingProgress>, votes: readonly (EveningVote | null)[], scale: number): Map<number, number> {
+    const bonuses: Map<number, number> = new Map<number, number>();
+    input.buildings.forEach((building: BuildingRef, id: number): void => {
+        if (building.temporary || progress.get(id)?.built !== true) {
+            return;
+        }
+        const bonus: number = Math.round(upgradeDefenseBonus(input.upgrades, building.uid, building.defence, eveningLevel(input, building.uid, votes)) * scale);
+        if (bonus > 0) {
+            bonuses.set(id, bonus);
+        }
+    });
+    return bonuses;
 }
 
 /**
@@ -637,24 +668,6 @@ function tasksPa(tasks: PlanTaskDTO[]): number {
 }
 
 /**
- * Tâches « maison » du plan avec le citoyen concerné.
- * @param {BuildingPlanContentDTO} content Contenu du plan.
- * @param {CitizenRef[]} citizens Citoyens connus.
- * @returns {{ citizen: CitizenRef | undefined; level: number }[]} Tâches de montée de niveau de maison.
- */
-function homeTasks(content: BuildingPlanContentDTO, citizens: CitizenRef[]): { citizen: CitizenRef | undefined; level: number }[] {
-    const tasks: { citizen: CitizenRef | undefined; level: number }[] = [];
-    for (const entry of content.citizens) {
-        for (const task of entry.tasks) {
-            if (task.kind === 'home' && task.level !== undefined && task.level !== null) {
-                tasks.push({ citizen: citizens.find((candidate: CitizenRef): boolean => candidate.userId === entry.userId), level: task.level });
-            }
-        }
-    }
-    return tasks;
-}
-
-/**
  * Niveaux de maison au coût de la ville : PA et ressources Urbanisme quand le Plan d'urbanisme est construit.
  * @param {ReadonlyMap<number, HomeLevelRef>} homes Niveaux du référentiel.
  * @param {boolean} urbanism Plan d'urbanisme construit.
@@ -727,53 +740,45 @@ function homeWorkKey(task: PlanTaskDTO): string | null | undefined {
 }
 
 /**
- * Défense de maison brute gagnée par les montées de niveau (avant le pourcentage compté par la ville) ; 0 quand le niveau actuel
- * du citoyen est inconnu.
- * @param {{ citizen: CitizenRef | undefined; level: number }[]} tasks Tâches de maison.
- * @param {ReadonlyMap<number, HomeLevelRef>} homes Référentiel indexé par niveau.
- * @returns {number} Défense ajoutée.
- */
-function homesDefense(tasks: { citizen: CitizenRef | undefined; level: number }[], homes: ReadonlyMap<number, HomeLevelRef>): number {
-    let total: number = 0;
-    for (const task of tasks) {
-        const current_level: number | null = task.citizen?.homeLevel ?? null;
-        const target: HomeLevelRef | undefined = homes.get(task.level);
-        const current: HomeLevelRef | undefined = current_level === null ? undefined : homes.get(current_level);
-        if (target !== undefined && current !== undefined) {
-            total += Math.max(0, target.def - current.def);
-        }
-    }
-    return total;
-}
-
-/**
- * Défense de maison brute gagnée par les renforts et la clôture des héros (`calculate_home_def`), au plus haut niveau visé par
- * citoyen ; 0 quand le niveau actuel est inconnu.
+ * Défense de maison brute gagnée par chaque citoyen avec ses consignes du plan (avant le pourcentage compté par la ville) :
+ * habitation au plus haut niveau visé, renforts et clôture des héros (`calculate_home_def`) ; 0 quand le niveau actuel est inconnu.
  * @param {BuildingPlanContentDTO} content Contenu du plan.
- * @param {CitizenRef[]} citizens Citoyens.
- * @returns {number} Défense brute, avant le pourcentage compté par la ville.
+ * @param {readonly CitizenRef[]} citizens Citoyens.
+ * @param {ReadonlyMap<number, HomeLevelRef>} homes Référentiel indexé par niveau.
+ * @returns {Map<number, number>} Défense ajoutée par identifiant de citoyen, absent si nulle.
  */
-function homeUpgradesDefense(content: BuildingPlanContentDTO, citizens: CitizenRef[]): number {
-    let total: number = 0;
+export function homeDefenseGainsByCitizen(content: BuildingPlanContentDTO, citizens: readonly CitizenRef[], homes: ReadonlyMap<number, HomeLevelRef>): Map<number, number> {
+    const gains: Map<number, number> = new Map<number, number>();
     for (const entry of content.citizens) {
         const citizen: CitizenRef | undefined = citizens.find((candidate: CitizenRef): boolean => candidate.userId === entry.userId);
-        if (citizen === undefined || citizen.heroic === false) {
+        if (citizen === undefined) {
             continue;
         }
-        const target: (key: string) => number | null = (key: string): number | null => entry.tasks
-            .filter((task: PlanTaskDTO): boolean => task.kind === 'homeUpgrade' && task.ref === key && typeof task.level === 'number')
+        const target: (kind: 'home' | 'homeUpgrade', key: string | null) => number | null = (kind: 'home' | 'homeUpgrade', key: string | null): number | null => entry.tasks
+            .filter((task: PlanTaskDTO): boolean => task.kind === kind && (key === null || task.ref === key) && typeof task.level === 'number')
             .reduce((max: number | null, task: PlanTaskDTO): number | null => Math.max(max ?? 0, task.level ?? 0), null);
-        const reinforcement: number | null = target(HomeEnum.HOUSE_DEFENSE.key);
-        const reinforcement_now: number | null = currentHomeLevel(citizen, HomeEnum.HOUSE_DEFENSE.key);
-        if (reinforcement !== null && reinforcement_now !== null) {
-            total += Math.max(0, reinforcementDefense(reinforcement) - reinforcementDefense(reinforcement_now));
+        let gain: number = 0;
+        const home_target: HomeLevelRef | undefined = homes.get(target('home', null) ?? -1);
+        const home_now: HomeLevelRef | undefined = citizen.homeLevel === null ? undefined : homes.get(citizen.homeLevel);
+        if (home_target !== undefined && home_now !== undefined) {
+            gain += Math.max(0, home_target.def - home_now.def);
         }
-        const fence: number | null = target(HomeEnum.HAS_FENCE.key);
-        if (fence !== null && fence > 0 && currentHomeLevel(citizen, HomeEnum.HAS_FENCE.key) === 0) {
-            total += FENCE_DEFENSE;
+        if (citizen.heroic !== false) {
+            const reinforcement: number | null = target('homeUpgrade', HomeEnum.HOUSE_DEFENSE.key);
+            const reinforcement_now: number | null = currentHomeLevel(citizen, HomeEnum.HOUSE_DEFENSE.key);
+            if (reinforcement !== null && reinforcement_now !== null) {
+                gain += Math.max(0, reinforcementDefense(reinforcement) - reinforcementDefense(reinforcement_now));
+            }
+            const fence: number | null = target('homeUpgrade', HomeEnum.HAS_FENCE.key);
+            if (fence !== null && fence > 0 && currentHomeLevel(citizen, HomeEnum.HAS_FENCE.key) === 0) {
+                gain += FENCE_DEFENSE;
+            }
+        }
+        if (gain > 0) {
+            gains.set(entry.userId, (gains.get(entry.userId) ?? 0) + gain);
         }
     }
-    return total;
+    return gains;
 }
 
 /**
@@ -811,7 +816,7 @@ function freeThresholds(input: DayInput): Map<number, number> {
 
 /**
  * Éléments comparés par le classement déf/PA, à leur défense réelle : chantiers à construire, niveaux de maison (au pourcentage
- * compté par la ville), sources de défense.
+ * compté par la ville, moins les objets de défense consommés), sources de défense.
  * @param {DayInput} input Entrée de la journée.
  * @param {DefenseGainContext} context État de la ville.
  * @returns {RankCandidate[]} Candidats à défense strictement positive.
@@ -825,9 +830,9 @@ function rankCandidates(input: DayInput, context: DefenseGainContext): RankCandi
             candidates.push({ label: building.label, buildingId: id, kind: 'building', def: gain, pa: remainingAp(progress, input.workshopLevel), resources: building.resources });
         }
     });
-    const home_factor: number = homeDefenseFactor(context.builtBefore.has(CIRCULAR_QUARTERS_UID)) * input.defenseFactors.scale;
     homeCosts(input.homes, context.builtBefore.has(URBANISM_UID)).forEach((home: HomeLevelRef): void => {
-        const gain: number = (home.def - (input.homes.get(home.level - 1)?.def ?? 0)) * home_factor;
+        const raw_gain: number = home.def - (input.homes.get(home.level - 1)?.def ?? 0);
+        const gain: number = defenseGain([], raw_gain, context, 0, null, home.resources).total;
         if (home.level >= 1 && gain > 0) {
             candidates.push({ label: home.label, kind: 'home', def: gain, pa: home.ap, resources: home.resources });
         }

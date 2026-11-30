@@ -105,12 +105,22 @@ describe('budgetBreakdown', (): void => {
             expect(rowOf(rows, 'expeditionRab')?.pa).toEqual({ banned: 0, regular: 100 });
             expect(rowOf(rows, 'townLines')?.pa).toEqual({ banned: 0, regular: 40 });
             expect(rowOf(rows, 'expeditions')).toBeUndefined();
-            expect(rowOf(rows, 'technicianCp')).toBeUndefined();
+            expect(rowOf(rows, 'technicianCp')?.pa).toEqual({ banned: 0, regular: TECHNICIAN_CP });
             expect(rowOf(rows, 'action:trash')).toBeUndefined();
             expect(rowOf(rows, 'overCommitted')).toBeUndefined();
             for (const pool of pools) {
                 expect(rows.reduce((sum: number, row: BudgetRow): number => sum + row.pa[pool], 0)).toBe(evaluation.budgets[pool].remaining);
             }
+        });
+
+        it('range un ouvrier marqué banni dans le plan chez les bannis, PC du technicien compris', (): void => {
+            const plan: BuildingPlanContentDTO = simpleContent();
+            plan.citizens[2].banned = true;
+            const rows: BudgetRow[] = budgetBreakdown(plan, FAKE_CITIZENS, fakeEvaluation(plan));
+
+            expect(rowOf(rows, 'basePa')?.pa).toEqual({ banned: 19, regular: 19 });
+            expect(rowOf(rows, 'technicianCp')?.pa).toEqual({ banned: TECHNICIAN_CP, regular: 0 });
+            expect(rowOf(rows, 'overCommitted')).toBeUndefined();
         });
     });
 });

@@ -134,6 +134,17 @@ describe('defense-gain.util', (): void => {
         expect(buildingDefenseGain(building('wall', 30), context({ scale: 1.1 }))).toBe(33);
     });
 
+    it('les objets de défense consommés par les travaux de maison sont retirés', (): void => {
+        expect(defenseGain([], 13, context(), 0, null, [{ itemId: PLATE, count: 3 }, { itemId: 1, count: 6 }]).total).toBe(5 - 3);
+    });
+
+    it('plannedDefenseGains : les objets consommés par les maisons restent hors du gain des chantiers', (): void => {
+        const wall: BuildingRef = building('wall', 30);
+        const planned: PlannedDefense = plannedDefenseGains([wall], [], 13, context(), 0, new Map<number, BuildingRef>(), null, [{ itemId: PLATE, count: 3 }]);
+
+        expect(planned.buildings.get(wall.id)).toBe(30);
+    });
+
     it('Cimetière cadenassé construit : défense par mort de son niveau 0 (donnée extraite)', (): void => {
         expect(buildingDefenseGain(building(CEMETERY_UID, 0), context())).toBe(15);
     });

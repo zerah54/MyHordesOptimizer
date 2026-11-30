@@ -29,7 +29,8 @@ namespace MyHordesOptimizerApiUnitTests.BuildingPlans
                     Regular =
                     {
                         new PlanStepDto { Kind = "instruction", Text = "Attendre le retour de l'expé" },
-                        new PlanStepDto { BuildingId = 12, Kind = "repair", Mode = "survive" }
+                        new PlanStepDto { BuildingId = 12, Kind = "repair", Mode = "survive" },
+                        new PlanStepDto { Kind = "task", Task = new PlanTaskDto { Id = "g1", Kind = "action", Ref = "dig_ruin", Pa = 0 }, Note = "si soif", BudgetPa = 120 }
                     }
                 },
                 DefenseSources = { new PlanDefenseSourceDto { Label = "OD", Pa = 1, Def = 2, Qty = 10 } }
@@ -41,6 +42,9 @@ namespace MyHordesOptimizerApiUnitTests.BuildingPlans
             restored.Citizens[0].UserId.Should().Be(999999);
             restored.Programs.Banned[0].BuildingId.Should().Be(777777);
             restored.Programs.Regular[0].BuildingId.Should().BeNull();
+            restored.Programs.Regular[2].Task!.Ref.Should().Be("dig_ruin");
+            restored.Programs.Regular[2].Note.Should().Be("si soif");
+            restored.Programs.Regular[2].BudgetPa.Should().Be(120);
             restored.PlanTiers[777777].Should().Be(2);
             restored.ManageBanned.Should().BeTrue();
         }
@@ -85,6 +89,33 @@ namespace MyHordesOptimizerApiUnitTests.BuildingPlans
 
             restored.Chaos.Should().BeTrue();
             new BuildingPlanContentDto().ToJson().FromJson<BuildingPlanContentDto>().Chaos.Should().BeFalse();
+        }
+
+        [Fact]
+        public void Content_RoundTripsFrozenActionAndOmittedTargets()
+        {
+            const string json = "{\"programs\":{\"regular\":[{\"kind\":\"task\",\"task\":{\"id\":\"g1\",\"kind\":\"action\",\"ref\":\"home_scavenge\",\"pa\":0},\"frozen\":{\"12\":{\"count\":3,\"pa\":3},\"13\":{\"pa\":0,\"omitted\":true}}}]}}";
+            // Requête : System.Text.Json (options web) ; stockage : Newtonsoft. Level absent = 0 (jamais nul côté site).
+            var request = System.Text.Json.JsonSerializer.Deserialize<BuildingPlanContentDto>(json, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+            var frozen = request.Programs.Regular[0].Frozen!;
+
+            frozen["12"].Count.Should().Be(3);
+            frozen["12"].Pa.Should().Be(3);
+            frozen["12"].Level.Should().Be(0);
+            frozen["12"].Omitted.Should().BeNull();
+            frozen["13"].Omitted.Should().BeTrue();
+            request.ToJson().FromJson<BuildingPlanContentDto>().Should().BeEquivalentTo(request);
+        }
+
+        [Fact]
+        public void Content_RoundTripsFrozenTargetsOfGlobalTask()
+        {
+            var restored = "{\"programs\":{\"regular\":[{\"kind\":\"task\",\"task\":{\"id\":\"g1\",\"kind\":\"home\",\"pa\":0},\"frozen\":{\"12\":{\"level\":3,\"pa\":7}}}]}}".FromJson<BuildingPlanContentDto>();
+
+            restored.Programs.Regular[0].Frozen!["12"].Level.Should().Be(3);
+            restored.Programs.Regular[0].Frozen!["12"].Pa.Should().Be(7);
+            restored.ToJson().FromJson<BuildingPlanContentDto>().Should().BeEquivalentTo(restored);
+            "{\"programs\":{\"regular\":[{\"kind\":\"task\",\"task\":{\"id\":\"g1\",\"kind\":\"home\",\"pa\":0}}]}}".FromJson<BuildingPlanContentDto>().Programs.Regular[0].Frozen.Should().BeNull();
         }
 
         [Fact]

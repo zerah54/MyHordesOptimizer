@@ -131,15 +131,25 @@ export function citizenCapacity(citizen: BudgetCitizen): CitizenCapacity {
     };
 }
 
+/** Citoyen et ses réglages en mode simple. */
+export interface SimpleBudgetCitizen {
+    userId: number;
+    banned: boolean;
+    worker: boolean;
+    ghoul: boolean;
+    technician: boolean;
+}
+
 /**
- * Capacité d'un citoyen en mode simple : seuls les ouvriers comptent, avec la base moins le malus de goule ; jamais négative.
- * @param {{ userId: number; banned: boolean; worker: boolean; ghoul: boolean }} citizen Citoyen et ses réglages.
+ * Capacité d'un citoyen en mode simple : seuls les ouvriers comptent, avec la base moins le malus de goule (jamais négative) et les PC d'un technicien.
+ * @param {SimpleBudgetCitizen} citizen Citoyen et ses réglages.
  * @param {number} base_pa PA de base d'un ouvrier.
- * @returns {CitizenCapacity} Capacité, sans PC.
+ * @returns {CitizenCapacity} Capacité.
  */
-export function simpleCitizenCapacity(citizen: { userId: number; banned: boolean; worker: boolean; ghoul: boolean }, base_pa: number): CitizenCapacity {
+export function simpleCitizenCapacity(citizen: SimpleBudgetCitizen, base_pa: number): CitizenCapacity {
     const pa_capacity: number = citizen.worker ? Math.max(0, base_pa - (citizen.ghoul ? GHOUL_PA_MALUS : 0)) : 0;
-    return { userId: citizen.userId, banned: citizen.banned, paCapacity: pa_capacity, cpCapacity: 0, capacity: pa_capacity, overCommitted: false };
+    const cp_capacity: number = citizen.worker && citizen.technician ? TECHNICIAN_CP : 0;
+    return { userId: citizen.userId, banned: citizen.banned, paCapacity: pa_capacity, cpCapacity: cp_capacity, capacity: pa_capacity + cp_capacity, overCommitted: false };
 }
 
 /**

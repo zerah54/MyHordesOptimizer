@@ -82,13 +82,13 @@ export class PlanningTrackingComponent {
 
     /** Mode de budget de la copie de travail. */
     protected readonly simple: Signal<boolean> = computed((): boolean => {
-        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const draft: BuildingPlanContentDTO | null = this.store.effective_draft();
         return draft !== null && budgetModeOf(draft) === 'simple';
     });
 
     /** Palier correspondant aux PA de base du plan, nul si aucun. */
     protected readonly tier: Signal<BasePaTier | null> = computed((): BasePaTier | null => {
-        const base_pa: number | undefined = this.store.draft()?.basePa;
+        const base_pa: number | undefined = this.store.effective_draft()?.basePa;
         return TIERS.find((candidate: BasePaTier): boolean => BASE_PA_BY_TIER[candidate] === base_pa) ?? null;
     });
 
@@ -184,12 +184,15 @@ export class PlanningTrackingComponent {
     }
 
     /**
-     * Consigne modifiable : droit d'écriture, et pas encore faite (on la décoche d'abord pour la corriger).
+     * Consigne modifiable : droit d'écriture, consigne propre du citoyen (pas la copie d'une consigne globale), et pas encore faite (on la décoche d'abord pour la corriger).
+     * @param {number} user_id Identifiant du citoyen.
      * @param {TrackingTask} entry Consigne suivie.
      * @returns {boolean} Vrai si son menu de modification s'ouvre.
      */
-    protected canEditTask(entry: TrackingTask): boolean {
-        return this.store.can_edit() && !entry.status.done;
+    protected canEditTask(user_id: number, entry: TrackingTask): boolean {
+        const own: boolean = (this.store.draft()?.citizens.find((candidate: PlanCitizenDTO): boolean => candidate.userId === user_id)?.tasks ?? [])
+            .some((task: PlanTaskDTO): boolean => task.id === entry.task.id);
+        return this.store.can_edit() && own && !entry.status.done;
     }
 
     /**
@@ -219,7 +222,7 @@ export class PlanningTrackingComponent {
      * @returns {number} PA de base.
      */
     protected basePa(user_id: number): number {
-        const draft: BuildingPlanContentDTO | null = this.store.draft();
+        const draft: BuildingPlanContentDTO | null = this.store.effective_draft();
         return draft === null ? 0 : detailedBasePa(draft, draft.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === user_id), this.isGhoul(user_id));
     }
 
@@ -536,7 +539,7 @@ export class PlanningTrackingComponent {
      * @returns {PlanCitizenDTO | undefined} Entrée, absente sans saisie.
      */
     private draftEntry(user_id: number): PlanCitizenDTO | undefined {
-        return this.store.draft()?.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === user_id);
+        return this.store.effective_draft()?.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === user_id);
     }
 
     /**
@@ -545,7 +548,7 @@ export class PlanningTrackingComponent {
      * @returns {PlanTaskDTO[]} Consignes, vides sans entrée.
      */
     private draftTasks(user_id: number): PlanTaskDTO[] {
-        return this.store.draft()?.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === user_id)?.tasks ?? [];
+        return this.store.effective_draft()?.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === user_id)?.tasks ?? [];
     }
 
     /**

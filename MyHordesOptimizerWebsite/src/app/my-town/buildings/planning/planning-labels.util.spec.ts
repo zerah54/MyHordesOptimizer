@@ -1,7 +1,7 @@
 import { Item } from '../../../_abstract_model/types/item.class';
 import { StepResult } from './building-progress.util';
-import { HomeLevelRef } from './plan-evaluation.util';
 import { PlanStepDTO } from './plan.types';
+import { HomeLevelRef } from './plan-evaluation.util';
 import { itemIcon, itemLabel, ratioLabel, stepLabel, taskIcon, taskLabel } from './planning-labels.util';
 
 describe('planning-labels.util', (): void => {
@@ -67,6 +67,11 @@ describe('taskLabel', (): void => {
     it('amélioration au format libre et maison : inchangés', (): void => {
         expect(taskLabel({ kind: 'homeUpgrade', label: 'Rideau', pa: 4 }, homes)).toBe('Rideau');
         expect(taskLabel({ kind: 'home', level: 3, pa: 4 }, homes)).toBe('Taudis');
+    });
+
+    it('habitation sans niveau visé : niveau suivant de chacun', (): void => {
+        expect(taskLabel({ kind: 'home', level: null, pa: 0 }, homes)).toBe('Améliorer sa maison (niveau suivant)');
+        expect(taskLabel({ kind: 'home', pa: 0 }, homes)).toBe('Améliorer sa maison (niveau suivant)');
     });
 });
 

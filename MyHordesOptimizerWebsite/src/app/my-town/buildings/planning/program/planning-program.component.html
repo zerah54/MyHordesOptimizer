@@ -36,6 +36,9 @@
                             <button mat-stroked-button type="button" data-action="add-instruction" (click)="toggleAdding(pool)">
                                 <span class="label"><mat-icon>notes</mat-icon><ng-container i18n>Consigne</ng-container></span>
                             </button>
+                            <button mat-stroked-button type="button" data-action="add-pool-task" (click)="addPoolTask(pool)">
+                                <span class="label"><mat-icon>groups</mat-icon><ng-container i18n>Pour tous</ng-container></span>
+                            </button>
                         </span>
                     }
                 </header>
@@ -169,7 +172,7 @@
                                     </mat-form-field>
                                 }
                             </div>
-                        } @else {
+                        } @else if (item.kind === 'instruction') {
                             <div class="item instruction" cdkDrag [id]="'plan-item-' + pool + '-' + index" [attr.data-pool]="pool">
                                 @if (store.can_edit()) {
                                     <mat-icon class="handle" cdkDragHandle i18n-matTooltip matTooltip="Glisser pour réordonner">drag_indicator</mat-icon>
@@ -189,6 +192,46 @@
                                     }
                                 </span>
                             </div>
+                        } @else if (asPoolTask(item); as pool_task) {
+                            <div class="item pool-task" cdkDrag [id]="'plan-item-' + pool + '-' + index" [attr.data-pool]="pool">
+                                @if (store.can_edit()) {
+                                    <mat-icon class="handle" cdkDragHandle i18n-matTooltip matTooltip="Glisser pour réordonner">drag_indicator</mat-icon>
+                                }
+                                <span class="building">
+                                    @if (taskImage(pool_task.task); as src) {
+                                        <img class="building-icon" [src]="src" alt="">
+                                    }
+                                    <span class="name">{{ taskText(pool_task.task) }}</span>
+                                    @if (!store.can_edit() && (pool_task.note ?? '') !== '') {
+                                        <span class="pool-task-note">— {{ pool_task.note }}</span>
+                                    }
+                                </span>
+                                @if (store.can_edit()) {
+                                    <mat-form-field class="budget-pa" appearance="outline" subscriptSizing="dynamic">
+                                        <mat-label i18n>PA comptés</mat-label>
+                                        <input matInput type="number" min="0" data-field="budget-pa" [placeholder]="autoPa(pool_task.task).toString()"
+                                               [ngModel]="pool_task.budgetPa ?? ''" #budget_input
+                                               (ngModelChange)="onBudgetPa(pool, index, $event, budget_input)">
+                                    </mat-form-field>
+                                    <span class="row-actions">
+                                        <button mat-icon-button type="button" data-action="note" (click)="toggleNote(pool, index)"
+                                                i18n-matTooltip matTooltip="Ajouter une note">
+                                            <mat-icon>chat_bubble_outline</mat-icon>
+                                        </button>
+                                        <button mat-icon-button type="button" data-action="item-menu" [matMenuTriggerFor]="item_menu"
+                                                [matMenuTriggerData]="{ pool: pool, index: index, editable: true }" i18n-matTooltip matTooltip="Actions">
+                                            <mat-icon>more_vert</mat-icon>
+                                        </button>
+                                    </span>
+                                    @if (showsPoolTaskNote(pool, index, pool_task)) {
+                                        <mat-form-field class="note" appearance="outline" subscriptSizing="dynamic">
+                                            <mat-label i18n>Note</mat-label>
+                                            <input matInput type="text" maxlength="200" data-field="note" [ngModel]="pool_task.note ?? ''"
+                                                   (ngModelChange)="onPoolTaskNote(pool, index, $event)">
+                                        </mat-form-field>
+                                    }
+                                }
+                            </div>
                         }
                     } @empty {
                         <p class="empty" i18n>Aucune étape.</p>
@@ -207,7 +250,13 @@
     </div>
 
     <mat-menu #item_menu="matMenu">
-        <ng-template matMenuContent let-pool="pool" let-index="index">
+        <ng-template matMenuContent let-pool="pool" let-index="index" let-editable="editable">
+            @if (editable) {
+                <button mat-menu-item type="button" data-action="edit-pool-task" (click)="editPoolTask(pool, index)">
+                    <mat-icon>edit</mat-icon>
+                    <span i18n>Modifier</span>
+                </button>
+            }
             @if (store.banned_pool_shown()) {
                 <button mat-menu-item type="button" data-action="switch-pool" (click)="switchPool(pool, index)">
                     <mat-icon>swap_vert</mat-icon>

@@ -82,8 +82,7 @@
             </thead>
             <tbody>
                 @for (row of rows(); track row.id) {
-                    <tr class="building-row" [attr.data-building]="row.id" [class.checked]="row.checked"
-                        [class.dimmed]="resource_filter() !== null && row.state === 'built'">
+                    <tr class="building-row" [attr.data-building]="row.id" [class.checked]="row.checked">
                         <td class="center">
                             @if (row.togglable) {
                                 <mat-checkbox data-action="toggle" [checked]="row.checked" [disabled]="!store.can_edit()" (change)="toggle(row)"

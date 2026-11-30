@@ -199,6 +199,9 @@
                                                 <span class="note">— {{ item.result.step.note }}</span>
                                             }
                                         </li>
+                                    } @else if (item.kind === 'task') {
+                                        <ng-container [ngTemplateOutlet]="taskRow"
+                                                      [ngTemplateOutletContext]="{ $implicit: item.task, userId: program.citizen.userId, status: statusOf(item.task), note: item.note }"/>
                                     } @else {
                                         <li class="instruction">{{ item.text }}</li>
                                     }
@@ -234,29 +237,40 @@
         <ul class="checklist">
             @for (task of tasks; track task.id ?? $index; let index = $index) {
                 @let status = task_statuses()[index];
-                @if (future()) {
-                    <li>{{ taskText(task) }}@if (task.pa > 0) {
-                        <!-- @formatter:off : coupé en plusieurs lignes, les parenthèses seraient rendues avec une espace -->
-                        (<mho-icon-ap [value]="task.pa"/>)
-                        <!-- @formatter:on -->
-                    }</li>
-                } @else {
-                    <li [class.done]="status.done">
-                        <mat-checkbox [checked]="status.done"
-                                      [disabled]="!store.can_track() || store.isPending(userId, task) || locked(task, status)"
-                                      (change)="onToggle($event, userId, task, status)">
-                            {{ taskText(task) }}@if (task.pa > 0) {
-                            <!-- @formatter:off : coupé en plusieurs lignes, les parenthèses seraient rendues avec une espace -->
-                            (<mho-icon-ap [value]="task.pa"/>)
-                            <!-- @formatter:on -->
-                        }
-                        </mat-checkbox>
-                        @if (status.source === 'data') {
-                            <mat-icon class="detected" i18n-matTooltip matTooltip="Relevé dans vos données (liste des citoyens, script)">sync</mat-icon>
-                        }
-                    </li>
-                }
+                <ng-container [ngTemplateOutlet]="taskRow" [ngTemplateOutletContext]="{ $implicit: task, userId: userId, status: status }"/>
             }
         </ul>
     </section>
+</ng-template>
+
+<!-- Ligne d'une consigne du joueur : case « fait » (texte seul pour un jour à venir), note à la suite. -->
+<ng-template #taskRow let-task let-userId="userId" let-status="status" let-note="note">
+    @if (future()) {
+        <li>{{ taskText(task) }}@if (task.pa > 0) {
+            <!-- @formatter:off : coupé en plusieurs lignes, les parenthèses seraient rendues avec une espace -->
+            (<mho-icon-ap [value]="task.pa"/>)
+            <!-- @formatter:on -->
+        }
+            @if (note) {
+                <span class="note">— {{ note }}</span>
+            }</li>
+    } @else {
+        <li [class.done]="status.done">
+            <mat-checkbox [checked]="status.done"
+                          [disabled]="!store.can_track() || store.isPending(userId, task) || locked(task, status)"
+                          (change)="onToggle($event, userId, task, status)">
+                {{ taskText(task) }}@if (task.pa > 0) {
+                <!-- @formatter:off : coupé en plusieurs lignes, les parenthèses seraient rendues avec une espace -->
+                (<mho-icon-ap [value]="task.pa"/>)
+                <!-- @formatter:on -->
+            }
+            </mat-checkbox>
+            @if (note) {
+                <span class="note">— {{ note }}</span>
+            }
+            @if (status.source === 'data') {
+                <mat-icon class="detected" i18n-matTooltip matTooltip="Relevé dans vos données (liste des citoyens, script)">sync</mat-icon>
+            }
+        </li>
+    }
 </ng-template>

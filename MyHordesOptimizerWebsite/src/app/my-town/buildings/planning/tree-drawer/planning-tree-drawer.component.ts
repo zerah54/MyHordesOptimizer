@@ -176,7 +176,7 @@ export class PlanningTreeDrawerComponent {
         return Array.from(options.values()).sort((a: ResourceOption, b: ResourceOption): number => a.label.localeCompare(b.label));
     });
 
-    /** Besoin de la ressource filtrée sur les chantiers affichés non construits, face à la banque ; nul sans filtre. */
+    /** Besoin de la ressource filtrée sur les chantiers affichés, face à la banque ; nul sans filtre. */
     protected readonly resource_total: Signal<{ need: number; bank: number; img: string; label: string } | null> = computed((): { need: number; bank: number; img: string; label: string } | null => {
         const item_id: number | null = this.resource_filter();
         if (item_id === null) {
@@ -187,7 +187,7 @@ export class PlanningTreeDrawerComponent {
         this.rows().forEach((row: TreeRow): void => {
             const resource: ResourceView | undefined = row.resources.find((candidate: ResourceView): boolean => candidate.itemId === item_id);
             view ??= resource;
-            if (resource !== undefined && row.state !== 'built') {
+            if (resource !== undefined) {
                 need += resource.count;
             }
         });
@@ -338,7 +338,7 @@ export class PlanningTreeDrawerComponent {
         const remaining: number | null = progress !== undefined && !built ? remainingAp(progress, workshop) : null;
         const cost: { ap: number | null; resources: BuildingResource[] } = buildingCost(building, this.hard_mode, tier);
         const pa: number | null = built ? null : synced ? remaining : (cost.ap === null ? null : workshopCap(cost.ap, workshop));
-        const resources: ResourceCount[] = synced && ref !== undefined
+        const resources: ResourceCount[] = built ? [] : synced && ref !== undefined
             ? ref.resources
             : cost.resources.map((resource: BuildingResource): ResourceCount => ({ itemId: resource.item_id, count: resource.count }));
         const defence: number = (built ? undefined : this.store.evaluation()?.realDefense.get(id)) ?? building.defence;

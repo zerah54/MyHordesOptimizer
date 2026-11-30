@@ -1,9 +1,20 @@
 import { bannedPoolShown, CitizenCapacity } from './budget.util';
 import { BUILDING_EMOTES } from './building-emotes.const';
 import { StepResult } from './building-progress.util';
-import { budgetModeOf, BuildingPlanContentDTO, isBuildingStep, PlanCitizenDTO, PlanItemDTO, PlanPool, PlanTaskDTO, PlanTownLineDTO } from './plan.types';
+import {
+    budgetModeOf,
+    BuildingPlanContentDTO,
+    isBuildingStep,
+    isPoolTask,
+    PlanCitizenDTO,
+    PlanItemDTO,
+    PlanPool,
+    PlanTaskDTO,
+    PlanTownLineDTO
+} from './plan.types';
 import { BuildingRef, CitizenRef, DayEvaluation, HomeLevelRef, PlannedLoss } from './plan-evaluation.util';
 import { ratioLabel, signed, stepLabel, taskLabel } from './planning-labels.util';
+import { poolTaskBudgetLines } from './pool-tasks.util';
 
 /** Taille maximale d'un message généré : sous la limite du jeu (16 384 caractères) pour garder de la marge. */
 export const FORUM_POST_LIMIT: number = 16000;
@@ -226,7 +237,8 @@ function budgetLines(context: PostContext): string[] {
         if (pool === 'regular' && budgetModeOf(context.content) === 'simple' && rab !== 0) {
             lines.push(`:middot: ${$localize`Rab d'expé`} : ${signed(rab)}:ap:`);
         }
-        context.content.townLines.forEach((line: PlanTownLineDTO, index: number): void => {
+        // Lignes « PA comptés » des consignes globales en fin, alignées sur linePa comme dans le contenu réparti.
+        [...context.content.townLines, ...poolTaskBudgetLines(context.content, context.homes)].forEach((line: PlanTownLineDTO, index: number): void => {
             if (line.pool === pool) {
                 lines.push(`:middot: ${line.label === '' ? '—' : line.label} : ${signed(context.evaluation.linePa[index])}:ap:`);
             }
@@ -385,9 +397,9 @@ const HOME_UPGRADE_EMOTES: Readonly<Record<string, string>> = {
     hasFence: ':item_chain:'
 };
 
-/** Libellé d'une tâche personnelle, avec son coût quand il n'est pas nul ; une tâche libre (écrite à la main) n'a pas d'icône. */
-function taskLine(context: PostContext, task: PlanTaskDTO): string {
-    const cost: string = task.pa > 0 ? ` (${task.pa}:ap:)` : '';
+/** Libellé d'une tâche, avec son coût quand il n'est pas nul et pas masqué par `hide_cost` ; une tâche libre (écrite à la main) n'a pas d'icône. */
+function taskLine(context: PostContext, task: PlanTaskDTO, hide_cost: boolean = false): string {
+    const cost: string = task.pa > 0 && !hide_cost ? ` (${task.pa}:ap:)` : '';
     if (task.kind === 'free') {
         return `${taskLabel(task, context.homes)}${cost}`;
     }
@@ -458,6 +470,11 @@ function programBlocks(context: PostContext): string[] {
 function poolProgram(context: PostContext, pool: PlanPool): string[] {
     const lines: string[] = [];
     context.content.programs[pool].forEach((item: PlanItemDTO, index: number): void => {
+        if (isPoolTask(item)) {
+            const note: string = (item.note ?? '').trim();
+            lines.push(`${taskLine(context, item.task, item.task.kind === 'home' || item.task.kind === 'homeUpgrade')}${note === '' ? '' : ` — ${note}`}`);
+            return;
+        }
         if (!isBuildingStep(item)) {
             const text: string = item.text.trim();
             if (text !== '') {

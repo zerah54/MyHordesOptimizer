@@ -128,6 +128,14 @@
                     <ng-container i18n>Appliquer à tous</ng-container>
                 </button>
 
+                @if (in_town && planned_home_gains !== null) {
+                    <mat-checkbox [(ngModel)]="use_plan_homes" (ngModelChange)="changePlanHomes()"
+                                  i18n-matTooltip
+                                  matTooltip="Ajoute les améliorations de maison du programme chantiers effectif du jour. Écrase les défenses saisies à la main."
+                                  i18n>Travaux de maison du programme chantiers
+                    </mat-checkbox>
+                }
+
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label i18n>Nombre de simulations</mat-label>
                     <input [(ngModel)]="iterations" (ngModelChange)="scheduleCompute()" [min]="100" matInput type="number">

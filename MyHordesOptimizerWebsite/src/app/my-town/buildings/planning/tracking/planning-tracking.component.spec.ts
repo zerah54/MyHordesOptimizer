@@ -227,6 +227,30 @@ describe('PlanningTrackingComponent', (): void => {
         expect(boxes.every((box: HTMLInputElement): boolean => box.disabled)).toBe(true);
     });
 
+    it('une consigne globale apparait chez chaque citoyen de la poche et dans les filtres', async (): Promise<void> => {
+        await render({ ...content(), programs: { banned: [], regular: [{ kind: 'task', task: { id: 'g', kind: 'action', ref: 'home_crows', pa: 1 } }] } });
+        const component: CitizenFiltersStore = TestBed.inject(CitizenFiltersStore);
+
+        expect(row(3).querySelectorAll('.task').length).toBe(1);
+        expect(row(2).querySelectorAll('.task').length).toBe(1);
+        expect(row(1).querySelectorAll('.task').length).toBe(3);
+
+        component.task.set('action:home_crows');
+        fixture.detectChanges();
+        expect(shown()).toEqual(['1', '3']);
+    });
+
+    it('la copie d\'une consigne globale n\'est pas modifiable mais reste cochable ; une consigne propre l\'est', async (): Promise<void> => {
+        await render({ ...content(), programs: { banned: [], regular: [{ kind: 'task', task: { id: 'g', kind: 'action', ref: 'home_crows', pa: 1 } }] } });
+
+        const buttons: HTMLButtonElement[] = editButtons(3);
+        expect(buttons.length).toBe(1);
+        expect(buttons[0].disabled).toBe(true);
+        expect(row(3).querySelector<HTMLInputElement>('.task input[type="checkbox"]')?.disabled).toBe(false);
+        expect(editButtons(1)[0].disabled).toBe(true);
+        expect(editButtons(1)[1].disabled).toBe(false);
+    });
+
     it('filtres : métier, consigne et état', async (): Promise<void> => {
         await render();
         const component: CitizenFiltersStore = TestBed.inject(CitizenFiltersStore);
