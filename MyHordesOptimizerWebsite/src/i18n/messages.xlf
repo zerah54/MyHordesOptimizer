@@ -20,9 +20,6 @@
             <trans-unit id="9169108089059362035" datatype="html">
                 <source>Restaure l&apos;ensemble des points d&apos;actions plus deux points</source>
             </trans-unit>
-            <trans-unit id="390035818679444351" datatype="html">
-                <source>Perte</source>
-            </trans-unit>
             <trans-unit id="3901288124583682317" datatype="html">
                 <source>Restaure 4 points d&apos;actions</source>
             </trans-unit>
@@ -335,6 +332,9 @@
             <trans-unit id="1939805629497438296" datatype="html">
                 <source>&lt;p&gt;Dans le désert, un bloc « Informations complémentaires » s&apos;ajoute sous la carte, avec un bouton pour le rafraîchir :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Note de la case&lt;/strong&gt;, saisie sur la carte du site ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;État des fouilles&lt;/strong&gt; : fouilles restantes estimées, au maximum et en moyenne ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Bâtiment&lt;/strong&gt;, s&apos;il y en a un : vide ou non, et les objets qu&apos;on peut y trouver avec leur probabilité.&lt;/li&gt; &lt;/ul&gt;</source>
             </trans-unit>
+            <trans-unit id="3492445930577166284" datatype="html">
+                <source>Chantiers détruits</source>
+            </trans-unit>
             <trans-unit id="3493022559900788436" datatype="html">
                 <source>Bleu canard</source>
             </trans-unit>
@@ -473,6 +473,9 @@
             <trans-unit id="620816206243790081" datatype="html">
                 <source>Ordre conseillé</source>
             </trans-unit>
+            <trans-unit id="6211191567013660396" datatype="html">
+                <source>PA comptés</source>
+            </trans-unit>
             <trans-unit id="621166709777993614" datatype="html">
                 <source>Configuration enregistrée</source>
             </trans-unit>
@@ -541,9 +544,6 @@
             </trans-unit>
             <trans-unit id="8315676423230513910" datatype="html">
                 <source>Renommer</source>
-            </trans-unit>
-            <trans-unit id="8315731691681645322" datatype="html">
-                <source>Détruit cette nuit</source>
             </trans-unit>
             <trans-unit id="8327474089390088254" datatype="html">
                 <source>Peut être trouvé empoisonné</source>
@@ -1025,6 +1025,9 @@
             <trans-unit id="1174070746190388299" datatype="html">
                 <source>&lt;p&gt;Prépare une sortie : avec votre sac et votre état de départ, il indique dans quel ordre consommer vos objets et ce que devient votre état pas à pas.&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;État de départ&lt;/strong&gt; : sac (seuls les objets qui changent l&apos;état), PA et PE disponibles, niveau de second souffle, soif, blessure, goule, ivresse, gueule de bois, drogue, dépendance, fatigue, éclaireur, vélo, baskets, bouclier, objet de défense de zone, bonus de points de contrôle, habitant (sinon héros), guide et citoyens dans la zone ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Ordres de consommation possibles&lt;/strong&gt;, du meilleur au pire : le meilleur est celui qui finit dans l&apos;état le moins grave, le plus tard possible ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Séquence&lt;/strong&gt; : ajoutez déplacements, baskets, vélo, ramassage d&apos;un objet de défense, transformation en goule, second souffle ou consommation d&apos;un objet ; chaque étape se retire avec ×. Un déplacement consomme d&apos;abord les PE, puis les PA ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;État actuel&lt;/strong&gt; et &lt;strong&gt;Historique&lt;/strong&gt; : PA, PE, points de contrôle et états après chaque étape. Au-delà de 10 déplacements, la soif progresse d&apos;un palier.&lt;/li&gt; &lt;/ul&gt;</source>
             </trans-unit>
+            <trans-unit id="1175250715488236972" datatype="html">
+                <source>Pour tous</source>
+            </trans-unit>
             <trans-unit id="70397346439942337" datatype="html">
                 <source>Ajouter</source>
             </trans-unit>
@@ -1478,6 +1481,9 @@
             <trans-unit id="7861995112804990557" datatype="html">
                 <source>Déshydraté</source>
             </trans-unit>
+            <trans-unit id="786268841405670629" datatype="html">
+                <source>Travaux de maison du programme chantiers </source>
+            </trans-unit>
             <trans-unit id="7868632341076973356" datatype="html">
                 <source>Probabilité au moins</source>
             </trans-unit>
@@ -1600,6 +1606,9 @@
             </trans-unit>
             <trans-unit id="7244876284182662703" datatype="html">
                 <source>Sélection</source>
+            </trans-unit>
+            <trans-unit id="9024256298703039456" datatype="html">
+                <source>Ajoute les améliorations de maison du programme chantiers effectif du jour. Écrase les défenses saisies à la main.</source>
             </trans-unit>
             <trans-unit id="9024315521358031554" datatype="html">
                 <source>Valeur de la décharge</source>
@@ -2318,6 +2327,9 @@
             <trans-unit id="6402922979065903259" datatype="html">
                 <source>Retirer du sac</source>
             </trans-unit>
+            <trans-unit id="6403951433058683807" datatype="html">
+                <source>Consigne pour tous</source>
+            </trans-unit>
             <trans-unit id="6405569034950868714" datatype="html">
                 <source>Horizontal puis vertical, sans tenir compte des fouilles.</source>
             </trans-unit>
@@ -2569,6 +2581,9 @@
             </trans-unit>
             <trans-unit id="2565276430680693432" datatype="html">
                 <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones du scrutateur&lt;/strong&gt; : choisissez une ou plusieurs directions sur la rose des vents pour tracer la limite des zones de régénération correspondantes (une direction cochée est foncée, une direction décochée grise ; le point central coche ou décoche tout) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones en distance&lt;/strong&gt; : « Ajouter une zone » trace la limite d&apos;une distance en km ou en PA (en PA, « Aller / Retour » divise la distance par deux). Chaque zone ajoutée se retire avec sa corbeille.&lt;/li&gt; &lt;/ul&gt;</source>
+            </trans-unit>
+            <trans-unit id="2060351673278410245" datatype="html">
+                <source>À cocher seulement si la défense actuelle compte encore l&apos;évolution : le jeu la retire déjà dès qu&apos;il manque des pamplemousses ou de l&apos;eau.</source>
             </trans-unit>
             <trans-unit id="2061348079638801621" datatype="html">
                 <source>Places : </source>
@@ -3139,9 +3154,6 @@
             </trans-unit>
             <trans-unit id="2014244416444326047" datatype="html">
                 <source><x id="count" equiv-text="missing.length"/> objets ont été ajoutés à la liste de courses</source>
-            </trans-unit>
-            <trans-unit id="4564166912297825708" datatype="html">
-                <source>Chantier non construit au soir, ou sans bonus d&apos;évolution</source>
             </trans-unit>
             <trans-unit id="4564972525253303830" datatype="html">
                 <source>&lt;p&gt;Placez des paires de pictos sur une grille de 6 × 6, en les glissant ou en cliquant sur une case. Trois pictos identiques alignés ou plus disparaissent. Le but : faire disparaître les 368 pictos. La partie s&apos;arrête quand plus aucune paire ne peut être posée ; « Nouvelle partie » recommence. Les parties ne sont pas sauvegardées.&lt;/p&gt;</source>
@@ -3731,9 +3743,6 @@
             <trans-unit id="4854882544235688864" datatype="html">
                 <source>Qui attendre</source>
             </trans-unit>
-            <trans-unit id="4855736395257356120" datatype="html">
-                <source>Bonus d&apos;évolution perdu cette nuit</source>
-            </trans-unit>
             <trans-unit id="485694852414197759" datatype="html">
                 <source>Ont été pris</source>
             </trans-unit>
@@ -3784,6 +3793,9 @@
             </trans-unit>
             <trans-unit id="2488959838994742036" datatype="html">
                 <source>Convalescent(e)</source>
+            </trans-unit>
+            <trans-unit id="3578466812324161922" datatype="html">
+                <source>Améliorer sa maison (niveau suivant)</source>
             </trans-unit>
             <trans-unit id="3582169410393783519" datatype="html">
                 <source>N&apos;ont pas contribué</source>
@@ -4222,6 +4234,9 @@
             </trans-unit>
             <trans-unit id="1862326078966557671" datatype="html">
                 <source>Réparer entièrement <x id="label" equiv-text="label"/></source>
+            </trans-unit>
+            <trans-unit id="1866893142815331766" datatype="html">
+                <source>Chantier non construit au soir</source>
             </trans-unit>
             <trans-unit id="1871841824303994911" datatype="html">
                 <source>Cliquez la case de départ du tracé : la ville ou n&apos;importe quelle autre case.</source>
@@ -4685,6 +4700,9 @@
             <trans-unit id="8626073394935992330" datatype="html">
                 <source>Délier</source>
             </trans-unit>
+            <trans-unit id="8626493368795742233" datatype="html">
+                <source>Évolutions ignorées ce soir</source>
+            </trans-unit>
             <trans-unit id="8628198843764595469" datatype="html">
                 <source>Survivants</source>
             </trans-unit>
@@ -5102,9 +5120,6 @@
             <trans-unit id="7011831556114373455" datatype="html">
                 <source>Vérifiez la consigne du steak</source>
             </trans-unit>
-            <trans-unit id="7012975968357498770" datatype="html">
-                <source> Chantier laissé détruire : il compte encore pour l&apos;attaque de cette nuit, puis perd sa défense et son évolution dès le lendemain. Bonus d&apos;évolution perdu (Lance-grenades sans pamplemousses, chantier à eau sans eau…) : son évolution ne compte pas cette nuit, à condition que la défense actuelle le compte encore. </source>
-            </trans-unit>
             <trans-unit id="7013342739706915791" datatype="html">
                 <source>Quantité</source>
             </trans-unit>
@@ -5386,6 +5401,9 @@
             </trans-unit>
             <trans-unit id="6491358721781931527" datatype="html">
                 <source>PC du technicien</source>
+            </trans-unit>
+            <trans-unit id="6492054395958386326" datatype="html">
+                <source>Un chantier laissé détruire compte encore pour l&apos;attaque de cette nuit, puis perd sa défense et son évolution dès le lendemain.</source>
             </trans-unit>
             <trans-unit id="649484315491112984" datatype="html">
                 <source>&lt;p&gt;La liste est commune à toute la ville. Pour chaque objet : dépôt, zone (distance en PA), quantités en banque, dans les sacs, dans les coffres (le survol donne les citoyens) et sur la carte, stock souhaité (∞ possible) et quantité manquante (souhaitée moins banque et sacs). Une ligne satisfaite est atténuée.&lt;/p&gt; &lt;p&gt;Le bouton de partage copie la liste au format forum. « Import / Export » l&apos;enregistre dans un fichier Excel ou la remplace par un fichier Excel.&lt;/p&gt;</source>
@@ -5869,6 +5887,9 @@
             </trans-unit>
             <trans-unit id="3968670349903654200" datatype="html">
                 <source>Lire une case</source>
+            </trans-unit>
+            <trans-unit id="947251453991882957" datatype="html">
+                <source>Modifier la consigne pour tous</source>
             </trans-unit>
             <trans-unit id="949667327980384213" datatype="html">
                 <source>Dézoomer (Ctrl + molette)</source>
