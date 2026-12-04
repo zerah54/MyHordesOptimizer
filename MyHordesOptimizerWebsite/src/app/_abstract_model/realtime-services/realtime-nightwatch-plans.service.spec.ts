@@ -92,7 +92,7 @@ describe('RealtimeNightwatchPlansService', () => {
 
     it('alimente chaque flux depuis son événement du hub', () => {
         const received: Record<string, unknown> = {};
-        const names: string[] = ['plan_saved$', 'plan_deleted$', 'plan_effective_changed$', 'plan_lock_changed$'];
+        const names: string[] = ['plan_saved$', 'plan_deleted$', 'plan_lock_changed$'];
         for (const name of names) {
             (<Record<string, { subscribe(cb: (v: unknown) => void): void }>><unknown>service)[name].subscribe((v: unknown) => {
                 received[name] = v;
@@ -103,13 +103,13 @@ describe('RealtimeNightwatchPlansService', () => {
 
         emit('PlanSaved', plan);
         emit('PlanDeleted', 5);
-        emit('PlanEffectiveChanged', plan);
         emit('PlanLockChanged', lock);
 
-        expect(received).toEqual({ plan_saved$: plan, plan_deleted$: 5, plan_effective_changed$: plan, plan_lock_changed$: lock });
+        expect(received).toEqual({ plan_saved$: plan, plan_deleted$: 5, plan_lock_changed$: lock });
     });
 
-    it('n\'écoute ni TaskChecksChanged ni SettingsSaved', () => {
+    it('n\'écoute ni TaskChecksChanged, ni SettingsSaved, ni PlanEffectiveChanged', () => {
+        expect(hub.handlers.has('PlanEffectiveChanged')).toBe(false);
         expect(hub.handlers.has('TaskChecksChanged')).toBe(false);
         expect(hub.handlers.has('SettingsSaved')).toBe(false);
     });

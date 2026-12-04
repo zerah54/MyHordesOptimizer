@@ -34,6 +34,10 @@ public partial class TownNightwatchSimulation
     [ConcurrencyCheck]
     public int Version { get; set; }
 
+    /// <summary>Simulation retenue pour la ville.</summary>
+    [Column("isRetained")]
+    public bool IsRetained { get; set; }
+
     [Column("idAuthor", TypeName = "int(11)")]
     public int IdAuthor { get; set; }
 

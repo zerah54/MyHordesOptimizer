@@ -3,19 +3,25 @@
 
     .nightwatch-header {
         display: flex;
+        flex-direction: column;
+        gap: 0.5em;
+    }
+
+    .row {
+        display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 0.5em 1.5em;
     }
 
-    .plans {
+    .chips {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 0.4em;
     }
 
-    .plan-chip {
+    .chip {
         display: inline-flex;
         align-items: center;
         border: 1px solid var(--mho-line-strong);
@@ -28,7 +34,7 @@
         }
     }
 
-    .effective {
+    .retained {
         color: var(--mho-accent);
     }
 

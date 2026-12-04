@@ -2,10 +2,10 @@
     @if (!is_effective()) {
         <p class="empty" data-field="no-effective">
             @if (effective_elsewhere()) {
-                <ng-container i18n>La comparaison porte sur la proposition effective du jour : affichez-la pour voir l'écart entre le prévu et le réel.
+                <ng-container i18n>La comparaison porte sur la proposition retenue du jour : affichez-la pour voir l'écart entre le prévu et le réel.
                 </ng-container>
             } @else {
-                <ng-container i18n>Aucune proposition effective pour ce jour : rendez-en une effective pour comparer le prévu et le réel.</ng-container>
+                <ng-container i18n>Aucune proposition retenue pour ce jour : retenez-en une pour comparer le prévu et le réel.</ng-container>
             }
         </p>
     } @else {

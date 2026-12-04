@@ -26,11 +26,6 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             return SendAsync(mapId, NightwatchPlansHubEvent.PlanDeleted, planId, exceptConnectionId);
         }
 
-        public Task PlanEffectiveChangedAsync(int mapId, NightwatchPlanDto plan, string? exceptConnectionId)
-        {
-            return SendAsync(mapId, NightwatchPlansHubEvent.PlanEffectiveChanged, plan, exceptConnectionId);
-        }
-
         public Task PlanLockChangedAsync(int mapId, PlanLockDto lockDto)
         {
             return SendAsync(mapId, NightwatchPlansHubEvent.PlanLockChanged, lockDto, null);

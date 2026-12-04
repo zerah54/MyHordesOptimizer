@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MyHordesOptimizerApi;
+using MyHordesOptimizerApi.Services.Impl.Maps.History;
 
 namespace MyHordesOptimizerApiIntegrationTests.ApplicationFactory
 {
@@ -36,7 +37,8 @@ namespace MyHordesOptimizerApiIntegrationTests.ApplicationFactory
                     // AddDbContext fait un TryAdd des options : sans ce retrait, la configuration
                     // de Program.cs l'emporte et l'interceptor n'est jamais attaché.
                     services.RemoveAll<DbContextOptions<MhoContext>>();
-                    services.AddDbContext<MhoContext>(options => options.AddInterceptors(_cleanupInterceptor), ServiceLifetime.Transient);
+                    // Historique avant nettoyage : le nettoyage doit voir les lignes d'historique ajoutées.
+                    services.AddDbContext<MhoContext>((sp, options) => options.AddInterceptors(sp.GetRequiredService<MapHistoryInterceptor>(), _cleanupInterceptor), ServiceLifetime.Transient);
                 });
         }
 

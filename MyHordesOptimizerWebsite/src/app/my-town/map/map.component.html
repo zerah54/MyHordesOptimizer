@@ -2,6 +2,15 @@
     <mat-card-title>
         <mho-page-title page="townMap"/>
     </mat-card-title>
+    @if (versions().length > 0) {
+        <div class="map-versions">
+            <mho-day-selector [days]="days()" [value]="selected_day()" [today]="today()" (valueChange)="selectDay($event)"/>
+            @if (show_version_selector()) {
+                <mho-version-selector [versions]="latest_day_versions()" [value]="selected_version_id()"
+                                      (valueChange)="selectVersion($event)"/>
+            }
+        </div>
+    }
 </mat-card-header>
 <mat-card-content class="mho-map">
 
@@ -30,7 +39,7 @@
         } @else {
             <span class="mho-map-hint" i18n>Clic&nbsp;: détail de la zone · Ctrl + molette&nbsp;: zoom · glisser&nbsp;: se déplacer</span>
         }
-        @if (routes_available()) {
+        @if (routes_available() && !viewing_past()) {
             <button mat-button type="button" class="mho-map-settings-toggle" (click)="toggleSidePanel(sidenav, 'routes')"
                     [attr.aria-pressed]="side_panel_opened() && side_panel() === 'routes'">
                 <mat-icon>route</mat-icon>
@@ -70,7 +79,8 @@
         <mat-sidenav-content #mapContainer class="map-container" mhoScrollAura>
             <mho-draw-map [map]="map()!" [allItems]="all_items()!" [allRuins]="all_ruins()!" [options]="cell_options()"
                           [zoom]="options().zoom" [allCitizens]="all_citizens()!" [routes]="route_drawings()" [orderBadges]="order_badges()"
-                          [routeEditing]="route_editing()" [editedCells]="route_editor.cell_keys()" [spottedItems]="spotted_item_ids()" [dump]="dump()"
+                          [routeEditing]="route_editing()" [readOnly]="viewing_past()" [editedCells]="route_editor.cell_keys()"
+                          [spottedItems]="spotted_item_ids()" [dump]="dump()"
                           (cellPicked)="onCellPicked($event)" (cellHovered)="onCellHovered($event)" (cellCut)="route_editor.cutAt($event)"
                           (cellUpdated)="onCellUpdated($event)"></mho-draw-map>
         </mat-sidenav-content>
@@ -120,19 +130,20 @@
                                               (closed)="onRouteEditorClosed($event)"></mho-map-route-editor>
                     } @else {
                         <mho-map-routes-panel [views]="route_views()" [status]="routes_status()" [access]="routes_store.access()"
-                                              [selectedKey]="selected_route()" [showPreviousDays]="options().routes.show_previous_days"
+                                              [selectedKey]="selected_route()" [expandedGroups]="options().routes.expanded"
                                               [map]="map()" [allRuins]="all_ruins()" [allCitizens]="all_citizens()"
                                               [orderCounts]="route_order_counts()"
                                               (selectedKeyChange)="selected_route.set($event)"
                                               (visibilityToggled)="toggleRouteVisibility($event)"
-                                              (showAllRequested)="showAllRoutes()"
-                                              (showPreviousDaysChange)="changeShowPreviousDays($event)"
+                                              (hideAllRequested)="hideAllRoutes()"
+                                              (groupToggled)="toggleRouteGroup($event)"
                                               (personalColorChange)="changePersonalColor($event)"
                                               (createRequested)="startNewRoute(sidenav)"
                                               (editRequested)="editRoute($event, sidenav)"
                                               (deleteRequested)="deleteRoute($event)"
                                               (commonColorChange)="changeCommonColor($event)"
-                                              (copyRequested)="copyGameRoute($event)"></mho-map-routes-panel>
+                                              (copyRequested)="copyGameRoute($event)"
+                                              (duplicateRequested)="duplicateRoute($event)"></mho-map-routes-panel>
                     }
                 } @else {
                     <h2 i18n>Type de carte</h2>

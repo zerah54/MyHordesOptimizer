@@ -8,5 +8,10 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.MapRoutes
         public int? Day { get; set; }
         public string? ExpeditionLabel { get; set; }
         public int PartPosition { get; set; }
+
+        /// <summary>L'utilisateur courant est inscrit sur cette partie.</summary>
+        public bool IsMine { get; set; }
+
+        public bool IsExpeditionReady { get; set; }
     }
 }

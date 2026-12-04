@@ -51,6 +51,8 @@ export class MapCellDetailsComponent {
     public canUpdate: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     /** Consignes de la case modifiables : sa ville, ou une ancienne ville observée (la zone, elle, ne l'est pas). */
     public canEditOrders: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+    /** Version passée de la carte : les consignes du jour ne s'y rapportent pas. */
+    public readOnly: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     public updateRequested: OutputEmitterRef<void> = output();
     public closed: OutputEmitterRef<void> = output();

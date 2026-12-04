@@ -34,6 +34,10 @@ public partial class MapRoute
     [Column("isPrivate")]
     public bool IsPrivate { get; set; }
 
+    /// <summary>Prêt : ne sert qu'à un tracé sans partie liée (sinon état de l'expédition).</summary>
+    [Column("isReady")]
+    public bool IsReady { get; set; }
+
     /// <summary>Modifiable par tous ceux qui voient le tracé, sinon par l'auteur seul.</summary>
     [Column("isEditableByAll")]
     public bool IsEditableByAll { get; set; }

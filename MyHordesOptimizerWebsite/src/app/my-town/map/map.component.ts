@@ -39,7 +39,7 @@ import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import moment from 'moment';
-import { first, map as rxMap, Observable, switchMap } from 'rxjs';
+import { catchError, EMPTY, first, map as rxMap, Observable, of, Subject, switchMap, tap } from 'rxjs';
 
 import { BREAKPOINTS, HORDES_IMG_REPO } from '../../_abstract_model/const';
 import { MapThemeDTO } from '../../_abstract_model/dto/map-theme.dto';
@@ -64,10 +64,13 @@ import { TownContextService } from '../../_core/services/town-context.service';
 import { getTown, getUserId } from '../../_core/utilities/localstorage.util';
 import { CompassRoseComponent } from '../../_shared/compass-rose/compass-rose.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../_shared/confirm-dialog/confirm-dialog.component';
+import { DaySelectorComponent } from '../../_shared/day-selector/day-selector.component';
 import { IconApComponent } from '../../_shared/icon-ap/icon-ap.component';
 import { DEFAULT_ITEMS_SORT_MODE, ItemsSortMode, sanitizeItemsSortMode } from '../../_shared/list-elements-add-remove/items-sort-mode';
 import { ListElementAddRemoveComponent } from '../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
+import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
+import { VersionSelectorComponent } from '../../_shared/version-selector/version-selector.component';
 import {
     DISTANCE_BORDER_STYLES,
     DISTANCE_COLORS,
@@ -101,24 +104,29 @@ import { DayExpeditionsStore } from './map-orders/day-expeditions.store';
 import { RouteOrderCount, routeOrderCounts } from './map-orders/map-cell-orders';
 import { buildOrderBadges, MapOrderBadge } from './map-orders/map-order-badges';
 import { MapRouteEditorComponent } from './map-route-editor/map-route-editor.component';
-import { MapRouteEditor } from './map-routes/map-route-editor';
+import { MAP_ROUTE_LABEL_MAX_LENGTH, MapRouteEditor } from './map-routes/map-route-editor';
 import { buildRouteDrawings, buildRouteViews, MapRouteDrawing, MapRouteView } from './map-routes/map-route-views';
 import { MapRoutesStatus, MapRoutesStore } from './map-routes/map-routes.store';
 import {
     DEFAULT_ROUTES_DISPLAY,
+    expandGroup,
+    hideAll,
+    MapRouteGroup,
     MapRouteKey,
     mapRouteKey,
     MapRoutesDisplay,
     pruneRoutesDisplay,
     sanitizeRoutesDisplay,
     setPersonalColor,
-    toggleHidden
+    showRoute,
+    toggleExpanded,
+    toggleShown
 } from './map-routes/map-routes-display';
 import { MapRouteCommonColor, MapRoutePersonalColor, MapRoutesPanelComponent } from './map-routes-panel/map-routes-panel.component';
 import { itemCountsOnMap, NO_SPOTTED_ITEMS, sanitizeSpottedItemUids, SpottedItemsSummary, spottedItemsSummary } from './map-spotted-items';
 
 const angular_common: Imports = [CdkConnectedOverlay, CdkOverlayOrigin, CommonModule, FormsModule, RouterLink];
-const components: Imports = [CompassRoseComponent, DrawMapComponent, ListElementAddRemoveComponent, MapRouteEditorComponent, MapRoutesPanelComponent, PageTitleComponent];
+const components: Imports = [CompassRoseComponent, DaySelectorComponent, DrawMapComponent, ListElementAddRemoveComponent, MapRouteEditorComponent, MapRoutesPanelComponent, PageTitleComponent, VersionSelectorComponent];
 const directives: Imports = [ScrollAuraDirective];
 const pipes: Imports = [DistanceBorderPipe, LocalizedLabelPipe, ZoneItemCountPipe, ZoneItemsPipe];
 const material_modules: Imports = [MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckboxModule, MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatOptionModule, MatSelectModule, MatSidenavModule, MatTooltipModule];
@@ -162,6 +170,33 @@ export class MapComponent implements OnInit, AfterViewInit {
     protected readonly all_ruins: WritableSignal<Ruin[] | undefined> = signal(undefined);
     protected readonly all_items: WritableSignal<Item[] | undefined> = signal(undefined);
     protected readonly all_citizens: WritableSignal<Citizen[] | undefined> = signal(undefined);
+
+    /** Versions de la carte, par id croissant. */
+    protected readonly versions: WritableSignal<HistoryVersion[]> = signal([]);
+    /** Jour sélectionné. */
+    protected readonly selected_day: WritableSignal<number> = signal(0);
+    /** Id de la version sélectionnée. */
+    protected readonly selected_version_id: WritableSignal<number> = signal(0);
+    /** Jours distincts des versions. */
+    protected readonly days: Signal<number[]> = computed((): number[] =>
+        [...new Set(this.versions().map((version: HistoryVersion): number => version.day))]);
+    /** Jour courant de la ville. */
+    protected readonly today: Signal<number> = computed((): number => getTown()?.day ?? 0);
+    /** Versions du jour le plus récent, seul jour encore modifiable. */
+    protected readonly latest_day_versions: Signal<HistoryVersion[]> = computed((): HistoryVersion[] => {
+        const days: number[] = this.days();
+        const max_day: number = days[days.length - 1];
+        return this.versions().filter((version: HistoryVersion): boolean => version.day === max_day);
+    });
+    /** Vrai sur le jour le plus récent s'il a plusieurs versions. */
+    protected readonly show_version_selector: Signal<boolean> = computed((): boolean =>
+        this.latest_day_versions().length > 1 && this.selected_day() === this.days()[this.days().length - 1]);
+    /** Id de la version passée affichée ; `null` tant que la plus récente l'est. */
+    private readonly displayed_past_id: WritableSignal<number | null> = signal(null);
+    /** Vrai dès que la version affichée n'est pas la plus récente : la carte est alors en lecture seule. */
+    public readonly viewing_past: Signal<boolean> = computed((): boolean => this.displayed_past_id() !== null);
+    /** Demandes de contenu ; la dernière annule les précédentes. */
+    private readonly map_requests: Subject<MapRequest> = new Subject<MapRequest>();
 
 
     protected readonly zoom_min: number = MapComponent.ZOOM_MIN;
@@ -331,6 +366,7 @@ export class MapComponent implements OnInit, AfterViewInit {
 
     /** Ce que dessine le calque : ne dépend ni du zoom ni des autres options de la carte. */
     protected readonly route_drawings: Signal<readonly MapRouteDrawing[]> = computed((): readonly MapRouteDrawing[] => {
+        if (this.viewing_past()) return [];
         const editor_drawings: MapRouteDrawing[] = this.route_editor.drawings();
         return editor_drawings.length ? [...this.saved_route_drawings(), ...editor_drawings] : this.saved_route_drawings();
     });
@@ -340,6 +376,7 @@ export class MapComponent implements OnInit, AfterViewInit {
 
     /** Pastilles des cases à consignes, avec la voie et la couleur de leur tracé (cachées avec lui). */
     protected readonly order_badges: Signal<readonly MapOrderBadge[]> = computed((): readonly MapOrderBadge[] => {
+        if (this.viewing_past()) return [];
         return buildOrderBadges(this.day_store.cell_orders(), this.route_drawings(), this.route_editor.draft()?.id ?? null);
     });
 
@@ -469,8 +506,19 @@ export class MapComponent implements OnInit, AfterViewInit {
         effect((): void => {
             const map: Town | undefined = this.map();
             const map_id: number | null = this.routes_store.map_id();
-            if (!map || map_id === null || this.routes_store.status() !== 'loaded' || !this.routes_store.access()?.is_citizen) return;
+            if (!map || map_id === null || this.viewing_past() || this.routes_store.status() !== 'loaded' || !this.routes_store.access()?.is_citizen) return;
             untracked((): void => this.day_store.load(map_id, map.day));
+        });
+
+        // Version passée : plus de saisie ni d'onglet Tracés, masqués avec leur bouton.
+        effect((): void => {
+            if (!this.viewing_past()) return;
+            untracked((): void => {
+                this.route_editor.cancel();
+                if (this.side_panel() === 'routes') {
+                    this.showSidePanel('display');
+                }
+            });
         });
 
         // Lien vers un tracé : appliqué une fois la carte, les tracés et le panneau prêts.
@@ -523,14 +571,18 @@ export class MapComponent implements OnInit, AfterViewInit {
             this.routes_store.load(map_id);
         }
 
-        this.town_service
-            .getMap()
-            .pipe(takeUntilDestroyed(this.destroy_ref))
-            .subscribe({
-                next: (map: Town) => {
-                    this.map.set(map);
-                }
-            });
+        this.map_requests
+            .pipe(
+                switchMap((request: MapRequest): Observable<unknown> => this.loadMap(request).pipe(
+                    catchError((): Observable<never> => {
+                        this.restoreSelection();
+                        return EMPTY;
+                    })
+                )),
+                takeUntilDestroyed(this.destroy_ref)
+            )
+            .subscribe();
+        this.map_requests.next('open');
         this.api_service
             .getRuins()
             .pipe(takeUntilDestroyed(this.destroy_ref))
@@ -576,6 +628,20 @@ export class MapComponent implements OnInit, AfterViewInit {
             container.removeEventListener('click', this.onClickCapture, { capture: true });
             clearTimeout(this.zoom_persist_handle);
         });
+    }
+
+    /** Sélectionne la dernière version d'un jour et charge son contenu. */
+    protected selectDay(day: number): void {
+        const of_day: HistoryVersion[] = this.versions().filter((version: HistoryVersion): boolean => version.day === day);
+        if (of_day.length === 0) return;
+        this.selected_day.set(day);
+        this.selectVersion(of_day[of_day.length - 1].id);
+    }
+
+    /** Sélectionne une version et charge son contenu ; la plus récente se relit par la carte courante. */
+    protected selectVersion(version_id: number): void {
+        this.selected_version_id.set(version_id);
+        this.map_requests.next(version_id === this.versions()[this.versions().length - 1]?.id ? 'latest' : version_id);
     }
 
     /** Zoom au bouton : ancré au centre de la zone visible, pour ne pas perdre ce qu'on regarde. */
@@ -720,6 +786,73 @@ export class MapComponent implements OnInit, AfterViewInit {
         this.changeOptions('distances', current_distances);
     }
 
+    /** Charge la carte demandée : à l'ouverture, la courante puis la liste des versions. */
+    private loadMap(request: MapRequest): Observable<unknown> {
+        if (request === 'open') {
+            return this.town_service.getMap().pipe(
+                tap((map: Town): void => this.showLatest(map)),
+                switchMap((): Observable<HistoryVersion[]> => this.fetchVersions())
+            );
+        }
+        if (request === 'latest') {
+            return this.town_service.getMap().pipe(tap((map: Town): void => this.showLatest(map)));
+        }
+        return this.loadVersion(request);
+    }
+
+    /** Charge une version passée ; si elle a disparu (compactée), recharge la liste et revient à la plus récente. */
+    private loadVersion(version_id: number): Observable<unknown> {
+        const town_id: number | undefined = getTown()?.town_id;
+        if (town_id === undefined) {
+            this.restoreSelection();
+            return EMPTY;
+        }
+        return this.town_service.getMapVersion(town_id, version_id).pipe(
+            switchMap((town: Town | null): Observable<unknown> => {
+                if (town === null) {
+                    return this.fetchVersions().pipe(
+                        switchMap((): Observable<Town> => this.town_service.getMap()),
+                        tap((map: Town): void => this.showLatest(map))
+                    );
+                }
+                this.map.set(town);
+                this.displayed_past_id.set(version_id);
+                return of(undefined);
+            })
+        );
+    }
+
+    private showLatest(map: Town): void {
+        this.map.set(map);
+        this.displayed_past_id.set(null);
+    }
+
+    /** Recharge les versions et sélectionne la plus récente. */
+    private fetchVersions(): Observable<HistoryVersion[]> {
+        const town_id: number | undefined = getTown()?.town_id;
+        if (town_id === undefined) return EMPTY;
+        return this.town_service.getMapVersions(town_id).pipe(
+            tap((versions: HistoryVersion[]): void => {
+                this.versions.set(versions);
+                if (versions.length > 0) {
+                    const latest: HistoryVersion = versions[versions.length - 1];
+                    this.selected_day.set(latest.day);
+                    this.selected_version_id.set(latest.id);
+                }
+            })
+        );
+    }
+
+    /** Remet jour et version sélectionnés sur la version affichée, après un chargement en erreur. */
+    private restoreSelection(): void {
+        const displayed_id: number | undefined = this.displayed_past_id() ?? this.versions()[this.versions().length - 1]?.id;
+        const displayed: HistoryVersion | undefined = this.versions().find((version: HistoryVersion): boolean => version.id === displayed_id);
+        if (displayed) {
+            this.selected_day.set(displayed.day);
+            this.selected_version_id.set(displayed.id);
+        }
+    }
+
     /** Uid d'un objet du référentiel : les menus d'ajout et de retrait émettent son id. */
     private itemUid(item_id: number): string | undefined {
         return this.all_items()?.find((item: Item): boolean => item.id === item_id)?.uid;
@@ -789,15 +922,15 @@ export class MapComponent implements OnInit, AfterViewInit {
     }
 
     protected toggleRouteVisibility(key: MapRouteKey): void {
-        this.changeOptions('routes', toggleHidden(this.options().routes, key));
+        this.changeOptions('routes', toggleShown(this.options().routes, key));
     }
 
-    protected showAllRoutes(): void {
-        this.changeOptions('routes', { ...this.options().routes, hidden: [] });
+    protected hideAllRoutes(): void {
+        this.changeOptions('routes', hideAll(this.options().routes));
     }
 
-    protected changeShowPreviousDays(show_previous_days: boolean): void {
-        this.changeOptions('routes', { ...this.options().routes, show_previous_days });
+    protected toggleRouteGroup(group: MapRouteGroup): void {
+        this.changeOptions('routes', toggleExpanded(this.options().routes, group));
     }
 
     protected changePersonalColor(change: MapRoutePersonalColor): void {
@@ -816,6 +949,9 @@ export class MapComponent implements OnInit, AfterViewInit {
 
     /** Saisie terminée : le tracé enregistré est mis en avant, sa fiche ouverte. */
     protected onRouteEditorClosed(key: MapRouteKey | null): void {
+        if (key !== null) {
+            this.revealRoute(key);
+        }
         this.selected_route.set(key);
     }
 
@@ -863,9 +999,30 @@ export class MapComponent implements OnInit, AfterViewInit {
     protected async copyGameRoute(game_route: MapRouteGame): Promise<void> {
         try {
             const route: MapRoute = await this.routes_store.copyGameRoute(game_route.id);
-            this.selected_route.set(mapRouteKey('mho', route.id));
+            const key: MapRouteKey = mapRouteKey('mho', route.id);
+            this.revealRoute(key);
+            this.selected_route.set(key);
         } catch {
             this.snackbar.errorSnackbar($localize`L'itinéraire n'a pas pu être copié.`);
+        }
+    }
+
+    /** « Dupliquer » : la copie est enregistrée aussitôt, affichée et mise en avant, sans ouvrir l'éditeur. */
+    protected async duplicateRoute(route: MapRoute): Promise<void> {
+        const suffix: string = ` ${$localize`(copie)`}`;
+        // L'API compte en unités UTF-16 : on retire des caractères entiers jusqu'à tenir.
+        const chars: string[] = Array.from(route.label);
+        while (chars.join('').length + suffix.length > MAP_ROUTE_LABEL_MAX_LENGTH) {
+            chars.pop();
+        }
+        const label: string = `${chars.join('')}${suffix}`;
+        try {
+            const copy: MapRoute = await this.routes_store.saveRoute(route.toCopyRequestDto(label));
+            const key: MapRouteKey = mapRouteKey('mho', copy.id);
+            this.revealRoute(key);
+            this.selected_route.set(key);
+        } catch {
+            this.snackbar.errorSnackbar($localize`Le tracé n'a pas pu être dupliqué.`);
         }
     }
 
@@ -896,11 +1053,16 @@ export class MapComponent implements OnInit, AfterViewInit {
         }
         if (!this.routes_store.routes().some((route: MapRoute): boolean => route.id === request)) return;
         const key: MapRouteKey = mapRouteKey('mho', request);
-        if (this.options().routes.hidden.includes(key)) {
-            this.toggleRouteVisibility(key);
-        }
+        this.revealRoute(key);
         this.openRoutesPanel(sidenav);
         this.selected_route.set(key);
+    }
+
+    /** Affiche le tracé et déplie son groupe du panneau, pour qu'il soit visible dans la liste. */
+    private revealRoute(key: MapRouteKey): void {
+        const group: MapRouteGroup | undefined = this.route_views().find((view: MapRouteView): boolean => view.key === key)?.group;
+        const display: MapRoutesDisplay = showRoute(this.options().routes, key);
+        this.changeOptions('routes', group ? expandGroup(display, group) : display);
     }
 
     private openRoutesPanel(sidenav: MatSidenav): void {
@@ -1007,6 +1169,9 @@ interface CornerField {
 }
 
 type SidePanel = 'display' | 'routes';
+
+/** Chargement de la carte : ouverture (courante + versions), retour à la courante, ou version passée par id. */
+type MapRequest = 'open' | 'latest' | number;
 
 export interface MapOptions {
     map_type: MapType;

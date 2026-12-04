@@ -1,9 +1,12 @@
+import { DailyActionEnum } from '../../../_abstract_model/enum/daily-action.enum';
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
+import { JobEnum } from '../../../_abstract_model/enum/job.enum';
 import { CitizenCapacity, TECHNICIAN_CP } from './budget.util';
 import { BuildingProgress } from './building-progress.util';
 import { RankedCandidate } from './defense.util';
 import { neutralDefenseFactors } from './defense-gain.util';
 import { CEMETERY_UID, COFFINS_UID, DEFENSE_ADJUSTMENT_UID, DEFENSE_FIXINGS_UID } from './defense-rules.const';
+import { GUARD_TOWER_MAX, GUARD_TOWER_UID } from './guard-tower.util';
 import { REACTOR_UID } from './night-survival.util';
 import { BuildingPlanContentDTO, emptyPlanContent, PlanCitizenDTO, PlanStepDTO } from './plan.types';
 import {
@@ -21,6 +24,7 @@ import {
     URBANISM_UID,
     WORKSHOP_UID
 } from './plan-evaluation.util';
+import { expandPoolTasks } from './pool-tasks.util';
 import { ResourceCount } from './resources.util';
 
 function ref(overrides: Partial<BuildingRef>): BuildingRef {
@@ -68,6 +72,7 @@ function input(content: Partial<BuildingPlanContentDTO>, overrides: Partial<DayI
         attack: 1100,
         baseDefense: 1000,
         temporaryDefense: 0,
+        guardTowerDone: new Set<number>(),
         homes: new Map<number, HomeLevelRef>(),
         homeUpgrades: new Map<string, ReadonlyMap<number, ResourceCount[]>>(),
         hardMode: false,
@@ -650,7 +655,7 @@ describe('plan-evaluation.util', (): void => {
             expect(evaluation.realDefense.get(7)).toBe(330);
             expect(evaluation.vote?.defense).toBe(13);
             expect(evaluation.projectedDefense).toBe(1443);
-            expect(evaluation.defenseGains).toEqual({ buildings: 330, repairs: 0, homes: 0, votes: 13, sources: 0, losses: 0, total: 343 });
+            expect(evaluation.defenseGains).toEqual({ buildings: 330, repairs: 0, homes: 0, votes: 13, sources: 0, guardTower: 0, losses: 0, total: 343 });
         });
     });
 
@@ -753,6 +758,72 @@ describe('plan-evaluation.util', (): void => {
 
             expect(evaluation.losses).toEqual([]);
             expect(evaluation.projectedDefense).toBe(1000);
+        });
+    });
+
+    describe('Tour des gardiens', (): void => {
+        const TOWER: BuildingRef = ref({ id: 9, uid: GUARD_TOWER_UID, label: 'Tour des gardiens', pa: 10 });
+        const GUARDS: CitizenRef[] = [
+            { userId: 1, name: 'A', banned: false, technician: false, jobKey: JobEnum.GUARDIAN.key, homeLevel: null, upgradeLevels: null },
+            { userId: 2, name: 'B', banned: false, technician: false, jobKey: JobEnum.SCAVENGER.key, homeLevel: null, upgradeLevels: null },
+            { userId: 3, name: 'C', banned: false, technician: false, homeLevel: null, upgradeLevels: null }
+        ];
+        const DEFBUFF: { kind: 'action'; ref: string; pa: number } = { kind: 'action', ref: DailyActionEnum.HOME_DEFBUFF.key, pa: 2 };
+
+        function towerInput(user_ids: number[], overrides: Partial<DayInput> = {}, built: boolean = true): DayInput {
+            const with_tower: Map<number, BuildingProgress> = baseProgress();
+            with_tower.set(9, progress({ buildingId: 9, built }));
+            return input(
+                { citizens: user_ids.map((user_id: number): PlanCitizenDTO => ({ userId: user_id, tasks: [{ ...DEFBUFF, id: `t${user_id}` }] })) },
+                { buildings: new Map<number, BuildingRef>([[1, WALL], [2, WORKSHOP], [3, GATE], [4, TEMP], [9, TOWER]]), progress: with_tower, citizens: GUARDS, ...overrides }
+            );
+        }
+
+        it('gardien +10, autre citoyen +5 (métier inconnu compris), ajoutés à la défense projetée', (): void => {
+            const evaluation: DayEvaluation = evaluateDay(towerInput([1, 2, 3]));
+
+            expect(evaluation.defenseGains.guardTower).toBe(20);
+            expect(evaluation.projectedDefense).toBe(1020);
+            expect(evaluation.guardTower).toEqual({ done: 0, planned: 20, max: GUARD_TOWER_MAX });
+        });
+
+        it('un passage déjà fait est dans la défense du jeu : compté dans le compteur, pas dans le gain', (): void => {
+            const evaluation: DayEvaluation = evaluateDay(towerInput([1, 2], { guardTowerDone: new Set<number>([1, 3]) }));
+
+            expect(evaluation.defenseGains.guardTower).toBe(5);
+            expect(evaluation.guardTower).toEqual({ done: 15, planned: 5, max: GUARD_TOWER_MAX });
+        });
+
+        it('plafond de 150 déf pour la journée, passages faits compris', (): void => {
+            const many: CitizenRef[] = Array.from({ length: 20 }, (_: unknown, index: number): CitizenRef =>
+                ({ userId: index + 1, name: `G${index}`, banned: false, technician: false, jobKey: JobEnum.GUARDIAN.key, homeLevel: null, upgradeLevels: null }));
+            const evaluation: DayEvaluation = evaluateDay(towerInput(many.map((citizen: CitizenRef): number => citizen.userId).slice(2), { citizens: many, guardTowerDone: new Set<number>([1, 2]) }));
+
+            expect(evaluation.guardTower).toEqual({ done: 20, planned: 130, max: GUARD_TOWER_MAX });
+            expect(evaluation.defenseGains.guardTower).toBe(130);
+        });
+
+        it('consigne globale : chaque citoyen de la poche compte, dans la limite du plafond', (): void => {
+            const content: BuildingPlanContentDTO = { ...emptyPlanContent(), programs: { banned: [], regular: [{ kind: 'task', task: { ...DEFBUFF, id: 'g' } }] } };
+            const day: DayInput = towerInput([]);
+            const expanded: BuildingPlanContentDTO = expandPoolTasks(content, { citizens: GUARDS, homes: new Map<number, HomeLevelRef>(), homeUpgrades: [], chaos: false });
+            const evaluation: DayEvaluation = evaluateDay({ ...day, content: expanded });
+
+            expect(evaluation.guardTower).toEqual({ done: 0, planned: 20, max: GUARD_TOWER_MAX });
+            expect(evaluation.defenseGains.guardTower).toBe(20);
+        });
+
+        it('tour non construite : rien', (): void => {
+            const evaluation: DayEvaluation = evaluateDay(towerInput([1], {}, false));
+
+            expect(evaluation.guardTower).toBeNull();
+            expect(evaluation.defenseGains.guardTower).toBe(0);
+        });
+
+        it('défense temporaire : absente de la défense de départ du lendemain', (): void => {
+            const [, day2]: DayEvaluation[] = evaluateDays([towerInput([1]), towerInput([])]);
+
+            expect(day2.projectedDefense).toBe(1000);
         });
     });
 

@@ -96,6 +96,16 @@ describe('PlanningHeaderComponent', (): void => {
         });
     });
 
+    it('jours précédents : bloc affiché sur un jour à venir seulement', async (): Promise<void> => {
+        await render();
+        expect(root().querySelector('mho-planning-base-plans')).toBeNull();
+
+        fake.selected_day.set(11);
+        fixture.detectChanges();
+
+        expect(root().querySelector('mho-planning-base-plans')).not.toBeNull();
+    });
+
     describe('gestion des bannis', (): void => {
         function toggle(): HTMLButtonElement {
             return root().querySelector<HTMLButtonElement>('mat-slide-toggle[data-field="manage-banned"] button[role="switch"]') as HTMLButtonElement;

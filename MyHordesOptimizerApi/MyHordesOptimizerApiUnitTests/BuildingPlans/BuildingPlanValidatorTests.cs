@@ -624,6 +624,36 @@ namespace MyHordesOptimizerApiUnitTests.BuildingPlans
         }
 
         [Fact]
+        public void SerializeContent_AcceptsBasePlans()
+        {
+            var act = () => Serialize(new BuildingPlanContentDto { BasePlans = new() { ["10"] = 5, ["11"] = null } });
+            act.Should().NotThrow();
+        }
+
+        [Theory]
+        [InlineData("0", 5)]
+        [InlineData("-1", 5)]
+        [InlineData("a", 5)]
+        [InlineData("1.5", 5)]
+        [InlineData(" 3", 5)]
+        [InlineData("3", 0)]
+        [InlineData("3", -2)]
+        public void SerializeContent_RejectsInvalidBasePlan(string day, int id)
+        {
+            var act = () => Serialize(new BuildingPlanContentDto { BasePlans = new() { [day] = id } });
+            act.Should().Throw<MhoTechnicalException>();
+        }
+
+        [Fact]
+        public void SerializeContent_RejectsMoreThan60BasePlans()
+        {
+            var sixty = Enumerable.Range(1, 60).ToDictionary(day => day.ToString(), _ => (int?)null);
+            ((Action)(() => Serialize(new BuildingPlanContentDto { BasePlans = sixty }))).Should().NotThrow();
+            var more = Enumerable.Range(1, 61).ToDictionary(day => day.ToString(), _ => (int?)null);
+            ((Action)(() => Serialize(new BuildingPlanContentDto { BasePlans = more }))).Should().Throw<MhoTechnicalException>();
+        }
+
+        [Fact]
         public void SerializeContent_RejectsDuplicateTaskIdForACitizen()
         {
             var act = () => Serialize(WithTasks(new PlanTaskDto { Id = "x_1", Kind = "free" }, new PlanTaskDto { Id = "x_1", Kind = "free" }));

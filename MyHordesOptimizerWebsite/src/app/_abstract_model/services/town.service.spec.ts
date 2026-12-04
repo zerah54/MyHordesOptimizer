@@ -6,8 +6,10 @@ import { TestBed } from '@angular/core/testing';
 
 import { SILENT_ERROR_STATUS } from '../../_core/services/http-context-tokens';
 import { setObservedTown, setTown } from '../../_core/utilities/localstorage.util';
+import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
 import { BankInfo } from '../types/bank-info.class';
 import { BankVersion } from '../types/bank-version.class';
+import { Town } from '../types/town.class';
 import { TownDetails } from '../types/town-details.class';
 import { TownService } from './town.service';
 
@@ -97,6 +99,42 @@ describe('TownService', (): void => {
             const request: TestRequest = http_mock.expectOne((candidate: { url: string }): boolean => candidate.url.includes('/Fetcher/bank?townId=7772&lastUpdateId=10'));
             expect(request.request.context.get(SILENT_ERROR_STATUS)).toBe(404);
             request.flush(null, { status: 404, statusText: 'Not Found' });
+        });
+    });
+
+    describe('versions de la carte', (): void => {
+        it('getMapVersions appelle la route des versions et construit les HistoryVersion', (): void => {
+            let versions: HistoryVersion[] = [];
+            service.getMapVersions(7772).subscribe((result: HistoryVersion[]): void => { versions = result; });
+
+            http_mock.expectOne((candidate: { url: string }): boolean => candidate.url.includes('/Fetcher/map/versions?townId=7772'))
+                .flush([{ versionId: 5, day: 3, updateTime: '2026-11-21T15:47:00', userName: null }]);
+
+            expect(versions.length).toBe(1);
+            expect(versions[0].id).toBe(5);
+            expect(versions[0].day).toBe(3);
+            expect(versions[0].user_name).toBeNull();
+            expect(versions[0].update_time.tz('Europe/Paris').format('HH:mm')).toBe('16:47');
+        });
+
+        it('getMapVersion demande la version et construit la ville', (): void => {
+            let town: Town | null | undefined;
+            service.getMapVersion(7772, 5).subscribe((result: Town | null): void => { town = result; });
+
+            http_mock.expectOne((candidate: { url: string }): boolean => candidate.url.includes('/Fetcher/map?townId=7772&versionId=5')).flush({});
+
+            expect(town).toBeInstanceOf(Town);
+        });
+
+        it('getMapVersion : 404 (version compactée) donne null, silencieusement', (): void => {
+            let town: Town | null | undefined;
+            service.getMapVersion(7772, 5).subscribe((result: Town | null): void => { town = result; });
+
+            const request: TestRequest = http_mock.expectOne((candidate: { url: string }): boolean => candidate.url.includes('/Fetcher/map?townId=7772&versionId=5'));
+            expect(request.request.context.get(SILENT_ERROR_STATUS)).toBe(404);
+            request.flush(null, { status: 404, statusText: 'Not Found' });
+
+            expect(town).toBeNull();
         });
     });
 

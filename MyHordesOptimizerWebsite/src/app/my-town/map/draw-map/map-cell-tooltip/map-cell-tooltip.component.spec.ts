@@ -54,4 +54,19 @@ describe('MapCellTooltipComponent', () => {
 
         expect(fixture.nativeElement.querySelector('.scout-visits')?.textContent).toContain('7/15');
     });
+
+    it('version passée (readOnly) : pas de consignes du jour', () => {
+        TestBed.configureTestingModule({
+            providers: [provideHttpClient(withXhr()), provideHttpClientTesting(), ...provideMapOrdersTesting()]
+        });
+        const fixture: ComponentFixture<MapCellTooltipComponent> = TestBed.createComponent(MapCellTooltipComponent);
+        fixture.componentInstance.cell.set(Object.assign(new Cell(), { is_town: false, citizens: [], items: [] }));
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('mho-map-cell-orders')).not.toBeNull();
+
+        fixture.componentInstance.readOnly.set(true);
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('mho-map-cell-orders')).toBeNull();
+    });
 });

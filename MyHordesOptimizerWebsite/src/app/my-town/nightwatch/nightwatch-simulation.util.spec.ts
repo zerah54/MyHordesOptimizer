@@ -18,7 +18,7 @@ const PREFILL: CityDefenseValues = {
 
 function plan(day: number, content: Partial<NightwatchPlanContentDTO> = {}): NightwatchPlanDTO {
     return {
-        id: day, day, name: 'p', isEffective: false, version: 1, authorId: 1,
+        id: day, day, name: 'p', isEffective: false, isRetained: true, version: 1, authorId: 1,
         content: { watchers: [], manualStock: {}, ...content }
     };
 }

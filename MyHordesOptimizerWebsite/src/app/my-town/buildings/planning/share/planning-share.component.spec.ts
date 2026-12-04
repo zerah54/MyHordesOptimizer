@@ -1,10 +1,14 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
 import { MatMenuHarness, MatMenuItemHarness } from '@angular/material/menu/testing';
 import type { Mock } from 'vitest';
 
+import { Item } from '../../../../_abstract_model/types/item.class';
 import { ClipboardService } from '../../../../_core/services/clipboard.service';
+import { StepResult } from '../building-progress.util';
 import { BuildingPlanContentDTO, emptyPlanContent } from '../plan.types';
+import { DayEvaluation } from '../plan-evaluation.util';
 import { PlanningStore } from '../planning.store';
 import { createFakeStore, FakePlanningStore } from '../planning.store.fake';
 import { PlanningShareComponent } from './planning-share.component';
@@ -31,6 +35,41 @@ describe('PlanningShareComponent', (): void => {
 
     beforeEach((): void => {
         vi.resetAllMocks();
+        localStorage.removeItem('mho-planning-share-resources');
+    });
+
+    /**
+     * Post programme du Mur terminé (2 objets 5, ici des poutres).
+     * @returns {Promise<MatMenuHarness>} Menu rendu.
+     */
+    async function renderResources(): Promise<MatMenuHarness> {
+        const plan: BuildingPlanContentDTO = { ...emptyPlanContent(), programs: { banned: [], regular: [{ buildingId: 1, kind: 'build', mode: 'finish', targetRemaining: 0 }] } };
+        const menu: MatMenuHarness = await render(plan);
+        fake.items.set([Object.assign(new Item(), { id: 5, uid: 'wood_beam_#00', label: { fr: 'Poutre' } })]);
+        fake.evaluation.update((evaluation: DayEvaluation | null): DayEvaluation | null => evaluation === null ? null : { ...evaluation, results: evaluation.results.map((step: StepResult): StepResult => ({ ...step, completes: true })) });
+        fixture.detectChanges();
+        return menu;
+    }
+
+    it('les ressources nécessaires cumulées sont ajoutées par défaut', async (): Promise<void> => {
+        const menu: MatMenuHarness = await renderResources();
+
+        await menu.clickItem({ text: 'Post programme' });
+
+        expect(copy.mock.calls[0][0]).toMatch(/Mur \(2 [^)]+\)/);
+    });
+
+    it('la case « Ressources nécessaires cumulées » décochée les retire et reste mémorisée', async (): Promise<void> => {
+        const menu: MatMenuHarness = await renderResources();
+        await menu.open();
+        const checkbox: MatCheckboxHarness = await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(MatCheckboxHarness);
+        await checkbox.uncheck();
+
+        expect(await menu.isOpen()).toBe(true);
+        await menu.clickItem({ text: 'Post programme' });
+
+        expect(copy.mock.calls[0][0]).not.toMatch(/Mur \(2 [^)]+\)/);
+        expect(localStorage.getItem('mho-planning-share-resources')).toBe('false');
     });
 
     it('le bouton est désactivé sans évaluation (jour passé)', async (): Promise<void> => {

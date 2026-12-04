@@ -10,16 +10,17 @@ import { finalize } from 'rxjs';
 import { Imports } from '../../../../_abstract_model/types/_types';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../../_shared/confirm-dialog/confirm-dialog.component';
 import { DaySelectorComponent } from '../../../../_shared/day-selector/day-selector.component';
+import { PlanningBasePlansComponent } from '../base-plans/planning-base-plans.component';
 import { PlanningCopyDayDialogComponent, PlanningCopyDayDialogData, PlanningCopyDayDialogResult } from '../copy-day-dialog/planning-copy-day-dialog.component';
 import { PlanningNameDialogComponent, PlanningNameDialogData, PlanningNameDialogResult } from '../name-dialog/planning-name-dialog.component';
 import { BuildingPlanContentDTO, BuildingPlanDTO } from '../plan.types';
 import { PlanningStore } from '../planning.store';
 import { confirmDiscardChanges } from '../unsaved-changes.util';
 
-const components: Imports = [DaySelectorComponent];
+const components: Imports = [DaySelectorComponent, PlanningBasePlansComponent];
 const material_modules: Imports = [MatButtonModule, MatDialogModule, MatIconModule, MatMenuModule, MatSlideToggleModule, MatTooltipModule];
 
-/** En-tête de la page Chantiers : jour, propositions en puces (menu par proposition), gestion des bannis, état de l'enregistrement. */
+/** En-tête de la page Chantiers : jour, propositions en puces (menu par proposition), gestion des bannis, jours précédents, état de l'enregistrement. */
 @Component({
     selector: 'mho-planning-header',
     templateUrl: './planning-header.component.html',

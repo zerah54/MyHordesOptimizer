@@ -299,6 +299,9 @@ namespace MyHordesOptimizerApi.Services.Impl
             DbContext.Database.ExecuteSqlRaw("DELETE FROM TownWishListGroup WHERE idTown = {0}", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM TownBankItem WHERE idTown = {0}", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM TownBankSnapshot WHERE idTown = {0}", townId);
+            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapCellHistory WHERE idTown = {0}", townId);
+            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapCitizenHistory WHERE idTown = {0}", townId);
+            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapHistoryVersion WHERE idTown = {0}", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM TownCitizenDailyAction WHERE idTown = {0}", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM TownCadaver WHERE idTown = {0}", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM TownCitizen WHERE idTown = {0}", townId);

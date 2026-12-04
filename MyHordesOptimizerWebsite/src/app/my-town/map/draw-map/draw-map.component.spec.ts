@@ -284,6 +284,25 @@ describe('DrawMapComponent', (): void => {
         expect(dialog.open).not.toHaveBeenCalled();
     });
 
+    it('version passée (readOnly) : un clic sur une case n\'ouvre pas l\'éditeur', (): void => {
+        fixture.componentRef.setInput('readOnly', true);
+        fixture.componentRef.setInput('map', newTown({ town_x: 0, map_width: 1, cells: [newCell(0, 0)] }));
+        fixture.detectChanges();
+        clickFirstCell();
+
+        const details: MapCellDetailsComponent = fixture.debugElement.query(By.directive(MapCellDetailsComponent)).componentInstance;
+        expect(details.canUpdate()).toBe(false);
+        expect(details.canEditOrders()).toBe(false);
+        expect(details.readOnly()).toBe(true);
+        expect(fixture.debugElement.query(By.directive(MapCellComponent)).componentInstance.readOnly()).toBe(true);
+
+        const dialog: MatDialog = TestBed.inject(MatDialog);
+        vi.spyOn(dialog, 'open');
+        fixture.debugElement.query(By.directive(MapCellDetailsComponent)).triggerEventHandler('updateRequested', undefined);
+
+        expect(dialog.open).not.toHaveBeenCalled();
+    });
+
     it('lets a former citizen edit the orders of an observed cell, not the cell itself', (): void => {
         const context: TownContextService = TestBed.inject(TownContextService);
         context.setObservedTown(new TownDetails());

@@ -84,22 +84,42 @@ namespace MyHordesOptimizerApi.Controllers
         public async Task<IActionResult> DeletePlan([FromRoute] int mapId, [FromRoute] int planId, [FromHeader(Name = HubConnectionHeader)] string? connectionId)
         {
             await EnsureNotLockedByAnotherAsync(mapId, planId, connectionId, requireHolder: false);
-            await NightwatchPlanService.DeletePlanAsync(mapId, planId);
+            try
+            {
+                await NightwatchPlanService.DeletePlanAsync(mapId, planId);
+            }
+            catch (MhoTechnicalException exception)
+            {
+                return BadRequest(exception.Message);
+            }
             if (connectionId is not null)
             {
                 LockRegistry.Release(new NightwatchPlanLockKey(mapId, planId), connectionId);
             }
             await Broadcaster.PlanDeletedAsync(mapId, planId, connectionId);
+            // L'étoile a pu passer à une autre proposition du jour : les clients rechargent tout.
+            await Broadcaster.SimulationsChangedAsync(mapId, connectionId);
             return NoContent();
         }
 
-        [HttpPut("{mapId}/plans/{planId:int}/effective")]
-        public async Task<ActionResult<NightwatchPlanDto>> SetEffective([FromRoute] int mapId, [FromRoute] int planId, [FromHeader(Name = HubConnectionHeader)] string? connectionId)
+        [HttpPut("{mapId}/plans/{planId:int}/retained")]
+        public async Task<ActionResult<NightwatchPlanDto>> RetainPlan([FromRoute] int mapId, [FromRoute] int planId, [FromHeader(Name = HubConnectionHeader)] string? connectionId)
         {
-            var result = await BadRequestOnInvalid(() => NightwatchPlanService.SetEffectiveAsync(mapId, planId));
-            if (result.Result is OkObjectResult { Value: NightwatchPlanDto plan })
+            var result = await BadRequestOnInvalid(() => NightwatchPlanService.RetainPlanAsync(mapId, planId));
+            if (result.Result is OkObjectResult)
             {
-                await Broadcaster.PlanEffectiveChangedAsync(mapId, plan, connectionId);
+                await Broadcaster.SimulationsChangedAsync(mapId, connectionId);
+            }
+            return result;
+        }
+
+        [HttpPut("{mapId}/simulations/{simulationId:int}/retained")]
+        public async Task<ActionResult<NightwatchSimulationDto>> RetainSimulation([FromRoute] int mapId, [FromRoute] int simulationId, [FromHeader(Name = HubConnectionHeader)] string? connectionId)
+        {
+            var result = await BadRequestOnInvalid(() => NightwatchPlanService.RetainSimulationAsync(mapId, simulationId));
+            if (result.Result is OkObjectResult)
+            {
+                await Broadcaster.SimulationsChangedAsync(mapId, connectionId);
             }
             return result;
         }
@@ -129,7 +149,14 @@ namespace MyHordesOptimizerApi.Controllers
         [HttpDelete("{mapId}/simulations/{simulationId:int}")]
         public async Task<IActionResult> DeleteSimulation([FromRoute] int mapId, [FromRoute] int simulationId, [FromHeader(Name = HubConnectionHeader)] string? connectionId)
         {
-            await NightwatchPlanService.DeleteSimulationAsync(mapId, simulationId);
+            try
+            {
+                await NightwatchPlanService.DeleteSimulationAsync(mapId, simulationId);
+            }
+            catch (MhoTechnicalException exception)
+            {
+                return BadRequest(exception.Message);
+            }
             await Broadcaster.SimulationsChangedAsync(mapId, connectionId);
             return NoContent();
         }

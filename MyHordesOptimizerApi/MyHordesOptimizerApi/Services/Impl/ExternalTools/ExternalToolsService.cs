@@ -33,6 +33,7 @@ using MyHordesOptimizerApi.Services.Impl.Buildings;
 using MyHordesOptimizerApi.Services.Impl.Locking;
 using MyHordesOptimizerApi.Services.Impl.MapRoutes;
 using MyHordesOptimizerApi.Services.Impl.Maps;
+using MyHordesOptimizerApi.Services.Impl.Maps.History;
 using MyHordesOptimizerApi.Services.Impl.Towns;
 using MyHordesOptimizerApi.Services.Impl.Users;
 using MyHordesOptimizerApi.Services.Interfaces.ExternalTools;
@@ -99,6 +100,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         public async Task<UpdateResponseDto> UpdateExternalsTools(UpdateRequestDto updateRequestDto, IExternalToolsProgressSink? sink = null)
         {
             sink ??= NullExternalToolsProgressSink.Instance;
+            // Auteur de l'historique de carte pour toutes les tâches ci-dessous (scopes DI neufs).
+            using var historyAuthor = MapHistoryScope.Begin(null, null, UserInfoProvider.UserId);
             var plan = ExternalToolsUpdatePlan.Build(updateRequestDto);
             var response = new UpdateResponseDto(updateRequestDto);
             var townDetails = updateRequestDto.TownDetails;
@@ -359,6 +362,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
 
                         // Relu sous le verrou : le préalable a résolu la ville avant, une création ou une migration a pu passer depuis.
                         var townId = dbContext.ResolveTownId(townDetails.TownId);
+                        using var historyDay = MapHistoryScope.Begin(townId, me.Map!.Days > 0 ? me.Map.Days : null, UserInfoProvider.UserId);
 
                         // La garde ne concerne que la ligne provisoire -mapId : une ville stable n'en est jamais une.
                         if (townId == -me.MapId && TownCreation.HasTownIdCollision(dbContext, me, Logger))
@@ -558,7 +562,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                     {
                                         Count = item.Count,
                                         IdItem = cleItem.Value,
-                                        IsBroken = item.Broken,
+                                        // Normalisé : la clé doit égaler celle de la ligne en base (isBroken NOT NULL) pour que EF en fasse un UPDATE.
+                                        IsBroken = item.Broken ?? false,
                                         // IdCell à jour dès la construction : le RemoveRange ci-dessous lit cette
                                         // valeur en mémoire (LINQ-to-Objects) avant tout AddRange/SaveChanges, donc
                                         // avant que EF ne résolve la FK depuis IdCellNavigation. Sans elle, le filtre
@@ -697,11 +702,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         {
                             // Par case et non par objet : un sol devenu vide doit aussi effacer les anciens objets.
                             var knownFloorCellIds = cellsWithKnownFloor.Where(cell => cell.IdCell != 0).Select(cell => cell.IdCell).Distinct().ToList();
+                            // Même SaveChanges : EF change un objet supprimé puis rajouté avec la même clé en UPDATE, d'où aucune version fantôme au sol vide.
                             dbContext.MapCellItems.RemoveRange(dbContext.MapCellItems.Where(cellItem => knownFloorCellIds.Contains(cellItem.IdCell)));
-                            // SaveChanges séparé : sans ça, EF peut émettre l'INSERT avant le DELETE
-                            // dans le même batch (aucune dépendance entre les deux entités), ce qui
-                            // percute la même clé primaire (idCell, idItem, isBroken).
-                            dbContext.SaveChanges();
                             dbContext.MapCellItems.AddRange(listCellItems);
                         }
                         // Itinéraires créés dans MyHordes : instantané du jour, remplacé en bloc (le jeu les
@@ -960,6 +962,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         var realX = updateRequestDto.TownDetails.TownX + successedDig!.Cell.X;
                         var realY = updateRequestDto.TownDetails.TownY - successedDig.Cell.Y;
                         var townId = resolvedTownId;
+                        // Sans MAJ de carte, le contexte ambiant n'a ni ville ni jour : sans cela la fouille du jour est écartée de la version.
+                        using var historyDay = MapHistoryScope.Begin(townId, successedDig.Cell.Day, UserInfoProvider.UserId);
 
                         var digCell = dbContext.MapCells.Single(cell => cell.IdTown == townId
                                                                          && cell.X == realX

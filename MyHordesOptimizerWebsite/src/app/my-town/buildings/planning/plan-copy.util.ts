@@ -4,7 +4,7 @@ import { sanitizeContent } from './program-edit.util';
 
 /**
  * Contenu à copier vers un autre jour : copie profonde sans les étapes de construction des chantiers déjà construits
- * (réparations et consignes conservées), budget validé remis à nul ; consignes globales regelées sur l'état actuel vers le jour
+ * (réparations et consignes conservées), budget validé remis à nul, plans de base des jours précédents retirés ; consignes globales regelées sur l'état actuel vers le jour
  * courant, sans gel vers un jour à venir.
  * @param {BuildingPlanContentDTO} content Contenu source (non modifié).
  * @param {ReadonlySet<number>} built_ids Chantiers déjà construits.
@@ -16,7 +16,8 @@ export function contentForCopy(content: BuildingPlanContentDTO, built_ids: Reado
     const copy: BuildingPlanContentDTO = sanitizeContent(structuredClone(content));
     const keep = (item: PlanItemDTO): boolean => !isBuildingStep(item) || item.kind !== 'build' || !built_ids.has(item.buildingId);
     copy.programs = { banned: copy.programs.banned.filter(keep), regular: copy.programs.regular.filter(keep) };
-    return { ...freezePoolTasksForDay(copy, context, today, true), validatedBudget: null };
+    const { basePlans: _day_specific, ...result } = freezePoolTasksForDay(copy, context, today, true);
+    return { ...result, validatedBudget: null };
 }
 
 /** Parties d'une proposition à copier depuis un autre jour. */

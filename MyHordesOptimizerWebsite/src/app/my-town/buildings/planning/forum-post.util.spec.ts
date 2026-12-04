@@ -1,4 +1,5 @@
 import { BUILDING_EMOTES } from './building-emotes.const';
+import { StepResult } from './building-progress.util';
 import { budgetPost, FORUM_POST_LIMIT, mention, PostContext, programPost, splitForum } from './forum-post.util';
 import { BuildingPlanContentDTO, emptyPlanContent, PlanTaskDTO } from './plan.types';
 import { BuildingRef, DayInput } from './plan-evaluation.util';
@@ -16,6 +17,7 @@ function context(content: BuildingPlanContentDTO, evaluation_overrides: Partial<
         homes: FAKE_HOMES,
         item_label: (item_id: number): string => (item_id === 5 ? 'Bois' : `#${item_id}`),
         item_emote: (): undefined => undefined,
+        item_ids_by_uid: new Map<string, number>(),
         website_url: 'https://site.test/',
         job_emotes: new Map<number, string>()
     };
@@ -328,6 +330,106 @@ describe('forum-post.util', (): void => {
         it('Grande roue et Château de sable ont leur icône', (): void => {
             expect(BUILDING_EMOTES['small_wheel_#00']).toBe(':wheel:');
             expect(BUILDING_EMOTES['small_castle_#00']).toBe(':castle:');
+        });
+    });
+
+    describe('ressources nécessaires cumulées', (): void => {
+        const IDS: ReadonlyMap<string, number> = new Map<string, number>([['wood_beam_#00', 10], ['metal_beam_#00', 11], ['wood2_#00', 12], ['metal_#00', 13], ['water_#00', 14]]);
+        const EMOTES: Readonly<Record<number, string>> = { 10: ':item_wood_beam:', 11: ':item_metal_beam:', 12: ':item_wood2:', 13: ':item_metal:' };
+
+        function ref(id: number, resources: [number, number][]): BuildingRef {
+            return { id, uid: `b${id}`, label: `B${id}`, pa: 10, defence: 0, maxLife: 30, temporary: false, breakable: true, parentId: null, resources: resources.map(([itemId, count]: [number, number]): { itemId: number; count: number } => ({ itemId, count })) };
+        }
+
+        function result(pool: 'banned' | 'regular', index: number, building_id: number, completes: boolean, kind: 'build' | 'repair' = 'build'): StepResult {
+            return { step: { buildingId: building_id, kind, targetRemaining: 0 }, pool, index, points: 0, paCost: 0, remainingAfter: 0, completes, issues: [] };
+        }
+
+        function stockContext(buildings: BuildingRef[], programs: BuildingPlanContentDTO['programs'], results: StepResult[], manage_banned: boolean = false): PostContext {
+            const base: PostContext = context({ ...emptyPlanContent(), programs, manageBanned: manage_banned });
+            return {
+                ...base,
+                citizens: manage_banned ? FAKE_CITIZENS : FAKE_REGULAR_CITIZENS,
+                buildings: new Map<number, BuildingRef>(buildings.map((building: BuildingRef): [number, BuildingRef] => [building.id, building])),
+                evaluation: { ...base.evaluation, results },
+                item_ids_by_uid: IDS,
+                item_emote: (item_id: number): string | undefined => EMOTES[item_id]
+            };
+        }
+
+        const build = (id: number): { buildingId: number; kind: 'build'; targetRemaining: number } => ({ buildingId: id, kind: 'build', targetRemaining: 0 });
+
+        it('cumul dégressif sur trois chantiers, dans l ordre des 4 ressources, une ressource à 0 omise', (): void => {
+            const text: string = joined(programPost(stockContext(
+                [ref(1, [[10, 10], [11, 5], [12, 2], [13, 1]]), ref(2, [[10, 15], [11, 20], [13, 4]]), ref(3, [[10, 5], [12, 10], [13, 0], [14, 9]])],
+                { banned: [], regular: [build(1), build(2), build(3)] },
+                [result('regular', 0, 1, true), result('regular', 1, 2, true), result('regular', 2, 3, true)]
+            )));
+
+            expect(text).toContain('B1 (30 :item_wood_beam: / 25 :item_metal_beam: / 12 :item_wood2: / 5 :item_metal:)');
+            expect(text).toContain('B2 (20 :item_wood_beam: / 20 :item_metal_beam: / 10 :item_wood2: / 4 :item_metal:)');
+            expect(text).toMatch(/B3 \(5 :item_wood_beam: \/ 10 :item_wood2:\)/);
+        });
+
+        it('étape partielle et réparation sans suffixe mais le cumul passe par-dessus', (): void => {
+            const text: string = joined(programPost(stockContext(
+                [ref(1, [[10, 10]]), ref(2, [[10, 100]]), ref(3, [[10, 100]]), ref(4, [[10, 7]])],
+                { banned: [], regular: [build(1), build(2), { buildingId: 3, kind: 'repair', targetRemaining: 0 }, build(4)] },
+                [result('regular', 0, 1, true), result('regular', 1, 2, false), result('regular', 2, 3, true, 'repair'), result('regular', 3, 4, true)]
+            )));
+
+            expect(text).toMatch(/B1.* \(17 :item_wood_beam:\)/);
+            expect(text).toMatch(/B4.* \(7 :item_wood_beam:\)/);
+            expect(text).not.toMatch(/B2.*\(\d+ :item/);
+            expect(text).not.toMatch(/B3.*\(\d+ :item/);
+        });
+
+        it('bannis puis non-bannis quand les poches sont distinguées', (): void => {
+            const text: string = joined(programPost(stockContext(
+                [ref(1, [[10, 10]]), ref(2, [[10, 3]])],
+                { banned: [build(1)], regular: [build(2)] },
+                [result('regular', 0, 2, true), result('banned', 0, 1, true)],
+                true
+            )));
+
+            expect(text).toMatch(/B1.* \(13 :item_wood_beam:\)/);
+            expect(text).toMatch(/B2.* \(3 :item_wood_beam:\)/);
+        });
+
+        it('une seule poche rédigée : les bannis ne comptent pas', (): void => {
+            const text: string = joined(programPost(stockContext(
+                [ref(1, [[10, 10]]), ref(2, [[10, 3]])],
+                { banned: [], regular: [build(2)] },
+                [result('banned', 0, 1, true), result('regular', 0, 2, true)]
+            )));
+
+            expect(text).toMatch(/B2.* \(3 :item_wood_beam:\)/);
+            expect(text).not.toContain('B1');
+        });
+
+        it('le suffixe suit le libellé du chantier, avant la note de l étape', (): void => {
+            const lines: string[] = joined(programPost(stockContext(
+                [ref(1, [[10, 10]])],
+                { banned: [], regular: [{ ...build(1), note: 'urgent' }] },
+                [{ ...result('regular', 0, 1, true), step: { ...build(1), note: 'urgent' } }]
+            ))).split('\n');
+
+            expect(lines).toContain(':middot: B1 (10 :item_wood_beam:) — [i]urgent[/i]');
+            expect(joined(programPost(stockContext([ref(1, [[10, 10]])], { banned: [], regular: [build(1)] }, [result('regular', 0, 1, true)])))).not.toContain('\n\n\n');
+        });
+
+        it('sans émote, le libellé de l objet ; aucune des 4 ressources = pas de suffixe', (): void => {
+            const labelled: PostContext = { ...stockContext([ref(1, [[13, 4], [14, 9]])], { banned: [], regular: [build(1)] }, [result('regular', 0, 1, true)]), item_emote: (): undefined => undefined, item_label: (): string => 'Ferraille' };
+            const none: PostContext = stockContext([ref(1, [[14, 9]])], { banned: [], regular: [build(1)] }, [result('regular', 0, 1, true)]);
+
+            expect(joined(programPost(labelled))).toContain('B1 (4 Ferraille)');
+            expect(joined(programPost(none))).not.toMatch(/B1.*\(\d/);
+        });
+
+        it('option décochée : aucun suffixe', (): void => {
+            const hidden: PostContext = { ...stockContext([ref(1, [[10, 10]])], { banned: [], regular: [build(1)] }, [result('regular', 0, 1, true)]), show_resources: false };
+
+            expect(joined(programPost(hidden))).not.toMatch(/B1.*\(\d/);
         });
     });
 

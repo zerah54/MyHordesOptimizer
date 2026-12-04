@@ -19,6 +19,7 @@ namespace MyHordesOptimizerApi.Extensions.Models.MapRoutes
                 IdAuthor = source.IdAuthor,
                 IsPrivate = source.IsPrivate,
                 IsEditableByAll = source.IsEditableByAll,
+                IsReady = source.IsReady,
                 Cells = source.Cells,
                 Stops = source.Stops,
                 Length = source.Length,

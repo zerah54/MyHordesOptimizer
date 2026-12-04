@@ -39,7 +39,7 @@ import {
     TownBuildingStateDTO
 } from './plan.types';
 import { BuildingRef, DayEvaluation, URBANISM_UID } from './plan-evaluation.util';
-import { AUTOSAVE_DELAY_MS, AUTOSAVE_MAX_WAIT_MS, PlanningStore } from './planning.store';
+import { AUTOSAVE_DELAY_MS, AUTOSAVE_MAX_WAIT_MS, PlanningStore, PreviousDay } from './planning.store';
 import { freezePoolTask } from './pool-tasks.util';
 import { moveItem, ToggleContext } from './program-edit.util';
 import { TaskCheckService } from './task-check.service';
@@ -801,6 +801,79 @@ describe('PlanningStore', (): void => {
             store.selectDay(TODAY + 2);
 
             expect(store.chaos()).toBe(false);
+        });
+
+        it('suit les plans de base de la proposition affichée', (): void => {
+            store = create(plans_dto([
+                plan({ id: 1, day: TODAY + 1, isEffective: true, content: { ...emptyPlanContent(), chaos: true } }),
+                plan({ id: 2, day: TODAY + 1, isEffective: false, content: { ...emptyPlanContent(), chaos: true } }),
+                plan({ id: 4, day: TODAY + 1, isEffective: false }),
+                plan({ id: 3, day: TODAY + 2 })
+            ]));
+            store.selectDay(TODAY + 2);
+            expect(store.chaos_forced()).toBe(true);
+
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.basePlans = { [TODAY + 1]: null };
+            });
+            expect(store.chaos_forced()).toBe(false);
+
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.basePlans = { [TODAY + 1]: 4 };
+            });
+            expect(store.chaos_forced()).toBe(false);
+
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.basePlans = { [TODAY + 1]: 2 };
+            });
+            expect(store.chaos_forced()).toBe(true);
+        });
+    });
+
+    describe('plans de base des jours précédents', (): void => {
+        /**
+         * Contenu qui construit le mur jusqu'à laisser `remaining` PA.
+         * @param {number} remaining PA restants.
+         * @returns {BuildingPlanContentDTO} Contenu.
+         */
+        function building(remaining: number): BuildingPlanContentDTO {
+            return { ...emptyPlanContent(), programs: { banned: [], regular: [{ buildingId: 1, kind: 'build', targetRemaining: remaining }] } };
+        }
+
+        it('l\'évaluation enchaîne la proposition choisie pour chaque jour précédent', (): void => {
+            store = create(plans_dto([
+                plan({ content: building(10) }),
+                plan({ id: 9, isEffective: false, content: building(20) }),
+                plan({ id: 8, day: TODAY + 1, content: building(0) })
+            ]));
+            store.selectDay(TODAY + 1);
+            expect(store.evaluation()?.results[0].points).toBe(10);
+
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.basePlans = { [TODAY]: 9 };
+            });
+            expect(store.evaluation()?.results[0].points).toBe(20);
+
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.basePlans = { [TODAY]: null };
+            });
+            expect(store.evaluation()?.results[0].points).toBe(40);
+
+            store.updateDraft((content: BuildingPlanContentDTO): void => {
+                content.basePlans = { [TODAY]: 99 };
+            });
+            expect(store.evaluation()?.results[0].points).toBe(10);
+        });
+
+        it('previous_days : jours d\'aujourd\'hui à la veille du jour affiché, avec leurs propositions ; vide aujourd\'hui', (): void => {
+            store = create(plans_dto([plan(), plan({ id: 9, isEffective: false }), plan({ id: 8, day: TODAY + 2 })]));
+            expect(store.previous_days()).toEqual([]);
+
+            store.selectDay(TODAY + 2);
+
+            expect(store.previous_days().map((entry: PreviousDay): number => entry.day)).toEqual([TODAY, TODAY + 1]);
+            expect(store.previous_days()[0].plans.map((entry: BuildingPlanDTO): number => entry.id)).toEqual([7, 9]);
+            expect(store.previous_days()[1].plans).toEqual([]);
         });
     });
 

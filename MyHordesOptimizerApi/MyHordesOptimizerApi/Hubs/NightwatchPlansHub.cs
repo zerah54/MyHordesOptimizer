@@ -250,8 +250,6 @@ namespace MyHordesOptimizerApi.Hubs
         PlanSaved,
         [Description("PlanDeleted")]
         PlanDeleted,
-        [Description("PlanEffectiveChanged")]
-        PlanEffectiveChanged,
         [Description("PlanLockChanged")]
         PlanLockChanged,
         [Description("SimulationsChanged")]

@@ -1,5 +1,5 @@
 import { BuildingPlanContentDTO, BuildingPlanDTO, emptyPlanContent, PlanItemDTO } from '../buildings/planning/plan.types';
-import { plannedBuildings, PlannedBuildings, RealBuildings } from './nightwatch-planned-buildings.util';
+import { PlannedBuildings, plannedBuildings, RealBuildings } from './nightwatch-planned-buildings.util';
 
 const TODAY: number = 10;
 const UIDS: ReadonlyMap<number, string> = new Map<number, string>([[1, 'animal_shop'], [2, 'small_round_path_#00'], [3, 'small_pyre_#00'], [4, 'wall']]);
@@ -43,6 +43,12 @@ describe('plannedBuildings', (): void => {
     it('second vote compté seulement avec le Brasier Sacrificiel', (): void => {
         expect(run([plan(TODAY, { ...building(2), eveningVoteBuildingId: 1, eveningSecondVoteBuildingId: 2 })])?.round_path_level).toBe(0);
         expect(run([plan(TODAY, { ...building(2, 3), eveningVoteBuildingId: 1, eveningSecondVoteBuildingId: 2 })])?.round_path_level).toBe(1);
+    });
+
+    it('basePlans du jour visé : null = aucun programme ce jour intermédiaire', (): void => {
+        const plans: BuildingPlanDTO[] = [plan(TODAY, building(1)), plan(TODAY + 2, { basePlans: { [TODAY]: null } })];
+        expect(run(plans, TODAY + 2)?.built_uids.has('animal_shop')).toBe(false);
+        expect(run([plan(TODAY, building(1)), plan(TODAY + 2)], TODAY + 2)?.built_uids.has('animal_shop')).toBe(true);
     });
 
     it('jour passé : inconnu', (): void => {

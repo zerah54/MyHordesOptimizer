@@ -141,13 +141,23 @@ namespace MyHordesOptimizerApi.Services.Impl
             rows.AddRange(RowsOf(_dbContext.Items.Where(it => itemIds.Contains(it.IdItem)), lastUpdateIds));
             rows.AddRange(Serialized(nameof(LastUpdateInfo), _dbContext.LastUpdateInfos.Where(l => lastUpdateIds.Contains(l.IdLastUpdateInfo))
                 .Select(l => new { l.IdLastUpdateInfo, l.DateUpdate, l.IdUser, UserName = l.IdUserNavigation != null ? l.IdUserNavigation.Name : null })));
+            rows.Add(MapHistoryFingerprint(townId));
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', rows.Order(StringComparer.Ordinal)))));
         }
 
         private string? MapDigsVersion(int mapId)
         {
             var townId = _dbContext.ResolveTownId(mapId);
-            return CountMaxVersion(_dbContext.MapCellDigs.Where(d => d.IdCellNavigation.IdTown == townId).Select(d => d.IdLastUpdateInfo));
+            var digs = CountMaxVersion(_dbContext.MapCellDigs.Where(d => d.IdCellNavigation.IdTown == townId).Select(d => d.IdLastUpdateInfo));
+            return digs is null ? null : $"{digs}:{MapHistoryFingerprint(townId)}";
+        }
+
+        /// <summary>En-têtes de l'historique de la carte et Town.Day, qui décident des versions visibles (voir MapHistoryReader.VisibleVersions).</summary>
+        private string MapHistoryFingerprint(int townId)
+        {
+            var headers = CountMaxVersion(_dbContext.MapHistoryVersions.Where(v => v.IdTown == townId).Select(v => (int?)v.IdMapHistoryVersion));
+            var day = _dbContext.Towns.Where(t => t.IdTown == townId).Select(t => t.Day).FirstOrDefault();
+            return $"{nameof(MapHistoryVersion)}{headers}:{day}";
         }
 
         private static string? CountMaxVersion(IQueryable<int?> idLastUpdateInfos)

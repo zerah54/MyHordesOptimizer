@@ -30,10 +30,11 @@ import { FilterFieldComponent } from '../../_shared/filter-field/filter-field.co
 import { ItemComponent } from '../../_shared/item/item.component';
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
 import { SelectComponent } from '../../_shared/select/select.component';
-import { BankVersionSelectorComponent } from './version-selector/bank-version-selector.component';
+import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
+import { VersionSelectorComponent } from '../../_shared/version-selector/version-selector.component';
 
 const angular_common: Imports = [CommonModule, FormsModule, NgOptimizedImage];
-const components: Imports = [BankVersionSelectorComponent, DaySelectorComponent, FilterFieldComponent, ItemComponent, SelectComponent, PageTitleComponent];
+const components: Imports = [VersionSelectorComponent, DaySelectorComponent, FilterFieldComponent, ItemComponent, SelectComponent, PageTitleComponent];
 const pipes: Imports = [ItemImgPipe, ItemsGroupByCategoryPipe, LocalizedLabelPipe];
 const material_modules: Imports = [MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatTooltipModule];
 
@@ -77,10 +78,12 @@ export class BankComponent implements OnInit {
     /** Jour courant de la ville. */
     protected readonly today: Signal<number> = computed((): number => getTown()?.day ?? 0);
     /** Versions du jour le plus récent, seul jour encore modifiable. */
-    protected readonly latest_day_versions: Signal<BankVersion[]> = computed((): BankVersion[] => {
+    protected readonly latest_day_versions: Signal<HistoryVersion[]> = computed((): HistoryVersion[] => {
         const days: number[] = this.days();
         const max_day: number = days[days.length - 1];
-        return this.versions().filter((version: BankVersion): boolean => version.day === max_day);
+        return this.versions()
+            .filter((version: BankVersion): boolean => version.day === max_day)
+            .map((version: BankVersion): HistoryVersion => ({ id: version.last_update_id, day: version.day, update_time: version.update_time, user_name: version.user_name }));
     });
     /** Vrai sur le jour le plus récent s'il a plusieurs versions. */
     protected readonly show_version_selector: Signal<boolean> = computed((): boolean =>

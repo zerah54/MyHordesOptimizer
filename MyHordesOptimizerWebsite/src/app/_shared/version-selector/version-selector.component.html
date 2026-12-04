@@ -15,12 +15,12 @@
     </button>
 </div>
 
-<mat-menu #versions_menu="matMenu">
+<mat-menu #versions_menu="matMenu" class="mho-versions-menu">
     <ng-template matMenuContent>
-        @for (version of versions(); track version.last_update_id) {
-            <button mat-menu-item type="button" data-action="select-version" [class.selected]="version.last_update_id === value()" (click)="select(version)">
+        @for (version of versions(); track version.id) {
+            <button mat-menu-item type="button" data-action="select-version" [class.selected]="version.id === value()" (click)="select(version)">
                 {{ label(version) }}
-                @if (version.last_update_id === latest_id()) {
+                @if (version.id === latest_id()) {
                     <span class="latest" i18n>dernière</span>
                 }
             </button>

@@ -96,6 +96,12 @@ public partial class MhoContext : DbContext
 
     public virtual DbSet<TownBankSnapshot> TownBankSnapshots { get; set; }
 
+    public virtual DbSet<MapHistoryVersion> MapHistoryVersions { get; set; }
+
+    public virtual DbSet<MapCellHistory> MapCellHistories { get; set; }
+
+    public virtual DbSet<MapCitizenHistory> MapCitizenHistories { get; set; }
+
     public virtual DbSet<TownCadaver> TownCadavers { get; set; }
 
     public virtual DbSet<TownCadaverCleanUp> TownCadaverCleanUps { get; set; }
@@ -672,6 +678,20 @@ public partial class MhoContext : DbContext
             entity.HasOne(d => d.IdLastUpdateInfoNavigation).WithMany(p => p.TownBankSnapshots)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("TownBankSnapshot_ibfk_1");
+        });
+
+        modelBuilder.Entity<MapCellHistory>(entity =>
+        {
+            entity.HasOne(d => d.IdMapHistoryVersionNavigation).WithMany(p => p.MapCellHistories)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("MapCellHistory_ibfk_1");
+        });
+
+        modelBuilder.Entity<MapCitizenHistory>(entity =>
+        {
+            entity.HasOne(d => d.IdMapHistoryVersionNavigation).WithMany(p => p.MapCitizenHistories)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("MapCitizenHistory_ibfk_1");
         });
 
         modelBuilder.Entity<TownCadaver>(entity =>

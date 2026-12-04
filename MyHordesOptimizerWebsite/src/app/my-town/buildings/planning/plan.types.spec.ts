@@ -1,4 +1,4 @@
-import { emptyPlanContent, isBuildingStep, isPoolTask, PlanItemDTO, PlanStepDTO, stepMode } from './plan.types';
+import { basePlanOf, BuildingPlanDTO, emptyPlanContent, isBuildingStep, isPoolTask, PlanItemDTO, PlanStepDTO, stepMode } from './plan.types';
 
 describe('plan.types', (): void => {
     it('un élément task n\'est ni une étape de chantier ni une consigne texte', (): void => {
@@ -31,5 +31,43 @@ describe('plan.types', (): void => {
     it('un contenu vide n\'a ni consignes du jour ni niveau de plan', (): void => {
         expect(emptyPlanContent().instructions).toBeNull();
         expect(emptyPlanContent().planTiers).toEqual({});
+    });
+
+    describe('basePlanOf', (): void => {
+        /**
+         * Proposition de test.
+         * @param {number} id Identifiant.
+         * @param {number} day Jour.
+         * @param {boolean} effective Retenue.
+         * @returns {BuildingPlanDTO} Proposition.
+         */
+        function plan(id: number, day: number, effective: boolean): BuildingPlanDTO {
+            return { id, day, name: `P${id}`, isEffective: effective, version: 1, authorId: 1, authorName: null, content: emptyPlanContent(), lastUpdateInfo: null };
+        }
+
+        const plans: BuildingPlanDTO[] = [plan(1, 10, true), plan(2, 10, false), plan(3, 11, false), plan(4, 11, true)];
+
+        it('jour absent (ou aucun plan de base) : proposition retenue', (): void => {
+            expect(basePlanOf(plans, 10, undefined)?.id).toBe(1);
+            expect(basePlanOf(plans, 10, null)?.id).toBe(1);
+            expect(basePlanOf(plans, 10, { '11': 3 })?.id).toBe(1);
+        });
+
+        it('null : aucun programme', (): void => {
+            expect(basePlanOf(plans, 10, { '10': null })).toBeNull();
+        });
+
+        it('identifiant : cette proposition', (): void => {
+            expect(basePlanOf(plans, 10, { '10': 2 })?.id).toBe(2);
+        });
+
+        it('identifiant introuvable ou d\'un autre jour : proposition retenue', (): void => {
+            expect(basePlanOf(plans, 10, { '10': 99 })?.id).toBe(1);
+            expect(basePlanOf(plans, 10, { '10': 3 })?.id).toBe(1);
+        });
+
+        it('jour sans proposition retenue : rien', (): void => {
+            expect(basePlanOf(plans, 12, undefined)).toBeNull();
+        });
     });
 });

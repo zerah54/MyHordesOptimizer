@@ -4,9 +4,9 @@ import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 import { PlanningDataService, PlanningDay, PlanningStatic } from '../../../_abstract_model/services/planning-data.service';
 import { getTown } from '../../../_core/utilities/localstorage.util';
+import { basePlanOf, BuildingPlanContentDTO, BuildingPlanDTO, emptyPlanContent } from '../../buildings/planning/plan.types';
 import { DayEvaluation, DayInput, evaluateDays } from '../../buildings/planning/plan-evaluation.util';
 import { buildDayInputs } from '../../buildings/planning/plan-inputs.util';
-import { BuildingPlanContentDTO, BuildingPlanDTO, emptyPlanContent } from '../../buildings/planning/plan.types';
 import { ResourceCount } from '../../buildings/planning/resources.util';
 
 /** Objets requis par les chantiers du plan effectif d'un jour ; `unavailable` : pas de plan effectif lisible. */
@@ -44,7 +44,9 @@ export class NightwatchBuildingNeedsService {
                 return forkJoin(days.map((current: number): Observable<PlanningDay> => this.data_service.loadDay(current).pipe(
                     catchError((): Observable<PlanningDay> => of({ expeditions: [], attack: null }))
                 ))).pipe(map((loaded: PlanningDay[]): BuildingNeeds => {
-                    const contents: BuildingPlanContentDTO[] = days.map((current: number): BuildingPlanContentDTO => effective(current)?.content ?? emptyPlanContent());
+                    const contents: BuildingPlanContentDTO[] = days.map((current: number): BuildingPlanContentDTO => current === day
+                        ? effective(day)?.content ?? emptyPlanContent()
+                        : basePlanOf(data.plans.plans, current, effective(day)?.content.basePlans)?.content ?? emptyPlanContent());
                     const inputs: DayInput[] = buildDayInputs(
                         { data, days: new Map<number, PlanningDay>(days.map((current: number, index: number): [number, PlanningDay] => [current, loaded[index]])), hard_mode: getTown()?.town_type === 'PANDE', locale: moment.locale() },
                         current_day,

@@ -1,24 +1,3 @@
-<div class="simulations" role="group" i18n-aria-label aria-label="Simulations">
-    @for (simulation of store.simulations(); track simulation.id) {
-        <span class="simulation-chip" [class.selected]="simulation.id === store.selected_simulation_id()">
-            <button mat-button type="button" data-action="select-simulation" [attr.aria-pressed]="simulation.id === store.selected_simulation_id()"
-                    (click)="toggle(simulation.id)">{{ simulation.name }}</button>
-            @if (simulation.id === store.selected_simulation_id() && store.can_edit_simulations()) {
-                <button mat-icon-button type="button" data-action="simulation-menu" [matMenuTriggerFor]="simulation_menu" i18n-matTooltip
-                        matTooltip="Actions sur la simulation">
-                    <mat-icon>more_vert</mat-icon>
-                </button>
-            }
-        </span>
-    }
-    <button mat-stroked-button type="button" data-action="new-simulation" [disabled]="!store.can_edit_simulations()" (click)="newSimulation()">
-        <span class="label">
-            <mat-icon>add</mat-icon>
-            <ng-container i18n>Simulation</ng-container>
-        </span>
-    </button>
-</div>
-
 @if (selected() !== null) {
     <mat-expansion-panel data-panel="stock">
         <mat-expansion-panel-header>
@@ -38,7 +17,7 @@
 }
 
 @if (selected() !== null && store.simulation_days().length > 0) {
-    <div class="days" role="group" i18n-aria-label aria-label="Jours de la simulation">
+    <div class="days" role="group" i18n-aria-label aria-label="Jours du scénario">
         @for (day of store.simulation_days(); track day.day) {
             <button type="button" class="day" data-action="select-day" [class.selected]="day.day === store.selected_day()"
                     [class.covered]="day.verdict?.covered === true" [class.missing]="day.verdict?.covered === false"
@@ -66,13 +45,13 @@
                 </span>
             </button>
         }
-        @if (store.can_edit_simulations() && selected(); as simulation) {
-            <button type="button" class="day add" data-action="add-day" i18n-matTooltip matTooltip="Ajouter un jour à la simulation"
-                    (click)="store.setSimulationLastDay(simulation.lastDay + 1)">
+        @if (store.can_edit_simulations() && next_day(); as day) {
+            <button type="button" class="day add" data-action="add-day" i18n-matTooltip matTooltip="Ajouter un jour au scénario"
+                    (click)="store.setSimulationLastDay(day)">
                 <mat-icon aria-hidden="true">add</mat-icon>
                 <strong class="number">
                     <ng-container i18n>J</ng-container>
-                    {{ simulation.lastDay + 1 }}</strong>
+                    {{ day }}</strong>
             </button>
         }
     </div>
@@ -118,22 +97,3 @@
         </mat-expansion-panel>
     }
 }
-
-<mat-menu #simulation_menu="matMenu">
-    <button mat-menu-item type="button" data-action="rename" (click)="rename()">
-        <mat-icon>edit</mat-icon>
-        <span i18n>Renommer</span>
-    </button>
-    <button mat-menu-item type="button" data-action="last-day" (click)="changeLastDay()">
-        <mat-icon>event</mat-icon>
-        <span i18n>Changer le dernier jour…</span>
-    </button>
-    <button mat-menu-item type="button" data-action="duplicate" (click)="duplicate()">
-        <mat-icon>content_copy</mat-icon>
-        <span i18n>Dupliquer</span>
-    </button>
-    <button mat-menu-item type="button" data-action="delete" (click)="remove()">
-        <mat-icon>delete</mat-icon>
-        <span i18n>Supprimer</span>
-    </button>
-</mat-menu>

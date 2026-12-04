@@ -84,7 +84,6 @@ namespace MyHordesOptimizerApi.Services.Impl
             int? previousScavZoneLevel = cellModel.ScavZoneLevel;
 
             DbContext.MapCellItems.RemoveRange(cellModel.MapCellItems);
-            DbContext.SaveChanges();
             cellModel.UpdateAllButKeysProperties(cell, ignoreNull: true);
             cellModel.MapCellItems = cellItems;
 

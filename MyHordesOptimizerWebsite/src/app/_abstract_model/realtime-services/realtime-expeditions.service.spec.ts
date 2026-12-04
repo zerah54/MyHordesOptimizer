@@ -97,11 +97,11 @@ describe('RealtimeExpeditionsService', () => {
         it('sends the route as JSON and returns the saved route', async () => {
             const request: MapRouteRequestDTO = {
                 id: null, version: null, label: 'Nord', color: null, isPrivate: false, isEditableByAll: true, sharedUserIds: [],
-                cells: [{ x: 1, y: 1 }, { x: 1, y: 0 }], stops: [{ x: 1, y: 0, mode: 'best' }]
+                cells: [{ x: 1, y: 1 }, { x: 1, y: 0 }], stops: [{ x: 1, y: 0, mode: 'best' }], isReady: null
             };
             const saved: MapRouteDTO = {
                 id: 7, label: 'Nord', color: 'teal', authorId: 3, authorName: 'Zerah', isPrivate: false, isEditableByAll: true, sharedUserIds: [],
-                cells: request.cells, stops: request.stops, length: 1, version: 0, canEdit: true, linkedParts: [], lastUpdateInfo: null
+                cells: request.cells, stops: request.stops, length: 1, version: 0, canEdit: true, isReady: true, linkedParts: [], lastUpdateInfo: null
             };
             invokeHub().mockResolvedValue(saved);
 
@@ -117,7 +117,7 @@ describe('RealtimeExpeditionsService', () => {
         it('invokes the CopyGameRoute hub method and returns the created route', async () => {
             const created: MapRouteDTO = {
                 id: 12, label: 'Nord', color: 'teal', authorId: 3, authorName: 'Zerah', isPrivate: false, isEditableByAll: true, sharedUserIds: [],
-                cells: [{ x: 1, y: 1 }, { x: 1, y: 0 }], stops: [{ x: 1, y: 0, mode: 'l' }], length: 1, version: 0, canEdit: true, linkedParts: [], lastUpdateInfo: null
+                cells: [{ x: 1, y: 1 }, { x: 1, y: 0 }], stops: [{ x: 1, y: 0, mode: 'l' }], length: 1, version: 0, canEdit: true, isReady: true, linkedParts: [], lastUpdateInfo: null
             };
             invokeHub().mockResolvedValue(created);
 

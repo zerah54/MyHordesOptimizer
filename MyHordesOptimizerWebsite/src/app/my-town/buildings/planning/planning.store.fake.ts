@@ -21,7 +21,7 @@ import { KeyedDebounce } from './keyed-debounce.util';
 import { BuildingPlanContentDTO, BuildingPlanDTO, emptyPlanContent, PlanPool, PlanTaskDTO } from './plan.types';
 import { PlanAlert, planAlerts } from './plan-alerts.util';
 import { BuildingRef, CitizenRef, DayEvaluation, DayInput, evaluateDay, HomeLevelRef, WORKSHOP_UID } from './plan-evaluation.util';
-import { PlanConflict, PlanLockState, PlanningStore, PlanSaveState } from './planning.store';
+import { PlanConflict, PlanLockState, PlanningStore, PlanSaveState, PreviousDay } from './planning.store';
 import { expandPoolTasks, PoolTaskContext } from './pool-tasks.util';
 import { ToggleContext } from './program-edit.util';
 import { ResourceCount } from './resources.util';
@@ -113,6 +113,7 @@ export function fakeEvaluation(content: BuildingPlanContentDTO, overrides: Parti
         attack: 1100,
         baseDefense: 1000,
         temporaryDefense: 0,
+        guardTowerDone: new Set<number>(),
         homes: FAKE_HOMES,
         homeUpgrades: new Map<string, ReadonlyMap<number, ResourceCount[]>>(),
         hardMode: false,
@@ -160,6 +161,7 @@ export interface FakePlanningStore {
     home_upgrades: WritableSignal<HomeUpgradeRef[]>;
     unlimited_home_levels: WritableSignal<boolean>;
     chaos_forced: WritableSignal<boolean>;
+    previous_days: WritableSignal<PreviousDay[]>;
     lock: WritableSignal<PlanLockState>;
     save_state: WritableSignal<PlanSaveState>;
     actions: Record<'load' | 'selectDay' | 'selectPlan' | 'createPlan' | 'duplicatePlan' | 'copyPlanBetweenDays' | 'copyPlanFromDay' | 'deletePlan' | 'setEffective' | 'save' | 'dismissConflict' | 'saveItemValues' | 'renamePlan' | 'validateBudget' | 'setTaskDone' | 'takeLock' | 'leave', Mock>;
@@ -208,6 +210,7 @@ export function createFakeStore(content: BuildingPlanContentDTO = emptyPlanConte
         home_upgrades: signal<HomeUpgradeRef[]>(FAKE_UPGRADES),
         unlimited_home_levels: signal(false),
         chaos_forced: signal(false),
+        previous_days: signal<PreviousDay[]>([]),
         lock: signal<PlanLockState>({ kind: 'free' }),
         save_state: signal<PlanSaveState>('idle')
     };

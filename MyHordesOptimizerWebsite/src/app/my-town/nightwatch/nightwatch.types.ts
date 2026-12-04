@@ -104,6 +104,8 @@ export interface NightwatchPlanDTO {
     day: number;
     name: string;
     isEffective: boolean;
+    /** Retenue pour son jour dans son scénario. */
+    isRetained: boolean;
     version: number;
     authorId: number;
     authorName?: string | null;
@@ -118,6 +120,8 @@ export interface NightwatchSimulationDTO {
     name: string;
     lastDay: number;
     stock: Record<number, number>;
+    /** Scénario retenu pour la ville. */
+    isRetained: boolean;
     version: number;
     lastUpdateInfo: NightwatchLastUpdateInfoDTO | null;
 }

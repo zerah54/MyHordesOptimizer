@@ -2,10 +2,19 @@
 :host {
     display: contents;
 
+    .map-versions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1em;
+    }
+
     .mho-map-header {
         &.mat-mdc-card-header {
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 0 1em;
         }
     }
 

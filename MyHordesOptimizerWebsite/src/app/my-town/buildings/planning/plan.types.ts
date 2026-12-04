@@ -155,6 +155,8 @@ export interface BuildingPlanContentDTO {
     planTiers: Record<string, number>;
     /** Pertes prévues cette nuit ; absent dans une proposition enregistrée avant leur ajout. */
     losses?: PlanLossDTO[];
+    /** Proposition simulée par jour précédent (clé = jour) : absent = retenue, nul = aucun programme, sinon id ; voir `basePlanOf`. */
+    basePlans?: Record<string, number | null> | null;
 }
 
 /** Proposition de plan d'un jour. */
@@ -249,6 +251,24 @@ export interface BuildingPlanStateDTO {
  */
 export function budgetModeOf(content: BuildingPlanContentDTO): PlanBudgetMode {
     return content.budgetMode === 'simple' ? 'simple' : 'detailed';
+}
+
+/**
+ * Proposition appliquée un jour précédent selon les plans de base : absente ou id introuvable = proposition retenue, nul = aucune.
+ * @param {readonly BuildingPlanDTO[]} plans Propositions de la ville.
+ * @param {number} day Jour précédent.
+ * @param {Record<string, number | null> | null | undefined} base_plans Plans de base de la proposition affichée.
+ * @returns {BuildingPlanDTO | null} Proposition appliquée ce jour, nulle si aucune.
+ */
+export function basePlanOf(plans: readonly BuildingPlanDTO[], day: number, base_plans: Record<string, number | null> | null | undefined): BuildingPlanDTO | null {
+    const chosen: number | null | undefined = base_plans?.[day];
+    if (chosen === null) {
+        return null;
+    }
+    const of_day: BuildingPlanDTO[] = plans.filter((plan: BuildingPlanDTO): boolean => plan.day === day);
+    return of_day.find((plan: BuildingPlanDTO): boolean => plan.id === chosen)
+        ?? of_day.find((plan: BuildingPlanDTO): boolean => plan.isEffective)
+        ?? null;
 }
 
 /**

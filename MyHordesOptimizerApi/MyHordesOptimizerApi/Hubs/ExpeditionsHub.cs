@@ -321,6 +321,7 @@ namespace MyHordesOptimizerApi.Hubs
             var savedExpedition = await ExpeditionService.SaveExpeditionAsync(expedition, townId, day);
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionUpdated.GetDescription(), savedExpedition);
             Logger.LogDebug("Sent to Group({@townId}) ExpeditionUpdated: {@savedExpedition}", townId, savedExpedition.ToJson());
+            await SendMapRouteChangesAsync(townId);
         }
 
         public async Task DeleteExpedition(int expeditionId)

@@ -1,5 +1,5 @@
-import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
-import { inject,Injectable } from '@angular/core';
+import { HttpErrorResponse, HttpResponse, HttpStatusCode } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
 import { Observable, Subscriber } from 'rxjs';
 
 import { SnackbarService } from '../../_core/services/snackbar.service';
@@ -14,9 +14,15 @@ import { GlobalService } from './_global.service';
 export class DigsService extends GlobalService {
     private snackbar: SnackbarService = inject(SnackbarService);
 
-    public getDigs(): Observable<Dig[]> {
-        return new Observable((sub: Subscriber<Dig[]>) => {
-            super.get<DigDTO[]>(this.API_URL + `/Fetcher/MapDigs?townId=${getTown()?.town_id}`)
+    /** Lit les fouilles de la ville. */
+    public getDigs(): Observable<Dig[]>;
+    /** Lit les fouilles d'une version passée de la carte ; `null` si elle n'existe plus (compactée). */
+    public getDigs(version_id: number): Observable<Dig[] | null>;
+    public getDigs(version_id?: number): Observable<Dig[] | null> {
+        const version_param: string = version_id === undefined ? '' : `&versionId=${version_id}`;
+        const silent_status: number | null = version_id === undefined ? null : HttpStatusCode.NotFound;
+        return new Observable((sub: Subscriber<Dig[] | null>) => {
+            super.get<DigDTO[]>(this.API_URL + `/Fetcher/MapDigs?townId=${getTown()?.town_id}${version_param}`, undefined, undefined, false, silent_status)
                 .subscribe({
                     next: (response: HttpResponse<DigDTO[]>) => {
                         let digs: Dig[] = dtoToModelArray(Dig, response.body);
@@ -28,7 +34,12 @@ export class DigsService extends GlobalService {
                         sub.next(digs);
                     },
                     error: (error: HttpErrorResponse) => {
-                        sub.error(error);
+                        if (silent_status !== null && error.status === silent_status) {
+                            sub.next(null);
+                            sub.complete();
+                        } else {
+                            sub.error(error);
+                        }
                     }
                 });
         });

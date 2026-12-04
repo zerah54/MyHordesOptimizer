@@ -46,6 +46,8 @@ export class MapCellTooltipComponent {
     public allItems: WritableSignal<Item[]> = signal([]);
     /** Objets repérés sur la carte : en tête de la liste des objets, surlignés. */
     public spottedItems: WritableSignal<ReadonlySet<number>> = signal(NO_SPOTTED_ITEMS);
+    /** Version passée de la carte : les consignes du jour ne s'y rapportent pas. */
+    public readOnly: WritableSignal<boolean> = signal(false);
 
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
     protected readonly MAX_SCOUT_VISITS: number = MAX_SCOUT_VISITS;

@@ -15,6 +15,9 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.MapRoutes
         public bool IsPrivate { get; set; }
         public bool IsEditableByAll { get; set; }
 
+        /// <summary>État effectif : celui de l'expédition liée, sinon celui du tracé.</summary>
+        public bool IsReady { get; set; }
+
         /// <summary>Citoyens autorisés à voir le tracé privé (vide s'il est visible de toute la ville).</summary>
         public List<int> SharedUserIds { get; set; } = new();
 

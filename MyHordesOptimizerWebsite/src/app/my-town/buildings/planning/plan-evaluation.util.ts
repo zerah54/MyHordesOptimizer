@@ -22,6 +22,7 @@ import {
     TownDefenseFactors
 } from './defense-gain.util';
 import { CEMETERY_UID, DEFENSE_ADJUSTMENT_UID, DEFENSE_FIXINGS_STEP, DEFENSE_FIXINGS_UID } from './defense-rules.const';
+import { GUARD_TOWER_UID, GuardTowerUsage, guardTowerUsage } from './guard-tower.util';
 import { cascadeLevels } from './home-upgrades.util';
 import { nightLifeLoss, ownNightLoss } from './night-survival.util';
 import { budgetModeOf, BuildingPlanContentDTO, PlanCitizenDTO, PlanLossDTO, PlanLossKind, PlanPool, PlanTaskDTO, PlanTownLineDTO } from './plan.types';
@@ -101,6 +102,8 @@ export interface DayInput {
     attack: number | null;
     baseDefense: number;
     temporaryDefense: number;
+    /** Citoyens qui sont déjà passés à la Tour des gardiens ce jour (vide pour un jour à venir). */
+    guardTowerDone: ReadonlySet<number>;
     homes: ReadonlyMap<number, HomeLevelRef>;
     /** Ressources de chaque niveau des améliorations de maison, par clé `HomeEnum`. */
     homeUpgrades: ReadonlyMap<string, ReadonlyMap<number, ResourceCount[]>>;
@@ -142,6 +145,8 @@ export interface DefenseGains {
     votes: number;
     /** Sources de défense saisies à la main. */
     sources: number;
+    /** Passages prévus à la Tour des gardiens (défense temporaire). */
+    guardTower: number;
     /** Bonus d'évolution perdus cette nuit, en positif. */
     losses: number;
     total: number;
@@ -172,6 +177,8 @@ export interface DayEvaluation {
     projectedDefense: number;
     /** Défense gagnée dans la journée, par origine. */
     defenseGains: DefenseGains;
+    /** Usage de la Tour des gardiens, nul si elle n'est pas construite au soir. */
+    guardTower: GuardTowerUsage | null;
     /** Défense de départ du lendemain : sans défense temporaire ni chantiers tombés ou détruits cette nuit. */
     nextDayDefense: number;
     defenseGap: number | null;
@@ -276,12 +283,15 @@ export function evaluateDay(input: DayInput): DayEvaluation {
     const [vote, second_vote]: (EveningVote | null)[] = vote_ids.map((vote_id: number | null): EveningVote | null =>
         eveningVote(input, vote_id, gain.factorsAfter.scale, vote_id !== null && vote_id === indirect_vote_id ? planned.vote : 0));
     const losses: PlannedLoss[] = plannedLosses(input, progress_after, [vote, second_vote], gain.factorsAfter.scale);
+    const tower_built: boolean = gain_context.builtBefore.has(GUARD_TOWER_UID) || completed_refs.some((building: BuildingRef): boolean => building.uid === GUARD_TOWER_UID);
+    const guard_tower: GuardTowerUsage | null = tower_built ? guardTowerUsage(content, input.citizens, input.guardTowerDone) : null;
     const defense_gains: Omit<DefenseGains, 'total'> = {
         buildings: gain.total - homes_gain - planned.vote,
         repairs: repairsDefense(results, input.progress, progress_after),
         homes: homes_gain,
         votes: (vote?.defense ?? 0) + (second_vote?.defense ?? 0),
         sources: content.defenseSources.reduce((sum: number, source: { def: number; qty: number }): number => sum + source.def * source.qty, 0),
+        guardTower: Math.round((guard_tower?.planned ?? 0) * gain.factorsAfter.scale),
         losses: lossTotal(losses, 'bonus')
     };
     const projected: number = projectedDefense({
@@ -292,7 +302,7 @@ export function evaluateDay(input: DayInput): DayEvaluation {
         upgradeDef: defense_gains.votes,
         lostDef: defense_gains.losses,
         sources: content.defenseSources.map((source: { def: number; qty: number }): { def: number; qty: number } => ({ def: source.def, qty: source.qty }))
-    });
+    }) + defense_gains.guardTower;
     const attack: number | null = content.attackOverride ?? input.attack;
 
     const evaluation: Omit<DayEvaluation, 'nextDayDefense'> = {
@@ -314,6 +324,7 @@ export function evaluateDay(input: DayInput): DayEvaluation {
         target: attack === null ? null : attack - content.allowedOverflow,
         projectedDefense: projected,
         defenseGains: { ...defense_gains, total: projected - input.baseDefense },
+        guardTower: guard_tower,
         defenseGap: attack === null ? null : defenseGap(attack, content.allowedOverflow, projected),
         freeThresholds: freeThresholds(input),
         ranking: rankByDefPerPa(rankCandidates(input, gain_context), input.itemValues),
@@ -549,7 +560,7 @@ export function advanceDay(evaluation: Omit<DayEvaluation, 'nextDayDefense'>, in
         workshopLevel: Math.min(WORKSHOP_MAX_LEVEL, input.workshopLevel + (voted_workshop ? 1 : 0)),
         hasSlavery: input.hasSlavery || slavery_built,
         // Un bonus perdu cette nuit revient le lendemain ; un chantier détruit cette nuit ne compte plus.
-        baseDefense: evaluation.projectedDefense - (input.temporaryDefense + completed_temporary_def) - night.defLost
+        baseDefense: evaluation.projectedDefense - (input.temporaryDefense + completed_temporary_def + evaluation.defenseGains.guardTower) - night.defLost
             + lossTotal(evaluation.losses, 'bonus') - destroyed_def,
         temporaryDefense: 0,
         defenseFactors: evaluation.defenseFactorsAfter,

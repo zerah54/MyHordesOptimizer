@@ -45,6 +45,8 @@ export interface MapRouteLinkedPart {
     readonly expedition_label: string | null;
     /** Rang de la partie dans l'expédition, à partir de 0. */
     readonly part_position: number;
+    readonly is_mine: boolean;
+    readonly is_expedition_ready: boolean;
 }
 
 export interface MapRouteChange {
@@ -85,6 +87,8 @@ export class MapRoute extends CommonModel<MapRouteDTO> {
     public length: number = 0;
     public version: number = 0;
     public can_edit: boolean = false;
+    /** État « prêt » effectif. */
+    public is_ready: boolean = false;
     public linked_parts: MapRouteLinkedPart[] = [];
     public last_update_info: UpdateInfo | null = null;
 
@@ -108,12 +112,15 @@ export class MapRoute extends CommonModel<MapRouteDTO> {
             length: this.length,
             version: this.version,
             canEdit: this.can_edit,
+            isReady: this.is_ready,
             linkedParts: this.linked_parts.map((part: MapRouteLinkedPart): MapRouteLinkedPartDTO => ({
                 expeditionId: part.expedition_id,
                 partId: part.part_id,
                 day: part.day,
                 expeditionLabel: part.expedition_label,
-                partPosition: part.part_position
+                partPosition: part.part_position,
+                isMine: part.is_mine,
+                isExpeditionReady: part.is_expedition_ready
             })),
             lastUpdateInfo: this.last_update_info?.modelToDto() ?? null
         };
@@ -130,8 +137,15 @@ export class MapRoute extends CommonModel<MapRouteDTO> {
             isEditableByAll: this.is_editable_by_all,
             sharedUserIds: [...this.shared_user_ids],
             cells: this.cells.map(toMapRoutePointDto),
-            stops: this.stops.map(toMapRouteStopDto)
+            stops: this.stops.map(toMapRouteStopDto),
+            isReady: this.is_ready
         };
+    }
+
+    /** Demande de création d'une copie, sous ce libellé, non prête ; l'auteur d'origine reste autorisé (le serveur retire le copiste). */
+    public toCopyRequestDto(label: string): MapRouteRequestDTO {
+        const shared: number[] = this.is_private ? [...new Set<number>([this.author_id, ...this.shared_user_ids])] : [];
+        return { ...this.toRequestDto(), id: null, version: null, label, isReady: false, sharedUserIds: shared };
     }
 
     protected override dtoToModel(dto?: MapRouteDTO | null): void {
@@ -149,12 +163,15 @@ export class MapRoute extends CommonModel<MapRouteDTO> {
             this.length = dto.length;
             this.version = dto.version;
             this.can_edit = dto.canEdit;
+            this.is_ready = dto.isReady === true;
             this.linked_parts = (dto.linkedParts ?? []).map((part: MapRouteLinkedPartDTO): MapRouteLinkedPart => ({
                 expedition_id: part.expeditionId,
                 part_id: part.partId,
                 day: part.day ?? null,
                 expedition_label: part.expeditionLabel ?? null,
-                part_position: part.partPosition
+                part_position: part.partPosition,
+                is_mine: part.isMine === true,
+                is_expedition_ready: part.isExpeditionReady === true
             }));
             this.last_update_info = dto.lastUpdateInfo ? new UpdateInfo(dto.lastUpdateInfo) : null;
         }

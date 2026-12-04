@@ -89,51 +89,149 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             report.AddedRowKeys.Should().HaveCount(2);
         }
 
+        private static TownNightwatchSimulation Scenario(int idTown, string name, bool retained) =>
+            new() { IdTown = idTown, Name = name, LastDay = 7, Stock = "{}", IdAuthor = 5, IsRetained = retained };
+
+        private static TownNightwatchPlan Plan(int idTown, int day, string name, bool effective, int? idSim = null, bool retainedInSim = false) =>
+            new() { IdTown = idTown, Day = day, Name = name, IsEffective = effective, Content = name, IdAuthor = 5, IdTownNightwatchSimulation = idSim, IsRetainedInSimulation = retainedInSim };
+
         [Fact]
-        public async Task Nightwatch_Absent_AjouteUneCopie_EtNonEffectiveSiCibleDejaEffective()
+        public async Task Nightwatch_PropositionsSansScenario_VontDansUnScenarioVeilles_NonEffectiveSiCibleDejaEffective()
         {
             var (db, from, to) = Seed();
-            db.TownNightwatchPlans.Add(new TownNightwatchPlan { IdTown = to, Day = 2, Name = "Cible", IsEffective = true, Content = "c", IdAuthor = 1 });
-            db.TownNightwatchPlans.Add(new TownNightwatchPlan { IdTown = from, Day = 2, Name = "S1", IsEffective = true, Content = "s1", IdAuthor = 5 });
-            db.TownNightwatchPlans.Add(new TownNightwatchPlan { IdTown = from, Day = 5, Name = "S2", IsEffective = true, Content = "s2", IdAuthor = 5 });
+            db.TownNightwatchPlans.Add(Plan(to, 2, "Cible", true));
+            db.TownNightwatchPlans.Add(Plan(from, 2, "S1", true));
+            db.TownNightwatchPlans.Add(Plan(from, 5, "S2", true));
             await db.SaveChangesAsync();
 
             var report = await new NightwatchPlanMerger().MergeAsync(db, from, to);
 
-            var plans = await db.TownNightwatchPlans.AsNoTracking().Where(p => p.IdTown == to).ToListAsync();
-            plans.Should().HaveCount(3);
-            plans.Single(p => p.Name == "S1").IsEffective.Should().BeFalse();
-            plans.Single(p => p.Name == "S2").Should().Match<TownNightwatchPlan>(p => p.IsEffective && p.IdAuthor == 5 && p.Content == "s2");
-            report.AddedRowKeys.Should().BeEquivalentTo(plans.Where(p => p.Name != "Cible").Select(p => p.IdTownNightwatchPlan.ToString()));
+            var copies = await db.TownNightwatchPlans.AsNoTracking().Where(p => p.IdTown == to && p.Name != "Cible").ToListAsync();
+            var scenario = await db.TownNightwatchSimulations.AsNoTracking().SingleAsync(s => s.IdTown == to);
+            scenario.Name.Should().Be("Veilles");
+            copies.Should().OnlyContain(p => p.IdTownNightwatchSimulation == scenario.IdTownNightwatchSimulation && p.IsRetainedInSimulation);
+            copies.Single(p => p.Name == "S1").IsEffective.Should().BeFalse();
+            copies.Single(p => p.Name == "S2").IsEffective.Should().BeTrue();
+            report.AddedRowKeys.Should().BeEquivalentTo(copies.Select(p => p.IdTownNightwatchPlan.ToString()));
         }
 
         [Fact]
-        public async Task NightwatchPlanMerger_DetachesSimulation()
+        public async Task NightwatchMerge_CopiesScenariosWithTheirPlans()
         {
             var (db, from, to) = Seed();
-            db.TownNightwatchPlans.Add(new TownNightwatchPlan { IdTown = from, Day = 3, Name = "Sim", IsEffective = true, Content = "s", IdAuthor = 5, IdTownNightwatchSimulation = 42 });
+            var sim = Scenario(from, "Plan A", true);
+            db.TownNightwatchSimulations.Add(sim);
+            await db.SaveChangesAsync();
+            db.TownNightwatchPlans.Add(Plan(from, 3, "Retenue", true, sim.IdTownNightwatchSimulation, true));
+            db.TownNightwatchPlans.Add(Plan(from, 3, "Autre", false, sim.IdTownNightwatchSimulation));
+            await db.SaveChangesAsync();
+
+            var report = await new NightwatchPlanMerger().MergeAsync(db, from, to);
+
+            var copy = await db.TownNightwatchSimulations.AsNoTracking().SingleAsync(s => s.IdTown == to);
+            (copy.Name, copy.LastDay, copy.Stock, copy.IdAuthor, copy.Version, copy.IsRetained).Should().Be(("Plan A", 7, "{}", 5, 0, true));
+            copy.IdTownNightwatchSimulation.Should().NotBe(sim.IdTownNightwatchSimulation);
+            var plans = await db.TownNightwatchPlans.AsNoTracking().Where(p => p.IdTown == to).ToListAsync();
+            plans.Should().HaveCount(2).And.OnlyContain(p => p.IdTownNightwatchSimulation == copy.IdTownNightwatchSimulation);
+            plans.Single(p => p.Name == "Retenue").Should().Match<TownNightwatchPlan>(p => p.IsEffective && p.IsRetainedInSimulation);
+            plans.Single(p => p.Name == "Autre").Should().Match<TownNightwatchPlan>(p => !p.IsEffective && !p.IsRetainedInSimulation);
+            report.AddedRowKeys.Should().BeEquivalentTo(plans.Select(p => p.IdTownNightwatchPlan.ToString()));
+        }
+
+        [Fact]
+        public async Task NightwatchMerge_TargetAlreadyHasRetained_CopyNotRetained_NoNewEffective()
+        {
+            var (db, from, to) = Seed();
+            var own = Scenario(to, "Cible", true);
+            var sim = Scenario(from, "Plan A", true);
+            db.TownNightwatchSimulations.AddRange(own, sim);
+            await db.SaveChangesAsync();
+            db.TownNightwatchPlans.Add(Plan(to, 3, "Propre", true, own.IdTownNightwatchSimulation, true));
+            db.TownNightwatchPlans.Add(Plan(from, 3, "Source", true, sim.IdTownNightwatchSimulation, true));
             await db.SaveChangesAsync();
 
             await new NightwatchPlanMerger().MergeAsync(db, from, to);
 
-            var copy = await db.TownNightwatchPlans.AsNoTracking().SingleAsync(p => p.IdTown == to);
-            copy.IdTownNightwatchSimulation.Should().BeNull();
-            copy.IsEffective.Should().BeTrue();
+            var copy = await db.TownNightwatchSimulations.AsNoTracking().SingleAsync(s => s.IdTown == to && s.Name == "Plan A");
+            copy.IsRetained.Should().BeFalse();
+            (await db.TownNightwatchSimulations.AsNoTracking().CountAsync(s => s.IdTown == to && s.IsRetained)).Should().Be(1);
+            var plans = await db.TownNightwatchPlans.AsNoTracking().Where(p => p.IdTown == to).ToListAsync();
+            plans.Single(p => p.Name == "Source").Should().Match<TownNightwatchPlan>(p => !p.IsEffective && p.IsRetainedInSimulation);
+            plans.Count(p => p.IsEffective).Should().Be(1);
         }
 
         [Fact]
-        public async Task NightwatchPlanMerger_IgnoreLesPropositionsDeSimulationNonEffectives()
+        public async Task NightwatchMerge_EmptySourceScenario_NotCopied()
         {
             var (db, from, to) = Seed();
-            db.TownNightwatchPlans.Add(new TownNightwatchPlan { IdTown = from, Day = 3, Name = "Sim", IsEffective = false, Content = "s", IdAuthor = 5, IdTownNightwatchSimulation = 42 });
-            db.TownNightwatchPlans.Add(new TownNightwatchPlan { IdTown = from, Day = 3, Name = "Ordinaire", IsEffective = false, Content = "o", IdAuthor = 5 });
+            db.TownNightwatchSimulations.Add(Scenario(from, "Vide", true));
             await db.SaveChangesAsync();
 
             var report = await new NightwatchPlanMerger().MergeAsync(db, from, to);
 
-            var copy = await db.TownNightwatchPlans.AsNoTracking().SingleAsync(p => p.IdTown == to);
-            copy.Name.Should().Be("Ordinaire");
-            report.AddedRowKeys.Should().Equal(copy.IdTownNightwatchPlan.ToString());
+            (await db.TownNightwatchSimulations.AsNoTracking().CountAsync(s => s.IdTown == to)).Should().Be(0);
+            report.AddedRowKeys.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task NightwatchMerge_NoRetainedAfterCopy_OldestRetainedAndEffective()
+        {
+            var (db, from, to) = Seed();
+            db.Towns.Single(t => t.IdTown == to).Day = 3;
+            var empty = Scenario(from, "Vide", true);
+            var other = Scenario(from, "Autre", false);
+            db.TownNightwatchSimulations.AddRange(empty, other);
+            await db.SaveChangesAsync();
+            db.TownNightwatchPlans.Add(Plan(from, 3, "P", false, other.IdTownNightwatchSimulation, true));
+            await db.SaveChangesAsync();
+
+            await new NightwatchPlanMerger().MergeAsync(db, from, to);
+
+            var copy = await db.TownNightwatchSimulations.AsNoTracking().SingleAsync(s => s.IdTown == to);
+            copy.IsRetained.Should().BeTrue();
+            (await db.TownNightwatchPlans.AsNoTracking().SingleAsync(p => p.IdTown == to)).IsEffective.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task NightwatchRemove_RetainedCopyRemoved_RemainingScenarioRetained()
+        {
+            var (db, from, to) = Seed();
+            db.Towns.Single(t => t.IdTown == to).Day = 3;
+            var sim = Scenario(from, "Plan A", true);
+            db.TownNightwatchSimulations.Add(sim);
+            await db.SaveChangesAsync();
+            db.TownNightwatchPlans.Add(Plan(from, 3, "Source", true, sim.IdTownNightwatchSimulation, true));
+            await db.SaveChangesAsync();
+            var report = await new NightwatchPlanMerger().MergeAsync(db, from, to);
+            var own = Scenario(to, "Cree pendant le lien", false);
+            db.TownNightwatchSimulations.Add(own);
+            await db.SaveChangesAsync();
+            db.TownNightwatchPlans.Add(Plan(to, 3, "Propre", false, own.IdTownNightwatchSimulation, true));
+            await db.SaveChangesAsync();
+
+            await new NightwatchPlanMerger().RemoveAsync(db, to, report.AddedRowKeys);
+
+            (await db.TownNightwatchSimulations.AsNoTracking().SingleAsync(s => s.IdTown == to)).IsRetained.Should().BeTrue();
+            (await db.TownNightwatchPlans.AsNoTracking().SingleAsync(p => p.IdTown == to)).IsEffective.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task NightwatchRemove_DeletesPlansThenEmptyScenarios()
+        {
+            var (db, from, to) = Seed();
+            var own = Scenario(to, "Cible", true);
+            var sim = Scenario(from, "Plan A", true);
+            db.TownNightwatchSimulations.AddRange(own, sim);
+            await db.SaveChangesAsync();
+            db.TownNightwatchPlans.Add(Plan(to, 3, "Propre", true, own.IdTownNightwatchSimulation, true));
+            db.TownNightwatchPlans.Add(Plan(from, 4, "Source", true, sim.IdTownNightwatchSimulation, true));
+            await db.SaveChangesAsync();
+            var report = await new NightwatchPlanMerger().MergeAsync(db, from, to);
+
+            await new NightwatchPlanMerger().RemoveAsync(db, to, report.AddedRowKeys);
+
+            (await db.TownNightwatchPlans.AsNoTracking().Where(p => p.IdTown == to).Select(p => p.Name).ToListAsync()).Should().Equal("Propre");
+            (await db.TownNightwatchSimulations.AsNoTracking().Where(s => s.IdTown == to).Select(s => s.Name).ToListAsync()).Should().Equal("Cible");
         }
 
         [Fact]

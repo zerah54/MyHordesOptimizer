@@ -1,0 +1,28 @@
+@use '@angular/material' as mat;
+
+:host {
+    display: block;
+
+    .base-plans {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4em 1em;
+    }
+
+    .title {
+        font-weight: 600;
+    }
+
+    .row {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4em;
+    }
+
+    mat-form-field {
+        width: 14rem;
+
+        @include mat.form-field-density(-5);
+    }
+}

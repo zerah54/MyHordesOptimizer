@@ -3,14 +3,18 @@
 
     .mho-bank-header {
         justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0 1em;
     }
 
+    /* Collés aux bascules d'affichage, à droite. */
     .bank-versions {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
         gap: 1em;
-        padding: 0 16px;
+        margin-left: auto;
     }
 
     .mho-bank {

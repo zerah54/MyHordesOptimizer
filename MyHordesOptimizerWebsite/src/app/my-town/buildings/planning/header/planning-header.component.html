@@ -58,6 +58,10 @@
             }
         </span>
     </div>
+
+    @if (store.draft() !== null && store.selected_day() > store.current_day) {
+        <mho-planning-base-plans/>
+    }
 </div>
 
 <mat-menu #plan_menu="matMenu">

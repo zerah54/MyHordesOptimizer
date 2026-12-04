@@ -1,47 +1,82 @@
 <div class="nightwatch-header">
-    <mho-day-selector [days]="store.days()" [value]="store.selected_day()" [today]="store.current_day"
-                      (valueChange)="selectDay($event)"></mho-day-selector>
-
-    <div class="plans" role="group" i18n-aria-label aria-label="Propositions du jour">
-        @for (plan of store.plans_of_day(); track plan.id) {
-            <span class="plan-chip" [class.selected]="isSelected(plan)">
-                <button mat-button type="button" data-action="select-plan" [attr.aria-pressed]="isSelected(plan)" (click)="selectPlan(plan.id)">
-                    <span class="label">
-                        @if (plan.isEffective) {
-                            <mat-icon class="effective" role="img" i18n-aria-label aria-label="Proposition effective du jour" i18n-matTooltip
-                                      matTooltip="Proposition effective du jour">star</mat-icon>
-                        }
-                        {{ chipLabel(plan) }}
-                    </span>
-                </button>
-                @if (isSelected(plan) && store.can_write()) {
-                    <button mat-icon-button type="button" data-action="plan-menu" [matMenuTriggerFor]="plan_menu" i18n-matTooltip
-                            matTooltip="Actions sur la proposition">
-                        <mat-icon>more_vert</mat-icon>
+    <div class="row">
+        <div class="chips" role="group" i18n-aria-label aria-label="Scénarios">
+            @for (simulation of store.simulations(); track simulation.id) {
+                <span class="chip" [class.selected]="simulation.id === store.selected_simulation_id()">
+                    <button mat-button type="button" data-action="select-simulation" [attr.aria-pressed]="simulation.id === store.selected_simulation_id()"
+                            (click)="selectSimulation(simulation.id)">
+                        <span class="label">
+                            @if (simulation.isRetained) {
+                                <mat-icon class="retained" role="img" i18n-aria-label aria-label="Scénario retenu pour la ville" i18n-matTooltip
+                                          matTooltip="Scénario retenu pour la ville">star</mat-icon>
+                            }
+                            {{ simulation.name }}
+                        </span>
                     </button>
-                }
-            </span>
-        }
-        <button mat-stroked-button type="button" data-action="new-plan" [disabled]="!store.can_write()" (click)="newPlan()">
-            <span class="label">
-                <mat-icon>add</mat-icon>
-                <ng-container i18n>Proposition</ng-container>
-            </span>
-        </button>
+                    @if (simulation.id === store.selected_simulation_id() && store.can_edit_simulations()) {
+                        <button mat-icon-button type="button" data-action="simulation-menu" [matMenuTriggerFor]="simulation_menu" i18n-matTooltip
+                                matTooltip="Actions sur le scénario">
+                            <mat-icon>more_vert</mat-icon>
+                        </button>
+                    }
+                </span>
+            }
+            <button mat-stroked-button type="button" data-action="new-simulation" [disabled]="!store.can_edit_simulations()" (click)="newSimulation()">
+                <span class="label">
+                    <mat-icon>add</mat-icon>
+                    <ng-container i18n>Scénario</ng-container>
+                </span>
+            </button>
+        </div>
     </div>
 
-    <span class="save-state" data-field="save-state" role="status">
-        @if (store.save_state() === 'pending' || store.save_state() === 'saving') {
-            <mat-icon aria-hidden="true">sync</mat-icon>
-            <ng-container i18n>Enregistrement…</ng-container>
-        } @else if (store.save_state() === 'saved') {
-            <mat-icon aria-hidden="true">check</mat-icon>
-            <ng-container i18n>Enregistré</ng-container>
-        } @else if (store.save_state() === 'error') {
-            <mat-icon aria-hidden="true">error</mat-icon>
-            <ng-container i18n>Échec de l'enregistrement</ng-container>
-        }
-    </span>
+    @if (selectedSimulation() !== null) {
+        <div class="row">
+            <mho-day-selector [days]="store.days()" [value]="store.selected_day()" [today]="store.current_day"
+                              (valueChange)="selectDay($event)"></mho-day-selector>
+
+            <div class="chips" role="group" i18n-aria-label aria-label="Propositions du jour">
+                @for (plan of store.plans_of_day(); track plan.id) {
+                    <span class="chip" [class.selected]="isSelected(plan)">
+                        <button mat-button type="button" data-action="select-plan" [attr.aria-pressed]="isSelected(plan)" (click)="selectPlan(plan.id)">
+                            <span class="label">
+                                @if (plan.isRetained) {
+                                    <mat-icon class="retained" role="img" i18n-aria-label aria-label="Proposition retenue pour ce jour" i18n-matTooltip
+                                              matTooltip="Proposition retenue pour ce jour">star</mat-icon>
+                                }
+                                {{ plan.name }}
+                            </span>
+                        </button>
+                        @if (isSelected(plan) && store.can_write()) {
+                            <button mat-icon-button type="button" data-action="plan-menu" [matMenuTriggerFor]="plan_menu" i18n-matTooltip
+                                    matTooltip="Actions sur la proposition">
+                                <mat-icon>more_vert</mat-icon>
+                            </button>
+                        }
+                    </span>
+                }
+                <button mat-stroked-button type="button" data-action="new-plan" [disabled]="!store.can_write()" (click)="newPlan()">
+                    <span class="label">
+                        <mat-icon>add</mat-icon>
+                        <ng-container i18n>Proposition</ng-container>
+                    </span>
+                </button>
+            </div>
+
+            <span class="save-state" data-field="save-state" role="status">
+            @if (store.save_state() === 'pending' || store.save_state() === 'saving') {
+                <mat-icon aria-hidden="true">sync</mat-icon>
+                <ng-container i18n>Enregistrement…</ng-container>
+            } @else if (store.save_state() === 'saved') {
+                <mat-icon aria-hidden="true">check</mat-icon>
+                <ng-container i18n>Enregistré</ng-container>
+            } @else if (store.save_state() === 'error') {
+                <mat-icon aria-hidden="true">error</mat-icon>
+                <ng-container i18n>Échec de l'enregistrement</ng-container>
+            }
+        </span>
+        </div>
+    }
 </div>
 
 <mat-menu #plan_menu="matMenu">
@@ -61,11 +96,35 @@
         <mat-icon>event_repeat</mat-icon>
         <span i18n>Copier vers le jour…</span>
     </button>
-    <button mat-menu-item type="button" data-action="effective" [disabled]="store.selected_plan()?.isEffective === true" (click)="store.setEffective()">
+    <button mat-menu-item type="button" data-action="retain" [disabled]="store.selected_plan()?.isRetained === true" (click)="store.retainPlan()">
         <mat-icon>star</mat-icon>
-        <span i18n>Rendre effective pour ce jour</span>
+        <span i18n>Retenir pour ce jour</span>
     </button>
-    <button mat-menu-item type="button" data-action="delete" [disabled]="!store.can_edit()" (click)="remove()">
+    <button mat-menu-item type="button" data-action="delete" [disabled]="!store.can_edit() || !store.can_delete_plan()" (click)="remove()">
+        <mat-icon>delete</mat-icon>
+        <span i18n>Supprimer</span>
+    </button>
+</mat-menu>
+
+<mat-menu #simulation_menu="matMenu">
+    <button mat-menu-item type="button" data-action="rename-simulation" (click)="renameSimulation()">
+        <mat-icon>edit</mat-icon>
+        <span i18n>Renommer</span>
+    </button>
+    <button mat-menu-item type="button" data-action="last-day" (click)="changeLastDay()">
+        <mat-icon>event</mat-icon>
+        <span i18n>Changer le dernier jour…</span>
+    </button>
+    <button mat-menu-item type="button" data-action="duplicate-simulation" (click)="duplicateSimulation()">
+        <mat-icon>content_copy</mat-icon>
+        <span i18n>Dupliquer</span>
+    </button>
+    <button mat-menu-item type="button" data-action="retain-simulation" [disabled]="selectedSimulation()?.isRetained === true"
+            (click)="store.retainSimulation()">
+        <mat-icon>star</mat-icon>
+        <span i18n>Retenir pour la ville</span>
+    </button>
+    <button mat-menu-item type="button" data-action="delete-simulation" [disabled]="selectedSimulation()?.isRetained === true" (click)="removeSimulation()">
         <mat-icon>delete</mat-icon>
         <span i18n>Supprimer</span>
     </button>

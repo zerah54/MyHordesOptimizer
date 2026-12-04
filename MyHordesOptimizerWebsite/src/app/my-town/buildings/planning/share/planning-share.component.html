@@ -3,6 +3,9 @@
     <mat-icon>share</mat-icon>
 </button>
 <mat-menu #menu="matMenu">
+    <div class="option" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <mat-checkbox [checked]="show_resources()" (change)="toggleResources($event)" i18n>Ressources nécessaires cumulées</mat-checkbox>
+    </div>
     @for (entry of entries(); track entry.key) {
         <button mat-menu-item type="button" (click)="copy(entry)">{{ entry.label }}</button>
     }

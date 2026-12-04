@@ -120,6 +120,15 @@ namespace MyHordesOptimizerApi.Services.Impl
                 expeditionsOrderFromDto.AddRange(expeditionModel.ExpeditionParts.SelectMany(part => part.ExpeditionCitizens.SelectMany(citizen => citizen.ExpeditionOrders)));
                 var partFromDto = expeditionModel.ExpeditionParts;
                 var citizenFromDto = expeditionModel.ExpeditionParts.SelectMany(part => part.ExpeditionCitizens).ToList();
+                var previousState = modelFromDb.State;
+                // Les tracés des parties que le patch supprime gardent le nouvel état de leur expédition.
+                var keptPartIds = partFromDto.Select(part => part.IdExpeditionPart).ToHashSet();
+                var removedRouteIds = partFromDb
+                    .Where(part => part.IdMapRoute.HasValue && !keptPartIds.Contains(part.IdExpeditionPart))
+                    .Select(part => part.IdMapRoute!.Value)
+                    .Distinct()
+                    .ToList();
+                await FreezeRouteStatesAsync(removedRouteIds, expeditionModel.State);
                 // On patch les collections
                 await DbContext.PatchAsync(expeditionsOrderFromDb, expeditionsOrderFromDto);
                 await DbContext.PatchAsync(partFromDb, partFromDto);
@@ -128,6 +137,16 @@ namespace MyHordesOptimizerApi.Services.Impl
                 modelFromDb.UpdateAllButKeysProperties(expeditionModel);
                 DbContext.Update(modelFromDb);
                 await DbContext.SaveChangesAsync();
+                // L'état de l'expédition conditionne la visibilité de ses tracés liés ; les tracés déliés par le patch changent aussi.
+                var changedRouteIds = removedRouteIds;
+                if (modelFromDb.State != previousState)
+                {
+                    changedRouteIds = changedRouteIds.Concat(await DbContext.ExpeditionParts
+                        .Where(part => part.IdExpedition == modelFromDb.IdExpedition && part.IdMapRoute != null)
+                        .Select(part => part.IdMapRoute!.Value)
+                        .ToListAsync()).Distinct().ToList();
+                }
+                await BumpRouteVersionsAsync(changedRouteIds);
                 result = Mapper.Map<ExpeditionDto>(modelFromDb);
             }
             else
@@ -246,6 +265,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 .Select(part => part.IdMapRoute!.Value)
                 .Distinct()
                 .ToList();
+            FreezeRouteStates(linkedRouteIds);
             DbContext.Remove(expedition);
             DbContext.SaveChanges();
             BumpRouteVersions(linkedRouteIds);
@@ -291,6 +311,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 .Select(part => part.IdMapRoute!.Value)
                 .Distinct()
                 .ToListAsync();
+            await FreezeRouteStatesAsync(unlinkedRouteIds);
             var existingExpeditionToDelete = DbContext.Expeditions.Where(expedition => expedition.IdTown == townId && expedition.Day == targetDay);
             DbContext.RemoveRange(existingExpeditionToDelete);
             var newExpeditions = new List<Expedition>();
@@ -312,13 +333,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                     {
                         continue;
                     }
-                    if (!routeCopies.TryGetValue(sourceRoute.IdMapRoute, out var routeCopy))
-                    {
-                        routeCopy = sourceRoute.Copy();
-                        DbContext.MapRoutes.Add(routeCopy);
-                        routeCopies[sourceRoute.IdMapRoute] = routeCopy;
-                    }
-                    newParts[index].IdMapRouteNavigation = routeCopy;
+                    newParts[index].IdMapRouteNavigation = GetOrAddRouteCopy(routeCopies, sourceRoute);
                 }
                 var updatedNewExpedition = DbContext.Add(newExpedtion).Entity;
                 newExpeditions.Add(updatedNewExpedition);
@@ -351,27 +366,36 @@ namespace MyHordesOptimizerApi.Services.Impl
             copy.Position = lastPosition + 1;
             copy.State = ExpeditionConstants.ExpeditionStateStop;
             bool IsKept(ExpeditionOrder order) => order.X is null ? keepGeneralOrders : keepRoute && keepRouteOrders;
-            // Même jour : la copie suit les mêmes tracés (une copie de tracé par jour, cf. ApplyRouteLinkAsync).
+            // Un tracé n'est lié qu'à une partie par jour (cf. ApplyRouteLinkAsync) : la copie reçoit un exemplaire de chaque tracé source.
+            var routeCopies = new Dictionary<int, MapRoute>();
             foreach (var (sourcePart, newPart) in source.ExpeditionParts.Zip(copy.ExpeditionParts))
             {
-                newPart.IdMapRouteNavigation = keepRoute ? sourcePart.IdMapRouteNavigation : null;
+                newPart.IdMapRouteNavigation = keepRoute && sourcePart.IdMapRouteNavigation is not null
+                    ? GetOrAddRouteCopy(routeCopies, sourcePart.IdMapRouteNavigation)
+                    : null;
                 newPart.IdExpeditionOrders = newPart.IdExpeditionOrders.Where(IsKept).ToList();
                 foreach (var place in newPart.ExpeditionCitizens)
                 {
                     place.ExpeditionOrders = place.ExpeditionOrders.Where(IsKept).ToList();
                 }
             }
-            var linkedRoutes = copy.ExpeditionParts
-                .Select(part => part.IdMapRouteNavigation)
-                .OfType<MapRoute>()
-                .Distinct()
-                .ToList();
-            linkedRoutes.ForEach(route => route.Version++);
             DbContext.Add(copy);
             await DbContext.SaveChangesAsync();
             await transaction.CommitAsync();
-            _mapRouteChanges.AddRange(linkedRoutes.Select(route => new MapRouteChangeDto { Id = route.IdMapRoute, Version = route.Version }));
+            _mapRouteChanges.AddRange(routeCopies.Values.Select(routeCopy => new MapRouteChangeDto { Id = routeCopy.IdMapRoute, Version = routeCopy.Version }));
             return Mapper.Map<ExpeditionDto>(copy);
+        }
+
+        /// <summary>Exemplaire du tracé source, créé une seule fois par tracé source.</summary>
+        private MapRoute GetOrAddRouteCopy(Dictionary<int, MapRoute> routeCopies, MapRoute sourceRoute)
+        {
+            if (!routeCopies.TryGetValue(sourceRoute.IdMapRoute, out var routeCopy))
+            {
+                routeCopy = sourceRoute.Copy();
+                DbContext.MapRoutes.Add(routeCopy);
+                routeCopies[sourceRoute.IdMapRoute] = routeCopy;
+            }
+            return routeCopy;
         }
 
         public ExpeditionInhorenceModel ValidateExpeditions(int townId, int day)
@@ -791,6 +815,10 @@ namespace MyHordesOptimizerApi.Services.Impl
             EnsurePartWritable(expeditionPartId);
             var expeditionPart = DbContext.ExpeditionParts.Single(part => part.IdExpeditionPart == expeditionPartId);
             var linkedRouteId = expeditionPart.IdMapRoute;
+            if (linkedRouteId.HasValue)
+            {
+                FreezeRouteStates(new[] { linkedRouteId.Value });
+            }
             DbContext.Remove(expeditionPart);
             DbContext.SaveChanges();
             if (linkedRouteId.HasValue)
@@ -842,6 +870,10 @@ namespace MyHordesOptimizerApi.Services.Impl
                 {
                     throw new MhoTechnicalException("Ce tracé est déjà lié à une expédition d'un autre jour : importez ce jour pour en avoir une copie.");
                 }
+                if (linkedRoute.ExpeditionParts.Any(part => part.IdExpeditionPart != partModel.IdExpeditionPart))
+                {
+                    throw new MhoTechnicalException("Ce tracé est déjà lié à une autre partie d'expédition.");
+                }
                 if (linkedRoute.IsPrivate)
                 {
                     if (!MapRouteRights.IsAuthorOrEditableByAll(linkedRoute, userId))
@@ -861,6 +893,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
             if (previousRouteId.HasValue)
             {
+                await FreezeRouteStatesAsync(new[] { previousRouteId.Value });
                 await BumpRouteVersionsAsync(new[] { previousRouteId.Value });
             }
             return linkedRoute;
@@ -894,6 +927,46 @@ namespace MyHordesOptimizerApi.Services.Impl
                 .Where(route => routeIds.Contains(route.IdMapRoute))
                 .Select(route => new MapRouteChangeDto { Id = route.IdMapRoute, Version = route.Version })
                 .ToListAsync());
+        }
+
+        /// <summary>
+        /// Fige <see cref="MapRoute.IsReady"/> d'après les expéditions liées ; à appeler avant de délier/supprimer
+        /// les parties (ensuite l'état serait perdu). Ignoré par les droits tant que le tracé reste lié ; ne rétrograde jamais un tracé prêt.
+        /// <paramref name="expeditionState"/> impose l'état de l'expédition (nouvel état en cours d'enregistrement) au lieu de celui en base.
+        /// </summary>
+        private async Task FreezeRouteStatesAsync(IReadOnlyCollection<int> routeIds, string? expeditionState = null)
+        {
+            if (routeIds.Count == 0)
+            {
+                return;
+            }
+            var readyRouteIds = expeditionState is not null
+                ? (expeditionState == ExpeditionConstants.ExpeditionStateReady ? routeIds.ToList() : new List<int>())
+                : await DbContext.ExpeditionParts
+                    .Where(part => part.IdMapRoute != null && routeIds.Contains(part.IdMapRoute.Value) && part.IdExpeditionNavigation!.State == ExpeditionConstants.ExpeditionStateReady)
+                    .Select(part => part.IdMapRoute!.Value)
+                    .Distinct()
+                    .ToListAsync();
+            await DbContext.MapRoutes
+                .Where(route => routeIds.Contains(route.IdMapRoute))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(route => route.IsReady, route => route.IsReady || readyRouteIds.Contains(route.IdMapRoute)));
+        }
+
+        /// <inheritdoc cref="FreezeRouteStatesAsync"/>
+        private void FreezeRouteStates(IReadOnlyCollection<int> routeIds)
+        {
+            if (routeIds.Count == 0)
+            {
+                return;
+            }
+            var readyRouteIds = DbContext.ExpeditionParts
+                .Where(part => part.IdMapRoute != null && routeIds.Contains(part.IdMapRoute.Value) && part.IdExpeditionNavigation!.State == ExpeditionConstants.ExpeditionStateReady)
+                .Select(part => part.IdMapRoute!.Value)
+                .Distinct()
+                .ToList();
+            DbContext.MapRoutes
+                .Where(route => routeIds.Contains(route.IdMapRoute))
+                .ExecuteUpdate(setters => setters.SetProperty(route => route.IsReady, route => route.IsReady || readyRouteIds.Contains(route.IdMapRoute)));
         }
 
         /// <inheritdoc cref="BumpRouteVersionsAsync"/>

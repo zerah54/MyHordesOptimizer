@@ -21,6 +21,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
         private const int MaxItemValue = 10000;
         private const int MaxPlanTier = 2;
         private const int MaxFrozenTargets = 100;
+        private const int MaxBasePlans = 60;
         /// <summary>Utilisations d'une action dans la journée : jusqu'à 5 fouilles des déchets (Fouineur 4, +1 par compétence héroïque).</summary>
         private const int MaxActionUses = 5;
         private static readonly string[] Pools = { "banned", "regular" };
@@ -66,6 +67,12 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             Check(content.BudgetMode is null || BudgetModes.Contains(content.BudgetMode), "Mode de budget inconnu.");
             Check(content.BasePaTier is null || PaTiers.Contains(content.BasePaTier), "Palier de PA de base inconnu.");
             Check(content.ExpeditionRab >= 0 && content.ExpeditionRab <= 100000, "PA de rab d'expédition invalides.");
+            if (content.BasePlans is { } basePlans)
+            {
+                Check(basePlans.Count <= MaxBasePlans, "Trop de jours précédents.");
+                Check(basePlans.Keys.All(key => int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var day) && day >= 1), "Jour précédent invalide.");
+                Check(basePlans.Values.All(id => id is null || id > 0), "Proposition de jour précédent invalide.");
+            }
             if (content.ValidatedBudget is { } validated)
             {
                 Check(validated.ValidatedAt.Length <= MaxLabel, "Date de validation trop longue.");

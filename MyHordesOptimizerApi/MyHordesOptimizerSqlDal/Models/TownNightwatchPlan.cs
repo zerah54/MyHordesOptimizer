@@ -41,6 +41,10 @@ public partial class TownNightwatchPlan
     [Column("idTownNightwatchSimulation", TypeName = "int(11)")]
     public int? IdTownNightwatchSimulation { get; set; }
 
+    /// <summary>Proposition retenue pour son jour dans sa simulation.</summary>
+    [Column("isRetainedInSimulation")]
+    public bool IsRetainedInSimulation { get; set; }
+
     [Column("idAuthor", TypeName = "int(11)")]
     public int IdAuthor { get; set; }
 

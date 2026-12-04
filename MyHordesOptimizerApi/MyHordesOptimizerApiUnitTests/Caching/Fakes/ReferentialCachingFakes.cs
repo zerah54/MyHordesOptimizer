@@ -85,8 +85,9 @@ namespace MyHordesOptimizerApiUnitTests.Caching.Fakes
         public Task<bool> ImportUserPictosAsync(int userId, int? currentMapId = null) => throw new NotSupportedException();
         public void QueuePictosImportInBackground(int userId, int currentMapId) => throw new NotSupportedException();
         public CitizensLastUpdateDto GetCitizens(int townId) => throw new NotSupportedException();
-        public MyHordesOptimizerMapDto GetMap(int townId) => throw new NotSupportedException();
-        public IEnumerable<MyHordesOptimizerMapDigDto> GetMapDigs(int townId) => throw new NotSupportedException();
+        public MyHordesOptimizerMapDto? GetMap(int townId, int? versionId = null) => throw new NotSupportedException();
+        public IEnumerable<MyHordesOptimizerMapDigDto>? GetMapDigs(int townId, int? versionId = null) => throw new NotSupportedException();
+        public List<MapVersionDto> GetMapVersions(int townId) => throw new NotSupportedException();
         public List<MyHordesOptimizerMapDigDto> CreateOrUpdateMapDigs(int townId, int userId, List<MyHordesOptimizerMapDigDto> requests) => throw new NotSupportedException();
         public void DeleteMapDigs(int idCell, int diggerId, int day) => throw new NotSupportedException();
         public IEnumerable<MyHordesOptimizerMapUpdateDto> GetMapUpdates(int townId) => throw new NotSupportedException();

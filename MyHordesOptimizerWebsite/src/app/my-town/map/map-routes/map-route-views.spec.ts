@@ -6,15 +6,15 @@ import { DEFAULT_ROUTES_DISPLAY, MapRoutesDisplay } from './map-routes-display';
 
 const TOWN_DAY: number = 5;
 
-function part(day: number | null): MapRouteLinkedPartDTO {
-    return { expeditionId: 1, partId: 1, day, expeditionLabel: 'Expé', partPosition: 0 };
+function part(day: number | null, is_mine: boolean = false): MapRouteLinkedPartDTO {
+    return { expeditionId: 1, partId: 1, day, expeditionLabel: 'Expé', partPosition: 0, isMine: is_mine, isExpeditionReady: true };
 }
 
-function route(id: number, label: string, linked: MapRouteLinkedPartDTO[] = [], loop: boolean = true): MapRoute {
+function route(id: number, label: string, linked: MapRouteLinkedPartDTO[] = [], loop: boolean = true, is_ready: boolean = true): MapRoute {
     const dto: MapRouteDTO = {
         id, label, color: 'violet', authorId: 1, authorName: 'A', isPrivate: false, isEditableByAll: false, sharedUserIds: [],
         cells: loop ? [{ x: 3, y: 3 }, { x: 3, y: 2 }, { x: 3, y: 3 }] : [{ x: 3, y: 3 }, { x: 3, y: 2 }],
-        stops: [], length: loop ? 2 : 1, version: 0, canEdit: true, linkedParts: linked, lastUpdateInfo: null
+        stops: [], length: loop ? 2 : 1, version: 0, canEdit: true, isReady: is_ready, linkedParts: linked, lastUpdateInfo: null
     };
     return new MapRoute(dto);
 }
@@ -53,12 +53,40 @@ describe('buildRouteViews', (): void => {
         expect(views.map((view: MapRouteView): string => view.label)).toEqual(['Demain et hier', 'Du jour', 'Hier', 'Libre', 'Sans jour', 'Abri']);
     });
 
-    it('draws previous days only on demand, and never a hidden route', (): void => {
-        const hidden: MapRoutesDisplay = { ...DEFAULT_ROUTES_DISPLAY, hidden: ['mho-1'] };
+    it('puts my current and future expeditions in mine, even when not ready', (): void => {
+        const views: MapRouteView[] = buildRouteViews([
+            route(1, 'A', [part(TOWN_DAY, true)], true, false),
+            route(2, 'B', [part(TOWN_DAY + 1, true)]),
+            route(3, 'C', [part(TOWN_DAY - 1, true)])
+        ], [], TOWN_DAY, DEFAULT_ROUTES_DISPLAY);
 
-        expect(viewByLabel(buildRouteViews(routes, [], TOWN_DAY, hidden), 'Hier').drawn).toBe(false);
-        expect(viewByLabel(buildRouteViews(routes, [], TOWN_DAY, { ...hidden, show_previous_days: true }), 'Hier').drawn).toBe(true);
-        expect(viewByLabel(buildRouteViews(routes, [], TOWN_DAY, hidden), 'Libre')).toEqual(expect.objectContaining({ hidden: true, drawn: false }));
+        expect(viewByLabel(views, 'A').group).toBe('mine');
+        expect(viewByLabel(views, 'B').group).toBe('mine');
+        expect(viewByLabel(views, 'C').group).toBe('previous');
+    });
+
+    it('splits other routes by readiness', (): void => {
+        const views: MapRouteView[] = buildRouteViews([
+            route(1, 'A', [part(TOWN_DAY)]),
+            route(2, 'B', [part(TOWN_DAY)], true, false),
+            route(3, 'C', [], true, true),
+            route(4, 'D', [], true, false),
+            route(5, 'E', [part(TOWN_DAY - 1)], true, false)
+        ], [], TOWN_DAY, DEFAULT_ROUTES_DISPLAY);
+
+        expect(viewByLabel(views, 'A').group).toBe('today');
+        expect(viewByLabel(views, 'B').group).toBe('not_ready');
+        expect(viewByLabel(views, 'C').group).toBe('free');
+        expect(viewByLabel(views, 'D').group).toBe('not_ready');
+        expect(viewByLabel(views, 'E').group).toBe('previous');
+    });
+
+    it('draws a route if and only if it is shown, whatever its group or fold', (): void => {
+        const display: MapRoutesDisplay = { ...DEFAULT_ROUTES_DISPLAY, shown: ['mho-3'], expanded: [] };
+        const views: MapRouteView[] = buildRouteViews(routes, [], TOWN_DAY, display);
+
+        expect(viewByLabel(views, 'Hier')).toEqual(expect.objectContaining({ shown: true, drawn: true }));
+        expect(viewByLabel(views, 'Libre')).toEqual(expect.objectContaining({ shown: false, drawn: false }));
     });
 
     it('applies a personal colour over the common one', (): void => {
@@ -79,7 +107,8 @@ describe('buildRouteViews', (): void => {
 
 describe('buildRouteDrawings', (): void => {
     const views: MapRouteView[] = buildRouteViews(
-        [route(1, 'Boucle'), route(2, 'Aller', [], false)], [gameRoute(9, 'Lac')], TOWN_DAY, DEFAULT_ROUTES_DISPLAY
+        [route(1, 'Boucle'), route(2, 'Aller', [], false)], [gameRoute(9, 'Lac')], TOWN_DAY,
+        { ...DEFAULT_ROUTES_DISPLAY, shown: ['mho-1', 'mho-2', 'game-9'] }
     );
 
     it('assigns lanes by id', (): void => {
@@ -100,11 +129,11 @@ describe('buildRouteDrawings', (): void => {
     });
 
     it('ignores a selection that is not drawn', (): void => {
-        const hidden_views: MapRouteView[] = buildRouteViews(
-            [route(1, 'Boucle'), route(2, 'Aller')], [], TOWN_DAY, { ...DEFAULT_ROUTES_DISPLAY, hidden: ['mho-1'] }
+        const unshown_views: MapRouteView[] = buildRouteViews(
+            [route(1, 'Boucle'), route(2, 'Aller')], [], TOWN_DAY, { ...DEFAULT_ROUTES_DISPLAY, shown: ['mho-2'] }
         );
 
-        const drawings: MapRouteDrawing[] = buildRouteDrawings(hidden_views, 'mho-1');
+        const drawings: MapRouteDrawing[] = buildRouteDrawings(unshown_views, 'mho-1');
 
         expect(drawings.map((drawing: MapRouteDrawing): string => drawing.key)).toEqual(['mho-2']);
         expect(drawings[0].dimmed).toBe(false);

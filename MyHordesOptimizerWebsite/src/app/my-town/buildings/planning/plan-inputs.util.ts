@@ -1,4 +1,7 @@
+import { DailyActionEnum } from '../../../_abstract_model/enum/daily-action.enum';
 import { PlanningDay, PlanningStatic } from '../../../_abstract_model/services/planning-data.service';
+import { Citizen } from '../../../_abstract_model/types/citizen.class';
+import { DailyAction } from '../../../_abstract_model/types/daily-action.class';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { expeditionPaByCitizen } from './budget.util';
 import { TownDefenseFactors } from './defense-gain.util';
@@ -72,6 +75,7 @@ export function buildDayInputs(context: PlanningContext, first_day: number, cont
             attack: day?.attack ?? null,
             baseDefense: data.state.defense?.total ?? 0,
             temporaryDefense: data.state.defense?.temp ?? 0,
+            guardTowerDone: index === 0 ? guardTowerDoneIds(data.citizens, first_day) : new Set<number>(),
             homes,
             homeUpgrades: home_upgrades,
             hardMode: context.hard_mode,
@@ -81,4 +85,16 @@ export function buildDayInputs(context: PlanningContext, first_day: number, cont
             buildingLevels: building_levels
         };
     });
+}
+
+/**
+ * Citoyens déjà passés à la Tour des gardiens un jour donné, d'après leurs actions quotidiennes.
+ * @param {Citizen[]} citizens Citoyens.
+ * @param {number} day Jour.
+ * @returns {Set<number>} Identifiants des joueurs.
+ */
+function guardTowerDoneIds(citizens: Citizen[], day: number): Set<number> {
+    return new Set<number>(citizens
+        .filter((citizen: Citizen): boolean => (citizen.daily_actions ?? []).some((action: DailyAction): boolean => action.day === day && action.action_key === DailyActionEnum.HOME_DEFBUFF.key))
+        .map((citizen: Citizen): number => citizen.id));
 }

@@ -21,10 +21,11 @@ namespace MyHordesOptimizerApi.Services.Impl.MapRoutes
     /// <list type="bullet">
     /// <item>lecture et écriture réservées aux citoyens de la ville, vivants ou morts (<see cref="ITownAccessService"/>) ;
     /// un observateur ne reçoit rien ;</item>
-    /// <item>voir : tracé de toute la ville, ou privé dont on est l'auteur ou un citoyen autorisé ;</item>
+    /// <item>voir : son tracé, un tracé lié à une expédition, ou un tracé prêt de toute la ville ou privé
+    /// dont on est un citoyen autorisé (un tracé libre en préparation reste à son auteur) ;</item>
     /// <item>modifier ou supprimer : le voir, en être l'auteur ou tracé modifiable par tous, ville non terminée,
     /// et aucune partie d'expédition liée d'un jour passé ;</item>
-    /// <item>un tracé lié à une expédition reste visible de toute la ville.</item>
+    /// <item>un tracé lié à une expédition reste visible de toute la ville ; il est prêt si une de ses expéditions l'est.</item>
     /// </list>
     /// </summary>
     public class MapRouteService : IMapRouteService
@@ -180,6 +181,11 @@ namespace MyHordesOptimizerApi.Services.Impl.MapRoutes
             route.Color = request.Color ?? route.Color;
             route.IsPrivate = request.IsPrivate;
             route.IsEditableByAll = request.IsEditableByAll;
+            // Seul l'auteur change l'état d'un tracé libre.
+            if (route.ExpeditionParts.Count == 0 && (!request.Id.HasValue || route.IdAuthor == userId))
+            {
+                route.IsReady = request.IsReady ?? (request.Id.HasValue && route.IsReady);
+            }
             route.Cells = MapRouteJson.SerializePoints(request.Cells);
             route.Stops = MapRouteJson.SerializeStops(request.Stops);
             route.Length = request.Cells.Count - 1;
@@ -271,6 +277,8 @@ namespace MyHordesOptimizerApi.Services.Impl.MapRoutes
                 .Include(mapRoute => mapRoute.MapRouteShares)
                 .Include(mapRoute => mapRoute.ExpeditionParts)
                     .ThenInclude(part => part.IdExpeditionNavigation)
+                .Include(mapRoute => mapRoute.ExpeditionParts)
+                    .ThenInclude(part => part.ExpeditionCitizens)
                 .Include(mapRoute => mapRoute.IdLastUpdateInfoNavigation)
                     .ThenInclude(lastUpdateInfo => lastUpdateInfo!.IdUserNavigation)
                 .AsSplitQuery();
@@ -280,9 +288,10 @@ namespace MyHordesOptimizerApi.Services.Impl.MapRoutes
         {
             return RouteWithDetailsQuery()
                 .Where(mapRoute => mapRoute.IdTown == idTown
-                    && (!mapRoute.IsPrivate
-                        || mapRoute.IdAuthor == userId
-                        || mapRoute.MapRouteShares.Any(share => share.IdUser == userId)))
+                    && (mapRoute.IdAuthor == userId
+                        || mapRoute.ExpeditionParts.Any()
+                        || (mapRoute.IsReady
+                            && (!mapRoute.IsPrivate || mapRoute.MapRouteShares.Any(share => share.IdUser == userId)))))
                 .OrderBy(mapRoute => mapRoute.IdMapRoute);
         }
 
@@ -351,6 +360,7 @@ namespace MyHordesOptimizerApi.Services.Impl.MapRoutes
                 AuthorName = authorNames.TryGetValue(route.IdAuthor, out var authorName) ? authorName : null,
                 IsPrivate = route.IsPrivate,
                 IsEditableByAll = route.IsEditableByAll,
+                IsReady = MapRouteRights.IsReady(route),
                 SharedUserIds = route.MapRouteShares.Select(share => share.IdUser).OrderBy(id => id).ToList(),
                 Cells = MapRouteJson.ParsePoints(route.Cells),
                 Stops = MapRouteJson.ParseStops(route.Stops),
@@ -366,7 +376,9 @@ namespace MyHordesOptimizerApi.Services.Impl.MapRoutes
                         PartId = part.IdExpeditionPart,
                         Day = part.IdExpeditionNavigation?.Day,
                         ExpeditionLabel = part.IdExpeditionNavigation?.Label,
-                        PartPosition = part.Position
+                        PartPosition = part.Position,
+                        IsMine = part.ExpeditionCitizens.Any(citizen => citizen.IdUser == userId),
+                        IsExpeditionReady = part.IdExpeditionNavigation?.State == ExpeditionConstants.ExpeditionStateReady
                     })
                     .ToList(),
                 LastUpdateInfo = route.IdLastUpdateInfoNavigation is null ? null : Mapper.Map<LastUpdateInfoDto>(route.IdLastUpdateInfoNavigation)

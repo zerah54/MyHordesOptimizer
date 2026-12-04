@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -12,10 +13,13 @@ import { Item } from '../../../../_abstract_model/types/item.class';
 import { ClipboardService } from '../../../../_core/services/clipboard.service';
 import { budgetPost, PostContext, programPost } from '../forum-post.util';
 import { BuildingPlanDTO } from '../plan.types';
-import { itemLabel } from '../planning-labels.util';
 import { PlanningStore } from '../planning.store';
+import { itemLabel } from '../planning-labels.util';
 
-const material_modules: Imports = [MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule];
+const material_modules: Imports = [MatButtonModule, MatCheckboxModule, MatIconModule, MatMenuModule, MatTooltipModule];
+
+/** Clé de mémorisation de la case « Ressources nécessaires cumulées ». */
+const SHOW_RESOURCES_KEY: string = 'mho-planning-share-resources';
 
 /** Entrée du menu : un message prêt à être collé sur le forum. */
 interface ShareEntry {
@@ -42,6 +46,9 @@ export class PlanningShareComponent {
     private readonly clipboard: ClipboardService = inject(ClipboardService);
     private readonly locale: string = moment.locale();
 
+    /** Ressources nécessaires cumulées ajoutées au post programme ; cochée par défaut, mémorisée dans ce navigateur. */
+    protected readonly show_resources: WritableSignal<boolean> = signal(readShowResources());
+
     /** Messages disponibles ; vide quand le jour n'est pas évalué (jour passé). */
     protected readonly entries: Signal<ShareEntry[]> = computed((): ShareEntry[] => {
         const context: PostContext | null = this.context();
@@ -61,6 +68,19 @@ export class PlanningShareComponent {
      */
     protected copy(entry: ShareEntry): void {
         this.clipboard.copy(entry.text, $localize`Le message a bien été copié au format forum`);
+    }
+
+    /**
+     * Coche ou décoche les ressources nécessaires cumulées et mémorise le choix.
+     * @param {MatCheckboxChange} change Nouvel état de la case.
+     */
+    protected toggleResources(change: MatCheckboxChange): void {
+        this.show_resources.set(change.checked);
+        try {
+            localStorage.setItem(SHOW_RESOURCES_KEY, String(change.checked));
+        } catch {
+            // Stockage indisponible : le choix vaut pour la page seulement.
+        }
     }
 
     private context(): PostContext | null {
@@ -83,8 +103,10 @@ export class PlanningShareComponent {
                 const uid: string | undefined = this.store.items().find((item: Item): boolean => item.id === item_id)?.uid;
                 return uid === undefined ? undefined : this.store.item_emotes()[uid];
             },
+            item_ids_by_uid: new Map<string, number>(this.store.items().map((item: Item): [string, number] => [item.uid, item.id])),
             website_url: environment.website_url,
-            job_emotes: this.jobEmoteMap()
+            job_emotes: this.jobEmoteMap(),
+            show_resources: this.show_resources()
         };
     }
 
@@ -109,5 +131,17 @@ export class PlanningShareComponent {
             label: parts.length > 1 ? $localize`${label}:label: — message ${index + 1}:index:/${parts.length}:count:` : label,
             text
         }));
+    }
+}
+
+/**
+ * Choix mémorisé de la case « Ressources nécessaires cumulées ».
+ * @returns {boolean} Faux seulement si l'utilisateur l'a décochée.
+ */
+function readShowResources(): boolean {
+    try {
+        return localStorage.getItem(SHOW_RESOURCES_KEY) !== 'false';
+    } catch {
+        return true;
     }
 }

@@ -107,6 +107,8 @@ export class DrawMapComponent {
     public orderBadges: InputSignal<readonly MapOrderBadge[]> = input<readonly MapOrderBadge[]>([]);
     /** Mode tracé : un clic choisit une destination au lieu d'ouvrir le détail de la zone. */
     public routeEditing: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+    /** Version passée de la carte : consultable, jamais modifiable. */
+    public readOnly: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     /** Ids des objets à repérer : les cases qui en portent sont mises en valeur, les autres atténuées. */
     public spottedItems: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(NO_SPOTTED_ITEMS);
     /** Évolutions de la Décharge, pour la carte « Décharge ». */
@@ -136,9 +138,9 @@ export class DrawMapComponent {
     protected readonly selected_row: Signal<number> = computed((): number => this.selected()?.row ?? -1);
     protected readonly selected_column: Signal<number> = computed((): number => this.selected()?.column ?? -1);
 
-    protected readonly is_readonly: Signal<boolean> = computed((): boolean => this.town_context.isReadonly());
+    protected readonly is_readonly: Signal<boolean> = computed((): boolean => this.town_context.isReadonly() || this.readOnly());
     /** Consignes modifiables : aussi sur une ancienne ville observée, dont la zone reste en lecture seule. */
-    protected readonly can_contribute: Signal<boolean> = computed((): boolean => this.town_context.canContribute());
+    protected readonly can_contribute: Signal<boolean> = computed((): boolean => this.town_context.canContribute() && !this.readOnly());
 
     protected readonly cell_size: Signal<string> = computed((): string => `${this.zoom()}px`);
 

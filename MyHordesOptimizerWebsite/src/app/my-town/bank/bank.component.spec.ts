@@ -106,7 +106,7 @@ describe('BankComponent', (): void => {
         open([]);
 
         expect(fixture.nativeElement.querySelector('mho-day-selector')).toBeNull();
-        expect(fixture.nativeElement.querySelector('mho-bank-version-selector')).toBeNull();
+        expect(fixture.nativeElement.querySelector('mho-version-selector')).toBeNull();
     });
 
     it('ouvre sur le dernier jour et la dernière version', (): void => {
@@ -116,7 +116,7 @@ describe('BankComponent', (): void => {
         expect(bank.selected_day()).toBe(3);
         expect(bank.selected_version_id()).toBe(12);
         expect(fixture.nativeElement.querySelector('mho-day-selector')).not.toBeNull();
-        expect(fixture.nativeElement.querySelector('mho-bank-version-selector')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('mho-version-selector')).not.toBeNull();
     });
 
     it('ouvre sur le jour du lien de la page (?day=) et le reprend dans l\'URL au changement de jour', async (): Promise<void> => {
@@ -139,7 +139,7 @@ describe('BankComponent', (): void => {
         (fixture.componentInstance as unknown as { selectDay(day: number): void }).selectDay(2);
         fixture.detectChanges();
 
-        expect(fixture.nativeElement.querySelector('mho-bank-version-selector')).toBeNull();
+        expect(fixture.nativeElement.querySelector('mho-version-selector')).toBeNull();
     });
 
     it('changer de jour charge la dernière version de ce jour et garde les filtres', (): void => {

@@ -1,17 +1,20 @@
+import 'moment-timezone';
+
 import { ANIMATION_MODULE_TYPE } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import moment from 'moment';
 
-import { BankVersion } from '../../../_abstract_model/types/bank-version.class';
-import { BankVersionSelectorComponent } from './bank-version-selector.component';
+import { HistoryVersion } from './history-version.interface';
+import { VersionSelectorComponent } from './version-selector.component';
 
-describe('BankVersionSelectorComponent', (): void => {
-    let fixture: ComponentFixture<BankVersionSelectorComponent>;
+describe('VersionSelectorComponent', (): void => {
+    let fixture: ComponentFixture<VersionSelectorComponent>;
 
-    function version(id: number, time: string, user: string | null): BankVersion {
-        return new BankVersion({ day: 3, lastUpdateId: id, updateTime: time, userName: user });
+    function version(id: number, time: string, user: string | null): HistoryVersion {
+        return { id, day: 3, update_time: moment.utc(time), user_name: user };
     }
 
-    const versions: BankVersion[] = [
+    const versions: HistoryVersion[] = [
         version(10, '2026-01-15T15:47:00', 'Zerah'),
         version(20, '2026-01-15T17:05:00', null),
         version(30, '2026-01-15T18:30:00', 'Autre')
@@ -19,10 +22,10 @@ describe('BankVersionSelectorComponent', (): void => {
 
     async function render(value: number): Promise<void> {
         await TestBed.configureTestingModule({
-            imports: [BankVersionSelectorComponent],
+            imports: [VersionSelectorComponent],
             providers: [{ provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' }]
         }).compileComponents();
-        fixture = TestBed.createComponent(BankVersionSelectorComponent);
+        fixture = TestBed.createComponent(VersionSelectorComponent);
         fixture.componentRef.setInput('versions', versions);
         fixture.componentRef.setInput('value', value);
         fixture.detectChanges();

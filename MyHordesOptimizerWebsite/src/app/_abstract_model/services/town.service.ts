@@ -29,6 +29,7 @@ import {
     getUserId,
     setBankWithExpirationDate,
 } from '../../_core/utilities/localstorage.util';
+import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
 import { BankInfoDTO } from '../dto/bank-info.dto';
 import { BankVersionDTO } from '../dto/bank-version.dto';
 import { CampImprovementDTO, CampImprovementUpdateDTO } from '../dto/camping-group.dto';
@@ -36,6 +37,7 @@ import { CellDTO } from '../dto/cell.dto';
 import { CitizenDTO, HeroSkillLevelsDTO } from '../dto/citizen.dto';
 import { CitizenInfoDTO } from '../dto/citizen-info.dto';
 import { ExternalToolsUpdateJobStateDTO } from '../dto/external-tools-update-state.dto';
+import { MapVersionDTO } from '../dto/map-version.dto';
 import { RuinDTO } from '../dto/ruin.dto';
 import { SeasonDTO } from '../dto/season.dto';
 import { SeasonPhaseDTO } from '../dto/season-phase.dto';
@@ -294,6 +296,27 @@ export class TownService extends GlobalService {
                     }
                 });
         });
+    }
+
+    /** Liste les versions de la carte d'une ville, par identifiant croissant (la plus récente en dernier), comme la banque. */
+    public getMapVersions(town_id: number): Observable<HistoryVersion[]> {
+        return super.get<MapVersionDTO[]>(this.API_URL + `/Fetcher/map/versions?townId=${town_id}`).pipe(
+            map((response: HttpResponse<MapVersionDTO[]>): HistoryVersion[] => (response.body ?? []).map((dto: MapVersionDTO): HistoryVersion => ({
+                id: dto.versionId,
+                day: dto.day,
+                update_time: moment.utc(dto.updateTime),
+                user_name: dto.userName
+            })))
+        );
+    }
+
+    /** Lit une version passée de la carte ; `null` si elle n'existe plus (compactée). */
+    public getMapVersion(town_id: number, version_id: number): Observable<Town | null> {
+        return super.get<TownDTO>(this.API_URL + `/Fetcher/map?townId=${town_id}&versionId=${version_id}`, undefined, undefined, false, HttpStatusCode.NotFound).pipe(
+            map((response: HttpResponse<TownDTO>): Town | null => new Town(response.body)),
+            catchError((error: HttpErrorResponse): Observable<Town | null> =>
+                error.status === HttpStatusCode.NotFound ? of(null) : throwError((): HttpErrorResponse => error))
+        );
     }
 
     public getMap(): Observable<Town> {

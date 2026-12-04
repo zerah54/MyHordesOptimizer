@@ -37,6 +37,7 @@ using MyHordesOptimizerApi.Services.Impl.ExternalTools;
 using MyHordesOptimizerApi.Services.Impl.BuildingPlans;
 using MyHordesOptimizerApi.Services.Impl.Import;
 using MyHordesOptimizerApi.Services.Impl.Locking;
+using MyHordesOptimizerApi.Services.Impl.Maps.History;
 using MyHordesOptimizerApi.Services.Impl.Towns;
 using MyHordesOptimizerApi.Services.Impl.Translations;
 using MyHordesOptimizerApi.Services.Interfaces;
@@ -316,7 +317,8 @@ builder.Services.AddHostedService<DiscordStartupHostedService>();         // Add
 builder.Services.AddSingleton<DiscordTimerHostedService>();
 builder.Services.AddSingleton<IDiscordTimerScheduler>(sp => sp.GetRequiredService<DiscordTimerHostedService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DiscordTimerHostedService>());
-builder.Services.AddDbContext<MhoContext>(ServiceLifetime.Transient);
+builder.Services.AddScoped<MapHistoryInterceptor>();
+builder.Services.AddDbContext<MhoContext>((sp, options) => options.AddInterceptors(sp.GetRequiredService<MapHistoryInterceptor>()), ServiceLifetime.Transient);
 builder.Services.AddTransient<MyHordesOptimizerEnricher>();
 builder.Services.AddHttpLogging(logging =>
 {

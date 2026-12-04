@@ -119,6 +119,16 @@ describe('MapCellDetailsComponent', (): void => {
         expect(closed).toBe(1);
     });
 
+    it('version passée (readOnly) : pas de consignes du jour', (): void => {
+        setInputs(newCell(), attachedCellHtml());
+        expect(fixture.nativeElement.querySelector('mho-map-cell-orders')).not.toBeNull();
+
+        fixture.componentRef.setInput('readOnly', true);
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('mho-map-cell-orders')).toBeNull();
+    });
+
     it('offers the update action only when the town can be edited', (): void => {
         setInputs(newCell(), attachedCellHtml());
         expect(fixture.nativeElement.querySelector('.update-cell')).toBeNull();

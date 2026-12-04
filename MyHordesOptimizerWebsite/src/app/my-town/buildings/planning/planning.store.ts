@@ -29,6 +29,7 @@ import { TomorrowCoverage, tomorrowCoverage } from './defense.util';
 import { HomeUpgradeRef, homeUpgradeRefs } from './home-upgrades.util';
 import { KeyedDebounce } from './keyed-debounce.util';
 import {
+    basePlanOf,
     BuildingPlanContentDTO,
     BuildingPlanDTO,
     BuildingPlanRequestDTO,
@@ -83,6 +84,12 @@ export interface PlanConflict {
     plan_id: number;
     author: string | null;
     kept: boolean;
+}
+
+/** Jour précédant le jour affiché, avec ses propositions (choix du plan de base). */
+export interface PreviousDay {
+    day: number;
+    plans: BuildingPlanDTO[];
 }
 
 const FREE_LOCK: PlanLockState = { kind: 'free' };
@@ -257,14 +264,29 @@ export class PlanningStore {
         return { parents, progress: evaluation.progressBefore, nightLoss: evaluation.nightLoss };
     });
 
-    /** Chaos imposé au jour affiché : ville en chaos selon l'API, ou chaos prévu par la proposition retenue d'un jour à venir précédent. */
+    /** Jours d'aujourd'hui à la veille du jour affiché, avec leurs propositions ; vide hors jour à venir. */
+    public readonly previous_days: Signal<PreviousDay[]> = computed((): PreviousDay[] => {
+        const plans: BuildingPlanDTO[] = this.plans_dto()?.plans ?? [];
+        const days: PreviousDay[] = [];
+        for (let day: number = this.current_day; day < this._selected_day(); day++) {
+            days.push({ day, plans: plans.filter((plan: BuildingPlanDTO): boolean => plan.day === day) });
+        }
+        return days;
+    });
+
+    /** Chaos imposé au jour affiché : ville en chaos selon l'API, ou chaos prévu par le plan de base d'un jour à venir précédent. */
     public readonly chaos_forced: Signal<boolean> = computed((): boolean => {
         if (getTown()?.is_chaos === true) {
             return true;
         }
-        const day: number = this._selected_day();
-        return (this.plans_dto()?.plans ?? []).some((plan: BuildingPlanDTO): boolean =>
-            plan.isEffective && plan.day > this.current_day && plan.day < day && plan.content.chaos === true);
+        const plans: BuildingPlanDTO[] = this.plans_dto()?.plans ?? [];
+        const base_plans: Record<string, number | null> | null | undefined = this._draft()?.basePlans;
+        for (let day: number = this.current_day + 1; day < this._selected_day(); day++) {
+            if (basePlanOf(plans, day, base_plans)?.content.chaos === true) {
+                return true;
+            }
+        }
+        return false;
     });
 
     /** Ville en chaos le jour affiché : imposé, ou coché sur la proposition d'un jour à venir. */
@@ -363,7 +385,7 @@ export class PlanningStore {
         return draft === null ? null : expandPoolTasks(draft, this.pool_task_context());
     });
 
-    /** Évaluation du jour sélectionné, chaînée depuis aujourd'hui ; nulle pour un jour passé ou sans copie de travail. */
+    /** Évaluation du jour sélectionné, chaînée depuis aujourd'hui sur les plans de base ; nulle pour un jour passé ou sans copie de travail. */
     public readonly evaluation: Signal<DayEvaluation | null> = computed((): DayEvaluation | null => {
         const data: PlanningStatic | null = this.static_data();
         const plans: BuildingPlansDTO | null = this.plans_dto();
@@ -376,7 +398,7 @@ export class PlanningStore {
         const contents: BuildingPlanContentDTO[] = [];
         let chaos: boolean = getTown()?.is_chaos === true;
         for (let current: number = this.current_day; current <= day; current++) {
-            const content: BuildingPlanContentDTO = current === day ? draft : (this.effectivePlanOf(plans, current)?.content ?? emptyPlanContent());
+            const content: BuildingPlanContentDTO = current === day ? draft : (basePlanOf(plans.plans, current, draft.basePlans)?.content ?? emptyPlanContent());
             chaos = this.dayChaos(chaos, current, content);
             contents.push(expandPoolTasks(content, { ...context, chaos }));
         }
@@ -724,10 +746,6 @@ export class PlanningStore {
 
     private hardMode(): boolean {
         return getTown()?.town_type === 'PANDE';
-    }
-
-    private effectivePlanOf(plans: BuildingPlansDTO, day: number): BuildingPlanDTO | undefined {
-        return plans.plans.find((plan: BuildingPlanDTO): boolean => plan.day === day && plan.isEffective);
     }
 
     private selectPlanForDay(day: number): void {

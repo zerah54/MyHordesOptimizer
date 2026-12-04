@@ -166,6 +166,21 @@
             @if (draft.is_linked) {
                 <p class="editor-hint" i18n>Lié à une expédition&nbsp;: le tracé reste visible de toute la ville.</p>
             }
+            <span class="field-label" i18n>État</span>
+            <mat-button-toggle-group class="editor-seg" [value]="draft.is_ready" (change)="editor.setReady($event.value)"
+                                     [disabled]="draft.is_linked || !is_author()" hideSingleSelectionIndicator aria-label="État du tracé" i18n-aria-label>
+                <mat-button-toggle [value]="false">
+                    <mat-icon class="inline-icon">edit_note</mat-icon>
+                    <ng-container i18n>En préparation</ng-container>
+                </mat-button-toggle>
+                <mat-button-toggle [value]="true">
+                    <mat-icon class="inline-icon">check_circle</mat-icon>
+                    <ng-container i18n>Prêt</ng-container>
+                </mat-button-toggle>
+            </mat-button-toggle-group>
+            @if (draft.is_linked) {
+                <p class="editor-hint" i18n>Suit l'expédition</p>
+            }
             @if (draft.is_private) {
                 <span class="field-label" i18n>Citoyens</span>
                 <div class="people">

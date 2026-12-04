@@ -66,10 +66,11 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             return new SeededTown(townId, aliveUserId, deadUserId, outsiderUserId);
         }
 
-        private static MapRouteRequestDto NewRequest(string label = "Vers l'Ouest 🧟", bool isPrivate = false, bool isEditableByAll = false, List<int>? sharedUserIds = null)
+        private static MapRouteRequestDto NewRequest(string label = "Vers l'Ouest 🧟", bool isPrivate = false, bool isEditableByAll = false, List<int>? sharedUserIds = null, bool? isReady = null)
         {
             return new MapRouteRequestDto
             {
+                IsReady = isReady,
                 Label = label,
                 IsPrivate = isPrivate,
                 IsEditableByAll = isEditableByAll,
@@ -97,17 +98,151 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             return request;
         }
 
-        /// <summary>Partie d'expédition liée au tracé (la liaison par l'API arrive au lot 4).</summary>
-        private int LinkPart(int townId, int routeId, int expeditionDay)
+        /// <summary>Partie d'expédition liée au tracé (la liaison par l'API arrive au lot 4) ; inscrit un citoyen si demandé.</summary>
+        private int LinkPart(int townId, int routeId, int expeditionDay, string state = "stop", int? citizenUserId = null)
         {
             using var context = NewContext();
-            var expedition = new Expedition { IdTown = townId, Day = expeditionDay, Position = 0, Label = "expé" };
+            var expedition = new Expedition { IdTown = townId, Day = expeditionDay, Position = 0, Label = "expé", State = state };
             context.Expeditions.Add(expedition);
             context.SaveChanges();
             var part = new ExpeditionPart { IdExpedition = expedition.IdExpedition, Position = 0, IdMapRoute = routeId };
             context.ExpeditionParts.Add(part);
             context.SaveChanges();
+            if (citizenUserId.HasValue)
+            {
+                context.ExpeditionCitizens.Add(new ExpeditionCitizen { IdExpeditionPart = part.IdExpeditionPart, IdUser = citizenUserId.Value });
+                context.SaveChanges();
+            }
             return part.IdExpeditionPart;
+        }
+
+        private async Task<MapRouteDto> SaveReadyAsync(SeededTown town, bool isPrivate = false, List<int>? sharedUserIds = null)
+        {
+            var request = NewRequest(isPrivate: isPrivate, sharedUserIds: sharedUserIds);
+            request.IsReady = true;
+            return await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, request);
+        }
+
+        [Fact]
+        public async Task SaveMapRouteAsync_Creation_EnPreparationParDefaut()
+        {
+            var town = SeedTown();
+
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest());
+
+            route.IsReady.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task GetMapRoutesAsync_TraceLibreEnPreparation_VisibleDeLAuteurSeul()
+        {
+            var town = SeedTown();
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isPrivate: true, sharedUserIds: new List<int> { town.DeadUserId }));
+
+            var seenByDead = await NewService(town.DeadUserId).GetMapRoutesAsync(town.TownId);
+            var seenByAuthor = await NewService(town.AliveUserId).GetMapRoutesAsync(town.TownId);
+
+            seenByDead.Routes.Should().NotContain(r => r.Id == route.Id);
+            seenByAuthor.Routes.Should().Contain(r => r.Id == route.Id);
+        }
+
+        [Fact]
+        public async Task GetMapRoutesAsync_TraceLibrePret_ReglesHabituelles()
+        {
+            var town = SeedTown();
+            var route = await SaveReadyAsync(town);
+
+            var seenByDead = await NewService(town.DeadUserId).GetMapRoutesAsync(town.TownId);
+
+            seenByDead.Routes.Should().ContainSingle(r => r.Id == route.Id && r.IsReady);
+        }
+
+        [Fact]
+        public async Task GetMapRoutesAsync_TraceLieAExpeditionNonPrete_VisibleDeTousNonPret()
+        {
+            var town = SeedTown();
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest());
+            LinkPart(town.TownId, route.Id, Day, state: "stop");
+
+            var seenByDead = await NewService(town.DeadUserId).GetMapRoutesAsync(town.TownId);
+
+            var seen = seenByDead.Routes.Should().ContainSingle(r => r.Id == route.Id).Subject;
+            seen.IsReady.Should().BeFalse();
+            seen.LinkedParts[0].IsExpeditionReady.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task GetMapRoutesAsync_TraceLieAExpeditionPrete_Pret()
+        {
+            var town = SeedTown();
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest());
+            LinkPart(town.TownId, route.Id, Day, state: "ready");
+
+            var seen = await NewService(town.DeadUserId).GetMapRouteAsync(town.TownId, route.Id);
+
+            seen!.IsReady.Should().BeTrue();
+            seen.LinkedParts[0].IsExpeditionReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task GetMapRoutesAsync_TraceLieAPlusieursParties_PretSiUneExpeditionPrete()
+        {
+            var town = SeedTown();
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest());
+            LinkPart(town.TownId, route.Id, Day, state: "stop");
+            LinkPart(town.TownId, route.Id, Day, state: "ready");
+
+            var seen = await NewService(town.AliveUserId).GetMapRouteAsync(town.TownId, route.Id);
+
+            seen!.IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task GetMapRoutesAsync_PartieOuJeSuisInscrit_IsMine()
+        {
+            var town = SeedTown();
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest());
+            LinkPart(town.TownId, route.Id, Day, citizenUserId: town.AliveUserId);
+
+            var seenByAlive = await NewService(town.AliveUserId).GetMapRouteAsync(town.TownId, route.Id);
+            var seenByDead = await NewService(town.DeadUserId).GetMapRouteAsync(town.TownId, route.Id);
+
+            seenByAlive!.LinkedParts[0].IsMine.Should().BeTrue();
+            seenByDead!.LinkedParts[0].IsMine.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task SaveMapRouteAsync_ModificationSansIsReady_ConserveLEtat()
+        {
+            var town = SeedTown();
+            var route = await SaveReadyAsync(town);
+
+            var updated = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, UpdateOf(route, request => request.IsReady = null));
+
+            updated.IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task SaveMapRouteAsync_NonAuteur_IsReadyDemandeIgnore()
+        {
+            var town = SeedTown();
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isEditableByAll: true, isReady: true));
+
+            var updated = await NewService(town.DeadUserId).SaveMapRouteAsync(town.TownId, UpdateOf(route, request => request.IsReady = false));
+
+            updated.IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task SaveMapRouteAsync_TraceLie_IsReadyDemandeIgnore()
+        {
+            var town = SeedTown();
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest());
+            LinkPart(town.TownId, route.Id, Day, state: "stop");
+
+            var updated = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, UpdateOf(route, request => request.IsReady = true));
+
+            updated.IsReady.Should().BeFalse();
         }
 
         [Fact]
@@ -179,7 +314,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         public async Task GetMapRoutesAsync_Etranger_AccesSeulement()
         {
             var town = SeedTown();
-            await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest());
+            await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isReady: true));
 
             var result = await NewService(town.OutsiderUserId).GetMapRoutesAsync(town.TownId);
 
@@ -253,8 +388,8 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         public async Task GetMapRoutesAsync_TracePrive_VisibleDeLAuteurEtDesAutorisesSeulement()
         {
             var town = SeedTown();
-            var shared = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isPrivate: true, sharedUserIds: new List<int> { town.DeadUserId, town.AliveUserId }));
-            var hidden = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isPrivate: true));
+            var shared = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isPrivate: true, sharedUserIds: new List<int> { town.DeadUserId, town.AliveUserId }, isReady: true));
+            var hidden = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isPrivate: true, isReady: true));
 
             var seenByDead = await NewService(town.DeadUserId).GetMapRoutesAsync(town.TownId);
             var seenByAuthor = await NewService(town.AliveUserId).GetMapRoutesAsync(town.TownId);
@@ -328,8 +463,8 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         public async Task SaveMapRouteAsync_NonAuteur_SelonModifiableParTous()
         {
             var town = SeedTown();
-            var authorOnly = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isEditableByAll: false));
-            var editableByAll = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isEditableByAll: true));
+            var authorOnly = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isEditableByAll: false, isReady: true));
+            var editableByAll = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isEditableByAll: true, isReady: true));
 
             Func<Task> act = () => NewService(town.DeadUserId).SaveMapRouteAsync(town.TownId, UpdateOf(authorOnly, request => request.Label = "pirate"));
             var updated = await NewService(town.DeadUserId).SaveMapRouteAsync(town.TownId, UpdateOf(editableByAll, request => request.Label = "corrigé"));
@@ -439,7 +574,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         public async Task DeleteMapRouteAsync_TracePriveDUnAutre_Refuse()
         {
             var town = SeedTown();
-            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isPrivate: true, isEditableByAll: true));
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isPrivate: true, isEditableByAll: true, isReady: true));
 
             Func<Task> act = () => NewService(town.DeadUserId).DeleteMapRouteAsync(route.Id);
 
@@ -451,7 +586,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         public async Task DeleteMapRouteAsync_Etranger_Refuse()
         {
             var town = SeedTown();
-            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isEditableByAll: true));
+            var route = await NewService(town.AliveUserId).SaveMapRouteAsync(town.TownId, NewRequest(isEditableByAll: true, isReady: true));
 
             Func<Task> act = () => NewService(town.OutsiderUserId).DeleteMapRouteAsync(route.Id);
 
@@ -503,6 +638,17 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             route.Length.Should().Be(4);
             route.Cells.Select(cell => (cell.X, cell.Y)).Should().Equal((20, 20), (20, 19), (20, 18), (21, 18), (22, 18));
             route.Stops.Select(stop => (stop.X, stop.Y, stop.Mode)).Should().Equal((20, 18, MapRouteStopModes.L), (22, 18, MapRouteStopModes.L));
+        }
+
+        [Fact]
+        public async Task CopyGameRouteAsync_CopieEnPreparation()
+        {
+            var town = SeedTown();
+            var gameRouteId = SeedGameRoute(town.TownId);
+
+            var route = await NewService(town.AliveUserId).CopyGameRouteAsync(town.TownId, gameRouteId);
+
+            route.IsReady.Should().BeFalse();
         }
 
         [Fact]

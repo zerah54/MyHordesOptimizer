@@ -24,7 +24,7 @@ class MapRoutesStoreStub {
 function route(id: number, version: number, cells: MapRoutePoint[], overrides: Partial<MapRouteDTO> = {}): MapRoute {
     const dto: MapRouteDTO = {
         id, label: `Tracé ${id}`, color: 'violet', authorId: 3, authorName: 'Auteur', isPrivate: false, isEditableByAll: false, sharedUserIds: [],
-        cells, stops: [{ ...cells[cells.length - 1], mode: 'best' }], length: cells.length - 1, version, canEdit: true, linkedParts: [],
+        cells, stops: [{ ...cells[cells.length - 1], mode: 'best' }], length: cells.length - 1, version, canEdit: true, isReady: true, linkedParts: [],
         lastUpdateInfo: null, ...overrides
     };
     return new MapRoute(dto);
@@ -323,12 +323,42 @@ describe('MapRouteEditor', (): void => {
 
     it('keeps a route linked to an expedition public', (): void => {
         editor.startEdit(route(5, 0, [{ x: 2, y: 2 }, { x: 2, y: 1 }], {
-            linkedParts: [{ expeditionId: 1, partId: 2, day: 3, expeditionLabel: null, partPosition: 0 }]
+            linkedParts: [{ expeditionId: 1, partId: 2, day: 3, expeditionLabel: null, partPosition: 0, isMine: false, isExpeditionReady: true }]
         }));
 
         editor.setPrivate(true);
 
         expect(editor.draft()?.is_private).toBe(false);
+    });
+
+    it('starts a new route not ready and edits the ready state of a saved one', (): void => {
+        editor.startNew();
+        expect(editor.draft()?.is_ready).toBe(false);
+
+        editor.startEdit(route(5, 0, [{ x: 2, y: 2 }, { x: 2, y: 1 }]));
+        expect(editor.draft()?.is_ready).toBe(true);
+        editor.setReady(false);
+        expect(editor.draft()?.is_ready).toBe(false);
+    });
+
+    it('keeps the ready state of a linked route, which follows its expedition', async (): Promise<void> => {
+        editor.startEdit(route(5, 0, [{ x: 2, y: 2 }, { x: 2, y: 1 }], {
+            linkedParts: [{ expeditionId: 1, partId: 2, day: 3, expeditionLabel: null, partPosition: 0, isMine: false, isExpeditionReady: true }]
+        }));
+        editor.setReady(false);
+        expect(editor.draft()?.is_ready).toBe(true);
+
+        editor.setLabel('Autre');
+        await editor.save();
+        expect(store.saveRoute).toHaveBeenCalledWith(expect.objectContaining({ isReady: null }));
+    });
+
+    it('sends the ready state of an unlinked route', async (): Promise<void> => {
+        editor.startEdit(route(5, 0, [{ x: 2, y: 2 }, { x: 2, y: 1 }]));
+        editor.setReady(false);
+        await editor.save();
+
+        expect(store.saveRoute).toHaveBeenCalledWith(expect.objectContaining({ isReady: false }));
     });
 
     it('shares a private route with citizens, never with its author', (): void => {

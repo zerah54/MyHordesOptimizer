@@ -22,7 +22,7 @@ describe('NightwatchPlanService', (): void => {
     let service: NightwatchPlanService;
     let http_mock: HttpTestingController;
     const base: string = `${environment.api_url}/NightwatchPlans/42`;
-    const plan: NightwatchPlanDTO = { id: 3, day: 5, name: 'Plan A', isEffective: true, version: 1, authorId: 9, authorName: 'Zerah', content: emptyNightwatchContent() };
+    const plan: NightwatchPlanDTO = { id: 3, day: 5, name: 'Plan A', isEffective: true, isRetained: true, version: 1, authorId: 9, authorName: 'Zerah', content: emptyNightwatchContent() };
 
     beforeEach((): void => {
         setTown(new TownDetails({ townId: 42 } as TownDetailsDTO));
@@ -82,18 +82,32 @@ describe('NightwatchPlanService', (): void => {
         request.flush(plan);
     });
 
-    it('deletePlan DELETE et setEffective PUT, avec l\'en-tête de connexion quand elle est donnée', (): void => {
+    it('deletePlan DELETE avec l\'en-tête de connexion quand elle est donnée', (): void => {
         service.deletePlan(3, 'abc').subscribe();
-        service.setEffective(3, 'abc').subscribe();
-        service.setEffective(3).subscribe();
 
         const deletion: TestRequest = http_mock.expectOne(`${base}/plans/3`);
-        const effectives: TestRequest[] = http_mock.match(`${base}/plans/3/effective`);
         expect(deletion.request.method).toBe('DELETE');
         expect(deletion.request.headers.get('Mho-Hub-Connection')).toBe('abc');
-        expect(effectives.map((r: TestRequest): string | null => r.request.headers.get('Mho-Hub-Connection'))).toEqual(['abc', null]);
         deletion.flush(null);
-        effectives.forEach((r: TestRequest): void => r.flush(plan));
+    });
+
+    it('retainPlan PUT /plans/3/retained, avec l\'en-tête de connexion quand elle est donnée', (): void => {
+        service.retainPlan(3, 'abc').subscribe();
+        service.retainPlan(3).subscribe();
+
+        const retained: TestRequest[] = http_mock.match(`${base}/plans/3/retained`);
+        expect(retained.map((r: TestRequest): string => r.request.method)).toEqual(['PUT', 'PUT']);
+        expect(retained.map((r: TestRequest): string | null => r.request.headers.get('Mho-Hub-Connection'))).toEqual(['abc', null]);
+        retained.forEach((r: TestRequest): void => r.flush(plan));
+    });
+
+    it('retainSimulation PUT /simulations/7/retained, avec l\'en-tête de connexion',(): void => {
+        service.retainSimulation(7, 'abc').subscribe();
+
+        const request: TestRequest = http_mock.expectOne(`${base}/simulations/7/retained`);
+        expect(request.request.method).toBe('PUT');
+        expect(request.request.headers.get('Mho-Hub-Connection')).toBe('abc');
+        request.flush(<NightwatchSimulationDTO>{ id: 7, name: 'Sim', lastDay: 6, stock: {}, isRetained: false, version: 1, lastUpdateInfo: null });
     });
 
     it('saveSimulation PUT /simulations avec le corps et l\'en-tête de connexion', (): void => {
@@ -104,7 +118,7 @@ describe('NightwatchPlanService', (): void => {
         expect(request.request.method).toBe('PUT');
         expect(request.request.body).toEqual(body);
         expect(request.request.headers.get('Mho-Hub-Connection')).toBe('abc');
-        request.flush(<NightwatchSimulationDTO>{ id: 7, name: 'Sim', lastDay: 6, stock: { 1: 2 }, version: 1, lastUpdateInfo: null });
+        request.flush(<NightwatchSimulationDTO>{ id: 7, name: 'Sim', lastDay: 6, stock: { 1: 2 }, isRetained: false, version: 1, lastUpdateInfo: null });
     });
 
     it('duplicateSimulation POST /simulations/7/duplicate?name= avec l\'en-tête de connexion', (): void => {
@@ -113,7 +127,7 @@ describe('NightwatchPlanService', (): void => {
         const request: TestRequest = http_mock.expectOne(`${base}/simulations/7/duplicate?name=Copie`);
         expect(request.request.method).toBe('POST');
         expect(request.request.headers.get('Mho-Hub-Connection')).toBe('abc');
-        request.flush(<NightwatchSimulationDTO>{ id: 8, name: 'Copie', lastDay: 6, stock: {}, version: 1, lastUpdateInfo: null });
+        request.flush(<NightwatchSimulationDTO>{ id: 8, name: 'Copie', lastDay: 6, stock: {}, isRetained: false, version: 1, lastUpdateInfo: null });
     });
 
     it('deleteSimulation DELETE /simulations/7 avec l\'en-tête de connexion', (): void => {
@@ -129,17 +143,19 @@ describe('NightwatchPlanService', (): void => {
         const PSEUDO_MAP_ID: number = 1_000_000_007;
         const pseudo_base: string = `${environment.api_url}/NightwatchPlans/${PSEUDO_MAP_ID}`;
 
-        it('getPlans, getState, deletePlan et setEffective visent la ville donnée, pas celle du contexte', (): void => {
+        it('getPlans, getState, deletePlan, retainPlan et retainSimulation visent la ville donnée, pas celle du contexte', (): void => {
             service.getPlans(PSEUDO_MAP_ID).subscribe();
             service.getState(5, PSEUDO_MAP_ID).subscribe();
             service.deletePlan(3, null, PSEUDO_MAP_ID).subscribe();
-            service.setEffective(3, null, PSEUDO_MAP_ID).subscribe();
+            service.retainPlan(3, null, PSEUDO_MAP_ID).subscribe();
+            service.retainSimulation(7, null, PSEUDO_MAP_ID).subscribe();
 
             const requests: TestRequest[] = [
                 http_mock.expectOne(pseudo_base),
                 http_mock.expectOne(`${pseudo_base}/state?day=5`),
                 http_mock.expectOne(`${pseudo_base}/plans/3`),
-                http_mock.expectOne(`${pseudo_base}/plans/3/effective`)
+                http_mock.expectOne(`${pseudo_base}/plans/3/retained`),
+                http_mock.expectOne(`${pseudo_base}/simulations/7/retained`)
             ];
             requests.forEach((r: TestRequest): void => r.flush(null));
         });

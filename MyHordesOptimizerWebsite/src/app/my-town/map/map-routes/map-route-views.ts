@@ -1,14 +1,8 @@
 import { MAP_ROUTE_COLORS, MapRoute, MapRouteColor, MapRouteLinkedPart, MapRoutePoint } from '../../../_abstract_model/types/map-route.class';
 import { MapRouteGame } from '../../../_abstract_model/types/map-route-game.class';
-import { MapRouteKey, mapRouteKey, MapRoutesDisplay } from './map-routes-display';
+import { MapRouteGroup, MapRouteKey, mapRouteKey, MapRoutesDisplay } from './map-routes-display';
 import { expandStops, isLoop } from './route-geometry.util';
 import { assignLanes } from './route-lanes.util';
-
-/**
- * Groupe du panneau : expéditions du jour (ou à venir), tracés sans expédition, expéditions des jours
- * précédents, itinéraires créés dans MyHordes.
- */
-export type MapRouteGroup = 'today' | 'free' | 'previous' | 'game';
 
 /** Tracé MHO ou itinéraire du jeu, prêt à afficher (panneau et carte). */
 export interface MapRouteView {
@@ -22,9 +16,9 @@ export interface MapRouteView {
     readonly length: number;
     readonly is_loop: boolean;
     readonly group: MapRouteGroup;
-    /** Masqué à l'œil. */
-    readonly hidden: boolean;
-    /** Dessiné sur la carte : non masqué, et jours précédents seulement s'ils sont demandés. */
+    /** Œil ouvert. */
+    readonly shown: boolean;
+    /** Dessiné sur la carte : exactement les tracés affichés, quel que soit le repli de leur groupe. */
     readonly drawn: boolean;
     /** Tracé MHO ; `null` pour un itinéraire du jeu. */
     readonly route: MapRoute | null;
@@ -60,10 +54,13 @@ export function latestLinkedPart(route: MapRoute, town_day: number): MapRouteLin
     return latest;
 }
 
+/** Groupe d'un tracé MHO : « mine » d'abord, puis jours précédents, non prêts, du jour, libres. */
 function routeGroup(route: MapRoute, town_day: number): MapRouteGroup {
+    if (route.linked_parts.some((part: MapRouteLinkedPart): boolean => part.is_mine && (part.day ?? town_day) >= town_day)) return 'mine';
     const latest: MapRouteLinkedPart | null = latestLinkedPart(route, town_day);
-    if (!latest) return 'free';
-    return (latest.day ?? town_day) >= town_day ? 'today' : 'previous';
+    if (latest && (latest.day ?? town_day) < town_day) return 'previous';
+    if (!route.is_ready) return 'not_ready';
+    return latest ? 'today' : 'free';
 }
 
 /** Couleur d'un itinéraire du jeu : stable d'un chargement à l'autre, sans rien enregistrer. */
@@ -81,11 +78,11 @@ function compareLabels(view_a: MapRouteView, view_b: MapRouteView): number {
  * @param town_day jour courant de la ville : il départage les expéditions du jour de celles des jours précédents
  */
 export function buildRouteViews(routes: readonly MapRoute[], game_routes: readonly MapRouteGame[], town_day: number, display: MapRoutesDisplay): MapRouteView[] {
-    const hidden: ReadonlySet<MapRouteKey> = new Set<MapRouteKey>(display.hidden);
+    const shown: ReadonlySet<MapRouteKey> = new Set<MapRouteKey>(display.shown);
     const view = (key: MapRouteKey, common_color: MapRouteColor, group: MapRouteGroup, cells: readonly MapRoutePoint[],
                   fields: Pick<MapRouteView, 'label' | 'length' | 'route' | 'game_route'>): MapRouteView => {
         const personal_color: MapRouteColor | undefined = display.colors[key];
-        const is_hidden: boolean = hidden.has(key);
+        const is_shown: boolean = shown.has(key);
         return {
             ...fields,
             key,
@@ -95,8 +92,8 @@ export function buildRouteViews(routes: readonly MapRoute[], game_routes: readon
             cells,
             is_loop: isLoop(cells),
             group,
-            hidden: is_hidden,
-            drawn: !is_hidden && (group !== 'previous' || display.show_previous_days)
+            shown: is_shown,
+            drawn: is_shown
         };
     };
 

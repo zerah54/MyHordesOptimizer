@@ -92,6 +92,17 @@ namespace MyHordesOptimizerApiUnitTests.BuildingPlans
         }
 
         [Fact]
+        public void Content_RoundTripsBasePlans()
+        {
+            const string json = "{\"basePlans\":{\"10\":5,\"11\":null}}";
+            var request = System.Text.Json.JsonSerializer.Deserialize<BuildingPlanContentDto>(json, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+
+            request.BasePlans.Should().Equal(new Dictionary<string, int?> { ["10"] = 5, ["11"] = null });
+            request.ToJson().FromJson<BuildingPlanContentDto>().BasePlans.Should().Equal(request.BasePlans);
+            "{}".FromJson<BuildingPlanContentDto>().BasePlans.Should().BeNull();
+        }
+
+        [Fact]
         public void Content_RoundTripsFrozenActionAndOmittedTargets()
         {
             const string json = "{\"programs\":{\"regular\":[{\"kind\":\"task\",\"task\":{\"id\":\"g1\",\"kind\":\"action\",\"ref\":\"home_scavenge\",\"pa\":0},\"frozen\":{\"12\":{\"count\":3,\"pa\":3},\"13\":{\"pa\":0,\"omitted\":true}}}]}}";

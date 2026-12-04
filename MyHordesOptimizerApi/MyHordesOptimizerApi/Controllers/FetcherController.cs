@@ -222,29 +222,43 @@ namespace MyHordesOptimizerApi.Controllers
         [HttpGet]
         [Route("Map")]
         [TypeFilter(typeof(ETagCacheFilter), Arguments = new object[] { ETagResource.Map, "townId" })]
-        public ActionResult<MyHordesOptimizerMapDto> GetMap(int? townId)
+        public ActionResult<MyHordesOptimizerMapDto> GetMap(int? townId, int? versionId)
         {
             if (!townId.HasValue)
             {
                 return BadRequest($"{nameof(townId)} cannot be empty");
             }
 
-            var map = _myHordesFetcherService.GetMap(townId.Value);
-            return map;
+            var map = _myHordesFetcherService.GetMap(townId.Value, versionId);
+            // Sans version, une ville inconnue reste servie en 204 (null), comme avant l'historique.
+            return map is null && versionId.HasValue ? NotFound() : map!;
+        }
+
+        [HttpGet]
+        [Route("Map/Versions")]
+        [Authorize]
+        [TypeFilter(typeof(ETagCacheFilter), Arguments = new object[] { ETagResource.Map, "townId" })]
+        public ActionResult<List<MapVersionDto>> GetMapVersions(int? townId)
+        {
+            if (!townId.HasValue)
+            {
+                return BadRequest($"{nameof(townId)} cannot be empty");
+            }
+            return _myHordesFetcherService.GetMapVersions(townId.Value);
         }
 
         [HttpGet]
         [Route("MapDigs")]
         [TypeFilter(typeof(ETagCacheFilter), Arguments = new object[] { ETagResource.MapDigs, "townId" })]
-        public ActionResult<IEnumerable<MyHordesOptimizerMapDigDto>> GetMapDigs(int? townId)
+        public ActionResult<IEnumerable<MyHordesOptimizerMapDigDto>> GetMapDigs(int? townId, int? versionId)
         {
             if (!townId.HasValue)
             {
                 return BadRequest($"{nameof(townId)} cannot be empty");
             }
 
-            var digs = _myHordesFetcherService.GetMapDigs(townId.Value).ToList();
-            return digs;
+            var digs = _myHordesFetcherService.GetMapDigs(townId.Value, versionId);
+            return digs is null ? NotFound() : digs.ToList();
         }
 
 

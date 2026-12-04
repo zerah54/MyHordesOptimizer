@@ -17,6 +17,10 @@ export interface MapRouteLinkedPartDTO {
     day: number | null;
     expeditionLabel: string | null;
     partPosition: number;
+    /** Partie de l'expédition de la personne connectée. */
+    isMine: boolean;
+    /** Expédition prête. */
+    isExpeditionReady: boolean;
 }
 
 export interface MapRouteDTO {
@@ -34,6 +38,8 @@ export interface MapRouteDTO {
     length: number;
     version: number;
     canEdit: boolean;
+    /** État « prêt » effectif (celui de l'expédition pour un tracé lié). */
+    isReady: boolean;
     linkedParts: MapRouteLinkedPartDTO[];
     lastUpdateInfo: UpdateInfoDTO | null;
 }
@@ -51,6 +57,8 @@ export interface MapRouteRequestDTO {
     sharedUserIds: number[];
     cells: MapRoutePointDTO[];
     stops: MapRouteStopDTO[];
+    /** `null` : état conservé ; ignoré pour un tracé lié à une expédition. */
+    isReady: boolean | null;
 }
 
 /** Itinéraire créé dans MyHordes : lecture seule, jour courant seulement. */

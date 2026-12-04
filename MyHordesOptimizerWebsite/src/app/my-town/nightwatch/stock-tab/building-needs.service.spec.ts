@@ -64,6 +64,14 @@ describe('NightwatchBuildingNeedsService', (): void => {
         expect(load_day).toHaveBeenCalledTimes(2);
     });
 
+    it('basePlans du plan du jour : null = aucun programme le jour intermédiaire', async (): Promise<void> => {
+        const wall_day_11: BuildingPlanContentDTO = { ...build_wall, basePlans: { '10': null } };
+        load_static.mockReturnValue(of(data([plan(10, true, build_wall), plan(11, true, build_wall)])));
+        expect((await needs(11)).needs).toEqual([]);
+        load_static.mockReturnValue(of(data([plan(10, true, build_wall), plan(11, true, wall_day_11)])));
+        expect((await needs(11)).needs).toEqual([{ itemId: 5, count: 2 }]);
+    });
+
     it('indisponible sans plan effectif ce jour-là', async (): Promise<void> => {
         load_static.mockReturnValue(of(data([plan(11, false, build_wall)])));
         expect((await needs(11)).status).toBe('unavailable');

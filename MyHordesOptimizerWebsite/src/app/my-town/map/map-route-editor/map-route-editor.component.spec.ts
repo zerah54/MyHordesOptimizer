@@ -11,7 +11,9 @@ import { Expedition } from '../../../_abstract_model/types/expedition.class';
 import { ExpeditionOrder } from '../../../_abstract_model/types/expedition-order.class';
 import { ExpeditionPart } from '../../../_abstract_model/types/expedition-part.class';
 import { MapRoute } from '../../../_abstract_model/types/map-route.class';
+import { Me } from '../../../_abstract_model/types/me.class';
 import { Town } from '../../../_abstract_model/types/town.class';
+import { setUser } from '../../../_core/utilities/localstorage.util';
 import { ConfirmDialogComponent } from '../../../_shared/confirm-dialog/confirm-dialog.component';
 import { DayExpeditionsStore } from '../map-orders/day-expeditions.store';
 import { MapRouteEditor } from '../map-routes/map-route-editor';
@@ -36,7 +38,7 @@ class DayExpeditionsStoreStub {
 function route(id: number, overrides: Partial<MapRouteDTO> = {}): MapRoute {
     return new MapRoute({
         id, label: 'Nord', color: 'teal', authorId: 1, authorName: 'Zerah', isPrivate: false, isEditableByAll: false, sharedUserIds: [],
-        cells: [{ x: 2, y: 2 }, { x: 2, y: 1 }], stops: [{ x: 2, y: 1, mode: 'best' }], length: 1, version: 3, canEdit: true,
+        cells: [{ x: 2, y: 2 }, { x: 2, y: 1 }], stops: [{ x: 2, y: 1, mode: 'best' }], length: 1, version: 3, canEdit: true, isReady: true,
         linkedParts: [], lastUpdateInfo: null, ...overrides
     });
 }
@@ -94,6 +96,8 @@ describe('MapRouteEditorComponent', (): void => {
         editor = TestBed.inject(MapRouteEditor);
         editor.setMap(town());
     });
+
+    afterEach((): void => setUser(null));
 
     /** Nouveau tracé dont le départ est posé sur la ville. */
     function startFromTown(): void {
@@ -295,8 +299,40 @@ describe('MapRouteEditorComponent', (): void => {
         expect(editor.draft()?.shared_user_ids).toEqual([]);
     });
 
+    it('disables the ready toggle of a linked route and says it follows the expedition', (): void => {
+        store.routes.set([route(5, { linkedParts: [{ expeditionId: 1, partId: 2, day: 3, expeditionLabel: 'Expé Nord', partPosition: 0, isMine: false, isExpeditionReady: true }] })]);
+        editor.startEdit(store.routes()[0]);
+        const element: HTMLElement = render();
+
+        expect((button(element, 'Prêt') as HTMLButtonElement).disabled).toBe(true);
+        expect(text(element)).toContain('Suit l\'expédition');
+    });
+
+    it('disables the ready toggle for someone who is not the author', (): void => {
+        setUser(Object.assign(new Me(), { id: 9 }));
+        store.routes.set([route(5, { isEditableByAll: true })]);
+        editor.startEdit(store.routes()[0]);
+        const element: HTMLElement = render();
+
+        expect((button(element, 'Prêt') as HTMLButtonElement).disabled).toBe(true);
+        expect(text(element)).not.toContain('Suit l\'expédition');
+    });
+
+    it('lets the ready state of an unlinked route be toggled by its author', (): void => {
+        setUser(Object.assign(new Me(), { id: 1 }));
+        store.routes.set([route(5)]);
+        editor.startEdit(store.routes()[0]);
+        const element: HTMLElement = render();
+
+        expect(text(element)).not.toContain('Suit l\'expédition');
+        (button(element, 'En préparation') as HTMLButtonElement).click();
+        fixture.detectChanges();
+
+        expect(editor.draft()?.is_ready).toBe(false);
+    });
+
     it('keeps a route linked to an expedition public', (): void => {
-        store.routes.set([route(5, { linkedParts: [{ expeditionId: 1, partId: 2, day: 3, expeditionLabel: 'Expé Nord', partPosition: 0 }] })]);
+        store.routes.set([route(5, { linkedParts: [{ expeditionId: 1, partId: 2, day: 3, expeditionLabel: 'Expé Nord', partPosition: 0, isMine: false, isExpeditionReady: true }] })]);
         editor.startEdit(store.routes()[0]);
         const element: HTMLElement = render();
 

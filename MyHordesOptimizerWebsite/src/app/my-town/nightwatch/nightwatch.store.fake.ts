@@ -18,7 +18,7 @@ import { PlannedBuildings } from './nightwatch-planned-buildings.util';
 import { StockLine } from './nightwatch-stock.util';
 
 /** Actions du store, espionnées. */
-type FakeAction = 'load' | 'selectDay' | 'selectPlan' | 'createPlan' | 'duplicatePlan' | 'renamePlan' | 'deletePlan' | 'setEffective' | 'addWatcher'
+type FakeAction = 'load' | 'selectDay' | 'selectPlan' | 'createPlan' | 'duplicatePlan' | 'renamePlan' | 'deletePlan' | 'retainPlan' | 'retainSimulation' | 'addWatcher'
     | 'removeWatcher' | 'setItem' | 'toggleStatus' | 'setPastWatches' | 'setDiscourse' | 'setInstructions' | 'setAttackOverride' | 'save' | 'dismissConflict'
     | 'takeLock' | 'leave' | 'updateDraft' | 'setManualStock' | 'copyItems' | 'pasteItems' | 'copyPlanFromDay' | 'copyPlanBetweenDays' | 'setBuildingPlan' | 'enduranceLevel'
     | 'selectSimulation' | 'createSimulation' | 'renameSimulation' | 'setSimulationLastDay' | 'setSimulationStock' | 'clearSimulationStock' | 'duplicateSimulation' | 'deleteSimulation'
@@ -40,6 +40,8 @@ export interface FakeNightwatchStore {
     can_write: WritableSignal<boolean>;
     can_create: WritableSignal<boolean>;
     can_edit_simulations: WritableSignal<boolean>;
+    can_delete_plan: WritableSignal<boolean>;
+    retained_simulation: WritableSignal<NightwatchSimulationDTO | null>;
     selected_day: WritableSignal<number>;
     selected_plan: WritableSignal<NightwatchPlanDTO | null>;
     plans_of_day: WritableSignal<NightwatchPlanDTO[]>;
@@ -73,7 +75,7 @@ export const FAKE_NIGHTWATCH_STATE: NightwatchStateDTO = {
  * @returns {FakeNightwatchStore} Doublure et accès à ses signaux.
  */
 export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = emptyNightwatchContent()): FakeNightwatchStore {
-    const plan: NightwatchPlanDTO = { id: 7, day: 10, name: 'Plan A', isEffective: true, version: 1, authorId: 9, authorName: 'Zerah', content, lastUpdateInfo: null };
+    const plan: NightwatchPlanDTO = { id: 7, day: 10, name: 'Plan A', isEffective: true, isRetained: true, version: 1, authorId: 9, authorName: 'Zerah', content, lastUpdateInfo: null };
     const can_write: WritableSignal<boolean> = signal(true);
     const lock: WritableSignal<PlanLockState> = signal<PlanLockState>({ kind: 'free' });
     const fake: Omit<FakeNightwatchStore, 'store' | 'actions'> = {
@@ -90,6 +92,8 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
         can_edit: signal(true),
         can_create: signal(false),
         can_edit_simulations: signal(true),
+        can_delete_plan: signal(true),
+        retained_simulation: signal<NightwatchSimulationDTO | null>(null),
         selected_day: signal(10),
         selected_plan: signal<NightwatchPlanDTO | null>(plan),
         plans_of_day: signal<NightwatchPlanDTO[]>([plan]),
@@ -105,7 +109,7 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
         selected_simulation_id: signal<number | null>(null),
         simulation_days: signal<SimulationDayView[]>([])
     };
-    const names: FakeAction[] = ['load', 'selectDay', 'selectPlan', 'createPlan', 'duplicatePlan', 'renamePlan', 'deletePlan', 'setEffective', 'addWatcher',
+    const names: FakeAction[] = ['load', 'selectDay', 'selectPlan', 'createPlan', 'duplicatePlan', 'renamePlan', 'deletePlan', 'retainPlan', 'retainSimulation', 'addWatcher',
                                  'removeWatcher', 'setItem', 'toggleStatus', 'setPastWatches', 'setDiscourse', 'setInstructions', 'setAttackOverride', 'save', 'dismissConflict', 'takeLock', 'leave',
                                  'updateDraft', 'setManualStock', 'copyItems', 'pasteItems', 'copyPlanFromDay', 'copyPlanBetweenDays', 'setBuildingPlan', 'enduranceLevel',
                                  'selectSimulation', 'createSimulation', 'renameSimulation', 'setSimulationLastDay', 'setSimulationStock', 'clearSimulationStock', 'duplicateSimulation', 'deleteSimulation',

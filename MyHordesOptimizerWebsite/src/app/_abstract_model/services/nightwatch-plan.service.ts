@@ -67,14 +67,26 @@ export class NightwatchPlanService extends GlobalService {
     }
 
     /**
-     * Rend une proposition effective pour son jour.
+     * Retient une proposition pour son jour dans son scénario.
      * @param {number} plan_id Identifiant de la proposition.
      * @param {string | null} connection_id Connexion au hub de l'appelant (exclue de la diffusion).
      * @param {number} [map_id] Ville de la page appelante ; par défaut celle du contexte au moment de l'appel.
-     * @returns {Observable<NightwatchPlanDTO>} Proposition devenue effective.
+     * @returns {Observable<NightwatchPlanDTO>} Proposition retenue.
      */
-    public setEffective(plan_id: number, connection_id: string | null = null, map_id?: number): Observable<NightwatchPlanDTO> {
-        return this.put<NightwatchPlanDTO>(`${this.baseUrl(map_id)}/plans/${plan_id}/effective`, {}, undefined, false, null, NightwatchPlanService.connectionHeaders(connection_id))
+    public retainPlan(plan_id: number, connection_id: string | null = null, map_id?: number): Observable<NightwatchPlanDTO> {
+        return this.put<NightwatchPlanDTO>(`${this.baseUrl(map_id)}/plans/${plan_id}/retained`, {}, undefined, false, null, NightwatchPlanService.connectionHeaders(connection_id))
+            .pipe(map(NightwatchPlanService.body));
+    }
+
+    /**
+     * Retient un scénario pour la ville.
+     * @param {number} simulation_id Identifiant du scénario.
+     * @param {string | null} connection_id Connexion au hub de l'appelant (exclue de la diffusion).
+     * @param {number} [map_id] Ville de la page appelante ; par défaut celle du contexte au moment de l'appel.
+     * @returns {Observable<NightwatchSimulationDTO>} Scénario retenu.
+     */
+    public retainSimulation(simulation_id: number, connection_id: string | null = null, map_id?: number): Observable<NightwatchSimulationDTO> {
+        return this.put<NightwatchSimulationDTO>(`${this.baseUrl(map_id)}/simulations/${simulation_id}/retained`, {}, undefined, false, null, NightwatchPlanService.connectionHeaders(connection_id))
             .pipe(map(NightwatchPlanService.body));
     }
 

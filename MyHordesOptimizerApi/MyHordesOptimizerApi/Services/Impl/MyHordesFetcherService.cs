@@ -24,6 +24,7 @@ using MyHordesOptimizerApi.Repository.Interfaces;
 using MyHordesOptimizerApi.Services.Impl.Bank;
 using MyHordesOptimizerApi.Services.Impl.Locking;
 using MyHordesOptimizerApi.Services.Impl.Maps;
+using MyHordesOptimizerApi.Services.Impl.Maps.History;
 using MyHordesOptimizerApi.Services.Impl.Towns;
 using MyHordesOptimizerApi.Services.Interfaces;
 using Newtonsoft.Json.Linq;
@@ -376,6 +377,8 @@ namespace MyHordesOptimizerApi.Services.Impl
                         .Where(u => u.IdUser == UserInfoProvider.UserId && u.Avatar != myHordeMeResponse.Avatar)
                         .ExecuteUpdate(setters => setters.SetProperty(u => u.Avatar, myHordeMeResponse.Avatar));
 
+                    using var historyScope = MapHistoryScope.Begin(-myHordeMeResponse.MapId!.Value,
+                        myHordeMeResponse.Map.Days > 0 ? myHordeMeResponse.Map.Days : null, myHordeMeResponse.Id.Value);
                     using var transaction = DbContext.Database.BeginTransaction();
                     var newLastUpdate = DbContext.LastUpdateInfos.Update(Mapper.Map<LastUpdateInfo>(UserInfoProvider.GenerateLastUpdateInfo()));
                     DbContext.SaveChanges();
@@ -1688,9 +1691,31 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
         }
 
-        public MyHordesOptimizerMapDto GetMap(int townId)
+        public List<MapVersionDto> GetMapVersions(int townId)
+        {
+            var resolvedTownId = DbContext.ResolveTownId(townId);
+            var visibleIds = MapHistoryReader.VisibleVersions(DbContext, resolvedTownId).Select(v => v.Id).ToList();
+            return DbContext.MapHistoryVersions.AsNoTracking()
+                .Where(v => v.IdTown == resolvedTownId && visibleIds.Contains(v.IdMapHistoryVersion))
+                .OrderBy(v => v.IdMapHistoryVersion)
+                .Select(v => new MapVersionDto
+                {
+                    Day = v.Day,
+                    VersionId = v.IdMapHistoryVersion,
+                    UpdateTime = v.DateUpdate,
+                    UserName = v.IdUserNavigation != null ? v.IdUserNavigation.Name : null
+                })
+                .ToList();
+        }
+
+        public MyHordesOptimizerMapDto? GetMap(int townId, int? versionId = null)
         {
             townId = DbContext.ResolveTownId(townId);
+            if (versionId.HasValue)
+            {
+                var past = MapHistoryReader.TownAt(DbContext, townId, versionId.Value);
+                return past is null ? null : Mapper.Map<MyHordesOptimizerMapDto>(past);
+            }
             var model = DbContext.Towns
                 .Where(cell => cell.IdTown == townId)
                 .Include(town => town.MapCells)
@@ -1717,9 +1742,14 @@ namespace MyHordesOptimizerApi.Services.Impl
             return dto;
         }
 
-        public IEnumerable<MyHordesOptimizerMapDigDto> GetMapDigs(int townId)
+        public IEnumerable<MyHordesOptimizerMapDigDto>? GetMapDigs(int townId, int? versionId = null)
         {
             townId = DbContext.ResolveTownId(townId);
+            if (versionId.HasValue)
+            {
+                var past = MapHistoryReader.TownAt(DbContext, townId, versionId.Value);
+                return past is null ? null : Mapper.Map<List<MyHordesOptimizerMapDigDto>>(past);
+            }
             var model = DbContext.Towns
                 .Where(town => town.IdTown == townId)
                 .Include(town => town.MapCells)
@@ -1805,6 +1835,8 @@ namespace MyHordesOptimizerApi.Services.Impl
                 throw new MhoForbiddenException($"La case {idCell} n'est rattachée à aucune ville.");
             }
             TownAccessService.EnsureCanWriteTown(cellTown.IdTown.Value, cellTown.MapId);
+            // Même clé (-mapId) que les autres écrivains de carte.
+            using var townLock = TownSyncLock.AcquireTownBlocking(-(cellTown.MapId ?? cellTown.IdTown.Value));
             var models = DbContext.MapCellDigs.Where(x => x.IdCell == idCell && x.IdUser == diggerId && x.Day == day)
                 .ToList();
             DbContext.RemoveRange(models);

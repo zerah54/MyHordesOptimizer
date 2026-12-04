@@ -21,11 +21,16 @@ import {
 import { NightwatchStore } from '../nightwatch.store';
 import { NightwatchPlanDTO, NightwatchSimulationDTO } from '../nightwatch.types';
 import { defaultPlanName } from '../nightwatch-plan-name';
+import {
+    NightwatchSimulationDialogComponent,
+    NightwatchSimulationDialogData,
+    NightwatchSimulationDialogResult
+} from '../simulations-tab/nightwatch-simulation-dialog.component';
 
 const components: Imports = [DaySelectorComponent];
 const material_modules: Imports = [MatButtonModule, MatDialogModule, MatIconModule, MatMenuModule, MatTooltipModule];
 
-/** En-tête de la page Veilles : jour, propositions en puces (menu par proposition), état de l'enregistrement. */
+/** En-tête de la page Veilles : scénarios en puces, jour, propositions en puces (menu par élément), état de l'enregistrement. */
 @Component({
     selector: 'mho-nightwatch-header',
     templateUrl: './nightwatch-header.component.html',
@@ -49,15 +54,72 @@ export class NightwatchHeaderComponent {
     }
 
     /**
-     * Libellé de la puce : nom de la proposition, suivi de celui de sa simulation s'il y en a une et qu'il diffère.
-     * @param {NightwatchPlanDTO} plan Proposition.
-     * @returns {string} Libellé.
+     * Affiche un autre scénario ; sans effet s'il l'est déjà (un scénario reste toujours choisi).
+     * @param {number} simulation_id Scénario choisi.
      */
-    protected chipLabel(plan: NightwatchPlanDTO): string {
-        const simulation: NightwatchSimulationDTO | undefined = plan.simulationId === null || plan.simulationId === undefined
-            ? undefined
-            : this.store.simulations().find((candidate: NightwatchSimulationDTO): boolean => candidate.id === plan.simulationId);
-        return simulation === undefined || simulation.name === plan.name ? plan.name : `${plan.name} (${simulation.name})`;
+    protected selectSimulation(simulation_id: number): void {
+        if (simulation_id !== this.store.selected_simulation_id()) {
+            this.store.selectSimulation(simulation_id);
+        }
+    }
+
+    /**
+     * Scénario affiché.
+     * @returns {NightwatchSimulationDTO | null} Scénario, nul sans scénario.
+     */
+    protected selectedSimulation(): NightwatchSimulationDTO | null {
+        return this.store.simulations().find((simulation: NightwatchSimulationDTO): boolean => simulation.id === this.store.selected_simulation_id()) ?? null;
+    }
+
+    /** Crée un scénario : nom et dernier jour à défendre. */
+    protected newSimulation(): void {
+        this.askSimulation({ title: $localize`Nouveau scénario`, name: '', last_day: this.store.current_day, min_day: this.store.current_day },
+                           (result: NightwatchSimulationDialogResult): void => this.store.createSimulation(result.name ?? '', result.last_day ?? this.store.current_day));
+    }
+
+    /** Renomme le scénario affiché. */
+    protected renameSimulation(): void {
+        const simulation: NightwatchSimulationDTO | null = this.selectedSimulation();
+        if (simulation !== null) {
+            this.askSimulation({ title: $localize`Renommer le scénario`, name: simulation.name, last_day: null, min_day: this.store.current_day },
+                               (result: NightwatchSimulationDialogResult): void => this.store.renameSimulation(result.name ?? simulation.name));
+        }
+    }
+
+    /** Change le dernier jour à défendre du scénario ; raccourcir (propositions supprimées) demande confirmation. */
+    protected changeLastDay(): void {
+        const simulation: NightwatchSimulationDTO | null = this.selectedSimulation();
+        if (simulation === null) {
+            return;
+        }
+        this.askSimulation({ title: $localize`Changer le dernier jour`, name: null, last_day: simulation.lastDay, min_day: this.store.current_day },
+                           (result: NightwatchSimulationDialogResult): void => {
+                               const last_day: number = result.last_day ?? simulation.lastDay;
+                               if (last_day >= simulation.lastDay) {
+                                   this.store.setSimulationLastDay(last_day);
+                                   return;
+                               }
+                               this.confirm({ title: $localize`Raccourcir le scénario`, text: $localize`Les propositions du scénario après le jour ${last_day}:day: seront supprimées.` },
+                                            (): void => this.store.setSimulationLastDay(last_day));
+                           });
+    }
+
+    /** Duplique le scénario affiché (avec ses propositions) sous un nouveau nom. */
+    protected duplicateSimulation(): void {
+        const simulation: NightwatchSimulationDTO | null = this.selectedSimulation();
+        if (simulation !== null) {
+            this.askSimulation({ title: $localize`Dupliquer le scénario`, name: $localize`${simulation.name}:name: (copie)`, last_day: null, min_day: this.store.current_day },
+                               (result: NightwatchSimulationDialogResult): void => this.store.duplicateSimulation(result.name ?? simulation.name));
+        }
+    }
+
+    /** Supprime le scénario affiché après confirmation (il est partagé par toute la ville). */
+    protected removeSimulation(): void {
+        const simulation: NightwatchSimulationDTO | null = this.selectedSimulation();
+        if (simulation !== null) {
+            this.confirm({ title: $localize`Supprimer le scénario`, text: $localize`Le scénario « ${simulation.name}:name: » sera supprimé pour toute la ville.` },
+                         (): void => this.store.deleteSimulation());
+        }
     }
 
     /**
@@ -127,15 +189,8 @@ export class NightwatchHeaderComponent {
         if (plan === null) {
             return;
         }
-        this.dialog.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {
-            data: { title: $localize`Supprimer la proposition`, text: $localize`La proposition « ${plan.name}:name: » sera supprimée pour toute la ville.` }
-        })
-            .afterClosed()
-            .subscribe((confirmed: boolean | undefined): void => {
-                if (confirmed) {
-                    this.store.deletePlan();
-                }
-            });
+        this.confirm({ title: $localize`Supprimer la proposition`, text: $localize`La proposition « ${plan.name}:name: » sera supprimée pour toute la ville.` },
+                     (): void => this.store.deletePlan());
     }
 
     /**
@@ -171,6 +226,37 @@ export class NightwatchHeaderComponent {
         this.dialog.open<PlanningNameDialogComponent, PlanningNameDialogData, PlanningNameDialogResult>(PlanningNameDialogComponent, { data, width: '24rem', maxWidth: '95vw' })
             .afterClosed()
             .subscribe((result: PlanningNameDialogResult | undefined): void => {
+                if (result !== undefined) {
+                    apply(result);
+                }
+            });
+    }
+
+    /**
+     * Demande confirmation puis applique l'action.
+     * @param {ConfirmDialogData} data Titre et texte.
+     * @param {() => void} apply Action confirmée.
+     */
+    private confirm(data: ConfirmDialogData, apply: () => void): void {
+        this.dialog.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, { data })
+            .afterClosed()
+            .subscribe((confirmed: boolean | undefined): void => {
+                if (confirmed === true) {
+                    apply();
+                }
+            });
+    }
+
+    /**
+     * Ouvre la boîte de saisie d'un scénario puis applique l'action ; une boîte annulée ne fait rien.
+     * @param {NightwatchSimulationDialogData} data Paramètres de la boîte.
+     * @param {(result: NightwatchSimulationDialogResult) => void} apply Action à appliquer.
+     */
+    private askSimulation(data: NightwatchSimulationDialogData, apply: (result: NightwatchSimulationDialogResult) => void): void {
+        this.dialog.open<NightwatchSimulationDialogComponent, NightwatchSimulationDialogData, NightwatchSimulationDialogResult>(
+            NightwatchSimulationDialogComponent, { data, width: '24rem', maxWidth: '95vw' })
+            .afterClosed()
+            .subscribe((result: NightwatchSimulationDialogResult | undefined): void => {
                 if (result !== undefined) {
                     apply(result);
                 }

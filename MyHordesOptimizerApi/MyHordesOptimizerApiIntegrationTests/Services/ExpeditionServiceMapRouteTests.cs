@@ -84,7 +84,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         /// <summary>Tracé vers le nord : y absolu décroissant depuis la ville.</summary>
-        private int SeedRoute(int townId, int authorId, bool isPrivate = false, bool isEditableByAll = false, int[]? sharedUserIds = null)
+        private int SeedRoute(int townId, int authorId, bool isPrivate = false, bool isEditableByAll = false, int[]? sharedUserIds = null, bool isReady = true)
         {
             using var context = NewContext();
             var cells = new List<MapRoutePointDto> { new() { X = TownX, Y = TownY }, new() { X = TownX, Y = TownY - 1 }, new() { X = TownX, Y = TownY - 2 } };
@@ -96,6 +96,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                 IdAuthor = authorId,
                 IsPrivate = isPrivate,
                 IsEditableByAll = isEditableByAll,
+                IsReady = isReady,
                 Cells = MapRouteJson.SerializePoints(cells),
                 Stops = MapRouteJson.SerializeStops(new List<MapRouteStopDto> { new() { X = TownX, Y = TownY - 2, Mode = MapRouteStopModes.Best } }),
                 Length = cells.Count - 1,
@@ -107,10 +108,31 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         /// <summary>Expédition du jour et sa partie par défaut.</summary>
-        private async Task<(int ExpeditionId, int PartId)> SeedExpedition(SeededTown town, int day = Day)
+        private async Task<(int ExpeditionId, int PartId)> SeedExpedition(SeededTown town, int day = Day, string? state = null)
         {
             var expedition = await AsAlive(town).SaveExpeditionAsync(new ExpeditionRequestDto { PartsId = new List<int>() }, town.TownId, day);
-            return (expedition.Id!.Value, expedition.Parts!.Single().Id!.Value);
+            var partId = expedition.Parts!.Single().Id!.Value;
+            if (state is not null)
+            {
+                await AsAlive(town).SaveExpeditionAsync(new ExpeditionRequestDto { Id = expedition.Id, State = state, PartsId = new List<int> { partId } }, town.TownId, day);
+            }
+            return (expedition.Id!.Value, partId);
+        }
+
+        private void SetRouteReady(int routeId, bool isReady)
+        {
+            using var context = NewContext();
+            context.MapRoutes.Where(route => route.IdMapRoute == routeId).ExecuteUpdate(setters => setters.SetProperty(route => route.IsReady, isReady));
+        }
+
+        /// <summary>Expédition « ready » liée à un tracé repassé en préparation en base.</summary>
+        private async Task<(int ExpeditionId, int PartId, int RouteId)> SeedReadyLinked(SeededTown town, int day = Day)
+        {
+            var routeId = SeedRoute(town.TownId, town.AliveUserId);
+            var (expeditionId, partId) = await SeedExpedition(town, day, ExpeditionConstants.ExpeditionStateReady);
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
+            SetRouteReady(routeId, false);
+            return (expeditionId, partId, routeId);
         }
 
         private static ExpeditionPartRequestDto PartRequest(int partId, int? mapRouteId)
@@ -270,21 +292,6 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
-        public async Task SaveExpeditionPartAsync_DeuxPartiesDuMemeJour_Accepte()
-        {
-            var town = SeedTown();
-            var routeId = SeedRoute(town.TownId, town.AliveUserId);
-            var (expeditionId, partId) = await SeedExpedition(town);
-            var (otherExpeditionId, otherPartId) = await SeedExpedition(town);
-            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
-
-            var other = await AsAlive(town).SaveExpeditionPartAsync(otherExpeditionId, PartRequest(otherPartId, routeId));
-
-            other.MapRouteId.Should().Be(routeId);
-            LoadRoute(routeId).ExpeditionParts.Should().HaveCount(2);
-        }
-
-        [Fact]
         public async Task SaveExpeditionPartAsync_Delier_NouvelleVersionDuTraceQuitte()
         {
             var town = SeedTown();
@@ -314,6 +321,151 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
             service.DeleteExpeditionPart(partId);
 
+            service.TakeMapRouteChanges().Should().ContainSingle(change => change.Id == routeId && change.Version == 2);
+        }
+
+        [Fact]
+        public async Task SaveExpeditionPartAsync_TraceDejaLieAUneAutrePartieDuJour_Refuse()
+        {
+            var town = SeedTown();
+            var routeId = SeedRoute(town.TownId, town.AliveUserId);
+            var (expeditionId, partId) = await SeedExpedition(town);
+            var (otherExpeditionId, otherPartId) = await SeedExpedition(town);
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
+
+            Func<Task> act = () => AsAlive(town).SaveExpeditionPartAsync(otherExpeditionId, PartRequest(otherPartId, routeId));
+
+            await act.Should().ThrowAsync<MhoTechnicalException>();
+        }
+
+        [Fact]
+        public async Task SaveExpeditionPartAsync_MemeTraceMemePartie_Accepte()
+        {
+            var town = SeedTown();
+            var routeId = SeedRoute(town.TownId, town.AliveUserId);
+            var (expeditionId, partId) = await SeedExpedition(town);
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
+
+            var part = await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
+
+            part.MapRouteId.Should().Be(routeId);
+        }
+
+        [Fact]
+        public async Task SaveExpeditionPartAsync_RetraitDuTrace_FigeLEtat()
+        {
+            var town = SeedTown();
+            var (expeditionId, partId, routeId) = await SeedReadyLinked(town);
+
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, mapRouteId: null));
+
+            LoadRoute(routeId).IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task DeleteExpeditionPart_FigeLEtat()
+        {
+            var town = SeedTown();
+            var (_, partId, routeId) = await SeedReadyLinked(town);
+
+            AsAlive(town).DeleteExpeditionPart(partId);
+
+            LoadRoute(routeId).IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task DeleteExpedition_FigeLEtat()
+        {
+            var town = SeedTown();
+            var (expeditionId, _, routeId) = await SeedReadyLinked(town);
+
+            AsAlive(town).DeleteExpedition(expeditionId);
+
+            LoadRoute(routeId).IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task CopyExpeditionsAsync_JourCibleRemplace_FigeLEtat()
+        {
+            var town = SeedTown();
+            await SeedExpedition(town);
+            var (_, _, routeId) = await SeedReadyLinked(town, Day + 1);
+
+            await AsAlive(town).CopyExpeditionsAsync(town.TownId, fromDay: Day, targetDay: Day + 1);
+
+            LoadRoute(routeId).IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task SaveExpeditionAsync_PartieSupprimeeParLePatch_FigeLEtat()
+        {
+            var town = SeedTown();
+            var (expeditionId, _, routeId) = await SeedReadyLinked(town);
+            var otherPart = await AsAlive(town).SaveExpeditionPartAsync(expeditionId, new ExpeditionPartRequestDto { OrdersId = new List<int>(), CitizensId = new List<int>() });
+
+            await AsAlive(town).SaveExpeditionAsync(new ExpeditionRequestDto { Id = expeditionId, State = ExpeditionConstants.ExpeditionStateReady, PartsId = new List<int> { otherPart.Id!.Value } }, town.TownId, Day);
+
+            LoadRoute(routeId).IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task SaveExpeditionPartAsync_RetraitDuTraceLibrePret_NeLeRetrogradePas()
+        {
+            var town = SeedTown();
+            var routeId = SeedRoute(town.TownId, town.AliveUserId, isReady: true);
+            var (expeditionId, partId) = await SeedExpedition(town, state: ExpeditionConstants.ExpeditionStateStop);
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
+            SetRouteReady(routeId, true);
+
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, mapRouteId: null));
+
+            LoadRoute(routeId).IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task SaveExpeditionAsync_PartieSupprimeeParLePatch_UtiliseLeNouvelEtat()
+        {
+            var town = SeedTown();
+            var routeId = SeedRoute(town.TownId, town.AliveUserId);
+            var (expeditionId, partId) = await SeedExpedition(town, state: ExpeditionConstants.ExpeditionStateStop);
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
+            SetRouteReady(routeId, false);
+            var otherPart = await AsAlive(town).SaveExpeditionPartAsync(expeditionId, new ExpeditionPartRequestDto { OrdersId = new List<int>(), CitizensId = new List<int>() });
+
+            await AsAlive(town).SaveExpeditionAsync(new ExpeditionRequestDto { Id = expeditionId, State = ExpeditionConstants.ExpeditionStateReady, PartsId = new List<int> { otherPart.Id!.Value } }, town.TownId, Day);
+
+            LoadRoute(routeId).IsReady.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task SaveExpeditionAsync_PartieSupprimeeParLePatch_DiffuseLeTrace()
+        {
+            var town = SeedTown();
+            var routeId = SeedRoute(town.TownId, town.AliveUserId);
+            var (expeditionId, partId) = await SeedExpedition(town, state: ExpeditionConstants.ExpeditionStateStop);
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
+            var otherPart = await AsAlive(town).SaveExpeditionPartAsync(expeditionId, new ExpeditionPartRequestDto { OrdersId = new List<int>(), CitizensId = new List<int>() });
+            var service = AsAlive(town);
+
+            await service.SaveExpeditionAsync(new ExpeditionRequestDto { Id = expeditionId, State = ExpeditionConstants.ExpeditionStateStop, PartsId = new List<int> { otherPart.Id!.Value } }, town.TownId, Day);
+
+            service.TakeMapRouteChanges().Should().Contain(change => change.Id == routeId);
+        }
+
+        [Fact]
+        public async Task SaveExpeditionAsync_ChangementDEtat_DiffuseLesTraces()
+        {
+            var town = SeedTown();
+            var routeId = SeedRoute(town.TownId, town.AliveUserId);
+            var (expeditionId, partId) = await SeedExpedition(town, state: "stop");
+            await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
+            var unchanged = AsAlive(town);
+            await unchanged.SaveExpeditionAsync(new ExpeditionRequestDto { Id = expeditionId, State = "stop", PartsId = new List<int> { partId } }, town.TownId, Day);
+            var service = AsAlive(town);
+
+            await service.SaveExpeditionAsync(new ExpeditionRequestDto { Id = expeditionId, State = ExpeditionConstants.ExpeditionStateReady, PartsId = new List<int> { partId } }, town.TownId, Day);
+
+            unchanged.TakeMapRouteChanges().Should().BeEmpty();
             service.TakeMapRouteChanges().Should().ContainSingle(change => change.Id == routeId && change.Version == 2);
         }
 
@@ -401,7 +553,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
-        public async Task DuplicateExpeditionAsync_PartieLiee_GardeLeMemeTraceEtPublieUneNouvelleVersion()
+        public async Task DuplicateExpeditionAsync_PartieLiee_CopieLeTraceEtLeDiffuse()
         {
             var town = SeedTown();
             var routeId = SeedRoute(town.TownId, town.AliveUserId);
@@ -412,11 +564,13 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var copy = await service.DuplicateExpeditionAsync(expeditionId, null, keepRoute: true, keepGeneralOrders: true, keepRouteOrders: true);
 
             var copiedPart = copy.Parts!.Single();
-            copiedPart.MapRouteId.Should().Be(routeId);
-            copiedPart.MapRoute!.Version.Should().Be(2);
+            copiedPart.MapRouteId.Should().NotBeNull().And.NotBe(routeId);
+            copiedPart.MapRoute!.Label.Should().Be("Nord 🧭");
             copiedPart.Direction.Should().Be(DirectionEnum.North.GetDescription());
-            service.TakeMapRouteChanges().Should().ContainSingle(change => change.Id == routeId && change.Version == 2);
-            LoadRoute(routeId).ExpeditionParts.Select(linked => linked.IdExpeditionPart).Should().BeEquivalentTo(new[] { partId, copiedPart.Id!.Value });
+            service.TakeMapRouteChanges().Should().ContainSingle(change => change.Id == copiedPart.MapRouteId);
+            LoadRoute(routeId).ExpeditionParts.Select(linked => linked.IdExpeditionPart).Should().Equal(partId);
+            LoadRoute(copiedPart.MapRouteId!.Value).Cells.Should().Be(LoadRoute(routeId).Cells);
+            LoadRoute(copiedPart.MapRouteId!.Value).IsReady.Should().BeTrue();
         }
 
         [Fact]
@@ -442,7 +596,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
             var copy = await AsAlive(town).DuplicateExpeditionAsync(expeditionId, null, keepRoute: true, keepGeneralOrders: false, keepRouteOrders: true);
 
-            copy.Parts!.Single().MapRouteId.Should().Be(routeId);
+            copy.Parts!.Single().MapRouteId.Should().NotBeNull().And.NotBe(routeId);
             OrderTexts(copy).Should().BeEquivalentTo("case", "perso sur case");
         }
 
@@ -454,7 +608,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
             var copy = await AsAlive(town).DuplicateExpeditionAsync(expeditionId, null, keepRoute: true, keepGeneralOrders: true, keepRouteOrders: false);
 
-            copy.Parts!.Single().MapRouteId.Should().Be(routeId);
+            copy.Parts!.Single().MapRouteId.Should().NotBeNull().And.NotBe(routeId);
             OrderTexts(copy).Should().BeEquivalentTo("générale", "perso");
         }
 

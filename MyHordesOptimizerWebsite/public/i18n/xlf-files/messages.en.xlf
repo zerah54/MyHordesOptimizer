@@ -66,10 +66,6 @@
                 <source>{VAR_PLURAL, plural, =0 {point de défense} =1 {point de défense} other {points de défense}}</source>
                 <target state="translated">{VAR_PLURAL, plural, =0 {defense point} =1 {defense point} other {defense points}}</target>
             </trans-unit>
-            <trans-unit id="7391499625535375231" datatype="html" approved="yes">
-                <source>Tout afficher</source>
-                <target state="final">Show all</target>
-            </trans-unit>
             <trans-unit id="739360280600269035" datatype="html">
                 <source>Aucun chantier ne correspond.</source>
                 <target state="translated">No construction site matches.</target>
@@ -261,6 +257,10 @@
             <trans-unit id="2449779016313346308" datatype="html" approved="yes">
                 <source>Type de consigne</source>
                 <target state="final">Instruction type</target>
+            </trans-unit>
+            <trans-unit id="2787042155086607212" datatype="html">
+                <source>Aucune proposition retenue pour ce jour : retenez-en une pour comparer le prévu et le réel.</source>
+                <target state="translated">No chosen proposal for this day: choose one to compare the plan with what happened.</target>
             </trans-unit>
             <trans-unit id="2789207481544807989" datatype="html" approved="yes">
                 <source>Nord</source>
@@ -570,10 +570,6 @@
                 <source>Clôture</source>
                 <target state="final">Fence</target>
             </trans-unit>
-            <trans-unit id="7689589218625122742" datatype="html">
-                <source>Ajouter un jour à la simulation</source>
-                <target state="translated">Add a day to the simulation</target>
-            </trans-unit>
             <trans-unit id="7689728654084980044" datatype="html" approved="yes">
                 <source>Consigne sur cette case</source>
                 <target state="final">Instruction on this zone</target>
@@ -726,6 +722,10 @@
                 <source>Renommer</source>
                 <target state="translated">Rename</target>
             </trans-unit>
+            <trans-unit id="8317978091189795303" datatype="html">
+                <source>Nom du scénario</source>
+                <target state="translated">Scenario name</target>
+            </trans-unit>
             <trans-unit id="8327474089390088254" datatype="html" approved="yes">
                 <source>Peut être trouvé empoisonné</source>
                 <target state="final">Can be found poisoned</target>
@@ -869,6 +869,10 @@
             <trans-unit id="6713813306186507025" datatype="html" approved="yes">
                 <source>Pharmacie</source>
                 <target state="final">Pharmacy</target>
+            </trans-unit>
+            <trans-unit id="6714658251630603726" datatype="html">
+                <source>Jours du scénario</source>
+                <target state="translated">Scenario days</target>
             </trans-unit>
             <trans-unit id="671486430006220164" datatype="html" approved="yes">
                 <source>Cliquer pour renommer</source>
@@ -1114,10 +1118,6 @@
                 <source>La cible est déjà atteinte : rien à investir</source>
                 <target state="translated">The target is already reached: nothing to invest</target>
             </trans-unit>
-            <trans-unit id="4372691840356944613" datatype="html">
-                <source>La simulation a été modifiée entre-temps : elle a été rechargée.</source>
-                <target state="translated">The simulation was modified in the meantime: it has been reloaded.</target>
-            </trans-unit>
             <trans-unit id="4375735510566828155" datatype="html" approved="yes">
                 <source>Aucune</source>
                 <target state="final">None</target>
@@ -1145,6 +1145,10 @@
             <trans-unit id="4826063216370463411" datatype="html" approved="yes">
                 <source>Clic droit (ou appui long) sur une case du tracé : tout ce qui suit est retiré.</source>
                 <target state="final">Right-click (or long press) on a zone of the route: everything that follows is removed.</target>
+            </trans-unit>
+            <trans-unit id="4827866410848683249" datatype="html">
+                <source>Supprimer le scénario</source>
+                <target state="translated">Delete scenario</target>
             </trans-unit>
             <trans-unit id="4829569900134225613" datatype="html">
                 <source>réparations</source>
@@ -1462,6 +1466,10 @@
                 <source>{VAR_PLURAL, plural, =0 {objet} =1 {objet} other {objets}}</source>
                 <target state="translated">{VAR_PLURAL, plural, =0 {item} =1 {item} other {items}}</target>
             </trans-unit>
+            <trans-unit id="1252853928682957568" datatype="html">
+                <source>Aucun programme</source>
+                <target state="translated">No program</target>
+            </trans-unit>
             <trans-unit id="1254853259955887554" datatype="html">
                 <source>Citoyens simulés</source>
                 <target state="translated">Simulated citizens</target>
@@ -1650,6 +1658,10 @@
                 <source>zone</source>
                 <target state="translated">zone</target>
             </trans-unit>
+            <trans-unit id="1654091474332576148" datatype="html">
+                <source>Ressources nécessaires cumulées</source>
+                <target state="translated">Cumulative required resources</target>
+            </trans-unit>
             <trans-unit id="1654597656653944683" datatype="html">
                 <source>Données de sac périmées ou inconnues, le réel est peut-être faux pour :</source>
                 <target state="translated">Outdated or unknown rucksack data, the actual value may be wrong for:</target>
@@ -1669,6 +1681,10 @@
             <trans-unit id="7311512159632930436" datatype="html" approved="yes">
                 <source>Immunité — coché : oui · décoché : non · indéterminé : tous</source>
                 <target state="final">Immunity — checked: yes · unchecked: no · indeterminate: all</target>
+            </trans-unit>
+            <trans-unit id="731602800843080052" datatype="html">
+                <source>Prêt · suit l&apos;expédition</source>
+                <target state="translated">Ready · follows the expedition</target>
             </trans-unit>
             <trans-unit id="7319340750398430524" datatype="html" approved="yes">
                 <source>Introuvable en fouille</source>
@@ -2182,6 +2198,10 @@
                 <source>ID</source>
                 <target state="final">ID</target>
             </trans-unit>
+            <trans-unit id="8045388519481021292" datatype="html">
+                <source>Scénario retenu pour la ville</source>
+                <target state="translated">Scenario chosen for the town</target>
+            </trans-unit>
             <trans-unit id="8053750444768084763" datatype="html" approved="yes">
                 <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Le bouton « Mettre à jour »&lt;/strong&gt; de l&apos;en-tête lit votre ville dans l&apos;API de MyHordes et l&apos;enregistre dans MyHordes Optimizer. Il ne met à jour que MyHordes Optimizer : Gest&apos;Hordes et Fata Morgana se mettent à jour depuis l&apos;extension. La page affichée n&apos;est pas rechargée : actualisez-la une fois la mise à jour terminée.&lt;/li&gt; &lt;li&gt;&lt;strong&gt;L&apos;extension&lt;/strong&gt; envoie, depuis les pages du jeu, ce que l&apos;API ne donne pas (voir les tutoriels de l&apos;extension).&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Les saisies&lt;/strong&gt; faites sur le site par les citoyens de la ville.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Une icône d&apos;ancienneté accompagne la plupart des données : son survol indique qui les a mises à jour et quand.&lt;/p&gt;</source>
                 <target state="final">&lt;ul&gt; &lt;li&gt;&lt;strong&gt;The &quot;Update&quot; button&lt;/strong&gt; in the header reads your town from the MyHordes API and saves it in MyHordes Optimizer. It only updates MyHordes Optimizer: Gest&apos;Hordes and Fata Morgana are updated from the extension. The displayed page is not reloaded: refresh it once the update is finished.&lt;/li&gt; &lt;li&gt;&lt;strong&gt;The extension&lt;/strong&gt; sends, from the game pages, what the API does not give (see the extension&apos;s tutorials).&lt;/li&gt; &lt;li&gt;&lt;strong&gt;The entries&lt;/strong&gt; made on the site by the town&apos;s citizens.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;An age icon accompanies most of the data: hovering over it shows who updated it and when.&lt;/p&gt;</target>
@@ -2362,9 +2382,9 @@
                 <source>Voir les chantiers du jour</source>
                 <target state="translated">View the day&apos;s construction sites</target>
             </trans-unit>
-            <trans-unit id="4165705760001583442" datatype="html">
-                <source>La comparaison porte sur la proposition effective du jour : affichez-la pour voir l&apos;écart entre le prévu et le réel. </source>
-                <target state="translated">The comparison is based on the effective proposal of the day: display it to see the gap between planned and actual. </target>
+            <trans-unit id="4015069626414125851" datatype="html">
+                <source>La comparaison porte sur la proposition retenue du jour : affichez-la pour voir l&apos;écart entre le prévu et le réel. </source>
+                <target state="translated">The comparison uses the chosen proposal of the day: display it to see the gap between the plan and what happened. </target>
             </trans-unit>
             <trans-unit id="562741246556113481" datatype="html" approved="yes">
                 <source><x id="minutes" equiv-text="minutes"/>m</source>
@@ -2478,6 +2498,10 @@
                 <source>&lt;p&gt;Installé comme application, le bot vous suit partout sur Discord : en messages privés, dans les groupes et sur les serveurs, même ceux où il n&apos;est pas présent. Sur un serveur qui limite les applications externes, ses réponses peuvent n&apos;être visibles que de vous.&lt;/p&gt; &lt;p&gt;Cliquez sur le <x id="link" equiv-text="install_link"/> et choisissez « Ajouter à mes applications ».&lt;/p&gt;</source>
                 <target state="final">&lt;p&gt;Installed as an application, the bot follows you everywhere on Discord: in private messages, in groups and on servers, even those where it is not present. On a server that restricts external applications, its replies may be visible only to you.&lt;/p&gt; &lt;p&gt;Click the <x id="link" equiv-text="install_link"/> and choose &quot;Add to My Apps&quot;.&lt;/p&gt;</target>
             </trans-unit>
+            <trans-unit id="4125354077830009182" datatype="html">
+                <source>Dupliquer le scénario</source>
+                <target state="translated">Duplicate scenario</target>
+            </trans-unit>
             <trans-unit id="4125935080176240286" datatype="html" approved="yes">
                 <source>Points de contrôles requis</source>
                 <target state="final">Required control points</target>
@@ -2505,6 +2529,10 @@
             <trans-unit id="5444790026778117235" datatype="html" approved="yes">
                 <source>Expédition prête</source>
                 <target state="final">Expedition ready</target>
+            </trans-unit>
+            <trans-unit id="5446679687275944923" datatype="html">
+                <source>Retenir pour la ville</source>
+                <target state="translated">Choose for the town</target>
             </trans-unit>
             <trans-unit id="5447700533739193369" datatype="html">
                 <source>Nouvelle proposition</source>
@@ -2714,6 +2742,10 @@
                 <source>Compétences</source>
                 <target state="translated">Skills</target>
             </trans-unit>
+            <trans-unit id="7185080488993296429" datatype="html">
+                <source>Proposition retenue pour ce jour</source>
+                <target state="translated">Proposal chosen for this day</target>
+            </trans-unit>
             <trans-unit id="7186662439143171626" datatype="html" approved="yes">
                 <source>Abandonnée</source>
                 <target state="final">Abandoned</target>
@@ -2814,10 +2846,6 @@
                 <source>Ancienne ville</source>
                 <target state="final">Former town</target>
             </trans-unit>
-            <trans-unit id="455533223439215398" datatype="html">
-                <source>Aucune proposition effective pour ce jour : rendez-en une effective pour comparer le prévu et le réel.</source>
-                <target state="translated">No effective proposal for this day: make one effective to compare planned and actual.</target>
-            </trans-unit>
             <trans-unit id="4556406938156030508" datatype="html" approved="yes">
                 <source>Bleu</source>
                 <target state="final">Blue</target>
@@ -2829,6 +2857,10 @@
             <trans-unit id="5872739682756299764" datatype="html">
                 <source>Utilisations</source>
                 <target state="translated">Uses</target>
+            </trans-unit>
+            <trans-unit id="5873164972753503062" datatype="html">
+                <source>Tracés non prêts</source>
+                <target state="translated">Routes not ready</target>
             </trans-unit>
             <trans-unit id="5877715604390460271" datatype="html">
                 <source>Supprimer la source</source>
@@ -3246,6 +3278,10 @@
                 <source>Ajouter un citoyen</source>
                 <target state="final">Add Citizen</target>
             </trans-unit>
+            <trans-unit id="1436278910380837229" datatype="html">
+                <source>En préparation · suit l&apos;expédition</source>
+                <target state="translated">In preparation · follows the expedition</target>
+            </trans-unit>
             <trans-unit id="3413681168773811806" datatype="html">
                 <source>Liée : lecture seule</source>
                 <target state="translated">Linked: read-only</target>
@@ -3398,9 +3434,9 @@
                 <source>Utiliser : Ballon de foot</source>
                 <target state="translated">Use: Football</target>
             </trans-unit>
-            <trans-unit id="458636699647047268" datatype="html">
-                <source>Les propositions de la simulation après le jour <x id="day" equiv-text="last_day"/> seront supprimées.</source>
-                <target state="translated">The simulation&apos;s proposals after day <x id="day" equiv-text="last_day"/> will be deleted.</target>
+            <trans-unit id="1976929647416153336" datatype="html">
+                <source>Les propositions du scénario après le jour <x id="day" equiv-text="last_day"/> seront supprimées.</source>
+                <target state="translated">The scenario proposals after day <x id="day" equiv-text="last_day"/> will be deleted.</target>
             </trans-unit>
             <trans-unit id="458640201868278392" datatype="html">
                 <source>Niveau actuel dans ta ville</source>
@@ -3638,6 +3674,10 @@
                 <source>Émoticônes</source>
                 <target state="final">Emoticons</target>
             </trans-unit>
+            <trans-unit id="704833494174477697" datatype="html">
+                <source>Renommer le scénario</source>
+                <target state="translated">Rename scenario</target>
+            </trans-unit>
             <trans-unit id="6707835694182571975" datatype="html" approved="yes">
                 <source>Quitter sans enregistrer</source>
                 <target state="final">Leave without saving</target>
@@ -3818,6 +3858,10 @@
                 <source>&lt;p&gt;Les joueurs : pseudo (filtrable), nombre de villes, meilleure survie et dernière ville. Connecté, vous pouvez y écrire une note privée sur chaque joueur. Un clic ouvre son profil (villes et pictos).&lt;/p&gt;</source>
                 <target state="final">&lt;p&gt;Players: username (filterable), number of towns, best survival and last town. When logged in, you can write a private note about each player there. One click opens their profile (towns and pictos).&lt;/p&gt;</target>
             </trans-unit>
+            <trans-unit id="4652163321315148263" datatype="html">
+                <source>Tout masquer</source>
+                <target state="translated">Hide all</target>
+            </trans-unit>
             <trans-unit id="4654392097835361595" datatype="html">
                 <source>maisons</source>
                 <target state="translated">homes</target>
@@ -3913,6 +3957,10 @@
             <trans-unit id="5523309194396993467" datatype="html" approved="yes">
                 <source>Dévastée</source>
                 <target state="final">Devastated</target>
+            </trans-unit>
+            <trans-unit id="552612047982754572" datatype="html">
+                <source>Raccourcir le scénario</source>
+                <target state="translated">Shorten scenario</target>
             </trans-unit>
             <trans-unit id="5538995656858426728" datatype="html" approved="yes">
                 <source>Courant</source>
@@ -4057,10 +4105,6 @@
             <trans-unit id="813997989421897781" datatype="html" approved="yes">
                 <source>Estimation enregistrée - Min</source>
                 <target state="final">Saved estimate - Min</target>
-            </trans-unit>
-            <trans-unit id="6382553251415302924" datatype="html">
-                <source>Renommer la simulation</source>
-                <target state="translated">Rename the simulation</target>
             </trans-unit>
             <trans-unit id="6388052032876059142" datatype="html" approved="yes">
                 <source>Liste a puces</source>
@@ -4218,6 +4262,10 @@
                 <source>Convalescent(e)</source>
                 <target state="final">Healed</target>
             </trans-unit>
+            <trans-unit id="2495890574267884354" datatype="html">
+                <source>Aucun programme pour les jours précédents</source>
+                <target state="translated">No program for the previous days</target>
+            </trans-unit>
             <trans-unit id="3578466812324161922" datatype="html">
                 <source>Améliorer sa maison (niveau suivant)</source>
                 <target state="translated">Upgrade your home (next level)</target>
@@ -4286,10 +4334,6 @@
                 <source>N&apos;ont pas pris le drapeau</source>
                 <target state="final">Didn&apos;t take the flag</target>
             </trans-unit>
-            <trans-unit id="8255844058334930991" datatype="html">
-                <source>Actions sur la simulation</source>
-                <target state="translated">Simulation actions</target>
-            </trans-unit>
             <trans-unit id="8255850283848708847" datatype="html" approved="yes">
                 <source>Voir sur la carte</source>
                 <target state="final">View on the map</target>
@@ -4318,10 +4362,6 @@
                 <source>N&apos;ont pas joué</source>
                 <target state="final">Did not play</target>
             </trans-unit>
-            <trans-unit id="971365202960773828" datatype="html" approved="yes">
-                <source>Masquer les jours précédents</source>
-                <target state="final">Hide previous days</target>
-            </trans-unit>
             <trans-unit id="972573614733386744" datatype="html" approved="yes">
                 <source>naviguer</source>
                 <target state="final">navigate</target>
@@ -4341,6 +4381,10 @@
             <trans-unit id="975229525049090165" datatype="html" approved="yes">
                 <source>Aucun résultat pour</source>
                 <target state="final">No results for</target>
+            </trans-unit>
+            <trans-unit id="978284130887932598" datatype="html">
+                <source>Nouveau scénario</source>
+                <target state="translated">New scenario</target>
             </trans-unit>
             <trans-unit id="6948592133758825600" datatype="html" approved="yes">
                 <source>Dés</source>
@@ -4389,6 +4433,10 @@
             <trans-unit id="869213916176333095" datatype="html">
                 <source>places</source>
                 <target state="translated">spots</target>
+            </trans-unit>
+            <trans-unit id="4465069153818555541" datatype="html">
+                <source>Tour des Gardiens</source>
+                <target state="translated">Guard Tower</target>
             </trans-unit>
             <trans-unit id="8693128769271099009" datatype="html">
                 <source>Saisie manuelle</source>
@@ -4493,6 +4541,10 @@
             <trans-unit id="1670753538069771791" datatype="html">
                 <source>Ajouter une consigne individuelle</source>
                 <target state="translated">Add an individual instruction</target>
+            </trans-unit>
+            <trans-unit id="1679067234351416566" datatype="html">
+                <source>État du tracé</source>
+                <target state="translated">Route status</target>
             </trans-unit>
             <trans-unit id="1526732032249500906" datatype="html" approved="yes">
                 <source>Zone à moitié vide</source>
@@ -4742,10 +4794,6 @@
                 <source>Tout replier</source>
                 <target state="translated">Collapse all</target>
             </trans-unit>
-            <trans-unit id="655568924805273637" datatype="html">
-                <source>Raccourcir la simulation</source>
-                <target state="translated">Shorten the simulation</target>
-            </trans-unit>
             <trans-unit id="6566416674718528586" datatype="html" approved="yes">
                 <source>Nouvelle consigne sur <x id="INTERPOLATION" equiv-text="{{ data.cell_label }}"/></source>
                 <target state="final">New instruction on <x id="INTERPOLATION" equiv-text="{{ data.cell_label }}"/></target>
@@ -4942,6 +4990,10 @@
                 <source>Meute de zombies</source>
                 <target state="final">Pack of zombies</target>
             </trans-unit>
+            <trans-unit id="74804649189337339" datatype="html">
+                <source>Scénario</source>
+                <target state="translated">Scenario</target>
+            </trans-unit>
             <trans-unit id="7486819521897416285" datatype="html" approved="yes">
                 <source>Zone de dépôt</source>
                 <target state="final">Dropzone</target>
@@ -5090,6 +5142,10 @@
                 <source>Banni</source>
                 <target state="translated">Banished</target>
             </trans-unit>
+            <trans-unit id="1604747146693464368" datatype="html">
+                <source>Retenir pour ce jour</source>
+                <target state="translated">Choose for this day</target>
+            </trans-unit>
             <trans-unit id="1610201751434297017" datatype="html" approved="yes">
                 <source>Cette liste a été générée à partir du site MyHordes Optimizer. Vous pouvez la retrouver en suivant [link=<x id="PH" equiv-text="environment.website_url"/>my-town/wishlist]ce lien[/link]</source>
                 <target state="translated">This list was generated from the MyHordes Optimizer website. You can find it by following [link=<x id="PH" equiv-text="environment.website_url"/>my-town/wishlist]this link[/link]</target>
@@ -5097,6 +5153,10 @@
             <trans-unit id="1611354227953581024" datatype="html">
                 <source>Nouvelles pré-villes</source>
                 <target state="translated">New pre-towns</target>
+            </trans-unit>
+            <trans-unit id="1613479457645784744" datatype="html">
+                <source>Le scénario a été modifié entre-temps : il a été rechargé.</source>
+                <target state="translated">The scenario was modified in the meantime: it has been reloaded.</target>
             </trans-unit>
             <trans-unit id="7154378000246014406" datatype="html">
                 <source>Faire une sieste</source>
@@ -5254,6 +5314,10 @@
                 <source>laisser à <x id="target" equiv-text="target"/> PA</source>
                 <target state="translated">leave at <x id="target" equiv-text="target"/> AP</target>
             </trans-unit>
+            <trans-unit id="2576656794363382961" datatype="html">
+                <source>(copie)</source>
+                <target state="translated">(copy)</target>
+            </trans-unit>
             <trans-unit id="258326421230829262" datatype="html">
                 <source>Palier</source>
                 <target state="translated">Level</target>
@@ -5321,10 +5385,6 @@
             <trans-unit id="4003387801369922138" datatype="html" approved="yes">
                 <source>Valider</source>
                 <target state="final">Submit</target>
-            </trans-unit>
-            <trans-unit id="4003726225688362850" datatype="html">
-                <source>Jours de la simulation</source>
-                <target state="translated">Simulation days</target>
             </trans-unit>
             <trans-unit id="4019970245844189228" datatype="html">
                 <source>Épuisée</source>
@@ -5718,10 +5778,6 @@
                 <source>sur la zone visée et les cases adjacentes</source>
                 <target state="final">on the targeted zone and the adjacent zones</target>
             </trans-unit>
-            <trans-unit id="3613040985427859219" datatype="html">
-                <source>Simulations</source>
-                <target state="translated">Simulations</target>
-            </trans-unit>
             <trans-unit id="3620517551192762944" datatype="html" approved="yes">
                 <source>, à qui appartiennent certains éléments graphiques.</source>
                 <target state="final">, who own some of the graphic elements.</target>
@@ -5782,9 +5838,13 @@
                 <source>Commencer</source>
                 <target state="final">Start</target>
             </trans-unit>
-            <trans-unit id="5014256543056130727" datatype="html">
-                <source>La simulation « <x id="name" equiv-text="simulation.name"/> » sera supprimée pour toute la ville.</source>
-                <target state="translated">The simulation &quot;<x id="name" equiv-text="simulation.name"/>&quot; will be deleted for the whole town.</target>
+            <trans-unit id="662531320591450278" datatype="html">
+                <source>Le scénario « <x id="name" equiv-text="simulation.name"/> » sera supprimé pour toute la ville.</source>
+                <target state="translated">The scenario “<x id="name" equiv-text="simulation.name"/>” will be deleted for the whole town.</target>
+            </trans-unit>
+            <trans-unit id="5014035869366510083" datatype="html">
+                <source>Prêt</source>
+                <target state="translated">Ready</target>
             </trans-unit>
             <trans-unit id="5014730264289450708" datatype="html" approved="yes">
                 <source>Tout importer</source>
@@ -5842,6 +5902,10 @@
                 <source>Import réussi</source>
                 <target state="final">Import successful</target>
             </trans-unit>
+            <trans-unit id="7367415997615129720" datatype="html">
+                <source>Proposition retenue</source>
+                <target state="translated">Chosen proposal</target>
+            </trans-unit>
             <trans-unit id="1225196303542670128" datatype="html" approved="yes">
                 <source> L&apos;import se poursuit sur le serveur même si tu quittes cette page. </source>
                 <target state="final"> The import continues on the server even if you leave this page. </target>
@@ -5878,9 +5942,17 @@
                 <source>&lt;p&gt;Sur la page de la tour de guet, un bloc affiche les estimations enregistrées dans MyHordes Optimizer pour l&apos;attaque du jour (paliers de 33 à 100 %) et, si le jeu la montre, celle du lendemain (paliers de 0 à 100 %), ainsi que l&apos;attaque calculée. L&apos;estimation que vous venez de lire dans la page s&apos;affiche en vert.&lt;/p&gt; &lt;p&gt;Le bouton « Enregistrer » l&apos;envoie à MyHordes Optimizer ; « Copier au format forum » copie le tableau (enregistrez d&apos;abord).&lt;/p&gt;</source>
                 <target state="final">&lt;p&gt;On the Watchtower page, a block displays the estimates saved in MyHordes Optimizer for today&apos;s attack (tiers from 33 to 100%) and, if the game shows it, for tomorrow&apos;s (tiers from 0 to 100%), as well as the calculated attack. The estimate you have just read on the page is displayed in green.&lt;/p&gt; &lt;p&gt;The &quot;Save&quot; button sends it to MyHordes Optimizer; &quot;Copy to forum format&quot; copies the table (save first).&lt;/p&gt;</target>
             </trans-unit>
+            <trans-unit id="2705040458732181614" datatype="html">
+                <source>Mon tracé</source>
+                <target state="translated">My route</target>
+            </trans-unit>
             <trans-unit id="2726332745287687610" datatype="html" approved="yes">
                 <source>Estimation d&apos;un éclaireur : entre <x id="min" equiv-text="cell.scout_estimation_min"/> et <x id="max" equiv-text="cell.scout_estimation_max"/> zombies</source>
                 <target state="final">Scout&apos;s estimate: between <x id="min" equiv-text="cell.scout_estimation_min"/> and <x id="max" equiv-text="cell.scout_estimation_max"/> zombies</target>
+            </trans-unit>
+            <trans-unit id="2726757820555351724" datatype="html">
+                <source>Le tracé n&apos;a pas pu être dupliqué.</source>
+                <target state="translated">The route could not be duplicated.</target>
             </trans-unit>
             <trans-unit id="2729697019518368815" datatype="html">
                 <source>Le programme peut encore changer</source>
@@ -6498,6 +6570,10 @@
                 <source>Normal</source>
                 <target state="final">Normal</target>
             </trans-unit>
+            <trans-unit id="7749009362496984194" datatype="html">
+                <source>Tour des Gardiens :</source>
+                <target state="translated">Guard Tower:</target>
+            </trans-unit>
             <trans-unit id="3084598934941552518" datatype="html">
                 <source>Veilleurs par jour</source>
                 <target state="translated">Watchers per day</target>
@@ -6834,6 +6910,10 @@
                 <source>bonus d&apos;évolution perdu</source>
                 <target state="translated">upgrade bonus lost</target>
             </trans-unit>
+            <trans-unit id="1762744125595516692" datatype="html">
+                <source>Actions sur le scénario</source>
+                <target state="translated">Scenario actions</target>
+            </trans-unit>
             <trans-unit id="1569331568164081073" datatype="html" approved="yes">
                 <source>Nombre d&apos;objets de défense installés sur la case</source>
                 <target state="final">Number of installed defense objects in the zone</target>
@@ -6965,6 +7045,10 @@
             <trans-unit id="1382443003773586096" datatype="html">
                 <source>Profil libre</source>
                 <target state="translated">Free profile</target>
+            </trans-unit>
+            <trans-unit id="1382532413768018499" datatype="html">
+                <source>Suit l&apos;expédition</source>
+                <target state="translated">Follows the expedition</target>
             </trans-unit>
             <trans-unit id="1385213127729224414" datatype="html" approved="yes">
                 <source>Affinage en cours sur J<x id="INTERPOLATION" equiv-text="{{ refining_day() }}"/>.</source>
@@ -7258,10 +7342,6 @@
                 <source>Ajouter une simulation</source>
                 <target state="final">Add a simulation</target>
             </trans-unit>
-            <trans-unit id="9014136660724271241" datatype="html">
-                <source>Nouvelle simulation</source>
-                <target state="translated">New simulation</target>
-            </trans-unit>
             <trans-unit id="467171963687435897" datatype="html" approved="yes">
                 <source>Citoyen <x id="id" equiv-text="user_id"/></source>
                 <target state="final">Citizen <x id="id" equiv-text="user_id"/></target>
@@ -7402,10 +7482,6 @@
                 <source>Emoticone</source>
                 <target state="final">Emoticon</target>
             </trans-unit>
-            <trans-unit id="8857404145432361736" datatype="html">
-                <source>Dupliquer la simulation</source>
-                <target state="translated">Duplicate the simulation</target>
-            </trans-unit>
             <trans-unit id="8857495921747113608" datatype="html" approved="yes">
                 <source>Forme de la consigne</source>
                 <target state="final">Instruction shape</target>
@@ -7481,6 +7557,10 @@
             <trans-unit id="5667055925697554131" datatype="html" approved="yes">
                 <source>Sur un serveur</source>
                 <target state="final">On a server</target>
+            </trans-unit>
+            <trans-unit id="7626561282110239116" datatype="html">
+                <source>Ajouter un jour au scénario</source>
+                <target state="translated">Add a day to the scenario</target>
             </trans-unit>
             <trans-unit id="7631405440758027758" datatype="html" approved="yes">
                 <source>Temps</source>
@@ -8054,10 +8134,6 @@
                 <source>Citoyens tués</source>
                 <target state="final">Citizens killed</target>
             </trans-unit>
-            <trans-unit id="1994615918558158165" datatype="html" approved="yes">
-                <source>Afficher les jours précédents (<x id="INTERPOLATION" equiv-text="{{ previous().length }}"/>)</source>
-                <target state="final">Show previous days (<x id="INTERPOLATION" equiv-text="{{ previous().length }}"/>)</target>
-            </trans-unit>
             <trans-unit id="836616707846327731" datatype="html" approved="yes">
                 <source>Rang</source>
                 <target state="final">Rank</target>
@@ -8205,6 +8281,10 @@
             <trans-unit id="1918829248753288689" datatype="html">
                 <source>Du haut des remparts, Vous vous sentez hésitant et le moral faible. Il n&apos;y aura peut-être pas de lendemain pour vous... </source>
                 <target state="translated">From the top of the walls, you feel hesitant and your morale is low. There may be no tomorrow for you... </target>
+            </trans-unit>
+            <trans-unit id="1923313851405754799" datatype="html">
+                <source>Scénarios</source>
+                <target state="translated">Scenarios</target>
             </trans-unit>
             <trans-unit id="1925851199600823942" datatype="html" approved="yes">
                 <source>Options de la catégorie « Informations complémentaires » : elles ajoutent aux pages du jeu des données que MyHordes n&apos;affiche pas.</source>

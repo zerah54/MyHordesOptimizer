@@ -1,19 +1,15 @@
 import { ANIMATION_MODULE_TYPE, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
-import type { Mock } from 'vitest';
 
 import { ApiService } from '../../../_abstract_model/services/api.service';
 import { ListForAddRemove } from '../../../_abstract_model/types/_types';
 import { Item } from '../../../_abstract_model/types/item.class';
-import { ConfirmDialogComponent } from '../../../_shared/confirm-dialog/confirm-dialog.component';
 import { ListElementAddRemoveComponent } from '../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { NightwatchStore, SimulationDayView, SimulationVerdict, SimulationWatcherView } from '../nightwatch.store';
 import { createFakeNightwatchStore, FAKE_NIGHTWATCH_STATE, FakeNightwatchStore } from '../nightwatch.store.fake';
 import { NightwatchSimulationDTO } from '../nightwatch.types';
-import { NightwatchSimulationDialogResult } from './nightwatch-simulation-dialog.component';
 import { NightwatchSimulationsTabComponent } from './nightwatch-simulations-tab.component';
 
 const WOOD: Item = Object.assign(new Item(), { id: 22, uid: 'wood_#00', label: { fr: 'Planche', en: 'Wood' }, img: 'item/item_wood.gif', is_heaver: false });
@@ -21,7 +17,7 @@ const METAL: Item = Object.assign(new Item(), { id: 23, uid: 'metal_#00', label:
 
 /** Simulation de test. */
 function simulation(id: number, name: string, stock: Record<number, number> = {}): NightwatchSimulationDTO {
-    return { id, name, lastDay: 12, stock, version: 1, lastUpdateInfo: null };
+    return { id, name, lastDay: 12, stock, isRetained: false, version: 1, lastUpdateInfo: null };
 }
 
 /** Jour de simulation réduit aux champs affichés. */
@@ -39,12 +35,10 @@ function simDay(day: number, watchers: SimulationWatcherView[], verdict: Simulat
 describe('NightwatchSimulationsTabComponent', (): void => {
     let fake: FakeNightwatchStore;
     let fixture: ComponentFixture<NightwatchSimulationsTabComponent>;
-    let open: Mock;
 
-    /** Rend l'onglet ; les boîtes de dialogue renvoient `dialog_result`. */
-    async function render(dialog_result: NightwatchSimulationDialogResult | boolean | undefined = undefined): Promise<void> {
+    /** Rend l'onglet. */
+    async function render(): Promise<void> {
         fake = createFakeNightwatchStore();
-        open = vi.fn().mockReturnValue({ afterClosed: (): unknown => of(dialog_result) });
         await TestBed.configureTestingModule({
             imports: [NightwatchSimulationsTabComponent],
             providers: [
@@ -52,7 +46,7 @@ describe('NightwatchSimulationsTabComponent', (): void => {
                 { provide: NightwatchStore, useValue: fake.store },
                 { provide: ApiService, useValue: { getItems: (): unknown => of([WOOD, METAL]) } }
             ]
-        }).overrideProvider(MatDialog, { useValue: { open } }).compileComponents();
+        }).compileComponents();
         fixture = TestBed.createComponent(NightwatchSimulationsTabComponent);
         fixture.detectChanges();
         await fixture.whenStable();
@@ -68,18 +62,6 @@ describe('NightwatchSimulationsTabComponent', (): void => {
         return (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
     }
 
-    /** Ouvre le menu de la simulation sélectionnée. */
-    async function openMenu(): Promise<void> {
-        root().querySelector<HTMLButtonElement>('button[data-action="simulation-menu"]')?.click();
-        fixture.detectChanges();
-        await fixture.whenStable();
-    }
-
-    /** Entrée du menu ouvert. */
-    function menuItem(action: string): HTMLButtonElement | null {
-        return document.querySelector<HTMLButtonElement>(`.mat-mdc-menu-panel button[data-action="${action}"]`);
-    }
-
     /**
      * Composant de sac repéré par son attribut `data-bag`.
      * @param {string} name Valeur de `data-bag`.
@@ -88,17 +70,6 @@ describe('NightwatchSimulationsTabComponent', (): void => {
     function bag(name: string): ListElementAddRemoveComponent | undefined {
         return fixture.debugElement.queryAll(By.directive(ListElementAddRemoveComponent))
             .find((element: DebugElement): boolean => element.attributes['data-bag'] === name)?.componentInstance as ListElementAddRemoveComponent | undefined;
-    }
-
-    /**
-     * Réponses successives des boîtes de dialogue.
-     * @param {unknown[]} results Résultat de chaque boîte, dans l'ordre.
-     */
-    function dialogResults(...results: unknown[]): void {
-        open.mockReset();
-        results.forEach((result: unknown): void => {
-            open.mockReturnValueOnce({ afterClosed: (): unknown => of(result) });
-        });
     }
 
     /** Ouvre la simulation 1 (« J36 », dernier jour 12). */
@@ -120,73 +91,13 @@ describe('NightwatchSimulationsTabComponent', (): void => {
         TestBed.resetTestingModule();
     });
 
-    it('affiche une puce par simulation et sélectionne au clic', async (): Promise<void> => {
+    it('les scénarios ne sont plus choisis dans l\'onglet, et les libellés parlent de scénario', async (): Promise<void> => {
         await render();
-        fake.simulations.set([simulation(1, 'J36'), simulation(2, 'Plan B')]);
+        selectSimulation();
+        fake.simulation_days.set([simDay(10, [], null)]);
         fixture.detectChanges();
-
-        const chips: HTMLButtonElement[] = Array.from(root().querySelectorAll<HTMLButtonElement>('button[data-action="select-simulation"]'));
-        expect(chips.map((chip: HTMLButtonElement): string => text(chip))).toEqual(['J36', 'Plan B']);
-        chips[1].click();
-
-        expect(fake.actions.selectSimulation).toHaveBeenCalledWith(2);
-    });
-
-    it('un clic sur la simulation sélectionnée la quitte', async (): Promise<void> => {
-        await render();
-        fake.simulations.set([simulation(1, 'J36')]);
-        fake.selected_simulation_id.set(1);
-        fixture.detectChanges();
-
-        root().querySelector<HTMLButtonElement>('button[data-action="select-simulation"]')?.click();
-
-        expect(fake.actions.selectSimulation).toHaveBeenCalledWith(null);
-    });
-
-    it('« + Simulation » demande nom et dernier jour puis crée', async (): Promise<void> => {
-        await render({ name: 'J36', last_day: 36 });
-
-        root().querySelector<HTMLButtonElement>('button[data-action="new-simulation"]')?.click();
-
-        expect(fake.actions.createSimulation).toHaveBeenCalledWith('J36', 36);
-    });
-
-    it('« + Simulation » désactivé sans droit de modifier les simulations', async (): Promise<void> => {
-        await render();
-        fake.can_edit_simulations.set(false);
-        fixture.detectChanges();
-
-        expect(root().querySelector<HTMLButtonElement>('button[data-action="new-simulation"]')?.disabled).toBe(true);
-    });
-
-    it('menu : renommer, changer le dernier jour, dupliquer', async (): Promise<void> => {
-        await render({ name: 'Autre', last_day: 20 });
-        fake.simulations.set([simulation(1, 'J36')]);
-        fake.selected_simulation_id.set(1);
-        fixture.detectChanges();
-
-        await openMenu();
-        menuItem('rename')?.click();
-        await openMenu();
-        menuItem('last-day')?.click();
-        await openMenu();
-        menuItem('duplicate')?.click();
-
-        expect(fake.actions.renameSimulation).toHaveBeenCalledWith('Autre');
-        expect(fake.actions.setSimulationLastDay).toHaveBeenCalledWith(20);
-        expect(fake.actions.duplicateSimulation).toHaveBeenCalledWith('Autre');
-    });
-
-    it('menu : supprimer après confirmation', async (): Promise<void> => {
-        await render(true);
-        fake.simulations.set([simulation(1, 'J36')]);
-        fake.selected_simulation_id.set(1);
-        fixture.detectChanges();
-
-        await openMenu();
-        menuItem('delete')?.click();
-
-        expect(fake.actions.deleteSimulation).toHaveBeenCalled();
+        expect(root().querySelector('button[data-action="select-simulation"]')).toBeNull();
+        expect(root().querySelector('.days')?.getAttribute('aria-label')).toBe('Jours du scénario');
     });
 
     it('frise : une carte par jour (verdict, veilleurs) ; clic sur un jour ; tableau limité aux citoyens qui veillent', async (): Promise<void> => {
@@ -228,27 +139,16 @@ describe('NightwatchSimulationsTabComponent', (): void => {
         expect(root().querySelector('mho-nightwatch-simulation-day input[data-field="wall"]')).not.toBeNull();
     });
 
-    it('raccourcir le dernier jour demande confirmation ; annuler ne change rien', async (): Promise<void> => {
+    it('frise : scénario arrêté avant le jour courant, « + » le prolonge jusqu\'au jour courant', async (): Promise<void> => {
         await render();
-        selectSimulation();
-        dialogResults({ name: null, last_day: 10 }, false);
+        fake.simulations.set([{ ...simulation(1, 'J36'), lastDay: 7 }]);
+        fake.selected_simulation_id.set(1);
+        fake.simulation_days.set([simDay(7, [], null)]);
+        fixture.detectChanges();
 
-        await openMenu();
-        menuItem('last-day')?.click();
-
-        expect(open).toHaveBeenCalledTimes(2);
-        expect(open.mock.calls[1][0]).toBe(ConfirmDialogComponent);
-        expect(fake.actions.setSimulationLastDay).not.toHaveBeenCalled();
-    });
-
-    it('raccourcir le dernier jour après confirmation → setSimulationLastDay', async (): Promise<void> => {
-        await render();
-        selectSimulation();
-        dialogResults({ name: null, last_day: 10 }, true);
-
-        await openMenu();
-        menuItem('last-day')?.click();
-
+        const add: HTMLButtonElement | null = root().querySelector<HTMLButtonElement>('button[data-action="add-day"]');
+        expect(text(add)).toContain('J 10');
+        add?.click();
         expect(fake.actions.setSimulationLastDay).toHaveBeenCalledWith(10);
     });
 
@@ -266,18 +166,6 @@ describe('NightwatchSimulationsTabComponent', (): void => {
         fake.can_edit_simulations.set(false);
         fixture.detectChanges();
         expect(root().querySelector('button[data-action="add-day"]')).toBeNull();
-    });
-
-    it('allonger le dernier jour : sans confirmation', async (): Promise<void> => {
-        await render();
-        selectSimulation();
-        dialogResults({ name: null, last_day: 15 });
-
-        await openMenu();
-        menuItem('last-day')?.click();
-
-        expect(open).toHaveBeenCalledTimes(1);
-        expect(fake.actions.setSimulationLastDay).toHaveBeenCalledWith(15);
     });
 
     it('stock de départ replié : nombre d\'objets en résumé, contenu rendu à l\'ouverture seulement', async (): Promise<void> => {

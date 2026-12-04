@@ -11,7 +11,7 @@ import { MapRoutesStore } from './map-routes.store';
 function route(id: number, version: number = 0, label: string = `Tracé ${id}`): MapRoute {
     const dto: MapRouteDTO = {
         id, label, color: 'blue', authorId: 1, authorName: null, isPrivate: false, isEditableByAll: true, sharedUserIds: [],
-        cells: [{ x: 0, y: 0 }, { x: 1, y: 0 }], stops: [], length: 1, version, canEdit: true, linkedParts: [], lastUpdateInfo: null
+        cells: [{ x: 0, y: 0 }, { x: 1, y: 0 }], stops: [], length: 1, version, canEdit: true, isReady: true, linkedParts: [], lastUpdateInfo: null
     };
     return new MapRoute(dto);
 }

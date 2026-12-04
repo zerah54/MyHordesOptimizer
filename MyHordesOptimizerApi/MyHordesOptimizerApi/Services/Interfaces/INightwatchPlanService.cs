@@ -21,22 +21,25 @@ namespace MyHordesOptimizerApi.Services.Interfaces
         /// <summary>État réel de la ville (lecture BDD seule) pour planifier la veille du jour <paramref name="day"/> ; vide pour un non-citoyen.</summary>
         Task<NightwatchStateDto> GetStateAsync(int mapId, int day);
 
-        /// <summary>Supprime une proposition de la ville.</summary>
+        /// <summary>Supprime une proposition, sauf la dernière de son jour dans son scénario ou une effective d'un jour passé ; si elle était retenue, la plus ancienne restante le devient.</summary>
         Task DeletePlanAsync(int mapId, int planId);
 
-        /// <summary>Rend une proposition effective pour son jour ; les autres du jour ne le sont plus.</summary>
-        Task<NightwatchPlanDto> SetEffectiveAsync(int mapId, int planId);
+        /// <summary>Retient une proposition pour son jour dans son scénario (la version ne bouge pas) ; refusé pour un jour passé.</summary>
+        Task<NightwatchPlanDto> RetainPlanAsync(int mapId, int planId);
+
+        /// <summary>Retient un scénario pour la ville : ses propositions retenues deviennent effectives à partir du jour courant.</summary>
+        Task<NightwatchSimulationDto> RetainSimulationAsync(int mapId, int simulationId);
 
         /// <summary>
-        /// Crée (sans Id) une simulation et une proposition non effective par jour, du jour courant au dernier jour ; ou la modifie
-        /// (version obligatoire) : allonger crée les jours manquants, raccourcir supprime les propositions au-delà, sauf une effective qui est détachée.
+        /// Crée (sans Id) un scénario et une proposition retenue par jour, du jour courant au dernier jour (retenu pour la ville s'il est le premier) ;
+        /// ou le modifie (version obligatoire) : allonger crée les jours manquants, raccourcir supprime les propositions au-delà.
         /// </summary>
         Task<NightwatchSimulationDto> SaveSimulationAsync(int mapId, NightwatchSimulationRequestDto request);
 
-        /// <summary>Copie une simulation et le contenu de ses propositions des jours non passés, copies non effectives.</summary>
+        /// <summary>Copie un scénario, ses propositions des jours non passés et leurs étoiles ; la copie n'est pas retenue pour la ville.</summary>
         Task<NightwatchSimulationDto> DuplicateSimulationAsync(int mapId, int simulationId, string name);
 
-        /// <summary>Supprime une simulation : ses propositions effectives sont détachées, les autres supprimées.</summary>
+        /// <summary>Supprime un scénario et ses propositions ; refusé s'il est retenu ou porte une proposition effective d'un jour passé.</summary>
         Task DeleteSimulationAsync(int mapId, int simulationId);
     }
 }

@@ -89,11 +89,11 @@ describe('NightwatchComponent', (): void => {
         expect(join).not.toHaveBeenCalled();
     });
 
-    it('propose les onglets Simulations, Plan, Bilan et Soir de veille', async (): Promise<void> => {
+    it('propose les onglets Simulation, Plan, Bilan et Soir de veille', async (): Promise<void> => {
         await render();
 
         const labels: string[] = Array.from(root().querySelectorAll('[role="tab"]')).map((tab: Element): string => tab.textContent?.trim() ?? '');
-        expect(labels).toEqual(['Simulations', 'Plan', 'Bilan', 'Soir de veille']);
+        expect(labels).toEqual(['Simulation', 'Plan', 'Bilan', 'Soir de veille']);
     });
 
     it('ouvre l\'onglet Plan par défaut', async (): Promise<void> => {

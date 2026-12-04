@@ -62,8 +62,12 @@ namespace MyHordesOptimizerApi.Services.Interfaces
         /// <summary>Évolutions des chantiers par uid, statiques (Data/Buildings/upgrades.json de l'extracteur).</summary>
         Dictionary<string, BuildingUpgradeCodeModel> GetBuildingUpgrades();
         Dictionary<string, string> GetItemEmotes();
-        MyHordesOptimizerMapDto GetMap(int townId);
-        IEnumerable<MyHordesOptimizerMapDigDto> GetMapDigs(int townId);
+        /// <summary>Carte actuelle, ou à la version <paramref name="versionId"/> ; null si cette version n'est pas visible pour la ville.</summary>
+        MyHordesOptimizerMapDto? GetMap(int townId, int? versionId = null);
+        /// <summary>Fouilles actuelles, ou à la version <paramref name="versionId"/> ; null si cette version n'est pas visible pour la ville.</summary>
+        IEnumerable<MyHordesOptimizerMapDigDto>? GetMapDigs(int townId, int? versionId = null);
+        /// <summary>Versions visibles de la carte, triées par id croissant.</summary>
+        List<MapVersionDto> GetMapVersions(int townId);
         List<MyHordesOptimizerMapDigDto> CreateOrUpdateMapDigs(int townId, int userId, List<MyHordesOptimizerMapDigDto> requests);
         void DeleteMapDigs(int idCell, int diggerId, int day);
         IEnumerable<MyHordesOptimizerMapUpdateDto> GetMapUpdates(int townId);

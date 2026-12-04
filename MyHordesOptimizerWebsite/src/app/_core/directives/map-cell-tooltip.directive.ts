@@ -23,6 +23,8 @@ export class MapCellTooltipDirective implements OnDestroy {
     public mhoMapCellTooltipAllItems: InputSignal<Item[]> = input.required();
     /** Objets repérés sur la carte : mis en tête et surlignés dans la liste des objets. */
     public mhoMapCellTooltipSpottedItems: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(NO_SPOTTED_ITEMS);
+    /** Version passée de la carte : l'infobulle n'affiche pas les consignes du jour. */
+    public mhoMapCellTooltipReadOnly: InputSignal<boolean> = input<boolean>(false);
 
     private overlayRef: OverlayRef | null = null;
 
@@ -73,6 +75,7 @@ export class MapCellTooltipDirective implements OnDestroy {
         componentRef.instance.allItems.set(this.mhoMapCellTooltipAllItems());
         componentRef.instance.allRuins.set(this.mhoMapCellTooltipAllRuins());
         componentRef.instance.spottedItems.set(this.mhoMapCellTooltipSpottedItems());
+        componentRef.instance.readOnly.set(this.mhoMapCellTooltipReadOnly());
     }
 
     /** Survol uniquement : au toucher, c'est le panneau de détail de la case qui s'ouvre. */

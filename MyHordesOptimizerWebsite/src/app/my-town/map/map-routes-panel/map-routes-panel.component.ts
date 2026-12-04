@@ -19,9 +19,9 @@ import { IconApComponent } from '../../../_shared/icon-ap/icon-ap.component';
 import { orderCountLabel } from '../../expeditions/expedition-orders/order-labels';
 import { RouteOrderCount } from '../map-orders/map-cell-orders';
 import { buildRouteDetail, cellsByCoordinates, citizenName, MapRouteDetail, routeSubtitle } from '../map-routes/map-route-detail';
-import { MapRouteGroup, MapRouteView } from '../map-routes/map-route-views';
+import { MapRouteView } from '../map-routes/map-route-views';
 import { MapRoutesStatus } from '../map-routes/map-routes.store';
-import { MapRouteKey } from '../map-routes/map-routes-display';
+import { MapRouteGroup, MapRouteKey } from '../map-routes/map-routes-display';
 
 const angular_common: Imports = [NgTemplateOutlet, RouterLink];
 const material_modules: Imports = [MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule];
@@ -70,6 +70,24 @@ const COLOR_LABELS: Readonly<Record<MapRouteColor, string>> = {
     plum: $localize`Prune`
 };
 
+/** Section de la liste : un groupe, son titre et ses lignes. */
+interface MapRouteSection {
+    readonly group: MapRouteGroup;
+    readonly title: string;
+    readonly items: readonly MapRouteItem[];
+    readonly foldable: boolean;
+    readonly open: boolean;
+}
+
+const SECTION_TITLES: readonly { readonly group: MapRouteGroup; readonly title: string }[] = [
+    { group: 'mine', title: $localize`Mon tracé` },
+    { group: 'today', title: $localize`Expéditions du jour` },
+    { group: 'free', title: $localize`Sans expédition` },
+    { group: 'not_ready', title: $localize`Tracés non prêts` },
+    { group: 'previous', title: $localize`Jours précédents` },
+    { group: 'game', title: $localize`Créés dans MyHordes` }
+];
+
 /**
  * Onglet « Tracés » du panneau de la carte : tracés de la ville par groupe, œil, fiche du tracé choisi,
  * couleur « pour moi seulement » ou commune, et accès à la saisie. Composant de présentation : les réglages
@@ -87,7 +105,8 @@ export class MapRoutesPanelComponent {
     public readonly status: InputSignal<MapRoutesStatus> = input.required();
     public readonly access: InputSignal<MapRouteAccess | null> = input.required();
     public readonly selectedKey: InputSignal<MapRouteKey | null> = input.required();
-    public readonly showPreviousDays: InputSignal<boolean> = input.required();
+    /** Groupes dépliés ; « mine » est toujours déplié. */
+    public readonly expandedGroups: InputSignal<readonly MapRouteGroup[]> = input.required();
     public readonly map: InputSignal<Town | undefined> = input.required();
     public readonly allRuins: InputSignal<readonly Ruin[] | undefined> = input.required();
     public readonly allCitizens: InputSignal<readonly Citizen[] | undefined> = input.required();
@@ -96,8 +115,8 @@ export class MapRoutesPanelComponent {
 
     public readonly selectedKeyChange: OutputEmitterRef<MapRouteKey | null> = output();
     public readonly visibilityToggled: OutputEmitterRef<MapRouteKey> = output();
-    public readonly showAllRequested: OutputEmitterRef<void> = output();
-    public readonly showPreviousDaysChange: OutputEmitterRef<boolean> = output();
+    public readonly groupToggled: OutputEmitterRef<MapRouteGroup> = output();
+    public readonly hideAllRequested: OutputEmitterRef<void> = output();
     public readonly personalColorChange: OutputEmitterRef<MapRoutePersonalColor> = output();
     public readonly createRequested: OutputEmitterRef<void> = output();
     public readonly editRequested: OutputEmitterRef<MapRoute> = output();
@@ -105,6 +124,8 @@ export class MapRoutesPanelComponent {
     public readonly commonColorChange: OutputEmitterRef<MapRouteCommonColor> = output();
     /** « Copier dans MHO » sur un itinéraire du jeu. */
     public readonly copyRequested: OutputEmitterRef<MapRouteGame> = output();
+    /** « Dupliquer » sur un tracé MHO. */
+    public readonly duplicateRequested: OutputEmitterRef<MapRoute> = output();
 
     protected readonly color_options: readonly MapRouteColorOption[] = MAP_ROUTE_COLORS.map((color: MapRouteColor): MapRouteColorOption => ({
         color,
@@ -141,12 +162,21 @@ export class MapRoutesPanelComponent {
         });
     });
 
-    protected readonly today: Signal<MapRouteItem[]> = computed((): MapRouteItem[] => this.inGroup('today'));
-    protected readonly free: Signal<MapRouteItem[]> = computed((): MapRouteItem[] => this.inGroup('free'));
-    protected readonly previous: Signal<MapRouteItem[]> = computed((): MapRouteItem[] => this.inGroup('previous'));
-    protected readonly game: Signal<MapRouteItem[]> = computed((): MapRouteItem[] => this.inGroup('game'));
+    /** Sections non vides dans l'ordre d'affichage ; « mine » n'est jamais repliable. */
+    protected readonly sections: Signal<MapRouteSection[]> = computed((): MapRouteSection[] => {
+        const expanded: readonly MapRouteGroup[] = this.expandedGroups();
+        return SECTION_TITLES
+            .map(({ group, title }: { group: MapRouteGroup; title: string }): MapRouteSection => ({
+                group,
+                title,
+                items: this.inGroup(group),
+                foldable: group !== 'mine',
+                open: group === 'mine' || expanded.includes(group)
+            }))
+            .filter((section: MapRouteSection): boolean => section.items.length > 0);
+    });
 
-    protected readonly has_hidden: Signal<boolean> = computed((): boolean => this.views().some((view: MapRouteView): boolean => view.hidden));
+    protected readonly has_shown: Signal<boolean> = computed((): boolean => this.views().some((view: MapRouteView): boolean => view.shown));
 
     protected readonly selected: Signal<MapRouteItem | null> = computed((): MapRouteItem | null => {
         const key: MapRouteKey | null = this.selectedKey();

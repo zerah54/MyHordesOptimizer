@@ -20,6 +20,7 @@ using MyHordesOptimizerApi.Services.Impl;
 using MyHordesOptimizerApi.Services.Impl.ExternalTools;
 using MyHordesOptimizerApi.Services.Impl.Import;
 using MyHordesOptimizerApi.Services.Impl.Locking;
+using MyHordesOptimizerApi.Services.Impl.Maps.History;
 using MyHordesOptimizerApi.Services.Interfaces;
 using MyHordesOptimizerApi.Services.Interfaces.ExternalTools;
 using MyHordesOptimizerApi.Services.Interfaces.Import;
@@ -69,7 +70,8 @@ builder.Services.AddControllers(config =>
     .AddApplicationPart(typeof(MyHordesOptimizerApi.Controllers.MinesweeperController).Assembly);
 builder.Services.AddHttpClient();
 builder.Services.AddTransient<IMyHordesOptimizerSqlConfiguration, MyHordesOptimizerSqlConfiguration>();
-builder.Services.AddDbContext<MhoContext>(ServiceLifetime.Transient);
+builder.Services.AddScoped<MapHistoryInterceptor>();
+builder.Services.AddDbContext<MhoContext>((sp, options) => options.AddInterceptors(sp.GetRequiredService<MapHistoryInterceptor>()), ServiceLifetime.Transient);
 
 // IUserInfoProvider/AutoMapper : requis par JwtActionFilter/ApiExceptionFilter, sans quoi le
 // contrôleur de test lui-même échoue à se construire (voir MinesweeperController).

@@ -169,6 +169,20 @@ a {
 }
 
 // Menu des jours de mho-day-selector : grille compacte (panneau d'overlay hors du composant, ciblé par sa classe).
+/* Listes de jours et de versions : lignes serrées, défilement avant de couvrir l'écran. */
+.mat-mdc-menu-panel.mho-days-menu,
+.mat-mdc-menu-panel.mho-versions-menu {
+    max-height: min(50vh, 320px);
+
+    .mat-mdc-menu-content {
+        padding: 4px 0;
+    }
+
+    .mat-mdc-menu-item {
+        min-height: 32px;
+    }
+}
+
 .mat-mdc-menu-panel.mho-days-menu {
     @include mat.menu-overrides((item-leading-spacing: 0.5em, item-trailing-spacing: 0.5em));
 

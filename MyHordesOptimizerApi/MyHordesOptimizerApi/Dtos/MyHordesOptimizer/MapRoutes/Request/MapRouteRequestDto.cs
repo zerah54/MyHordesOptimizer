@@ -18,6 +18,9 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.MapRoutes.Request
         public bool IsPrivate { get; set; }
         public bool IsEditableByAll { get; set; }
 
+        /// <summary>Absent : état conservé (en préparation à la création). Ignoré pour un tracé lié à une expédition.</summary>
+        public bool? IsReady { get; set; }
+
         /// <summary>Citoyens autorisés à voir le tracé privé ; ignoré pour un tracé visible de toute la ville.</summary>
         public List<int>? SharedUserIds { get; set; }
 

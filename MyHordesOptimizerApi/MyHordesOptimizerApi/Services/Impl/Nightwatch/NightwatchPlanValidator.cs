@@ -35,6 +35,11 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             Check(day >= 1, $"Jour {day} invalide : le premier jour est le 1.");
         }
 
+        public static int RequireSimulation(int? simulationId)
+        {
+            return simulationId ?? throw new MhoTechnicalException("Une proposition appartient toujours à un scénario.");
+        }
+
         public static string SerializeContent(NightwatchPlanContentDto? content)
         {
             if (content is null)
@@ -76,11 +81,11 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             return json;
         }
 
-        /// <summary>Valide une simulation (nom, dernier jour au moins égal au jour courant, stock borné) ; renvoie le nom normalisé.</summary>
-        public static string ValidateSimulation(NightwatchSimulationRequestDto request, int currentDay)
+        /// <summary>Valide une simulation (nom, dernier jour au moins égal au jour courant sauf s'il est inchangé, stock borné) ; renvoie le nom normalisé.</summary>
+        public static string ValidateSimulation(NightwatchSimulationRequestDto request, int currentDay, int? existingLastDay = null)
         {
             var name = NormalizeName(request.Name);
-            Check(request.LastDay >= currentDay, "Le dernier jour de la simulation ne peut pas précéder le jour courant.");
+            Check(request.LastDay >= currentDay || request.LastDay == existingLastDay, "Le dernier jour de la simulation ne peut pas précéder le jour courant.");
             Check(request.Stock.Count <= MaxItems, "Trop d'objets dans le stock.");
             Check(request.Stock.Values.All(quantity => quantity >= 0 && quantity <= MaxQuantity), "Stock invalide.");
             return name;

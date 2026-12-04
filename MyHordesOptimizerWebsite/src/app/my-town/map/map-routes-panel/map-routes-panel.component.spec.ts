@@ -11,7 +11,7 @@ import { MapRouteAccess } from '../../../_abstract_model/types/map-routes.class'
 import { Town } from '../../../_abstract_model/types/town.class';
 import { buildRouteViews, MapRouteView } from '../map-routes/map-route-views';
 import { MapRoutesStatus } from '../map-routes/map-routes.store';
-import { DEFAULT_ROUTES_DISPLAY, MapRouteKey, MapRoutesDisplay } from '../map-routes/map-routes-display';
+import { DEFAULT_ROUTES_DISPLAY, MapRouteGroup, MapRouteKey, MapRoutesDisplay } from '../map-routes/map-routes-display';
 import { MapRouteCommonColor, MapRoutePersonalColor, MapRoutesPanelComponent } from './map-routes-panel.component';
 
 const CITIZEN: MapRouteAccess = { is_citizen: true, is_current_town: true, can_create: true };
@@ -20,12 +20,12 @@ function route(id: number, label: string, overrides: Partial<MapRouteDTO> = {}):
     return new MapRoute({
         id, label, color: 'violet', authorId: 1, authorName: 'Zerah', isPrivate: false, isEditableByAll: true, sharedUserIds: [],
         cells: [{ x: 2, y: 2 }, { x: 2, y: 1 }, { x: 2, y: 2 }], stops: [], length: 2, version: 0, canEdit: true, linkedParts: [],
-        lastUpdateInfo: null, ...overrides
+        lastUpdateInfo: null, isReady: true, ...overrides
     });
 }
 
 function part(day: number): MapRouteLinkedPartDTO {
-    return { expeditionId: 3, partId: 8, day, expeditionLabel: 'Expé Nord', partPosition: 1 };
+    return { expeditionId: 3, partId: 8, day, expeditionLabel: 'Expé Nord', partPosition: 1, isMine: false, isExpeditionReady: false };
 }
 
 function citizen(id: number, name: string): Citizen {
@@ -76,7 +76,7 @@ describe('MapRoutesPanelComponent', (): void => {
         fixture.componentRef.setInput('status', options.status ?? 'loaded');
         fixture.componentRef.setInput('access', options.access === undefined ? CITIZEN : options.access);
         fixture.componentRef.setInput('selectedKey', options.selected ?? null);
-        fixture.componentRef.setInput('showPreviousDays', display.show_previous_days);
+        fixture.componentRef.setInput('expandedGroups', display.expanded);
         fixture.componentRef.setInput('map', town());
         fixture.componentRef.setInput('allRuins', []);
         fixture.componentRef.setInput('allCitizens', [citizen(1, 'Zerah'), citizen(4, 'Silex'), citizen(6, 'Morvax')]);
@@ -105,23 +105,42 @@ describe('MapRoutesPanelComponent', (): void => {
         expect(render([], { status: 'error', access: null }).textContent).toContain('n\'ont pas pu être chargés');
     });
 
-    it('groups routes: today, without expedition, MyHordes; previous days behind a toggle', (): void => {
+    it('lists sections in order, mine without a fold button, the others folded unless expanded', (): void => {
         const game: MapRouteGame = new MapRouteGame({ id: 2, authorId: 6, label: 'Lac', length: 2, stops: [{ x: 2, y: 2 }, { x: 2, y: 0 }] });
+        const mine: MapRouteLinkedPartDTO = { ...part(5), isMine: true };
         const element: HTMLElement = render([
-            route(1, 'Libre'),
-            route(2, 'Du jour', { linkedParts: [part(5)] }),
-            route(3, 'Hier', { linkedParts: [part(4)] })
+            route(1, 'Libre', { isReady: true }),
+            route(2, 'Du jour', { linkedParts: [part(5)], isReady: true }),
+            route(3, 'Hier', { linkedParts: [part(4)] }),
+            route(4, 'Brouillon', { isReady: false }),
+            route(5, 'Le mien', { linkedParts: [mine], isReady: true })
         ], { game: [game] });
 
-        expect(sectionTitles(element)).toEqual(['Expéditions du jour (1)', 'Sans expédition (1)', 'Créés dans MyHordes (1)']);
-        expect(element.querySelector('.toggle-previous')?.textContent).toContain('(1)');
+        expect(sectionTitles(element)).toEqual([
+            'Mon tracé (1)', 'Expéditions du jour (1)', 'Sans expédition (1)', 'Tracés non prêts (1)', 'Jours précédents (1)', 'Créés dans MyHordes (1)'
+        ]);
+        const headers: HTMLElement[] = Array.from(element.querySelectorAll('.routes-section'));
+        expect(headers[0].querySelector('button')).toBeNull();
+        expect(headers[1].querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
+        expect(headers[3].querySelector('button')?.getAttribute('aria-expanded')).toBe('false');
+        expect(element.querySelectorAll('.routes-list').length).toBe(3);
+        expect(element.textContent).toContain('Le mien');
+        expect(element.textContent).not.toContain('Brouillon');
+    });
 
-        let shown: boolean | undefined;
-        fixture.componentInstance.showPreviousDaysChange.subscribe((value: boolean): void => {
-            shown = value;
+    it('unfolds a group listed in expandedGroups and emits groupToggled on header click', (): void => {
+        const element: HTMLElement = render([route(4, 'Brouillon', { isReady: false })], { display: { ...DEFAULT_ROUTES_DISPLAY, expanded: ['not_ready'] } });
+        const toggled: MapRouteGroup[] = [];
+        fixture.componentInstance.groupToggled.subscribe((group: MapRouteGroup): void => {
+            toggled.push(group);
         });
-        (element.querySelector('.toggle-previous') as HTMLButtonElement).click();
-        expect(shown).toBe(true);
+
+        const header: HTMLButtonElement = element.querySelector('.routes-section button') as HTMLButtonElement;
+        expect(header.getAttribute('aria-expanded')).toBe('true');
+        expect(element.textContent).toContain('Brouillon');
+        header.click();
+
+        expect(toggled).toEqual(['not_ready']);
     });
 
     it('describes each route: author, linked part, one-way, AP, private shares', (): void => {
@@ -141,30 +160,37 @@ describe('MapRoutesPanelComponent', (): void => {
         expect(one_way.textContent).toContain('edit_off');
     });
 
-    it('emits the eye toggle, the selection and "show all"', (): void => {
-        const element: HTMLElement = render([route(1, 'Libre')], { display: { ...DEFAULT_ROUTES_DISPLAY, hidden: ['mho-1'] } });
+    it('emits the eye toggle, the selection and "hide all"', (): void => {
+        const element: HTMLElement = render([route(1, 'Libre', { isReady: true })]);
         const toggled: MapRouteKey[] = [];
         const selected: (MapRouteKey | null)[] = [];
-        let show_all: number = 0;
+        let hide_all: number = 0;
         fixture.componentInstance.visibilityToggled.subscribe((key: MapRouteKey): void => {
             toggled.push(key);
         });
         fixture.componentInstance.selectedKeyChange.subscribe((key: MapRouteKey | null): void => {
             selected.push(key);
         });
-        fixture.componentInstance.showAllRequested.subscribe((): void => {
-            show_all++;
+        fixture.componentInstance.hideAllRequested.subscribe((): void => {
+            hide_all++;
         });
 
         expect(element.querySelector('.route-item')?.classList).toContain('off');
         expect(element.querySelector('.eye')?.getAttribute('aria-label')).toBe('Afficher Libre');
+        expect(element.querySelector('.hide-all')).toBeNull();
         (element.querySelector('.eye') as HTMLButtonElement).click();
         (element.querySelector('.route-main') as HTMLButtonElement).click();
-        (element.querySelector('.show-all') as HTMLButtonElement).click();
 
         expect(toggled).toEqual(['mho-1']);
         expect(selected).toEqual(['mho-1']);
-        expect(show_all).toBe(1);
+
+        const shown: HTMLElement = render([route(1, 'Libre', { isReady: true })], { display: { ...DEFAULT_ROUTES_DISPLAY, shown: ['mho-1'] } });
+        fixture.componentInstance.hideAllRequested.subscribe((): void => {
+            hide_all++;
+        });
+        expect(shown.querySelector('.eye mat-icon')?.textContent).toBe('visibility');
+        (shown.querySelector('.hide-all') as HTMLButtonElement).click();
+        expect(hide_all).toBe(1);
     });
 
     it('a second click on the selected route deselects it', (): void => {
@@ -197,6 +223,29 @@ describe('MapRoutesPanelComponent', (): void => {
         expect(card).toContain('Expé Nord · partie 2 · J5');
         expect(element.querySelector('.route-detail a.detail-link')?.getAttribute('href')).toBe('/expeditions?day=5');
         expect(card).not.toContain('Consignes');
+    });
+
+    it('shows the state of the selected route, following its expedition when linked', (): void => {
+        const ready: string = render([route(1, 'Libre', { isReady: true })], { selected: 'mho-1' }).querySelector('.detail-fields')?.textContent?.replace(/\s+/g, ' ') ?? '';
+        expect(ready).toContain('ÉtatPrêt');
+        expect(ready).not.toContain('suit l\'expédition');
+        const draft: string = render([route(1, 'Libre', { linkedParts: [part(5)], isReady: false })], { selected: 'mho-1' }).querySelector('.detail-fields')?.textContent?.replace(/\s+/g, ' ') ?? '';
+        expect(draft).toContain('En préparation · suit l\'expédition');
+    });
+
+    it('offers to duplicate a MHO route to those who may create, even without edit rights', (): void => {
+        const original: MapRoute = route(1, 'Libre', { canEdit: false });
+        const element: HTMLElement = render([original], { selected: 'mho-1' });
+        const duplicated: MapRoute[] = [];
+        fixture.componentInstance.duplicateRequested.subscribe((value: MapRoute): void => {
+            duplicated.push(value);
+        });
+
+        (buttonWithText(element.querySelector('.detail-actions') as HTMLElement, 'Dupliquer') as HTMLButtonElement).click();
+
+        expect(duplicated).toEqual([original]);
+        const observer: HTMLElement = render([original], { selected: 'mho-1', access: { ...CITIZEN, can_create: false } });
+        expect(buttonWithText(observer, 'Dupliquer')).toBeUndefined();
     });
 
     it('copies a game route into MHO from its card, for those who may create routes', (): void => {
@@ -310,7 +359,7 @@ describe('MapRoutesPanelComponent', (): void => {
 
         expect(edited).toEqual([editable]);
         expect(deleted).toEqual([editable]);
-        const read_only: HTMLElement = render([route(1, 'Libre', { canEdit: false })], { selected: 'mho-1' });
+        const read_only: HTMLElement = render([route(1, 'Libre', { canEdit: false })], { selected: 'mho-1', access: { ...CITIZEN, can_create: false } });
         expect(read_only.querySelector('.detail-actions')).toBeNull();
         expect(buttonWithText(read_only, 'Changer pour tous')).toBeUndefined();
     });

@@ -75,7 +75,7 @@ describe('PlanningKpisComponent', (): void => {
         await render();
         fake.evaluation.set({
             ...fake.evaluation() as DayEvaluation,
-            defenseGains: { buildings: 330, repairs: 0, homes: 12, votes: 13, sources: 0, losses: 5, total: 350 }
+            defenseGains: { buildings: 330, repairs: 0, homes: 12, votes: 13, sources: 0, guardTower: 0, losses: 5, total: 350 }
         });
         fixture.detectChanges();
 
@@ -87,6 +87,21 @@ describe('PlanningKpisComponent', (): void => {
         expect(gain('total')).toContain('+350');
         expect(gain('repairs')).toBeUndefined();
         expect(gain('sources')).toBeUndefined();
+        expect(gain('guard-tower')).toBeUndefined();
+        expect(root().querySelector('[data-field="guard-tower"]')).toBeNull();
+    });
+
+    it('Tour des gardiens : gain prévu et compteur passages faits + prévus / plafond', async (): Promise<void> => {
+        await render();
+        fake.evaluation.set({
+            ...fake.evaluation() as DayEvaluation,
+            defenseGains: { buildings: 0, repairs: 0, homes: 0, votes: 0, sources: 0, guardTower: 25, losses: 0, total: 25 },
+            guardTower: { done: 20, planned: 25, max: 150 }
+        });
+        fixture.detectChanges();
+
+        expect(root().querySelector('.kpi.defense [data-field="gain-guard-tower"]')?.textContent).toContain('+25');
+        expect(root().querySelector('.kpi.defense [data-field="guard-tower"]')?.textContent?.replace(/\s+/g, ' ')).toContain('45 / 150');
     });
 
     it('affiche les PA restants de chaque poche, négatifs en évidence', async (): Promise<void> => {

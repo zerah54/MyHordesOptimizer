@@ -188,28 +188,16 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             }
             else
             {
-                bool isEffective;
-                if (request.SimulationId.HasValue)
+                var simulationId = NightwatchPlanValidator.RequireSimulation(request.SimulationId);
+                var simulation = await FindSimulationOrThrowAsync(town, mapId, simulationId);
+                if (request.Day < town.Day || request.Day > simulation.LastDay)
                 {
-                    var simulation = await FindSimulationOrThrowAsync(town, mapId, request.SimulationId.Value);
-                    if (request.Day < town.Day || request.Day > simulation.LastDay)
-                    {
-                        throw new MhoTechnicalException($"Le jour {request.Day} est hors de la simulation {request.SimulationId} (jour {town.Day} à {simulation.LastDay}).");
-                    }
-                    if (await DbContext.TownNightwatchPlans.AnyAsync(row => row.IdTownNightwatchSimulation == request.SimulationId.Value && row.Day == request.Day))
-                    {
-                        throw new MhoTechnicalException($"La simulation {request.SimulationId} a déjà une proposition le jour {request.Day}.");
-                    }
-                    isEffective = false;
-                }
-                else
-                {
-                    isEffective = !await DbContext.TownNightwatchPlans.AnyAsync(row => row.IdTown == town.IdTown && row.Day == request.Day && row.IsEffective);
+                    throw new MhoTechnicalException($"Le jour {request.Day} est hors du scénario {simulationId} (jour {town.Day} à {simulation.LastDay}).");
                 }
                 plan = new TownNightwatchPlan
                 {
-                    IdTown = town.IdTown, Day = request.Day, IdAuthor = UserInfoProvider.UserId, IsEffective = isEffective,
-                    IdTownNightwatchSimulation = request.SimulationId
+                    IdTown = town.IdTown, Day = request.Day, IdAuthor = UserInfoProvider.UserId, IdTownNightwatchSimulation = simulationId,
+                    IsRetainedInSimulation = !await DbContext.TownNightwatchPlans.AnyAsync(row => row.IdTownNightwatchSimulation == simulationId && row.Day == request.Day)
                 };
                 DbContext.TownNightwatchPlans.Add(plan);
             }
@@ -217,6 +205,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             plan.Content = content;
             plan.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
             await SaveOrConflictAsync($"La proposition {request.Id} a été modifiée entre-temps.");
+            await RecomputeEffectiveAsync(town, newLastUpdate);
             await transaction.CommitAsync();
 
             return await LoadPlanDtoAsync(plan.IdTownNightwatchPlan);
@@ -227,13 +216,34 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             await using var townLock = await TownSyncLock.AcquireTownAsync(-mapId);
             var town = await LoadTownOrThrowAsync(mapId);
             await EnsureCanEditAsync(town, mapId);
+            await using var transaction = await DbContext.Database.BeginTransactionAsync();
             var plan = await DbContext.TownNightwatchPlans.SingleOrDefaultAsync(row => row.IdTownNightwatchPlan == planId && row.IdTown == town.IdTown)
                 ?? throw new MhoForbiddenException($"La proposition {planId} n'appartient pas à la ville {mapId}.");
+            if (plan.Day < town.Day && plan.IsEffective)
+            {
+                throw new MhoTechnicalException($"La veille effective du jour {plan.Day} porte l'historique de fatigue : elle ne se supprime pas.");
+            }
+            var newLastUpdate = await NewLastUpdateAsync();
+            if (plan.IdTownNightwatchSimulation is int simulationId)
+            {
+                var oldestSibling = await DbContext.TownNightwatchPlans
+                    .Where(row => row.IdTownNightwatchSimulation == simulationId && row.Day == plan.Day && row.IdTownNightwatchPlan != planId)
+                    .OrderBy(row => row.IdTownNightwatchPlan)
+                    .FirstOrDefaultAsync()
+                    ?? throw new MhoTechnicalException($"La dernière proposition du jour {plan.Day} ne se supprime pas : raccourcir le scénario.");
+                if (plan.IsRetainedInSimulation)
+                {
+                    oldestSibling.IsRetainedInSimulation = true;
+                    oldestSibling.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
+                }
+            }
             DbContext.TownNightwatchPlans.Remove(plan);
-            await DbContext.SaveChangesAsync();
+            await SaveOrConflictAsync($"Les propositions du jour {plan.Day} ont été modifiées entre-temps.");
+            await RecomputeEffectiveAsync(town, newLastUpdate);
+            await transaction.CommitAsync();
         }
 
-        public async Task<NightwatchPlanDto> SetEffectiveAsync(int mapId, int planId)
+        public async Task<NightwatchPlanDto> RetainPlanAsync(int mapId, int planId)
         {
             await using var townLock = await TownSyncLock.AcquireTownAsync(-mapId);
             var town = await LoadTownOrThrowAsync(mapId);
@@ -241,17 +251,72 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             await using var transaction = await DbContext.Database.BeginTransactionAsync();
             var target = await DbContext.TownNightwatchPlans.SingleOrDefaultAsync(row => row.IdTownNightwatchPlan == planId && row.IdTown == town.IdTown)
                 ?? throw new MhoForbiddenException($"La proposition {planId} n'appartient pas à la ville {mapId}.");
-            var sameDay = await DbContext.TownNightwatchPlans.Where(row => row.IdTown == town.IdTown && row.Day == target.Day).ToListAsync();
-            var newLastUpdate = await NewLastUpdateAsync();
-            foreach (var plan in sameDay.Where(plan => plan.IsEffective != (plan.IdTownNightwatchPlan == planId)))
+            if (target.Day < town.Day)
             {
-                // La Version ne bouge pas : seul le contenu est versionné, l'étoile ne doit pas mettre un éditeur en conflit.
-                plan.IsEffective = plan.IdTownNightwatchPlan == planId;
+                throw new MhoTechnicalException($"Un jour passé ne se modifie plus : la proposition retenue du jour {target.Day} reste celle qui a été effective.");
+            }
+            var simulationId = NightwatchPlanValidator.RequireSimulation(target.IdTownNightwatchSimulation);
+            var sameDay = await DbContext.TownNightwatchPlans.Where(row => row.IdTownNightwatchSimulation == simulationId && row.Day == target.Day).ToListAsync();
+            var newLastUpdate = await NewLastUpdateAsync();
+            // Version inchangée : seul le contenu est versionné, l'étoile ne doit pas mettre un éditeur en conflit.
+            foreach (var plan in sameDay.Where(plan => plan.IsRetainedInSimulation != (plan.IdTownNightwatchPlan == planId)))
+            {
+                plan.IsRetainedInSimulation = plan.IdTownNightwatchPlan == planId;
                 plan.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
             }
             await SaveOrConflictAsync($"Les propositions du jour {target.Day} ont été modifiées entre-temps.");
+            await RecomputeEffectiveAsync(town, newLastUpdate);
             await transaction.CommitAsync();
             return await LoadPlanDtoAsync(planId);
+        }
+
+        public async Task<NightwatchSimulationDto> RetainSimulationAsync(int mapId, int simulationId)
+        {
+            await using var townLock = await TownSyncLock.AcquireTownAsync(-mapId);
+            var town = await LoadTownOrThrowAsync(mapId);
+            await EnsureCanEditAsync(town, mapId);
+            await using var transaction = await DbContext.Database.BeginTransactionAsync();
+            await FindSimulationOrThrowAsync(town, mapId, simulationId);
+            var simulations = await DbContext.TownNightwatchSimulations.Where(row => row.IdTown == town.IdTown).ToListAsync();
+            var newLastUpdate = await NewLastUpdateAsync();
+            foreach (var simulation in simulations.Where(simulation => simulation.IsRetained != (simulation.IdTownNightwatchSimulation == simulationId)))
+            {
+                simulation.IsRetained = simulation.IdTownNightwatchSimulation == simulationId;
+                simulation.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
+            }
+            await SaveOrConflictAsync("Les scénarios de la ville ont été modifiés entre-temps.");
+            await RecomputeEffectiveAsync(town, newLastUpdate);
+            await transaction.CommitAsync();
+            return await LoadSimulationDtoAsync(simulationId);
+        }
+
+        /// <summary>Jours ≥ jour courant : effective = retenue dans son scénario et scénario retenu ; jours passés figés, Version inchangée.</summary>
+        private async Task RecomputeEffectiveAsync(TownInfo town, LastUpdateInfo lastUpdate)
+        {
+            await ApplyEffectiveAsync(DbContext, town.IdTown, town.Day, lastUpdate.IdLastUpdateInfo);
+            await SaveOrConflictAsync("Les propositions de la ville ont été modifiées entre-temps.");
+        }
+
+        /// <summary>Recalcule IsEffective des jours ≥ day sans sauvegarder ; IdLastUpdateInfo n'est renseigné que s'il est fourni.</summary>
+        internal static async Task ApplyEffectiveAsync(MhoContext db, int idTown, int day, int? idLastUpdateInfo)
+        {
+            var retainedSimulationIds = await db.TownNightwatchSimulations
+                .Where(row => row.IdTown == idTown && row.IsRetained)
+                .Select(row => row.IdTownNightwatchSimulation)
+                .ToListAsync();
+            var plans = await db.TownNightwatchPlans.Where(row => row.IdTown == idTown && row.Day >= day).ToListAsync();
+            foreach (var plan in plans)
+            {
+                var isEffective = plan.IsRetainedInSimulation && plan.IdTownNightwatchSimulation is int id && retainedSimulationIds.Contains(id);
+                if (plan.IsEffective != isEffective)
+                {
+                    plan.IsEffective = isEffective;
+                    if (idLastUpdateInfo.HasValue)
+                    {
+                        plan.IdLastUpdateInfo = idLastUpdateInfo.Value;
+                    }
+                }
+            }
         }
 
         public async Task<NightwatchSimulationDto> SaveSimulationAsync(int mapId, NightwatchSimulationRequestDto request)
@@ -263,7 +328,12 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             await using var townLock = await TownSyncLock.AcquireTownAsync(-mapId);
             var town = await LoadTownOrThrowAsync(mapId);
             await EnsureCanEditAsync(town, mapId);
-            var name = NightwatchPlanValidator.ValidateSimulation(request, town.Day);
+            var existingLastDay = request.Id.HasValue
+                ? await DbContext.TownNightwatchSimulations.AsNoTracking()
+                    .Where(row => row.IdTownNightwatchSimulation == request.Id.Value && row.IdTown == town.IdTown)
+                    .Select(row => (int?)row.LastDay).SingleOrDefaultAsync()
+                : null;
+            var name = NightwatchPlanValidator.ValidateSimulation(request, town.Day, existingLastDay);
 
             await using var transaction = await DbContext.Database.BeginTransactionAsync();
             var newLastUpdate = await NewLastUpdateAsync();
@@ -282,10 +352,9 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 }
                 if (request.LastDay < simulation.LastDay)
                 {
-                    var beyond = await DbContext.TownNightwatchPlans
+                    DbContext.TownNightwatchPlans.RemoveRange(await DbContext.TownNightwatchPlans
                         .Where(plan => plan.IdTownNightwatchSimulation == simulation.IdTownNightwatchSimulation && plan.Day > request.LastDay)
-                        .ToListAsync();
-                    DetachEffectiveRemoveOthers(beyond, newLastUpdate);
+                        .ToListAsync());
                 }
                 // Allonger : seuls les jours au-delà de l'ancien dernier jour sont créés, une proposition supprimée à la main n'est pas recréée.
                 firstNewDay = Math.Max(town.Day, simulation.LastDay + 1);
@@ -293,7 +362,11 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             }
             else
             {
-                simulation = new TownNightwatchSimulation { IdTown = town.IdTown, IdAuthor = UserInfoProvider.UserId };
+                simulation = new TownNightwatchSimulation
+                {
+                    IdTown = town.IdTown, IdAuthor = UserInfoProvider.UserId,
+                    IsRetained = !await DbContext.TownNightwatchSimulations.AnyAsync(row => row.IdTown == town.IdTown && row.IsRetained)
+                };
                 DbContext.TownNightwatchSimulations.Add(simulation);
             }
             simulation.Name = name;
@@ -305,9 +378,10 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             var emptyContent = NightwatchPlanValidator.SerializeContent(new NightwatchPlanContentDto());
             for (var day = firstNewDay; day <= simulation.LastDay; day++)
             {
-                DbContext.TownNightwatchPlans.Add(NewSimulationPlan(simulation, day, emptyContent, newLastUpdate));
+                DbContext.TownNightwatchPlans.Add(NewSimulationPlan(simulation, day, simulation.Name, emptyContent, true, newLastUpdate));
             }
-            await DbContext.SaveChangesAsync();
+            await SaveOrConflictAsync($"La simulation {request.Id} a été modifiée entre-temps.");
+            await RecomputeEffectiveAsync(town, newLastUpdate);
             await transaction.CommitAsync();
             return await LoadSimulationDtoAsync(simulation.IdTownNightwatchSimulation);
         }
@@ -323,6 +397,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             var source = await FindSimulationOrThrowAsync(town, mapId, simulationId);
             var sourcePlans = await DbContext.TownNightwatchPlans.AsNoTracking()
                 .Where(plan => plan.IdTownNightwatchSimulation == simulationId && plan.Day >= town.Day)
+                .OrderBy(plan => plan.Day).ThenBy(plan => plan.IdTownNightwatchPlan)
                 .ToListAsync();
             var newLastUpdate = await NewLastUpdateAsync();
             var copy = new TownNightwatchSimulation
@@ -334,7 +409,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             await DbContext.SaveChangesAsync();
             foreach (var plan in sourcePlans)
             {
-                DbContext.TownNightwatchPlans.Add(NewSimulationPlan(copy, plan.Day, plan.Content, newLastUpdate));
+                DbContext.TownNightwatchPlans.Add(NewSimulationPlan(copy, plan.Day, plan.Name, plan.Content, plan.IsRetainedInSimulation, newLastUpdate));
             }
             await DbContext.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -349,33 +424,24 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
 
             await using var transaction = await DbContext.Database.BeginTransactionAsync();
             var simulation = await FindSimulationOrThrowAsync(town, mapId, simulationId);
+            if (simulation.IsRetained)
+            {
+                throw new MhoTechnicalException("Le scénario retenu pour la ville ne se supprime pas : en retenir un autre d'abord.");
+            }
             var plans = await DbContext.TownNightwatchPlans.Where(plan => plan.IdTownNightwatchSimulation == simulationId).ToListAsync();
-            DetachEffectiveRemoveOthers(plans, await NewLastUpdateAsync());
+            if (plans.Any(plan => plan.Day < town.Day && plan.IsEffective))
+            {
+                throw new MhoTechnicalException("Ce scénario porte des veilles passées effectives (historique de fatigue) : il ne se supprime pas.");
+            }
+            DbContext.TownNightwatchPlans.RemoveRange(plans);
             DbContext.TownNightwatchSimulations.Remove(simulation);
             await SaveOrConflictAsync($"La simulation {simulationId} a été modifiée entre-temps.");
             await transaction.CommitAsync();
         }
 
-        /// <summary>Propositions effectives détachées de leur simulation (historique conservé), les autres supprimées.</summary>
-        private void DetachEffectiveRemoveOthers(IEnumerable<TownNightwatchPlan> plans, LastUpdateInfo lastUpdate)
+        private TownNightwatchPlan NewSimulationPlan(TownNightwatchSimulation simulation, int day, string name, string content, bool isRetained, LastUpdateInfo lastUpdate) => new()
         {
-            foreach (var plan in plans)
-            {
-                if (plan.IsEffective)
-                {
-                    plan.IdTownNightwatchSimulation = null;
-                    plan.IdLastUpdateInfo = lastUpdate.IdLastUpdateInfo;
-                }
-                else
-                {
-                    DbContext.TownNightwatchPlans.Remove(plan);
-                }
-            }
-        }
-
-        private TownNightwatchPlan NewSimulationPlan(TownNightwatchSimulation simulation, int day, string content, LastUpdateInfo lastUpdate) => new()
-        {
-            IdTown = simulation.IdTown, Day = day, Name = simulation.Name, Content = content, IsEffective = false,
+            IdTown = simulation.IdTown, Day = day, Name = name, Content = content, IsEffective = false, IsRetainedInSimulation = isRetained,
             IdTownNightwatchSimulation = simulation.IdTownNightwatchSimulation, IdAuthor = UserInfoProvider.UserId,
             IdLastUpdateInfo = lastUpdate.IdLastUpdateInfo
         };
@@ -405,6 +471,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             LastDay = simulation.LastDay,
             Stock = simulation.Stock.FromJson<Dictionary<int, int>>() ?? new Dictionary<int, int>(),
             Version = simulation.Version,
+            IsRetained = simulation.IsRetained,
             LastUpdateInfo = simulation.IdLastUpdateInfoNavigation is null ? null : Mapper.Map<LastUpdateInfoDto>(simulation.IdLastUpdateInfoNavigation)
         };
 
@@ -484,6 +551,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             IsEffective = plan.IsEffective,
             SimulationId = plan.IdTownNightwatchSimulation,
             Version = plan.Version,
+            IsRetained = plan.IsRetainedInSimulation,
             AuthorId = plan.IdAuthor,
             AuthorName = authorNames.TryGetValue(plan.IdAuthor, out var name) ? name : null,
             Content = plan.Content.FromJson<NightwatchPlanContentDto>() ?? new NightwatchPlanContentDto(),

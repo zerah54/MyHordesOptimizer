@@ -33,13 +33,13 @@ interface SelectChangeStub {
 function route(id: number, label: string, overrides: Partial<MapRouteDTO> = {}): MapRoute {
     return new MapRoute({
         id, label, color: 'violet', authorId: 1, authorName: 'Zerah', isPrivate: false, isEditableByAll: true, sharedUserIds: [],
-        cells: [{ x: 2, y: 2 }, { x: 2, y: 1 }], stops: [], length: 1, version: 0, canEdit: true, linkedParts: [],
+        cells: [{ x: 2, y: 2 }, { x: 2, y: 1 }], stops: [], length: 1, version: 0, canEdit: true, isReady: true, linkedParts: [],
         lastUpdateInfo: null, ...overrides
     });
 }
 
 function linked(day: number | null): MapRouteLinkedPartDTO {
-    return { expeditionId: 3, partId: 8, day, expeditionLabel: 'Expé', partPosition: 0 };
+    return { expeditionId: 3, partId: 8, day, expeditionLabel: 'Expé', partPosition: 0, isMine: false, isExpeditionReady: true };
 }
 
 function part(map_route: ExpeditionPartRoute | null = null): ExpeditionPart {

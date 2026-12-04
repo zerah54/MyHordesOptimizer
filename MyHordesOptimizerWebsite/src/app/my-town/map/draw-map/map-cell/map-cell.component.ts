@@ -117,6 +117,8 @@ export class MapCellComponent {
     public spottedItems: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(NO_SPOTTED_ITEMS);
     /** Évolutions de la Décharge : la même instance pour toutes les cases. */
     public dump: InputSignal<DumpUpgrades> = input<DumpUpgrades>(NO_DUMP);
+    /** Version passée de la carte : l'infobulle n'affiche pas les consignes du jour. */
+    public readOnly: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     public cellSelected: OutputEmitterRef<MapCellSelection> = output();
     public currentHoveredCellChange: OutputEmitterRef<Cell | undefined> = output();

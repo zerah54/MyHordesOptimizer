@@ -1,4 +1,4 @@
-import { BuildingPlanDTO, PlanItemDTO, PlanStepDTO } from '../buildings/planning/plan.types';
+import { basePlanOf, BuildingPlanDTO, PlanItemDTO, PlanStepDTO } from '../buildings/planning/plan.types';
 
 const ROUND_PATH_UID: string = 'small_round_path_#00';
 /** Brasier Sacrificiel : un second chantier évolue chaque nuit. */
@@ -44,7 +44,7 @@ export function plannedBuildings(plans: readonly BuildingPlanDTO[], uids: Readon
     for (let day: number = current_day; day <= target_day; day++) {
         const plan: BuildingPlanDTO | undefined = day === target_day
             ? target
-            : plans.find((candidate: BuildingPlanDTO): boolean => candidate.day === day && candidate.isEffective);
+            : basePlanOf(plans, day, target?.content.basePlans) ?? undefined;
         if (plan === undefined) {
             continue;
         }

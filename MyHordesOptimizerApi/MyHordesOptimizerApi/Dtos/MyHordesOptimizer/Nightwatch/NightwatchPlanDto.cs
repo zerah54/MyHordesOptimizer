@@ -9,6 +9,8 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Nightwatch
         public string Name { get; set; } = "";
         public bool IsEffective { get; set; }
         public int Version { get; set; }
+        /// <summary>Proposition retenue pour son jour dans son scénario.</summary>
+        public bool IsRetained { get; set; }
         /// <summary>Simulation rattachée ; null = aucune.</summary>
         public int? SimulationId { get; set; }
         public int AuthorId { get; set; }

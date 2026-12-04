@@ -15,6 +15,7 @@ import {
 import { BuildingRef, CitizenRef, DayEvaluation, HomeLevelRef, PlannedLoss } from './plan-evaluation.util';
 import { ratioLabel, signed, stepLabel, taskLabel } from './planning-labels.util';
 import { poolTaskBudgetLines } from './pool-tasks.util';
+import { ResourceCount } from './resources.util';
 
 /** Taille maximale d'un message généré : sous la limite du jeu (16 384 caractères) pour garder de la marge. */
 export const FORUM_POST_LIMIT: number = 16000;
@@ -37,9 +38,13 @@ export interface PostContext {
     item_label: (item_id: number) => string;
     /** Balise forum de l'objet, absente si le jeu n'en a pas. */
     item_emote: (item_id: number) => string | undefined;
+    /** Identifiant d'objet par uid MyHordes. */
+    item_ids_by_uid: ReadonlyMap<string, number>;
     website_url: string;
     /** Emote du métier de chaque joueur (`:scav:`…), placée devant chacun de ses pseudos ; un joueur absent n'en a pas. */
     job_emotes: ReadonlyMap<number, string>;
+    /** Faux pour retirer les ressources nécessaires cumulées du post programme ; absent = affichées. */
+    show_resources?: boolean;
 }
 
 /**
@@ -254,13 +259,14 @@ function budgetLines(context: PostContext): string[] {
 }
 
 /**
- * Texte d'une étape selon son mode, suivi de sa note éventuelle.
+ * Texte d'une étape selon son mode, suivi d'un suffixe éventuel puis de sa note éventuelle.
  * @param {PostContext} context Contexte du post.
  * @param {StepResult} result Étape évaluée.
+ * @param {string} suffix Suffixe collé au libellé du chantier.
  * @returns {string} Texte de l'étape.
  */
-function stepAction(context: PostContext, result: StepResult): string {
-    const text: string = stepLabel(buildingLabel(context, result.step.buildingId), result, context.buildings.get(result.step.buildingId)?.maxLife ?? 0);
+function stepAction(context: PostContext, result: StepResult, suffix: string = ''): string {
+    const text: string = stepLabel(buildingLabel(context, result.step.buildingId), result, context.buildings.get(result.step.buildingId)?.maxLife ?? 0) + suffix;
     const note: string = (result.step.note ?? '').trim();
     return note === '' ? text : `${text} — [i]${note}[/i]`;
 }
@@ -484,7 +490,7 @@ function poolProgram(context: PostContext, pool: PlanPool): string[] {
         }
         const result: StepResult | undefined = context.evaluation.results.find((candidate: StepResult): boolean => candidate.pool === pool && candidate.index === index);
         if (result !== undefined) {
-            lines.push(`:middot: ${stepAction(context, result)}`);
+            lines.push(`:middot: ${stepAction(context, result, resourcesSuffix(context, result))}`);
         }
     });
     if (lines.length > 0 && pool === 'banned' && context.evaluation.hasSlavery) {
@@ -493,3 +499,35 @@ function poolProgram(context: PostContext, pool: PlanPool): string[] {
     return lines;
 }
 
+/** Uid des ressources de base des « ressources nécessaires cumulées », dans l'ordre d'affichage. */
+const CUMULATED_UIDS: readonly string[] = ['wood_beam_#00', 'metal_beam_#00', 'wood2_#00', 'metal_#00'];
+
+/**
+ * Suffixe « ressources nécessaires cumulées » d'un chantier terminé : ressources de base de ce chantier et de ceux terminés après lui dans le message.
+ * @param {PostContext} context Données du jour.
+ * @param {StepResult} result Étape évaluée.
+ * @returns {string} Suffixe ` (30 :emote: / …)`, vide si l'option est décochée, si l'étape ne termine pas un chantier ou sans ressource.
+ */
+function resourcesSuffix(context: PostContext, result: StepResult): string {
+    if (context.show_resources === false) {
+        return '';
+    }
+    const completing: StepResult[] = postPools(context)
+        .flatMap((pool: PlanPool): StepResult[] => context.evaluation.results.filter((candidate: StepResult): boolean => candidate.pool === pool).sort((a: StepResult, b: StepResult): number => a.index - b.index))
+        .filter((candidate: StepResult): boolean => candidate.completes && candidate.step.kind === 'build');
+    const from: number = completing.indexOf(result);
+    if (from < 0) {
+        return '';
+    }
+    const totals: Map<number, number> = new Map<number, number>();
+    for (const later of completing.slice(from)) {
+        for (const resource of context.buildings.get(later.step.buildingId)?.resources ?? []) {
+            totals.set(resource.itemId, (totals.get(resource.itemId) ?? 0) + resource.count);
+        }
+    }
+    const parts: string[] = CUMULATED_UIDS
+        .map((uid: string): ResourceCount => ({ itemId: context.item_ids_by_uid.get(uid) ?? -1, count: totals.get(context.item_ids_by_uid.get(uid) ?? -1) ?? 0 }))
+        .filter((resource: ResourceCount): boolean => resource.count > 0)
+        .map((resource: ResourceCount): string => `${resource.count} ${context.item_emote(resource.itemId) ?? context.item_label(resource.itemId)}`);
+    return parts.length === 0 ? '' : ` (${parts.join(' / ')})`;
+}

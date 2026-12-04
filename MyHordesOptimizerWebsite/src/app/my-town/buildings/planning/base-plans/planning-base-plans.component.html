@@ -1,0 +1,42 @@
+<div class="base-plans">
+    <span class="title"><ng-container i18n>Jours précédents</ng-container></span>
+    @for (row of rows(); track row.day) {
+        <div class="row" data-field="base-plan">
+            <span class="day" [id]="'base-plan-day-' + row.day">{{ row.label }}</span>
+            @if (store.can_edit()) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-select [attr.aria-labelledby]="'base-plan-day-' + row.day" [value]="row.choice" (selectionChange)="select(row.day, $event.value)">
+                        <mat-option value="effective">
+                            <ng-container i18n>Proposition retenue</ng-container>
+                            @if (row.effective_name !== null) {
+                                ({{ row.effective_name }})
+                            }
+                        </mat-option>
+                        @for (plan of row.others; track plan.id) {
+                            <mat-option [value]="plan.id">{{ plan.name }}</mat-option>
+                        }
+                        <mat-option value="none">
+                            <ng-container i18n>Aucun programme</ng-container>
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+            } @else if (row.choice === 'none') {
+                <span><ng-container i18n>Aucun programme</ng-container></span>
+            } @else if (row.choice === 'effective') {
+                <span>
+                    <ng-container i18n>Proposition retenue</ng-container>
+                    @if (row.effective_name !== null) {
+                        ({{ row.effective_name }})
+                    }
+                </span>
+            } @else {
+                <span>{{ row.chosen_name }}</span>
+            }
+        </div>
+    }
+    @if (store.can_edit()) {
+        <button mat-button type="button" data-action="base-plans-none" (click)="noneForAll()">
+            <ng-container i18n>Aucun programme pour les jours précédents</ng-container>
+        </button>
+    }
+</div>

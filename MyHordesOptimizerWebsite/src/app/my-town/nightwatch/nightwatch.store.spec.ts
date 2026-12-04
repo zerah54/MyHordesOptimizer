@@ -51,7 +51,6 @@ const ME: number = 1;
 interface FakeRealtime {
     plan_saved$: Subject<NightwatchPlanDTO>;
     plan_deleted$: Subject<number>;
-    plan_effective_changed$: Subject<NightwatchPlanDTO>;
     plan_lock_changed$: Subject<PlanLockDTO>;
     reconnected$: Subject<void>;
     simulations_changed$: Subject<void>;
@@ -76,7 +75,6 @@ function fakeRealtime(): FakeRealtime {
     return {
         plan_saved$: new Subject<NightwatchPlanDTO>(),
         plan_deleted$: new Subject<number>(),
-        plan_effective_changed$: new Subject<NightwatchPlanDTO>(),
         plan_lock_changed$: new Subject<PlanLockDTO>(),
         reconnected$: new Subject<void>(),
         simulations_changed$: new Subject<void>(),
@@ -94,16 +92,24 @@ async function settle(): Promise<void> {
     await vi.advanceTimersByTimeAsync(0);
 }
 
+/** Scénario retenu qui porte les propositions des tests. */
+const SIM_ID: number = 50;
+
+/** Scénario de test, retenu pour la ville. */
+function simulation(overrides: Partial<NightwatchSimulationDTO> = {}): NightwatchSimulationDTO {
+    return { id: SIM_ID, name: 'Sim', lastDay: TODAY + 1, stock: { 5: 2 }, isRetained: true, version: 1, lastUpdateInfo: null, ...overrides };
+}
+
 function plan(overrides: Partial<NightwatchPlanDTO> = {}): NightwatchPlanDTO {
     return {
-        id: 7, day: TODAY, name: 'Plan A', isEffective: true, version: 3, authorId: 9, authorName: 'Zerah',
+        id: 7, day: TODAY, name: 'Plan A', isEffective: true, isRetained: true, simulationId: SIM_ID, version: 3, authorId: 9, authorName: 'Zerah',
         content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: { 5: 1 }, pastWatches: null, hasDiscourse: false }] },
         lastUpdateInfo: null, ...overrides
     };
 }
 
 function plans_dto(plans: NightwatchPlanDTO[], can_edit: boolean = true): NightwatchPlansDTO {
-    return { access: { isCitizen: true, canEdit: can_edit }, plans };
+    return { access: { isCitizen: true, canEdit: can_edit }, plans, simulations: [simulation({ lastDay: 50 })] };
 }
 
 function citizen(user_id: number, name: string, overrides: Partial<NightwatchCitizenStateDTO> = {}): NightwatchCitizenStateDTO {
@@ -144,7 +150,8 @@ describe('NightwatchStore', (): void => {
     const get_state: Mock<(day: number, map_id?: number) => Observable<NightwatchStateDTO>> = vi.fn();
     const save_plan: Mock<(request: NightwatchPlanRequestDTO, connection_id: string | null, map_id?: number) => Observable<NightwatchPlanDTO>> = vi.fn();
     const delete_plan: Mock<(id: number, connection_id: string | null, map_id?: number) => Observable<void>> = vi.fn();
-    const set_effective: Mock<(id: number, connection_id: string | null, map_id?: number) => Observable<NightwatchPlanDTO>> = vi.fn();
+    const retain_plan: Mock<(id: number, connection_id: string | null, map_id?: number) => Observable<NightwatchPlanDTO>> = vi.fn();
+    const retain_simulation: Mock<(id: number, connection_id: string | null, map_id?: number) => Observable<NightwatchSimulationDTO>> = vi.fn();
     let realtime: FakeRealtime;
     const attack_of_day: Mock<(day: number) => Observable<number | null>> = vi.fn();
     const get_building_plans: Mock<() => Observable<BuildingPlansDTO>> = vi.fn();
@@ -170,7 +177,7 @@ describe('NightwatchStore', (): void => {
                 { provide: ApiService, useValue: { getBuildings: get_buildings, getItems: get_items } },
                 { provide: TownService, useValue: { getCitizens: get_citizens } },
                 { provide: Router, useValue: { routerState: { snapshot: { root: { queryParamMap: convertToParamMap(query_params) } } }, url: '/', parseUrl: (url: string): UrlTree => new DefaultUrlSerializer().parse(url), navigateByUrl: navigate_by_url } },
-                { provide: NightwatchPlanService, useValue: { getPlans: get_plans, getReferential: get_referential, getState: get_state, savePlan: save_plan, deletePlan: delete_plan, setEffective: set_effective,
+                { provide: NightwatchPlanService, useValue: { getPlans: get_plans, getReferential: get_referential, getState: get_state, savePlan: save_plan, deletePlan: delete_plan, retainPlan: retain_plan, retainSimulation: retain_simulation,
                                                               saveSimulation: save_simulation, duplicateSimulation: duplicate_simulation, deleteSimulation: delete_simulation } }
             ]
         });
@@ -243,7 +250,7 @@ describe('NightwatchStore', (): void => {
 
     it('load : ouvre le jour et la proposition du lien (?day=&plan=)', (): void => {
         query_params = { day: String(TODAY + 2), plan: '9' };
-        store = create(plans_dto([plan(), plan({ id: 8, day: TODAY + 2 }), plan({ id: 9, day: TODAY + 2, isEffective: false })]));
+        store = create(plans_dto([plan(), plan({ id: 8, day: TODAY + 2 }), plan({ id: 9, day: TODAY + 2, isEffective: false, isRetained: false })]));
 
         expect(store.selected_day()).toBe(TODAY + 2);
         expect(store.selected_plan()?.id).toBe(9);
@@ -355,8 +362,14 @@ describe('NightwatchStore', (): void => {
             store.createPlan('Nuit 11');
             await settle();
 
-            expect(save_plan).toHaveBeenCalledWith({ day: TODAY + 1, name: 'Nuit 11', content: emptyNightwatchContent() }, 'conn-me', 42);
+            expect(save_plan).toHaveBeenCalledWith({ day: TODAY + 1, name: 'Nuit 11', simulationId: SIM_ID, content: emptyNightwatchContent() }, 'conn-me', 42);
             expect(store.selected_plan()?.id).toBe(20);
+            expect(store.can_create()).toBe(false);
+        });
+
+        it('can_create faux quand le jour choisi est hors du scénario', (): void => {
+            store = create({ ...plans_dto([plan()]), simulations: [simulation({ lastDay: TODAY + 1 })] });
+            store.selectDay(TODAY + 3);
             expect(store.can_create()).toBe(false);
         });
 
@@ -635,7 +648,7 @@ describe('NightwatchStore', (): void => {
                     { provide: ApiService, useValue: { getBuildings: get_buildings, getItems: get_items } },
                     { provide: TownService, useValue: { getCitizens: get_citizens } },
                     { provide: Router, useValue: { routerState: { snapshot: { root: { queryParamMap: convertToParamMap(query_params) } } }, url: '/', parseUrl: (url: string): UrlTree => new DefaultUrlSerializer().parse(url), navigateByUrl: navigate_by_url } },
-                    { provide: NightwatchPlanService, useValue: { getPlans: get_plans, getReferential: get_referential, getState: get_state, savePlan: save_plan, deletePlan: delete_plan, setEffective: set_effective } }
+                    { provide: NightwatchPlanService, useValue: { getPlans: get_plans, getReferential: get_referential, getState: get_state, savePlan: save_plan, deletePlan: delete_plan, retainPlan: retain_plan, retainSimulation: retain_simulation } }
                 ]
             });
             const context: TownContextService = TestBed.inject(TownContextService);
@@ -718,11 +731,11 @@ describe('NightwatchStore', (): void => {
             await settle();
         });
 
-        it('copie depuis un jour : veilleurs et consignes de sa proposition effective, veilles passées recalculées', async (): Promise<void> => {
+        it('copie depuis un jour : veilleurs et consignes de sa proposition retenue, veilles passées recalculées', async (): Promise<void> => {
             const yesterday: NightwatchPlanDTO = plan({ id: 8, day: TODAY - 1, isEffective: true, content: { ...emptyNightwatchContent(), instructions: 'Tenir', attackOverride: 500, manualStock: { 5: 9 }, watchers: [
                 { userId: 2, statuses: ['drugged'], items: { 5: 1 }, pastWatches: 4, hasDiscourse: true, note: 'x' }
             ] } });
-            store = create(plans_dto([plan(), yesterday, plan({ id: 9, day: TODAY - 1, isEffective: false })]));
+            store = create(plans_dto([plan(), yesterday, plan({ id: 9, day: TODAY - 1, isEffective: false, isRetained: false })]));
 
             store.copyPlanFromDay(TODAY - 1);
 
@@ -819,6 +832,13 @@ describe('NightwatchStore', (): void => {
             expect(store.totals()).toMatchObject({ planned_margin: 5, real_margin: -5 });
         });
 
+        it('ouverture : l\'attaque du jour courant n\'est demandée qu\'une fois', (): void => {
+            attack_of_day.mockReturnValue(of(20));
+            store = create();
+
+            expect(attack_of_day.mock.calls.filter((call: [number]): boolean => call[0] === TODAY)).toHaveLength(1);
+        });
+
         it('aucune attaque connue : marges nulles', (): void => {
             store = create();
 
@@ -908,27 +928,263 @@ describe('NightwatchStore', (): void => {
         expect(get_state).toHaveBeenCalledWith(TODAY + 1, 42);
     });
 
-    describe('simulations', (): void => {
-        const SIM_ID: number = 50;
+    describe('scénarios', (): void => {
+        const OTHER_ID: number = 51;
 
+        /** Proposition d'un scénario ; retenue par défaut. */
+        function scenario_plan(id: number, simulation_id: number, day: number, overrides: Partial<NightwatchPlanDTO> = {}): NightwatchPlanDTO {
+            return plan({ id, day, name: `P${id}`, simulationId: simulation_id, isEffective: false, ...overrides });
+        }
+
+        /** Deux scénarios : SIM_ID (TODAY..TODAY+3, une proposition par jour) et OTHER_ID retenu (TODAY..TODAY+1, plan B retenu à TODAY). */
+        function two_scenarios(): NightwatchPlansDTO {
+            return {
+                access: { isCitizen: true, canEdit: true },
+                plans: [
+                    scenario_plan(101, SIM_ID, TODAY), scenario_plan(102, SIM_ID, TODAY + 1), scenario_plan(103, SIM_ID, TODAY + 2), scenario_plan(104, SIM_ID, TODAY + 3),
+                    scenario_plan(201, OTHER_ID, TODAY, { isRetained: false }), scenario_plan(202, OTHER_ID, TODAY, { isEffective: true }),
+                    scenario_plan(203, OTHER_ID, TODAY + 1, { isRetained: false }), scenario_plan(204, OTHER_ID, TODAY + 1)
+                ],
+                simulations: [simulation({ lastDay: TODAY + 3, isRetained: false }), simulation({ id: OTHER_ID, name: 'B', lastDay: TODAY + 1 })]
+            };
+        }
+
+        it('ouverture : scénario retenu, jour courant, proposition retenue', (): void => {
+            store = create(two_scenarios());
+
+            expect(store.selected_simulation_id()).toBe(OTHER_ID);
+            expect(store.retained_simulation()?.id).toBe(OTHER_ID);
+            expect(store.selected_day()).toBe(TODAY);
+            expect(store.selected_plan()?.id).toBe(202);
+            expect(store.days()).toEqual([TODAY, TODAY + 1]);
+        });
+
+        it('ouverture sans scénario : selected_simulation_id nul, days vide', (): void => {
+            store = create({ access: { isCitizen: true, canEdit: true }, plans: [], simulations: [] });
+
+            expect(store.selected_simulation_id()).toBeNull();
+            expect(store.days()).toEqual([]);
+            expect(store.selected_plan()).toBeNull();
+            expect(store.retained_simulation()).toBeNull();
+            expect(store.can_create()).toBe(false);
+        });
+
+        it('selectSimulation : garde le jour couvert, sinon jour courant ; sélectionne la retenue', (): void => {
+            store = create(two_scenarios());
+            store.selectDay(TODAY + 1);
+            expect(store.selected_plan()?.id).toBe(204);
+
+            store.selectSimulation(SIM_ID);
+            expect(store.selected_day()).toBe(TODAY + 1);
+            expect(store.selected_plan()?.id).toBe(102);
+
+            store.selectDay(TODAY + 3);
+            store.selectSimulation(OTHER_ID);
+            expect(store.selected_day()).toBe(TODAY);
+            expect(store.selected_plan()?.id).toBe(202);
+        });
+
+        it('plans_of_day : seulement celles du scénario choisi', (): void => {
+            store = create(two_scenarios());
+
+            expect(store.plans_of_day().map((candidate: NightwatchPlanDTO): number => candidate.id)).toEqual([201, 202]);
+            store.selectSimulation(SIM_ID);
+            expect(store.plans_of_day().map((candidate: NightwatchPlanDTO): number => candidate.id)).toEqual([101]);
+        });
+
+        it('ouverture par lien : le scénario de la proposition liée est ouvert', (): void => {
+            query_params = { day: String(TODAY + 2), plan: '103' };
+            store = create(two_scenarios());
+
+            expect(store.selected_simulation_id()).toBe(SIM_ID);
+            expect(store.selected_day()).toBe(TODAY + 2);
+            expect(store.selected_plan()?.id).toBe(103);
+        });
+
+        it('ouverture par lien sans jour : scénario, jour et proposition du lien', (): void => {
+            query_params = { plan: '103' };
+            store = create(two_scenarios());
+
+            expect(store.selected_simulation_id()).toBe(SIM_ID);
+            expect(store.selected_day()).toBe(TODAY + 2);
+            expect(store.selected_plan()?.id).toBe(103);
+            expect(store.draft()).toEqual(scenario_plan(103, SIM_ID, TODAY + 2).content);
+        });
+
+        it('selectSimulation : jour hors scénario → premier jour du scénario, sa retenue', (): void => {
+            const dto: NightwatchPlansDTO = two_scenarios();
+            dto.plans = [...dto.plans, scenario_plan(301, 52, TODAY + 5, { isRetained: false }), scenario_plan(302, 52, TODAY + 5), scenario_plan(303, 52, TODAY + 6)];
+            dto.simulations = [...(dto.simulations ?? []), simulation({ id: 52, lastDay: TODAY + 6, isRetained: false })];
+            store = create(dto);
+
+            store.selectSimulation(52);
+
+            expect(store.selected_day()).toBe(TODAY + 5);
+            expect(store.selected_plan()?.id).toBe(302);
+            expect(store.draft()).toEqual(scenario_plan(302, 52, TODAY + 5).content);
+        });
+
+        it('selectSimulation vers un scénario sans proposition ce jour : sélection et brouillon vidés', (): void => {
+            const dto: NightwatchPlansDTO = two_scenarios();
+            dto.plans = [...dto.plans, scenario_plan(301, 52, TODAY), scenario_plan(302, 52, TODAY + 2)];
+            dto.simulations = [...(dto.simulations ?? []), simulation({ id: 52, lastDay: TODAY + 2, isRetained: false })];
+            store = create(dto);
+            store.selectDay(TODAY + 1);
+            expect(store.selected_plan()?.id).toBe(204);
+
+            store.selectSimulation(52);
+
+            expect(store.selected_day()).toBe(TODAY + 1);
+            expect(store.selected_plan()).toBeNull();
+            expect(store.draft()).toBeNull();
+        });
+
+        it('lien vers une proposition du scénario courant à un autre jour : jour et proposition du lien', (): void => {
+            query_params = { plan: '203' };
+            store = create(two_scenarios());
+
+            expect(store.selected_simulation_id()).toBe(OTHER_ID);
+            expect(store.selected_day()).toBe(TODAY + 1);
+            expect(store.selected_plan()?.id).toBe(203);
+        });
+
+        it('reloadPlans sans scénario : sélection et brouillon vidés', (): void => {
+            store = create(two_scenarios());
+            get_plans.mockReturnValue(of({ access: { isCitizen: true, canEdit: true }, plans: [], simulations: [] }));
+
+            realtime.simulations_changed$.next();
+
+            expect(store.selected_simulation_id()).toBeNull();
+            expect(store.selected_plan()).toBeNull();
+            expect(store.draft()).toBeNull();
+        });
+
+        it('days : du premier jour du scénario à lastDay', (): void => {
+            const dto: NightwatchPlansDTO = two_scenarios();
+            dto.plans = [scenario_plan(401, OTHER_ID, TODAY - 2), scenario_plan(402, 52, TODAY + 3), ...dto.plans];
+            dto.simulations = [...(dto.simulations ?? []), simulation({ id: 52, lastDay: TODAY + 5, isRetained: false })];
+            store = create(dto);
+            expect(store.days()).toEqual([TODAY - 2, TODAY - 1, TODAY, TODAY + 1]);
+
+            store.selectSimulation(52);
+
+            expect(store.days()).toEqual([TODAY + 3, TODAY + 4, TODAY + 5]);
+        });
+
+        it('retainPlan : appelle le service puis relit les propositions', (): void => {
+            store = create(two_scenarios());
+            store.selectPlan(201);
+            retain_plan.mockReturnValue(of(scenario_plan(201, OTHER_ID, TODAY)));
+            get_plans.mockClear();
+
+            store.retainPlan();
+
+            expect(retain_plan).toHaveBeenCalledWith(201, 'conn-me', 42);
+            expect(get_plans).toHaveBeenCalledTimes(1);
+        });
+
+        it('retainSimulation : appelle le service puis relit les propositions', (): void => {
+            store = create(two_scenarios());
+            store.selectSimulation(SIM_ID);
+            retain_simulation.mockReturnValue(of(simulation({ lastDay: TODAY + 3 })));
+            get_plans.mockClear();
+
+            store.retainSimulation();
+
+            expect(retain_simulation).toHaveBeenCalledWith(SIM_ID, 'conn-me', 42);
+            expect(get_plans).toHaveBeenCalledTimes(1);
+        });
+
+        it('retainPlan refusé par le serveur : relecture', (): void => {
+            store = create(two_scenarios());
+            store.selectPlan(201);
+            retain_plan.mockReturnValue(throwError((): Error => new Error('refusé')));
+            get_plans.mockClear();
+
+            store.retainPlan();
+
+            expect(get_plans).toHaveBeenCalledTimes(1);
+        });
+
+        it('retainSimulation refusé par le serveur : relecture', (): void => {
+            store = create(two_scenarios());
+            store.selectSimulation(SIM_ID);
+            retain_simulation.mockReturnValue(throwError((): Error => new Error('refusé')));
+            get_plans.mockClear();
+
+            store.retainSimulation();
+
+            expect(get_plans).toHaveBeenCalledTimes(1);
+        });
+
+        it('simulation_days : un jour à deux propositions est calculé sur la retenue', (): void => {
+            const dto: NightwatchPlansDTO = two_scenarios();
+            dto.plans = dto.plans.map((candidate: NightwatchPlanDTO): NightwatchPlanDTO =>
+                candidate.id === 201 ? { ...candidate, content: { ...candidate.content, attackOverride: 100 } } : candidate.id === 202 ? { ...candidate, content: { ...candidate.content, attackOverride: 200 } } : candidate);
+            store = create(dto);
+            store.selectPlan(201);
+
+            const days: SimulationDayView[] = store.simulation_days();
+
+            expect(days.map((day: SimulationDayView): number => day.plan_id)).toEqual([202, 204]);
+            expect(days[0].attack).toBe(200);
+        });
+
+        it('simulation_days : un jour passé est calculé sur la proposition effective, même dans un scénario non retenu', (): void => {
+            const dto: NightwatchPlansDTO = two_scenarios();
+            dto.plans = [
+                scenario_plan(301, SIM_ID, TODAY - 1, { content: { ...emptyNightwatchContent(), attackOverride: 100 } }),
+                scenario_plan(302, OTHER_ID, TODAY - 1, { isRetained: false, isEffective: true, content: { ...emptyNightwatchContent(), attackOverride: 200 } }),
+                ...dto.plans
+            ];
+            store = create(dto);
+            store.selectSimulation(SIM_ID);
+
+            const days: SimulationDayView[] = store.simulation_days();
+
+            expect(days[0].plan_id).toBe(302);
+            expect(days[0].attack).toBe(200);
+            expect(days[1].plan_id).toBe(101);
+        });
+
+        it('can_delete_plan faux avec une seule proposition ce jour', (): void => {
+            store = create(two_scenarios());
+            expect(store.can_delete_plan()).toBe(true);
+
+            store.selectSimulation(SIM_ID);
+
+            expect(store.can_delete_plan()).toBe(false);
+        });
+
+        it('createPlan, duplicatePlan et copie vers un jour envoient simulationId du scénario choisi', async (): Promise<void> => {
+            store = create(two_scenarios());
+            save_plan.mockReturnValue(of(scenario_plan(300, OTHER_ID, TODAY)));
+
+            store.createPlan('Plan C');
+            await settle();
+            store.duplicatePlan('Copie');
+            await settle();
+            store.copyPlanBetweenDays(TODAY, TODAY + 1, 'Vers J+1');
+            await settle();
+
+            expect(save_plan.mock.calls.map((call: unknown[]): number | null | undefined => (call[0] as NightwatchPlanRequestDTO).simulationId)).toEqual([OTHER_ID, OTHER_ID, OTHER_ID]);
+        });
+    });
+
+    describe('simulations', (): void => {
         /** Veilleur sans statut. */
         function watcher(user_id: number, items: Record<number, number> = {}): NightwatchWatcherDTO {
             return { userId: user_id, statuses: [], items, pastWatches: null, hasDiscourse: false };
         }
 
-        /** Simulation de test. */
-        function simulation(overrides: Partial<NightwatchSimulationDTO> = {}): NightwatchSimulationDTO {
-            return { id: SIM_ID, name: 'Sim', lastDay: TODAY + 1, stock: { 5: 2 }, version: 1, lastUpdateInfo: null, ...overrides };
-        }
-
         /** Proposition de la simulation pour un jour. */
         function sim_plan(day: number, content: Partial<NightwatchPlanDTO['content']> = {}): NightwatchPlanDTO {
-            return plan({ id: 100 + day, day, name: 'Sim', isEffective: false, simulationId: SIM_ID, content: { ...emptyNightwatchContent(), ...content } });
+            return plan({ id: 100 + day, day, name: 'Sim', isEffective: false, isRetained: true, simulationId: SIM_ID, content: { ...emptyNightwatchContent(), ...content } });
         }
 
         /** Propositions de la ville avec la simulation. */
         function sim_dto(plans: NightwatchPlanDTO[], sim: NightwatchSimulationDTO = simulation()): NightwatchPlansDTO {
-            return { ...plans_dto([plan(), ...plans]), simulations: [sim] };
+            return { ...plans_dto(plans), simulations: [sim] };
         }
 
         const DEFENSE: TownDefenseStateDTO = {
@@ -960,17 +1216,6 @@ describe('NightwatchStore', (): void => {
 
             expect(store.selected_day()).toBe(TODAY);
             expect(store.selected_plan()?.id).toBe(100 + TODAY);
-        });
-
-        it('selectSimulation(null) : revient à la proposition effective du jour', (): void => {
-            store = create(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1)]));
-            store.selectSimulation(SIM_ID);
-            expect(store.selected_plan()?.id).toBe(100 + TODAY);
-
-            store.selectSimulation(null);
-
-            expect(store.selected_simulation_id()).toBeNull();
-            expect(store.selected_plan()?.id).toBe(7);
         });
 
         it('simulation_days : défense pré-remplie puis reportée, reste, veille, stock et verdict', (): void => {
@@ -1117,15 +1362,6 @@ describe('NightwatchStore', (): void => {
             expect(store.draft()?.globalItems).toEqual({ 8: 3 });
         });
 
-        it('setItem hors simulation : stuff global inchangé', async (): Promise<void> => {
-            store = create();
-
-            store.setItem(1, 8, 2);
-            await settle();
-
-            expect(store.draft()?.globalItems).toBeUndefined();
-        });
-
         it('édition du jour : stuff global, débordement, réduction, réacteur, défense', async (): Promise<void> => {
             store = create(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1)]));
             store.selectSimulation(SIM_ID);
@@ -1185,7 +1421,7 @@ describe('NightwatchStore', (): void => {
             expect(save_simulation).toHaveBeenCalledWith({ id: SIM_ID, version: 1, name: 'Sim', lastDay: TODAY + 1, stock: {} }, 'conn-me', 42);
         });
 
-        it('dupliquer puis supprimer : la copie est sélectionnée, la suppression vide la sélection', (): void => {
+        it('dupliquer puis supprimer : la copie est sélectionnée, la suppression revient au scénario retenu', (): void => {
             store = create(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1)]));
             store.selectSimulation(SIM_ID);
             duplicate_simulation.mockReturnValue(of(simulation({ id: 51 })));
@@ -1199,7 +1435,7 @@ describe('NightwatchStore', (): void => {
             get_plans.mockReturnValue(of({ ...sim_dto([]), simulations: [simulation()] }));
             store.deleteSimulation();
             expect(delete_simulation).toHaveBeenCalledWith(51, 'conn-me', 42);
-            expect(store.selected_simulation_id()).toBeNull();
+            expect(store.selected_simulation_id()).toBe(SIM_ID);
         });
 
         it('places offertes : extensions de sac des objets attribués comprises', (): void => {
@@ -1239,20 +1475,30 @@ describe('NightwatchStore', (): void => {
 
             store.renameSimulation('Autre');
 
-            expect(snackbar.warningSnackbar).toHaveBeenCalledWith('La simulation a été modifiée entre-temps : elle a été rechargée.');
+            expect(snackbar.warningSnackbar).toHaveBeenCalledWith('Le scénario a été modifié entre-temps : il a été rechargé.');
             expect(get_plans).toHaveBeenCalledTimes(1);
         });
 
-        it('simulations_changed$ : propositions relues ; simulation disparue désélectionnée', (): void => {
+        it('reloadPlans ne régresse pas une version plus récente déjà reçue', (): void => {
+            store = create(plans_dto([plan({ id: 7, version: 3 })]));
+            get_plans.mockReturnValue(of(plans_dto([plan({ id: 7, version: 2 })])));
+
+            realtime.simulations_changed$.next();
+
+            expect(store.plans().find((p: NightwatchPlanDTO): boolean => p.id === 7)?.version).toBe(3);
+        });
+
+        it('simulations_changed$ : propositions relues ; scénario disparu remplacé par le retenu', (): void => {
             store = create(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1)]));
             store.selectSimulation(SIM_ID);
             get_plans.mockClear();
-            get_plans.mockReturnValue(of(plans_dto([plan()])));
+            get_plans.mockReturnValue(of({ ...plans_dto([plan({ id: 8, simulationId: 60 })]), simulations: [simulation({ id: 60 })] }));
 
             realtime.simulations_changed$.next();
 
             expect(get_plans).toHaveBeenCalledTimes(1);
-            expect(store.selected_simulation_id()).toBeNull();
+            expect(store.selected_simulation_id()).toBe(60);
+            expect(store.selected_plan()?.id).toBe(8);
         });
     });
 });

@@ -20,6 +20,19 @@ namespace MyHordesOptimizerApiUnitTests.Nightwatch
             NightwatchPlanValidator.NormalizeName(input).Should().Be(expected);
         }
 
+        [Fact]
+        public void RequireSimulation_RejectsAPlanWithoutScenario()
+        {
+            var act = () => NightwatchPlanValidator.RequireSimulation(null);
+            act.Should().Throw<MhoTechnicalException>().WithMessage("Une proposition appartient toujours à un scénario.");
+        }
+
+        [Fact]
+        public void RequireSimulation_ReturnsTheScenario()
+        {
+            NightwatchPlanValidator.RequireSimulation(7).Should().Be(7);
+        }
+
         [Theory]
         [InlineData(null)]
         [InlineData("")]
@@ -188,6 +201,17 @@ namespace MyHordesOptimizerApiUnitTests.Nightwatch
             request.LastDay = 10;
             act = () => NightwatchPlanValidator.ValidateSimulation(request, 10);
             act.Should().NotThrow();
+        }
+
+        [Fact]
+        public void ValidateSimulation_ExistingExpiredLastDay_KeptUnchangedIsAllowed_ShortenedBelowTodayIsRejected()
+        {
+            var request = new NightwatchSimulationRequestDto { Name = "Sim", LastDay = 8 };
+            var act = () => NightwatchPlanValidator.ValidateSimulation(request, 10, 8);
+            act.Should().NotThrow();
+            request.LastDay = 7;
+            act = () => NightwatchPlanValidator.ValidateSimulation(request, 10, 8);
+            act.Should().Throw<MhoTechnicalException>();
         }
     }
 }

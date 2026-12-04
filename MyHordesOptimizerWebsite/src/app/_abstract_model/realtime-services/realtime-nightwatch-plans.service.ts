@@ -21,9 +21,6 @@ export class RealtimeNightwatchPlansService extends RealtimeGlobalService {
     private plan_deleted_subject: Subject<number> = new Subject<number>();
     public plan_deleted$: Observable<number> = this.plan_deleted_subject.asObservable();
 
-    private plan_effective_changed_subject: Subject<NightwatchPlanDTO> = new Subject<NightwatchPlanDTO>();
-    public plan_effective_changed$: Observable<NightwatchPlanDTO> = this.plan_effective_changed_subject.asObservable();
-
     /** Simulations de stock modifiées par un autre client : la liste est à relire. */
     private simulations_changed_subject: Subject<void> = new Subject<void>();
     public simulations_changed$: Observable<void> = this.simulations_changed_subject.asObservable();
@@ -56,10 +53,6 @@ export class RealtimeNightwatchPlansService extends RealtimeGlobalService {
 
             this.hubConnection.on('PlanDeleted', (plan_id: number) => {
                 this.plan_deleted_subject.next(plan_id);
-            });
-
-            this.hubConnection.on('PlanEffectiveChanged', (plan: NightwatchPlanDTO) => {
-                this.plan_effective_changed_subject.next(plan);
             });
 
             this.hubConnection.on('SimulationsChanged', () => {

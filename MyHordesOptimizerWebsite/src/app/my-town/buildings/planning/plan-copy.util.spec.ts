@@ -29,6 +29,12 @@ function source(): BuildingPlanContentDTO {
 }
 
 describe('contentForCopy', (): void => {
+    it('ne recopie pas les plans de base des jours précédents (ils dépendent du jour)', (): void => {
+        const copy: BuildingPlanContentDTO = contentForCopy({ ...source(), basePlans: { '10': null } }, new Set<number>(), context(), false);
+
+        expect('basePlans' in copy).toBe(false);
+    });
+
     function withPoolTasks(): BuildingPlanContentDTO {
         return {
             ...emptyPlanContent(),

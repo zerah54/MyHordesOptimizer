@@ -35,6 +35,8 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.BuildingPlans
         public int ExpeditionRab { get; set; }
         /// <summary>Budget figé à la validation du plan (tous modes de budget) ; null = non validé.</summary>
         public ValidatedBudgetDto? ValidatedBudget { get; set; }
+        /// <summary>Proposition simulée par jour précédent (clé = jour) : absente = retenue, null = aucun programme, sinon id de proposition.</summary>
+        public Dictionary<string, int?>? BasePlans { get; set; }
     }
     public class ValidatedBudgetDto
     {

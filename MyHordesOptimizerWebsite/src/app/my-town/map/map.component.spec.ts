@@ -16,6 +16,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
+import moment from 'moment';
 import { Observable, of } from 'rxjs';
 import type { Mock } from 'vitest';
 
@@ -44,6 +45,7 @@ import { MapThemeStateService } from '../../_core/services/map-theme-state.servi
 import { TownContextService } from '../../_core/services/town-context.service';
 import { setTown, setUser } from '../../_core/utilities/localstorage.util';
 import { ConfirmDialogComponent } from '../../_shared/confirm-dialog/confirm-dialog.component';
+import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
 import { DrawMapComponent, MapCellPick } from './draw-map/draw-map.component';
 import { DumpUpgrades, NO_DUMP } from './draw-map/map-cell/pipes/trash-value.pipe';
 import { Distance, MapComponent, MapOptions } from './map.component';
@@ -68,6 +70,7 @@ class DrawMapStubComponent {
     public readonly routes: InputSignal<readonly MapRouteDrawing[]> = input<readonly MapRouteDrawing[]>([]);
     public readonly orderBadges: InputSignal<readonly MapOrderBadge[]> = input<readonly MapOrderBadge[]>([]);
     public readonly routeEditing: InputSignal<boolean> = input<boolean>(false);
+    public readonly readOnly: InputSignal<boolean> = input<boolean>(false);
     public readonly cellPicked: OutputEmitterRef<MapCellPick> = output();
     public readonly cellHovered: OutputEmitterRef<MapRoutePoint | null> = output();
     public readonly editedCells: InputSignal<ReadonlySet<string>> = input<ReadonlySet<string>>(new Set<string>());
@@ -115,10 +118,10 @@ class DayExpeditionsStoreStub {
     }
 }
 
-function newRoute(id: number, label: string): MapRoute {
+function newRoute(id: number, label: string, is_ready: boolean = true): MapRoute {
     const dto: MapRouteDTO = {
         id, label, color: 'teal', authorId: 1, authorName: 'Zerah', isPrivate: false, isEditableByAll: true, sharedUserIds: [],
-        cells: [{ x: 0, y: 0 }, { x: 0, y: 1 }], stops: [], length: 1, version: 0, canEdit: true, linkedParts: [], lastUpdateInfo: null
+        cells: [{ x: 0, y: 0 }, { x: 0, y: 1 }], stops: [], length: 1, version: 0, canEdit: true, linkedParts: [], lastUpdateInfo: null, isReady: is_ready
     };
     return new MapRoute(dto);
 }
@@ -1111,6 +1114,7 @@ describe('MapComponent', (): void => {
     });
 
     it('the "Tracés" button opens the routes tab, which lists the routes', async (): Promise<void> => {
+        localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: ['mho-1'], colors: {}, expanded: ['today', 'free'] } }));
         create();
         fixture.detectChanges();
         routesStore.loaded([newRoute(1, 'Nord-Est')]);
@@ -1140,20 +1144,21 @@ describe('MapComponent', (): void => {
         expect(fixture.nativeElement.querySelector('.map-theme-toggle')).toBeNull();
     });
 
-    it('hiding a route removes it from the map and persists the setting', async (): Promise<void> => {
+    it('draws nothing by default; showing a route draws it and persists the setting', async (): Promise<void> => {
         create();
         fixture.detectChanges();
         routesStore.loaded([newRoute(1, 'Nord-Est'), newRoute(2, 'Sud')]);
         toolbarToggle('Tracés').click();
         await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
+        expect(drawMapStub().routes()).toEqual([]);
 
         (fixture.nativeElement.querySelector('mho-map-routes-panel .eye') as HTMLButtonElement).click();
         fixture.detectChanges();
 
-        expect(drawMapStub().routes().map((drawing: MapRouteDrawing): string => drawing.key)).toEqual(['mho-2']);
+        expect(drawMapStub().routes().map((drawing: MapRouteDrawing): string => drawing.key)).toEqual(['mho-1']);
         const stored: MapOptions = JSON.parse(localStorage.getItem('MAP_OPTIONS') as string);
-        expect(stored.routes.hidden).toEqual(['mho-1']);
+        expect(stored.routes.shown).toEqual(['mho-1']);
     });
 
     it('a zoom step does not hand the routes layer new drawings', (): void => {
@@ -1171,7 +1176,7 @@ describe('MapComponent', (): void => {
     });
 
     it('drops the settings of routes that no longer exist once its own town is loaded', (): void => {
-        localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { hidden: ['mho-1', 'mho-9', 'bad'], colors: { 'mho-9': 'pink' }, show_previous_days: true } }));
+        localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: ['mho-1', 'mho-9', 'bad'], colors: { 'mho-9': 'pink' }, expanded: ['today'] } }));
         create();
         fixture.detectChanges();
 
@@ -1179,11 +1184,11 @@ describe('MapComponent', (): void => {
         fixture.detectChanges();
 
         const stored: MapOptions = JSON.parse(localStorage.getItem('MAP_OPTIONS') as string);
-        expect(stored.routes).toEqual({ hidden: ['mho-1'], colors: {}, show_previous_days: true });
+        expect(stored.routes).toEqual({ shown: ['mho-1'], colors: {}, expanded: ['today'] });
     });
 
     it('keeps the settings when an observed town is loaded', (): void => {
-        localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { hidden: ['mho-9'], colors: {}, show_previous_days: false } }));
+        localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: ['mho-1', 'mho-9'], colors: {}, expanded: [] } }));
         create();
         fixture.detectChanges();
 
@@ -1195,6 +1200,10 @@ describe('MapComponent', (): void => {
     });
 
     describe('route input', (): void => {
+        beforeEach((): void => {
+            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: ['mho-1'], colors: {}, expanded: ['today', 'free'] } }));
+        });
+
         /** Carte 3 × 3, ville au centre (1, 1). */
         function townWithCells(): Town {
             const town: Town = new Town();
@@ -1347,6 +1356,7 @@ describe('MapComponent', (): void => {
     });
 
     it('copies a game route into MHO and opens the card of the copy', async (): Promise<void> => {
+        localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: [], colors: {}, expanded: ['game'] } }));
         create();
         fixture.detectChanges();
         routesStore.game_routes.set([new MapRouteGame({ id: 2, authorId: 6, label: 'Lac', length: 2, stops: [{ x: 0, y: 0 }, { x: 0, y: 1 }] })]);
@@ -1365,6 +1375,60 @@ describe('MapComponent', (): void => {
 
         expect(routesStore.copyGameRoute).toHaveBeenCalledWith(2);
         expect(drawMapStub().routes().find((drawing: MapRouteDrawing): boolean => drawing.key === 'mho-20')?.emphasized).toBe(true);
+        expect(JSON.parse(localStorage.getItem('MAP_OPTIONS') as string).routes.shown).toContain('mho-20');
+    });
+
+    describe('route duplication', (): void => {
+        async function duplicate(label: string, copy_is_ready: boolean = true): Promise<void> {
+            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: [], colors: {}, expanded: ['today', 'free'] } }));
+            create();
+            fixture.detectChanges();
+            routesStore.loaded([newRoute(1, label)]);
+            vi.mocked(routesStore.saveRoute).mockImplementation((request: MapRouteRequestDTO): Promise<MapRoute> => {
+                const copy: MapRoute = newRoute(7, request.label, copy_is_ready);
+                routesStore.routes.update((routes: readonly MapRoute[]): readonly MapRoute[] => [...routes, copy]);
+                return Promise.resolve(copy);
+            });
+            toolbarToggle('Tracés').click();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+            (fixture.nativeElement.querySelector('mho-map-routes-panel .route-main') as HTMLButtonElement).click();
+            fixture.detectChanges();
+            const duplicate_button: HTMLButtonElement = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('mho-map-routes-panel .detail-actions button'))
+                .find((candidate: HTMLButtonElement): boolean => !!candidate.textContent?.includes('Dupliquer')) as HTMLButtonElement;
+            duplicate_button.click();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+        }
+
+        it('saves the copy right away, shows and selects it without opening the editor', async (): Promise<void> => {
+            await duplicate('Nord');
+
+            expect(routesStore.saveRoute).toHaveBeenCalledWith(expect.objectContaining({ id: null, version: null, label: 'Nord (copie)', isReady: false }));
+            expect(JSON.parse(localStorage.getItem('MAP_OPTIONS') as string).routes.shown).toContain('mho-7');
+            expect(fixture.nativeElement.querySelector('mho-map-route-editor')).toBeNull();
+        });
+
+        it('expands the group of the copy so that it shows in the panel', async (): Promise<void> => {
+            await duplicate('Nord', false);
+
+            expect(JSON.parse(localStorage.getItem('MAP_OPTIONS') as string).routes.expanded).toContain('not_ready');
+        });
+
+        it('never cuts an emoji in half and stays within 64 UTF-16 units, as the API counts', async (): Promise<void> => {
+            await duplicate('x'.repeat(55) + '🧟');
+
+            const label: string = (vi.mocked(routesStore.saveRoute).mock.calls[0][0]).label;
+            expect(label).toBe('x'.repeat(55) + ' (copie)');
+        });
+
+        it('truncates the base label so that the copy fits in 64 characters', async (): Promise<void> => {
+            await duplicate('x'.repeat(64));
+
+            const label: string = (vi.mocked(routesStore.saveRoute).mock.calls[0][0]).label;
+            expect(label.length).toBe(64);
+            expect(label.endsWith('x (copie)')).toBe(true);
+        });
     });
 
     describe('orders of the day', (): void => {
@@ -1412,6 +1476,7 @@ describe('MapComponent', (): void => {
         });
 
         it('puts a badge of the route color on the cells with orders, hidden with the route', async (): Promise<void> => {
+            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: ['mho-1'], colors: {}, expanded: ['today', 'free'] } }));
             createWithMap();
             routesStore.loaded([newRoute(1, 'Nord-Est')]);
             dayStore.loaded([expedition(1)]);
@@ -1504,13 +1569,12 @@ describe('MapComponent', (): void => {
         });
 
         it('shows the linked route when it was hidden', async (): Promise<void> => {
-            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { hidden: ['mho-2'], colors: {}, show_previous_days: false } }));
             await openWith('2');
 
             await loadRoutes([newRoute(1, 'Nord-Est'), newRoute(2, 'Sud')]);
 
             expect(drawMapStub().routes().map((drawing: MapRouteDrawing): string => drawing.key)).toContain('mho-2');
-            expect(JSON.parse(localStorage.getItem('MAP_OPTIONS') as string).routes.hidden).toEqual([]);
+            expect(JSON.parse(localStorage.getItem('MAP_OPTIONS') as string).routes.shown).toEqual(['mho-2']);
         });
 
         it('ignores a route that is not visible, but still cleans the address', async (): Promise<void> => {
@@ -1623,6 +1687,161 @@ describe('MapComponent', (): void => {
             const options: HTMLElement[] = await openMenu();
             options[1].click();
             expect(localStorage.getItem('MAP_OPTIONS')).toBeNull();
+        });
+    });
+    describe('historique de la carte', (): void => {
+        interface MapHistoryInternals {
+            selectVersion(version_id: number): void;
+            selectDay(day: number): void;
+            viewing_past(): boolean;
+            selected_version_id(): number;
+        }
+
+        let latest: Town;
+        let past: Town;
+
+        function version(id: number, day: number): HistoryVersion {
+            return { id, day, update_time: moment.utc('2026-12-01T10:00:00'), user_name: 'Zed' };
+        }
+
+        function townAtDay(day: number): Town {
+            return Object.assign(newTown(), { day });
+        }
+
+        function internals(): MapHistoryInternals {
+            return fixture.componentInstance as unknown as MapHistoryInternals;
+        }
+
+        /** Ouvre la page sur une ville de jour 3 dont l'historique est `versions`. */
+        function open(versions: HistoryVersion[]): void {
+            setTown(Object.assign(new TownDetails(), { town_id: 7, day: 3 }));
+            create();
+            latest = townAtDay(3);
+            past = townAtDay(2);
+            (townService.getMap as Mock).mockReturnValue(of(latest));
+            vi.spyOn(townService, 'getMapVersions').mockReturnValue(of(versions));
+            vi.spyOn(townService, 'getMapVersion').mockReturnValue(of(past));
+            fixture.detectChanges();
+        }
+
+        function neutralOrder(): Expedition {
+            const order: ExpeditionOrder = new ExpeditionOrder({ id: 1, type: 'checkbox', text: '', isDone: false, position: 0, x: 1, y: 1 });
+            const part: ExpeditionPart = Object.assign(new ExpeditionPart(), { id: 1, position: 0, orders: [order], citizens: [], map_route_id: null, map_route: null });
+            return Object.assign(new Expedition(), { id: 1, position: 0, parts: [part] });
+        }
+
+        it('masque les sélecteurs sans version', (): void => {
+            open([]);
+
+            expect(fixture.nativeElement.querySelector('mho-day-selector')).toBeNull();
+            expect(fixture.nativeElement.querySelector('mho-version-selector')).toBeNull();
+        });
+
+        it('affiche jour et version, version masquée sur un jour écoulé', (): void => {
+            open([version(10, 2), version(11, 2), version(12, 3), version(13, 3)]);
+
+            expect(drawMapStub().map()).toBe(latest);
+            expect(fixture.nativeElement.querySelector('mho-day-selector')).not.toBeNull();
+            expect(fixture.nativeElement.querySelector('mho-version-selector')).not.toBeNull();
+
+            internals().selectDay(2);
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector('mho-version-selector')).toBeNull();
+        });
+
+        it('version passée : charge getMapVersion et masque tracés et consignes', (): void => {
+            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: ['mho-1'], colors: {}, expanded: ['today', 'free'] } }));
+            open([version(10, 2), version(12, 3), version(13, 3)]);
+            routesStore.loaded([newRoute(1, 'Nord-Est')]);
+            dayStore.loaded([neutralOrder()]);
+            fixture.detectChanges();
+            expect(toolbarToggle('Tracés')).toBeDefined();
+            expect(drawMapStub().orderBadges().length).toBe(1);
+            expect(drawMapStub().routes().length).toBe(1);
+
+            internals().selectVersion(12);
+            fixture.detectChanges();
+
+            expect(townService.getMapVersion).toHaveBeenCalledWith(7, 12);
+            expect(drawMapStub().routes()).toEqual([]);
+            expect(internals().viewing_past()).toBe(true);
+            expect(drawMapStub().map()).toBe(past);
+            expect(drawMapStub().readOnly()).toBe(true);
+            expect(toolbarToggle('Tracés')).toBeUndefined();
+            expect(drawMapStub().orderBadges()).toEqual([]);
+        });
+
+        it('version passée : ferme l\'éditeur de tracé et ne recharge pas les expéditions du jour affiché', async (): Promise<void> => {
+            open([version(10, 2), version(12, 3), version(13, 3)]);
+            routesStore.loaded([newRoute(1, 'Nord-Est')]);
+            fixture.detectChanges();
+            (dayStore.load as Mock).mockClear();
+            const editor: MapRouteEditor = fixture.debugElement.injector.get(MapRouteEditor);
+            editor.startNew();
+            fixture.detectChanges();
+            expect(editor.editing()).toBe(true);
+
+            internals().selectVersion(12);
+            fixture.detectChanges();
+
+            expect(editor.editing()).toBe(false);
+            expect(dayStore.load).not.toHaveBeenCalledWith(expect.anything(), 2);
+        });
+
+        it('retour à la dernière version : recharge getMap et réaffiche les panneaux', (): void => {
+            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ routes: { shown: ['mho-1'], colors: {}, expanded: ['today', 'free'] } }));
+            open([version(10, 2), version(12, 3), version(13, 3)]);
+            routesStore.loaded([newRoute(1, 'Nord-Est')]);
+            internals().selectVersion(12);
+            fixture.detectChanges();
+            (townService.getMap as Mock).mockClear();
+
+            internals().selectVersion(13);
+            fixture.detectChanges();
+
+            expect(townService.getMap).toHaveBeenCalledTimes(1);
+            expect(internals().viewing_past()).toBe(false);
+            expect(drawMapStub().map()).toBe(latest);
+            expect(drawMapStub().readOnly()).toBe(false);
+            expect(toolbarToggle('Tracés')).toBeDefined();
+            expect(drawMapStub().routes().length).toBe(1);
+        });
+
+        it('selectDay sur un jour écoulé charge la dernière version de ce jour', (): void => {
+            open([version(10, 2), version(11, 2), version(12, 3), version(13, 3)]);
+
+            internals().selectDay(2);
+            fixture.detectChanges();
+
+            expect(townService.getMapVersion).toHaveBeenCalledWith(7, 11);
+            expect(internals().viewing_past()).toBe(true);
+        });
+
+        it('sans ville connue, une version demandée restaure la sélection sur la version affichée', (): void => {
+            open([version(10, 2), version(12, 3), version(13, 3)]);
+            setTown(null);
+
+            internals().selectVersion(10);
+            fixture.detectChanges();
+
+            expect(internals().selected_version_id()).toBe(13);
+            expect(internals().viewing_past()).toBe(false);
+        });
+
+        it('version disparue (null) : recharge la liste et revient à la plus récente', (): void => {
+            open([version(10, 2), version(12, 3), version(13, 3)]);
+            (townService.getMapVersion as Mock).mockReturnValue(of(null));
+            (townService.getMapVersions as Mock).mockClear();
+            (townService.getMapVersions as Mock).mockReturnValue(of([version(12, 3), version(13, 3)]));
+
+            internals().selectVersion(10);
+            fixture.detectChanges();
+
+            expect(townService.getMapVersions).toHaveBeenCalledWith(7);
+            expect(internals().viewing_past()).toBe(false);
+            expect(drawMapStub().map()).toBe(latest);
+            expect(drawMapStub().readOnly()).toBe(false);
         });
     });
 });

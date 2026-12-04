@@ -23,7 +23,8 @@ function routeDto(overrides: Partial<MapRouteDTO> = {}): MapRouteDTO {
         length: 1,
         version: 2,
         canEdit: true,
-        linkedParts: [{ expeditionId: 4, partId: 9, day: 5, expeditionLabel: 'Expé 1', partPosition: 0 }],
+        isReady: true,
+        linkedParts: [{ expeditionId: 4, partId: 9, day: 5, expeditionLabel: 'Expé 1', partPosition: 0, isMine: false, isExpeditionReady: true }],
         lastUpdateInfo: null,
         ...overrides
     };
@@ -61,7 +62,7 @@ describe('MapRouteService', (): void => {
 
         expect(result?.access).toEqual({ is_citizen: true, is_current_town: false, can_create: true });
         expect(result?.routes[0].color).toBe('teal');
-        expect(result?.routes[0].linked_parts[0]).toEqual({ expedition_id: 4, part_id: 9, day: 5, expedition_label: 'Expé 1', part_position: 0 });
+        expect(result?.routes[0].linked_parts[0]).toEqual({ expedition_id: 4, part_id: 9, day: 5, expedition_label: 'Expé 1', part_position: 0, is_mine: false, is_expedition_ready: true });
         expect(result?.game_routes[0].stops).toEqual([{ x: 12, y: 12 }, { x: 12, y: 8 }]);
     });
 

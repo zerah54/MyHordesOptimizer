@@ -12,8 +12,7 @@
 }
 
 .new-route,
-.show-all,
-.toggle-previous {
+.hide-all {
     align-self: flex-start;
 }
 
@@ -27,6 +26,26 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--mho-text-muted);
+
+    .section-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        color: inherit;
+        cursor: pointer;
+
+        mat-icon {
+            width: 16px;
+            height: 16px;
+            font-size: 16px;
+        }
+    }
 
     .count {
         padding: 0 6px;

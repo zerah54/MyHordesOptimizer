@@ -50,9 +50,6 @@
             <trans-unit id="7387914257135380090" datatype="html">
                 <source>{VAR_PLURAL, plural, =0 {point de défense} =1 {point de défense} other {points de défense}}</source>
             </trans-unit>
-            <trans-unit id="7391499625535375231" datatype="html">
-                <source>Tout afficher</source>
-            </trans-unit>
             <trans-unit id="739360280600269035" datatype="html">
                 <source>Aucun chantier ne correspond.</source>
             </trans-unit>
@@ -196,6 +193,9 @@
             </trans-unit>
             <trans-unit id="2449779016313346308" datatype="html">
                 <source>Type de consigne</source>
+            </trans-unit>
+            <trans-unit id="2787042155086607212" datatype="html">
+                <source>Aucune proposition retenue pour ce jour : retenez-en une pour comparer le prévu et le réel.</source>
             </trans-unit>
             <trans-unit id="2789207481544807989" datatype="html">
                 <source>Nord</source>
@@ -428,9 +428,6 @@
             <trans-unit id="7688265553248864164" datatype="html">
                 <source>Clôture</source>
             </trans-unit>
-            <trans-unit id="7689589218625122742" datatype="html">
-                <source>Ajouter un jour à la simulation</source>
-            </trans-unit>
             <trans-unit id="7689728654084980044" datatype="html">
                 <source>Consigne sur cette case</source>
             </trans-unit>
@@ -545,6 +542,9 @@
             <trans-unit id="8315676423230513910" datatype="html">
                 <source>Renommer</source>
             </trans-unit>
+            <trans-unit id="8317978091189795303" datatype="html">
+                <source>Nom du scénario</source>
+            </trans-unit>
             <trans-unit id="8327474089390088254" datatype="html">
                 <source>Peut être trouvé empoisonné</source>
             </trans-unit>
@@ -652,6 +652,9 @@
             </trans-unit>
             <trans-unit id="6713813306186507025" datatype="html">
                 <source>Pharmacie</source>
+            </trans-unit>
+            <trans-unit id="6714658251630603726" datatype="html">
+                <source>Jours du scénario</source>
             </trans-unit>
             <trans-unit id="671486430006220164" datatype="html">
                 <source>Cliquer pour renommer</source>
@@ -953,6 +956,9 @@
             <trans-unit id="2569371032318281470" datatype="html">
                 <source>laisser à <x id="target" equiv-text="target"/> PA</source>
             </trans-unit>
+            <trans-unit id="2576656794363382961" datatype="html">
+                <source>(copie)</source>
+            </trans-unit>
             <trans-unit id="258326421230829262" datatype="html">
                 <source>Palier</source>
             </trans-unit>
@@ -1010,9 +1016,6 @@
             <trans-unit id="4003387801369922138" datatype="html">
                 <source>Valider</source>
             </trans-unit>
-            <trans-unit id="4003726225688362850" datatype="html">
-                <source>Jours de la simulation</source>
-            </trans-unit>
             <trans-unit id="4019970245844189228" datatype="html">
                 <source>Épuisée</source>
             </trans-unit>
@@ -1033,6 +1036,9 @@
             </trans-unit>
             <trans-unit id="7041926404469417166" datatype="html">
                 <source>Émoticônes</source>
+            </trans-unit>
+            <trans-unit id="704833494174477697" datatype="html">
+                <source>Renommer le scénario</source>
             </trans-unit>
             <trans-unit id="49768390738108396" datatype="html">
                 <source>Notes privées sur les villes et les joueurs</source>
@@ -1259,8 +1265,11 @@
             <trans-unit id="5013207086592438568" datatype="html">
                 <source>Commencer</source>
             </trans-unit>
-            <trans-unit id="5014256543056130727" datatype="html">
-                <source>La simulation « <x id="name" equiv-text="simulation.name"/> » sera supprimée pour toute la ville.</source>
+            <trans-unit id="662531320591450278" datatype="html">
+                <source>Le scénario « <x id="name" equiv-text="simulation.name"/> » sera supprimé pour toute la ville.</source>
+            </trans-unit>
+            <trans-unit id="5014035869366510083" datatype="html">
+                <source>Prêt</source>
             </trans-unit>
             <trans-unit id="5014730264289450708" datatype="html">
                 <source>Tout importer</source>
@@ -1304,6 +1313,9 @@
             <trans-unit id="7367033101647697444" datatype="html">
                 <source>Import réussi</source>
             </trans-unit>
+            <trans-unit id="7367415997615129720" datatype="html">
+                <source>Proposition retenue</source>
+            </trans-unit>
             <trans-unit id="1225196303542670128" datatype="html">
                 <source> L&apos;import se poursuit sur le serveur même si tu quittes cette page. </source>
             </trans-unit>
@@ -1331,8 +1343,14 @@
             <trans-unit id="8239328171492152822" datatype="html">
                 <source>&lt;p&gt;Sur la page de la tour de guet, un bloc affiche les estimations enregistrées dans MyHordes Optimizer pour l&apos;attaque du jour (paliers de 33 à 100 %) et, si le jeu la montre, celle du lendemain (paliers de 0 à 100 %), ainsi que l&apos;attaque calculée. L&apos;estimation que vous venez de lire dans la page s&apos;affiche en vert.&lt;/p&gt; &lt;p&gt;Le bouton « Enregistrer » l&apos;envoie à MyHordes Optimizer ; « Copier au format forum » copie le tableau (enregistrez d&apos;abord).&lt;/p&gt;</source>
             </trans-unit>
+            <trans-unit id="2705040458732181614" datatype="html">
+                <source>Mon tracé</source>
+            </trans-unit>
             <trans-unit id="2726332745287687610" datatype="html">
                 <source>Estimation d&apos;un éclaireur : entre <x id="min" equiv-text="cell.scout_estimation_min"/> et <x id="max" equiv-text="cell.scout_estimation_max"/> zombies</source>
+            </trans-unit>
+            <trans-unit id="2726757820555351724" datatype="html">
+                <source>Le tracé n&apos;a pas pu être dupliqué.</source>
             </trans-unit>
             <trans-unit id="2729697019518368815" datatype="html">
                 <source>Le programme peut encore changer</source>
@@ -1745,6 +1763,9 @@
             <trans-unit id="8040881171107393560" datatype="html">
                 <source>ID</source>
             </trans-unit>
+            <trans-unit id="8045388519481021292" datatype="html">
+                <source>Scénario retenu pour la ville</source>
+            </trans-unit>
             <trans-unit id="8053750444768084763" datatype="html">
                 <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Le bouton « Mettre à jour »&lt;/strong&gt; de l&apos;en-tête lit votre ville dans l&apos;API de MyHordes et l&apos;enregistre dans MyHordes Optimizer. Il ne met à jour que MyHordes Optimizer : Gest&apos;Hordes et Fata Morgana se mettent à jour depuis l&apos;extension. La page affichée n&apos;est pas rechargée : actualisez-la une fois la mise à jour terminée.&lt;/li&gt; &lt;li&gt;&lt;strong&gt;L&apos;extension&lt;/strong&gt; envoie, depuis les pages du jeu, ce que l&apos;API ne donne pas (voir les tutoriels de l&apos;extension).&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Les saisies&lt;/strong&gt; faites sur le site par les citoyens de la ville.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Une icône d&apos;ancienneté accompagne la plupart des données : son survol indique qui les a mises à jour et quand.&lt;/p&gt;</source>
             </trans-unit>
@@ -2018,6 +2039,9 @@
             <trans-unit id="125095210926844541" datatype="html">
                 <source>{VAR_PLURAL, plural, =0 {objet} =1 {objet} other {objets}}</source>
             </trans-unit>
+            <trans-unit id="1252853928682957568" datatype="html">
+                <source>Aucun programme</source>
+            </trans-unit>
             <trans-unit id="1254853259955887554" datatype="html">
                 <source>Citoyens simulés</source>
             </trans-unit>
@@ -2108,6 +2132,9 @@
             <trans-unit id="1653227668373898364" datatype="html">
                 <source>zone</source>
             </trans-unit>
+            <trans-unit id="1654091474332576148" datatype="html">
+                <source>Ressources nécessaires cumulées</source>
+            </trans-unit>
             <trans-unit id="1654597656653944683" datatype="html">
                 <source>Données de sac périmées ou inconnues, le réel est peut-être faux pour :</source>
             </trans-unit>
@@ -2122,6 +2149,9 @@
             </trans-unit>
             <trans-unit id="7311512159632930436" datatype="html">
                 <source>Immunité — coché : oui · décoché : non · indéterminé : tous</source>
+            </trans-unit>
+            <trans-unit id="731602800843080052" datatype="html">
+                <source>Prêt · suit l&apos;expédition</source>
             </trans-unit>
             <trans-unit id="7319340750398430524" datatype="html">
                 <source>Introuvable en fouille</source>
@@ -2522,8 +2552,8 @@
             <trans-unit id="1148089278841997168" datatype="html">
                 <source>à contacter</source>
             </trans-unit>
-            <trans-unit id="4165705760001583442" datatype="html">
-                <source>La comparaison porte sur la proposition effective du jour : affichez-la pour voir l&apos;écart entre le prévu et le réel. </source>
+            <trans-unit id="4015069626414125851" datatype="html">
+                <source>La comparaison porte sur la proposition retenue du jour : affichez-la pour voir l&apos;écart entre le prévu et le réel. </source>
             </trans-unit>
             <trans-unit id="562741246556113481" datatype="html">
                 <source><x id="minutes" equiv-text="minutes"/>m</source>
@@ -2609,6 +2639,9 @@
             <trans-unit id="3324728841258293586" datatype="html">
                 <source>&lt;p&gt;Installé comme application, le bot vous suit partout sur Discord : en messages privés, dans les groupes et sur les serveurs, même ceux où il n&apos;est pas présent. Sur un serveur qui limite les applications externes, ses réponses peuvent n&apos;être visibles que de vous.&lt;/p&gt; &lt;p&gt;Cliquez sur le <x id="link" equiv-text="install_link"/> et choisissez « Ajouter à mes applications ».&lt;/p&gt;</source>
             </trans-unit>
+            <trans-unit id="4125354077830009182" datatype="html">
+                <source>Dupliquer le scénario</source>
+            </trans-unit>
             <trans-unit id="4125935080176240286" datatype="html">
                 <source>Points de contrôles requis</source>
             </trans-unit>
@@ -2629,6 +2662,9 @@
             </trans-unit>
             <trans-unit id="5444790026778117235" datatype="html">
                 <source>Expédition prête</source>
+            </trans-unit>
+            <trans-unit id="5446679687275944923" datatype="html">
+                <source>Retenir pour la ville</source>
             </trans-unit>
             <trans-unit id="5447700533739193369" datatype="html">
                 <source>Nouvelle proposition</source>
@@ -2702,6 +2738,9 @@
             <trans-unit id="718068350898796239" datatype="html">
                 <source>Compétences</source>
             </trans-unit>
+            <trans-unit id="7185080488993296429" datatype="html">
+                <source>Proposition retenue pour ce jour</source>
+            </trans-unit>
             <trans-unit id="7186662439143171626" datatype="html">
                 <source>Abandonnée</source>
             </trans-unit>
@@ -2762,9 +2801,6 @@
             <trans-unit id="200593759703778342" datatype="html">
                 <source>Ancienne ville</source>
             </trans-unit>
-            <trans-unit id="455533223439215398" datatype="html">
-                <source>Aucune proposition effective pour ce jour : rendez-en une effective pour comparer le prévu et le réel.</source>
-            </trans-unit>
             <trans-unit id="4556406938156030508" datatype="html">
                 <source>Bleu</source>
             </trans-unit>
@@ -2773,6 +2809,9 @@
             </trans-unit>
             <trans-unit id="5872739682756299764" datatype="html">
                 <source>Utilisations</source>
+            </trans-unit>
+            <trans-unit id="5873164972753503062" datatype="html">
+                <source>Tracés non prêts</source>
             </trans-unit>
             <trans-unit id="5877715604390460271" datatype="html">
                 <source>Supprimer la source</source>
@@ -3086,6 +3125,9 @@
             <trans-unit id="1434854699604569130" datatype="html">
                 <source>Ajouter un citoyen</source>
             </trans-unit>
+            <trans-unit id="1436278910380837229" datatype="html">
+                <source>En préparation · suit l&apos;expédition</source>
+            </trans-unit>
             <trans-unit id="3182705520281939075" datatype="html">
                 <source>Bonus en camping</source>
             </trans-unit>
@@ -3173,8 +3215,8 @@
             <trans-unit id="4582059789370791766" datatype="html">
                 <source>Utiliser : Ballon de foot</source>
             </trans-unit>
-            <trans-unit id="458636699647047268" datatype="html">
-                <source>Les propositions de la simulation après le jour <x id="day" equiv-text="last_day"/> seront supprimées.</source>
+            <trans-unit id="1976929647416153336" datatype="html">
+                <source>Les propositions du scénario après le jour <x id="day" equiv-text="last_day"/> seront supprimées.</source>
             </trans-unit>
             <trans-unit id="458640201868278392" datatype="html">
                 <source>Niveau actuel dans ta ville</source>
@@ -3265,6 +3307,9 @@
             </trans-unit>
             <trans-unit id="4826063216370463411" datatype="html">
                 <source>Clic droit (ou appui long) sur une case du tracé : tout ce qui suit est retiré.</source>
+            </trans-unit>
+            <trans-unit id="4827866410848683249" datatype="html">
+                <source>Supprimer le scénario</source>
             </trans-unit>
             <trans-unit id="4829569900134225613" datatype="html">
                 <source>réparations</source>
@@ -3494,6 +3539,9 @@
             <trans-unit id="439882987204429274" datatype="html">
                 <source>&lt;p&gt;Les joueurs : pseudo (filtrable), nombre de villes, meilleure survie et dernière ville. Connecté, vous pouvez y écrire une note privée sur chaque joueur. Un clic ouvre son profil (villes et pictos).&lt;/p&gt;</source>
             </trans-unit>
+            <trans-unit id="4652163321315148263" datatype="html">
+                <source>Tout masquer</source>
+            </trans-unit>
             <trans-unit id="4654392097835361595" datatype="html">
                 <source>maisons</source>
             </trans-unit>
@@ -3565,6 +3613,9 @@
             </trans-unit>
             <trans-unit id="5523309194396993467" datatype="html">
                 <source>Dévastée</source>
+            </trans-unit>
+            <trans-unit id="552612047982754572" datatype="html">
+                <source>Raccourcir le scénario</source>
             </trans-unit>
             <trans-unit id="5538995656858426728" datatype="html">
                 <source>Courant</source>
@@ -3673,9 +3724,6 @@
             </trans-unit>
             <trans-unit id="813997989421897781" datatype="html">
                 <source>Estimation enregistrée - Min</source>
-            </trans-unit>
-            <trans-unit id="6382553251415302924" datatype="html">
-                <source>Renommer la simulation</source>
             </trans-unit>
             <trans-unit id="6388052032876059142" datatype="html">
                 <source>Liste a puces</source>
@@ -3794,6 +3842,9 @@
             <trans-unit id="2488959838994742036" datatype="html">
                 <source>Convalescent(e)</source>
             </trans-unit>
+            <trans-unit id="2495890574267884354" datatype="html">
+                <source>Aucun programme pour les jours précédents</source>
+            </trans-unit>
             <trans-unit id="3578466812324161922" datatype="html">
                 <source>Améliorer sa maison (niveau suivant)</source>
             </trans-unit>
@@ -3845,9 +3896,6 @@
             <trans-unit id="8251763691533953480" datatype="html">
                 <source>N&apos;ont pas pris le drapeau</source>
             </trans-unit>
-            <trans-unit id="8255844058334930991" datatype="html">
-                <source>Actions sur la simulation</source>
-            </trans-unit>
             <trans-unit id="8255850283848708847" datatype="html">
                 <source>Voir sur la carte</source>
             </trans-unit>
@@ -3869,9 +3917,6 @@
             <trans-unit id="6645156447857379979" datatype="html">
                 <source>N&apos;ont pas joué</source>
             </trans-unit>
-            <trans-unit id="971365202960773828" datatype="html">
-                <source>Masquer les jours précédents</source>
-            </trans-unit>
             <trans-unit id="972573614733386744" datatype="html">
                 <source>naviguer</source>
             </trans-unit>
@@ -3886,6 +3931,9 @@
             </trans-unit>
             <trans-unit id="975229525049090165" datatype="html">
                 <source>Aucun résultat pour</source>
+            </trans-unit>
+            <trans-unit id="978284130887932598" datatype="html">
+                <source>Nouveau scénario</source>
             </trans-unit>
             <trans-unit id="6948592133758825600" datatype="html">
                 <source>Dés</source>
@@ -3922,6 +3970,9 @@
             </trans-unit>
             <trans-unit id="869213916176333095" datatype="html">
                 <source>places</source>
+            </trans-unit>
+            <trans-unit id="4465069153818555541" datatype="html">
+                <source>Tour des Gardiens</source>
             </trans-unit>
             <trans-unit id="8693128769271099009" datatype="html">
                 <source>Saisie manuelle</source>
@@ -4000,6 +4051,9 @@
             </trans-unit>
             <trans-unit id="1670753538069771791" datatype="html">
                 <source>Ajouter une consigne individuelle</source>
+            </trans-unit>
+            <trans-unit id="1679067234351416566" datatype="html">
+                <source>État du tracé</source>
             </trans-unit>
             <trans-unit id="1526732032249500906" datatype="html">
                 <source>Zone à moitié vide</source>
@@ -4184,9 +4238,6 @@
             <trans-unit id="6551202102690545315" datatype="html">
                 <source>Tout replier</source>
             </trans-unit>
-            <trans-unit id="655568924805273637" datatype="html">
-                <source>Raccourcir la simulation</source>
-            </trans-unit>
             <trans-unit id="6566416674718528586" datatype="html">
                 <source>Nouvelle consigne sur <x id="INTERPOLATION" equiv-text="{{ data.cell_label }}"/></source>
             </trans-unit>
@@ -4322,6 +4373,9 @@
             <trans-unit id="347985381929507270" datatype="html">
                 <source>Nom de l&apos;objet</source>
             </trans-unit>
+            <trans-unit id="74804649189337339" datatype="html">
+                <source>Scénario</source>
+            </trans-unit>
             <trans-unit id="7486819521897416285" datatype="html">
                 <source>Zone de dépôt</source>
             </trans-unit>
@@ -4357,9 +4411,6 @@
             </trans-unit>
             <trans-unit id="4371552655264119940" datatype="html">
                 <source>La cible est déjà atteinte : rien à investir</source>
-            </trans-unit>
-            <trans-unit id="4372691840356944613" datatype="html">
-                <source>La simulation a été modifiée entre-temps : elle a été rechargée.</source>
             </trans-unit>
             <trans-unit id="4375735510566828155" datatype="html">
                 <source>Aucune</source>
@@ -4409,11 +4460,17 @@
             <trans-unit id="7328309388777868152" datatype="html">
                 <source>Banni</source>
             </trans-unit>
+            <trans-unit id="1604747146693464368" datatype="html">
+                <source>Retenir pour ce jour</source>
+            </trans-unit>
             <trans-unit id="1610201751434297017" datatype="html">
                 <source>Cette liste a été générée à partir du site MyHordes Optimizer. Vous pouvez la retrouver en suivant [link=<x id="PH" equiv-text="environment.website_url"/>my-town/wishlist]ce lien[/link]</source>
             </trans-unit>
             <trans-unit id="1611354227953581024" datatype="html">
                 <source>Nouvelles pré-villes</source>
+            </trans-unit>
+            <trans-unit id="1613479457645784744" datatype="html">
+                <source>Le scénario a été modifié entre-temps : il a été rechargé.</source>
             </trans-unit>
             <trans-unit id="7154378000246014406" datatype="html">
                 <source>Faire une sieste</source>
@@ -4648,9 +4705,6 @@
             </trans-unit>
             <trans-unit id="3612893394285868384" datatype="html">
                 <source>sur la zone visée et les cases adjacentes</source>
-            </trans-unit>
-            <trans-unit id="3613040985427859219" datatype="html">
-                <source>Simulations</source>
             </trans-unit>
             <trans-unit id="3620517551192762944" datatype="html">
                 <source>, à qui appartiennent certains éléments graphiques.</source>
@@ -4891,6 +4945,9 @@
             </trans-unit>
             <trans-unit id="3080483882937310852" datatype="html">
                 <source>Normal</source>
+            </trans-unit>
+            <trans-unit id="7749009362496984194" datatype="html">
+                <source>Tour des Gardiens :</source>
             </trans-unit>
             <trans-unit id="3084598934941552518" datatype="html">
                 <source>Veilleurs par jour</source>
@@ -5144,6 +5201,9 @@
             <trans-unit id="176052315595160675" datatype="html">
                 <source>bonus d&apos;évolution perdu</source>
             </trans-unit>
+            <trans-unit id="1762744125595516692" datatype="html">
+                <source>Actions sur le scénario</source>
+            </trans-unit>
             <trans-unit id="1569331568164081073" datatype="html">
                 <source>Nombre d&apos;objets de défense installés sur la case</source>
             </trans-unit>
@@ -5242,6 +5302,9 @@
             </trans-unit>
             <trans-unit id="1382443003773586096" datatype="html">
                 <source>Profil libre</source>
+            </trans-unit>
+            <trans-unit id="1382532413768018499" datatype="html">
+                <source>Suit l&apos;expédition</source>
             </trans-unit>
             <trans-unit id="1385213127729224414" datatype="html">
                 <source>Affinage en cours sur J<x id="INTERPOLATION" equiv-text="{{ refining_day() }}"/>.</source>
@@ -5522,9 +5585,6 @@
             <trans-unit id="1990355517543678696" datatype="html">
                 <source>Citoyens tués</source>
             </trans-unit>
-            <trans-unit id="1994615918558158165" datatype="html">
-                <source>Afficher les jours précédents (<x id="INTERPOLATION" equiv-text="{{ previous().length }}"/>)</source>
-            </trans-unit>
             <trans-unit id="836616707846327731" datatype="html">
                 <source>Rang</source>
             </trans-unit>
@@ -5617,9 +5677,6 @@
             </trans-unit>
             <trans-unit id="9012164453173268999" datatype="html">
                 <source>Ajouter une simulation</source>
-            </trans-unit>
-            <trans-unit id="9014136660724271241" datatype="html">
-                <source>Nouvelle simulation</source>
             </trans-unit>
             <trans-unit id="467171963687435897" datatype="html">
                 <source>Citoyen <x id="id" equiv-text="user_id"/></source>
@@ -5747,9 +5804,6 @@
             <trans-unit id="8856181074841372570" datatype="html">
                 <source>Emoticone</source>
             </trans-unit>
-            <trans-unit id="8857404145432361736" datatype="html">
-                <source>Dupliquer la simulation</source>
-            </trans-unit>
             <trans-unit id="8857495921747113608" datatype="html">
                 <source>Forme de la consigne</source>
             </trans-unit>
@@ -5785,6 +5839,9 @@
             </trans-unit>
             <trans-unit id="2315492892193612031" datatype="html">
                 <source>Notification à la fin de la fouille</source>
+            </trans-unit>
+            <trans-unit id="7626561282110239116" datatype="html">
+                <source>Ajouter un jour au scénario</source>
             </trans-unit>
             <trans-unit id="7631405440758027758" datatype="html">
                 <source>Temps</source>
@@ -6172,6 +6229,9 @@
             </trans-unit>
             <trans-unit id="1918829248753288689" datatype="html">
                 <source>Du haut des remparts, Vous vous sentez hésitant et le moral faible. Il n&apos;y aura peut-être pas de lendemain pour vous... </source>
+            </trans-unit>
+            <trans-unit id="1923313851405754799" datatype="html">
+                <source>Scénarios</source>
             </trans-unit>
             <trans-unit id="1925851199600823942" datatype="html">
                 <source>Options de la catégorie « Informations complémentaires » : elles ajoutent aux pages du jeu des données que MyHordes n&apos;affiche pas.</source>

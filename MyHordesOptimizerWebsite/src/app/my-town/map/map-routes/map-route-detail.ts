@@ -29,6 +29,8 @@ export interface MapRouteDetail {
     readonly visibility: string;
     readonly edition: string;
     readonly author: string;
+    /** « Prêt » / « En préparation », suivi de « · suit l'expédition » si lié ; vide pour un itinéraire du jeu. */
+    readonly state: string;
     readonly linked_parts: readonly LinkedPartLink[];
 }
 
@@ -107,6 +109,7 @@ export function buildRouteDetail(view: MapRouteView, cells: ReadonlyMap<string, 
             visibility: $localize`Toute la ville`,
             edition: $localize`Dans MyHordes uniquement`,
             author: citizenName(context.citizens, view.game_route?.author_id ?? null),
+            state: '',
             linked_parts: []
         };
     }
@@ -121,6 +124,9 @@ export function buildRouteDetail(view: MapRouteView, cells: ReadonlyMap<string, 
             : $localize`Toute la ville`,
         edition: route.is_editable_by_all ? $localize`Tous ceux qui le voient` : $localize`${author}:author: seulement`,
         author,
+        state: route.linked_parts.length
+            ? (route.is_ready ? $localize`Prêt · suit l'expédition` : $localize`En préparation · suit l'expédition`)
+            : (route.is_ready ? $localize`Prêt` : $localize`En préparation`),
         linked_parts: route.linked_parts.map((part: MapRouteLinkedPart): LinkedPartLink => ({ label: linkedPartLabel(part), day: part.day }))
     };
 }

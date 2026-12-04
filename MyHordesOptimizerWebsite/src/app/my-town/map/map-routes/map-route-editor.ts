@@ -19,7 +19,18 @@ import { MapRouteDrawing } from './map-route-views';
 import { MapRoutesStore } from './map-routes.store';
 import { MapRouteKey, mapRouteKey } from './map-routes-display';
 import { distanceInAp } from './route-geometry.util';
-import { buildSegments, CellIndex, countFresh, countSpotted, pointKeys, routeCells, RouteSegment, samePoint, segmentPath, splitSegments } from './route-path.util';
+import {
+    buildSegments,
+    CellIndex,
+    countFresh,
+    countSpotted,
+    pointKeys,
+    routeCells,
+    RouteSegment,
+    samePoint,
+    segmentPath,
+    splitSegments
+} from './route-path.util';
 
 /** Longueur maximale du nom d'un tracé (`MapRoutePath.MaxLabelLength` côté API). */
 export const MAP_ROUTE_LABEL_MAX_LENGTH: number = 64;
@@ -46,6 +57,8 @@ export interface MapRouteDraft {
     readonly shared_user_ids: readonly number[];
     /** Auteur d'un tracé existant (exclu des autorisations) ; `null` pour un nouveau tracé. */
     readonly author_id: number | null;
+    /** État « prêt » ; un tracé lié suit son expédition. */
+    readonly is_ready: boolean;
     /** Lié à une partie d'expédition : il reste visible de toute la ville. */
     readonly is_linked: boolean;
     /** `null` : départ pas encore choisi (nouveau tracé). */
@@ -233,7 +246,7 @@ export class MapRouteEditor {
     public startNew(): void {
         this.begin({
             id: null, version: null, label: '', color: randomColor(), is_private: false, is_editable_by_all: true,
-            shared_user_ids: [], author_id: null, is_linked: false, start: null, segments: []
+            shared_user_ids: [], author_id: null, is_ready: false, is_linked: false, start: null, segments: []
         });
     }
 
@@ -246,7 +259,7 @@ export class MapRouteEditor {
         this.begin({
             id: route.id, version: route.version, label: route.label, color: route.color, is_private: route.is_private,
             is_editable_by_all: route.is_editable_by_all, shared_user_ids: [...route.shared_user_ids], author_id: route.author_id,
-            is_linked: route.linked_parts.length > 0, start, segments
+            is_ready: route.is_ready, is_linked: route.linked_parts.length > 0, start, segments
         });
     }
 
@@ -271,6 +284,11 @@ export class MapRouteEditor {
     /** Un tracé lié à une expédition reste visible de toute la ville. */
     public setPrivate(is_private: boolean): void {
         this.update((draft: MapRouteDraft): MapRouteDraft => draft.is_linked && is_private ? draft : { ...draft, is_private });
+    }
+
+    /** Sans effet sur un tracé lié : son état suit celui de l'expédition. */
+    public setReady(is_ready: boolean): void {
+        this.update((draft: MapRouteDraft): MapRouteDraft => draft.is_linked ? draft : { ...draft, is_ready });
     }
 
     public setEditableByAll(is_editable_by_all: boolean): void {
@@ -475,7 +493,8 @@ export class MapRouteEditor {
             isEditableByAll: draft.is_editable_by_all,
             sharedUserIds: draft.is_private ? [...draft.shared_user_ids] : [],
             cells: this.cells().map(toMapRoutePointDto),
-            stops: draft.segments.map((segment: RouteSegment): MapRouteStop => segment.stop).map(toMapRouteStopDto)
+            stops: draft.segments.map((segment: RouteSegment): MapRouteStop => segment.stop).map(toMapRouteStopDto),
+            isReady: draft.is_linked ? null : draft.is_ready
         };
     }
 

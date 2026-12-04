@@ -49,6 +49,10 @@
                     · <span data-field="gain-sources"><ng-container i18n>sources</ng-container>
                         {{ signed(evaluation.defenseGains.sources) }}</span>
                 }
+                @if (evaluation.defenseGains.guardTower !== 0) {
+                    · <span data-field="gain-guard-tower"><ng-container i18n>Tour des Gardiens</ng-container>
+                        {{ signed(evaluation.defenseGains.guardTower) }}</span>
+                }
                 @if (evaluation.defenseGains.losses !== 0) {
                     · <span data-field="gain-losses"><ng-container i18n>pertes</ng-container>
                         {{ signed(-evaluation.defenseGains.losses) }}</span>
@@ -56,6 +60,10 @@
                 · <strong data-field="gain-total"><ng-container i18n>total</ng-container>
                 {{ signed(evaluation.defenseGains.total) }}</strong>
             </span>
+            @if (evaluation.guardTower; as tower) {
+                <span class="sub" data-field="guard-tower"><ng-container i18n>Tour des Gardiens :</ng-container>
+                    {{ tower.done + tower.planned }} / {{ tower.max }}</span>
+            }
             @if (store.tomorrow(); as tomorrow) {
                 <span class="sub tomorrow" [attr.data-state]="tomorrow.gap > 0 ? 'gap' : 'surplus'">
                     <ng-container i18n>Demain : attaque</ng-container>
