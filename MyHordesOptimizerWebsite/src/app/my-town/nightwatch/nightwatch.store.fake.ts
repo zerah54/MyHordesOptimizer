@@ -11,10 +11,13 @@ import {
     NightwatchPlanDTO,
     NightwatchReferentialDTO,
     NightwatchSimulationDTO,
-    NightwatchStateDTO
+    NightwatchStateDTO,
+    NightwatchWatcherDTO
 } from './nightwatch.types';
 import { WatcherGap } from './nightwatch-compare.util';
+import { WatchOutcome } from './nightwatch-model.util';
 import { PlannedBuildings } from './nightwatch-planned-buildings.util';
+import { plannedStatuses } from './nightwatch-status-chain.util';
 import { StockLine } from './nightwatch-stock.util';
 
 /** Actions du store, espionnées. */
@@ -24,6 +27,9 @@ type FakeAction = 'load' | 'selectDay' | 'selectPlan' | 'createPlan' | 'duplicat
     | 'selectSimulation' | 'createSimulation' | 'renameSimulation' | 'setSimulationLastDay' | 'setSimulationStock' | 'clearSimulationStock' | 'duplicateSimulation' | 'deleteSimulation'
     | 'setCityDefense' | 'setGlobalItem' | 'setSurvivalItem' | 'setAllowedOverflow' | 'setAttackReduction' | 'setReactorDamage';
 
+/** Nuit sans mort, blessure ni terreur. */
+export const NO_WATCH_OUTCOME: WatchOutcome = { death: 0, wound: 0, terror: 0 };
+
 /** Doublure du store : signaux modifiables par le test et actions espionnées. */
 export interface FakeNightwatchStore {
     store: NightwatchStore;
@@ -31,8 +37,11 @@ export interface FakeNightwatchStore {
     state: WritableSignal<NightwatchStateDTO | null>;
     referential: WritableSignal<NightwatchReferentialDTO | null>;
     watcher_rows: WritableSignal<NightwatchWatcherRow[]>;
+    night_outcome: WritableSignal<WatchOutcome>;
+    candidate_risks: WritableSignal<ReadonlyMap<number, number>>;
     totals: WritableSignal<NightwatchTotals | null>;
     estimated_attack: WritableSignal<number | null>;
+    attack_theoretical: WritableSignal<boolean>;
     stock_lines: WritableSignal<StockLine[]>;
     gaps: WritableSignal<WatcherGap[]>;
     over_cap: WritableSignal<boolean>;
@@ -41,6 +50,9 @@ export interface FakeNightwatchStore {
     can_create: WritableSignal<boolean>;
     can_edit_simulations: WritableSignal<boolean>;
     can_delete_plan: WritableSignal<boolean>;
+    is_past_day: WritableSignal<boolean>;
+    /** Statuts reportés de chaque veilleur (base de `watcherStatuses`). */
+    base_statuses: WritableSignal<string[]>;
     retained_simulation: WritableSignal<NightwatchSimulationDTO | null>;
     selected_day: WritableSignal<number>;
     selected_plan: WritableSignal<NightwatchPlanDTO | null>;
@@ -62,9 +74,9 @@ export interface FakeNightwatchStore {
 /** État réel de test : Alice et Chloé vivantes, Bob banni. */
 export const FAKE_NIGHTWATCH_STATE: NightwatchStateDTO = {
     citizens: [
-        { userId: 1, name: 'Alice', jobUid: 'shield', isShunned: false, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false, bag: {}, bagBroken: {}, chest: {}, chestBroken: {} },
-        { userId: 2, name: 'Bob', jobUid: null, isShunned: true, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false, bag: {}, bagBroken: {}, chest: {}, chestBroken: {} },
-        { userId: 3, name: 'Chloé', jobUid: 'vest', isShunned: false, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false, bag: {}, bagBroken: {}, chest: {}, chestBroken: {} }
+        { userId: 1, name: 'Alice', jobUid: 'shield', isShunned: false, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false, isTerrorised: false, isDehydrated: false, isAddict: false, isInfected: false, isHungOver: false, isWounded: false, isHealed: false, bag: {}, bagBroken: {}, chest: {}, chestBroken: {} },
+        { userId: 2, name: 'Bob', jobUid: null, isShunned: true, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false, isTerrorised: false, isDehydrated: false, isAddict: false, isInfected: false, isHungOver: false, isWounded: false, isHealed: false, bag: {}, bagBroken: {}, chest: {}, chestBroken: {} },
+        { userId: 3, name: 'Chloé', jobUid: 'vest', isShunned: false, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false, isTerrorised: false, isDehydrated: false, isAddict: false, isInfected: false, isHungOver: false, isWounded: false, isHealed: false, bag: {}, bagBroken: {}, chest: {}, chestBroken: {} }
     ],
     bank: {}, bankBroken: {}, desert: {}, desertBroken: {}, roundPathLevel: 1, hasGuardRoom: false, hasSprinkler: false, builtBuildingUids: [], townIsPanda: false, pastWatches: {}
 };
@@ -83,8 +95,11 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
         state: signal<NightwatchStateDTO | null>(FAKE_NIGHTWATCH_STATE),
         referential: signal<NightwatchReferentialDTO | null>(null),
         watcher_rows: signal<NightwatchWatcherRow[]>([]),
+        night_outcome: signal<WatchOutcome>(NO_WATCH_OUTCOME),
+        candidate_risks: signal<ReadonlyMap<number, number>>(new Map<number, number>()),
         totals: signal<NightwatchTotals | null>(null),
         estimated_attack: signal<number | null>(null),
+        attack_theoretical: signal<boolean>(false),
         stock_lines: signal<StockLine[]>([]),
         gaps: signal<WatcherGap[]>([]),
         over_cap: signal(false),
@@ -93,6 +108,8 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
         can_create: signal(false),
         can_edit_simulations: signal(true),
         can_delete_plan: signal(true),
+        is_past_day: signal(false),
+        base_statuses: signal<string[]>([]),
         retained_simulation: signal<NightwatchSimulationDTO | null>(null),
         selected_day: signal(10),
         selected_plan: signal<NightwatchPlanDTO | null>(plan),
@@ -121,6 +138,10 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
     const citizenState: (user_id: number) => NightwatchCitizenStateDTO | undefined = (user_id: number): NightwatchCitizenStateDTO | undefined =>
         fake.state()?.citizens.find((citizen: NightwatchCitizenStateDTO): boolean => citizen.userId === user_id);
     const isGhoul: (user_id: number) => boolean = (user_id: number): boolean => citizenState(user_id)?.isGhoul === true;
-    const store: NightwatchStore = { ...fake, ...actions, citizenState, isGhoul, current_day: 10, days, plans: computed((): NightwatchPlanDTO[] => fake.plans_of_day()) } as unknown as NightwatchStore;
+    const watcherStatuses: (user_id: number) => readonly string[] = (user_id: number): readonly string[] => {
+        const watcher: NightwatchWatcherDTO | undefined = fake.draft()?.watchers.find((candidate: NightwatchWatcherDTO): boolean => candidate.userId === user_id);
+        return plannedStatuses(fake.base_statuses(), watcher?.statuses ?? []);
+    };
+    const store: NightwatchStore = { ...fake, ...actions, citizenState, isGhoul, watcherStatuses, current_day: 10, days, plans: computed((): NightwatchPlanDTO[] => fake.plans_of_day()) } as unknown as NightwatchStore;
     return { store, ...fake, actions };
 }

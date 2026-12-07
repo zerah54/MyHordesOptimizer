@@ -24,7 +24,9 @@ describe('nightwatch-status-labels', (): void => {
     });
 
     it('statuts du jeu et clés du référentiel de veille', (): void => {
-        expect(statusOptions().map((option: { key: string }): string => option.key)).toEqual(['drugged', 'drunk', 'thirsty', 'immune', 'dog', 'dogSteak', 'ghoul']);
+        expect(statusOptions().map((option: { key: string }): string => option.key)).toEqual([
+            'drugged', 'drunk', 'hungover', 'thirsty', 'dehydrated', 'immune', 'addict', 'terrorised', 'infected', 'wounded', 'healed', 'dog', 'dogSteak', 'ghoul'
+        ]);
     });
 
     it('chaque statut a une icône du jeu (chien : statuts de garde de l\'apprivoiseur)', (): void => {
@@ -33,5 +35,7 @@ describe('nightwatch-status-labels', (): void => {
         expect(icons['dog']).toBe('status/status_tamer_watch_1.gif');
         expect(icons['dogSteak']).toBe('status/status_tamer_watch_2.gif');
         expect(icons['ghoul']).toBe('roles/ghoul.gif');
+        expect(icons['wounded']).toBe('status/status_wound1.gif');
+        expect(icons['dehydrated']).toBe('status/status_thirst2.gif');
     });
 });

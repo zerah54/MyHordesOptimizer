@@ -42,6 +42,11 @@ describe('forum-post.util', (): void => {
             expect(text).toContain('Mur');
         });
 
+        it('le post programme signale une défense visée tirée de l\'attaque théorique', (): void => {
+            expect(joined(programPost({ ...context(STEP, { attack: 1464, attackTheoretical: true }), citizens: FAKE_REGULAR_CITIZENS }))).toContain('(théorique)');
+            expect(joined(programPost({ ...context(STEP, { attack: 1464 }), citizens: FAKE_REGULAR_CITIZENS }))).not.toContain('(théorique)');
+        });
+
         it('le post programme ne nomme aucune poche et garde les étapes', (): void => {
             const text: string = joined(programPost({ ...context(STEP), citizens: FAKE_REGULAR_CITIZENS }));
             expect(text).not.toMatch(/bannis/i);
@@ -243,6 +248,11 @@ describe('forum-post.util', (): void => {
 
             expect(text).toContain('Attaque : inconnue');
             expect(text).not.toMatch(/NaN|undefined|null/);
+        });
+
+        it('attaque théorique : signalée', (): void => {
+            expect(joined(budgetPost(context(plan(), { attack: 1464, attackTheoretical: true })))).toContain('Attaque : 1464 (théorique)');
+            expect(joined(budgetPost(context(plan(), { attack: 1464 })))).not.toContain('(théorique)');
         });
 
         it('plan sans étape', (): void => {

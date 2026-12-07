@@ -1,6 +1,7 @@
 import { NightwatchPlanContentDTO, NightwatchPlanDTO } from './nightwatch.types';
 import {
     attackGoal,
+    attackOverflows,
     cityDefenseTotal,
     CityDefenseValues,
     offeredCapacity,
@@ -51,6 +52,28 @@ describe('nightwatch-simulation.util', (): void => {
         expect(attackGoal(1000, defense.adLevel, content)).toBe(Math.ceil(925 / 1.13));
         expect(cityDefenseTotal(PREFILL)).toBe(1 + 2 * 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12);
         expect(remainingToCover(1000, defense, content)).toBe(attackGoal(1000, 3, content) - cityDefenseTotal(defense));
+    });
+
+    it('débordement du jeu : attaque au-delà de la défense de la ville, débordement autorisé ignoré, attaque inconnue = débordement', (): void => {
+        const defense: CityDefenseValues = { ...PREFILL, wall: 100, bankDefenseItems: 0, buildings: 0, upgrades: 0, homes: 0,
+                                             guardians: 0, guardTowerPa: 0, eveningVote: 0, cemetery: 0, souls: 0, dumpContribution: 0, adLevel: -1 };
+        const content: NightwatchPlanContentDTO = { watchers: [], manualStock: {}, allowedOverflow: 50 };
+        expect(attackOverflows(100, defense, content)).toBe(false);
+        expect(attackOverflows(101, defense, content)).toBe(true);
+        expect(remainingToCover(140, defense, content)).toBeLessThan(0);
+        expect(attackOverflows(140, defense, content)).toBe(true);
+        expect(attackOverflows(null, defense, content)).toBe(true);
+    });
+
+    it('débordement du jeu : défense arrondie après l’AD, objets de défense arrondis à l’inférieur', (): void => {
+        const none: CityDefenseValues = { ...PREFILL, wall: 0, bankDefenseItems: 0, buildings: 0, upgrades: 0, homes: 0,
+                                          guardians: 0, guardTowerPa: 0, eveningVote: 0, cemetery: 0, souls: 0, dumpContribution: 0 };
+        const content: NightwatchPlanContentDTO = { watchers: [], manualStock: {} };
+        expect(attackOverflows(1130, { ...none, wall: 1000, adLevel: 3 }, content)).toBe(false);
+        expect(attackOverflows(1106, { ...none, wall: 1005, adLevel: 0 }, content)).toBe(false);
+        expect(attackOverflows(1107, { ...none, wall: 1005, adLevel: 0 }, content)).toBe(true);
+        expect(attackOverflows(101, { ...none, wall: 100, bankDefenseItems: 1, fddCoefficient: 1.5, adLevel: -1 }, content)).toBe(false);
+        expect(attackOverflows(102, { ...none, wall: 100, bankDefenseItems: 1, fddCoefficient: 1.5, adLevel: -1 }, content)).toBe(true);
     });
 
     it('chaîne jour par jour, prefill si tout est nul', (): void => {

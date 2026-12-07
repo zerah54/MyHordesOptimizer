@@ -81,7 +81,10 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 .Select(row => new
                 {
                     row.IdUser, row.NameInTown, UserName = row.IdUserNavigation.Name, row.JobUid, row.IsShunned, row.IsGhoul, row.IsDrugged,
-                    row.IsDrunk, row.IsThirsty, row.IsImmune, row.IdBag, row.IdChest,
+                    row.IsDrunk, row.IsThirsty, row.IsImmune, row.IsTerrorised, row.IsDesy, row.IsAddict, row.IsInfected, row.IsHungOver, row.IsConvalescent,
+                    IsWounded = row.IsHeadWounded == true || row.IsHandWounded == true || row.IsArmWounded == true
+                        || row.IsLegWounded == true || row.IsEyeWounded == true || row.IsFootWounded == true,
+                    row.IdBag, row.IdChest,
                     BagUpdatedAt = (DateTime?)row.IdBagNavigation!.IdLastUpdateInfoNavigation!.DateUpdate,
                     ChestUpdatedAt = (DateTime?)row.IdLastUpdateInfoChestNavigation!.DateUpdate
                 })
@@ -99,6 +102,8 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                     UserId = row.IdUser, Name = row.NameInTown ?? row.UserName, JobUid = row.JobUid,
                     IsShunned = row.IsShunned == true, IsGhoul = row.IsGhoul == true, IsDrugged = row.IsDrugged == true,
                     IsDrunk = row.IsDrunk == true, IsThirsty = row.IsThirsty == true, IsImmune = row.IsImmune == true,
+                    IsTerrorised = row.IsTerrorised == true, IsDehydrated = row.IsDesy == true, IsAddict = row.IsAddict == true,
+                    IsInfected = row.IsInfected == true, IsHungOver = row.IsHungOver == true, IsWounded = row.IsWounded, IsHealed = row.IsConvalescent == true,
                     Bag = bag, BagBroken = bagBroken, Chest = chest, ChestBroken = chestBroken,
                     BagUpdatedAt = row.BagUpdatedAt, ChestUpdatedAt = row.ChestUpdatedAt
                 };

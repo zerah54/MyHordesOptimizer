@@ -24,6 +24,18 @@
             }
         </strong>
     </div>
+    <div class="kpi" data-field="night-death">
+        <span class="title" i18n>Au moins un mort</span>
+        <strong class="value">{{ percent(day().outcome.death) }} %</strong>
+    </div>
+    <div class="kpi" data-field="night-wound">
+        <span class="title" i18n>Au moins un blessé</span>
+        <strong class="value">{{ percent(day().outcome.wound) }} %</strong>
+    </div>
+    <div class="kpi" data-field="night-terror">
+        <span class="title" i18n>Au moins un terrorisé</span>
+        <strong class="value">{{ percent(day().outcome.terror) }} %</strong>
+    </div>
 </section>
 
 @if (slots_overflow()) {
@@ -46,6 +58,9 @@
             <mat-panel-description data-field="attack-goal">
                 @if (day().goal !== null) {
                     <ng-container i18n>Objectif</ng-container> {{ day().goal }}
+                    @if (day().attack_theoretical) {
+                        <ng-container i18n>(théorique)</ng-container>
+                    }
                 } @else {
                     ?
                 }
@@ -53,7 +68,12 @@
         </mat-expansion-panel-header>
         <div class="lines">
             <div class="line" [class.edited]="store.draft()?.attackOverride !== null && store.draft()?.attackOverride !== undefined">
-                <label for="sim-attack" i18n>Attaque estimée</label>
+                <label for="sim-attack">
+                    <ng-container i18n>Attaque estimée</ng-container>
+                    @if (day().attack_theoretical) {
+                        <ng-container i18n>(théorique)</ng-container>
+                    }
+                </label>
                 <mat-form-field class="number" appearance="outline" subscriptSizing="dynamic">
                     <input id="sim-attack" matInput type="number" min="0" step="1" data-field="attack" [value]="day().attack ?? ''" [disabled]="!editable()"
                            #attack (change)="store.setAttackOverride(toNumber(attack.value))">
@@ -146,6 +166,8 @@
                         <strong class="name">{{ card.name }}</strong>
                         <span class="stat" data-field="defense"><ng-container i18n>Défense</ng-container> <strong>{{ card.defense }}</strong></span>
                         <span class="stat" data-field="risk"><ng-container i18n>Risque</ng-container> <strong>{{ percent(card.risk) }} %</strong></span>
+                        <span class="stat" data-field="wound"><ng-container i18n>Blessure</ng-container> <strong>{{ percent(card.wound) }} %</strong></span>
+                        <span class="stat" data-field="terror"><ng-container i18n>Terreur</ng-container> <strong>{{ percent(card.terror) }} %</strong></span>
                         <button mat-icon-button type="button" data-action="remove-watcher" [disabled]="!editable()" i18n-aria-label
                                 aria-label="Retirer le veilleur"
                                 (click)="store.removeWatcher(card.user_id)">
@@ -170,6 +192,9 @@
                             <img class="job" [src]="HORDES_IMG_REPO + job.value.img" [alt]="job.value.label">
                         }
                         {{ citizen.name }}
+                        @if (citizen.risk !== null) {
+                            <span class="risk">{{ percent(citizen.risk) }} %</span>
+                        }
                     </mat-option>
                 }
             </mat-select>

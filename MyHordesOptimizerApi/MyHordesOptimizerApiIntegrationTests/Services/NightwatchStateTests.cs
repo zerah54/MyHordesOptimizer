@@ -97,6 +97,55 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
+        public async Task GetState_ReportsEveryWatchStatus()
+        {
+            var town = Seed();
+            var db = NewContext();
+            var citizen = db.TownCitizens.Single(row => row.IdTown == town.TownId && row.IdUser == town.Alive);
+            citizen.IsTerrorised = true;
+            citizen.IsDesy = true;
+            citizen.IsAddict = true;
+            citizen.IsInfected = true;
+            citizen.IsHungOver = true;
+            citizen.IsConvalescent = true;
+            citizen.IsEyeWounded = true;
+            db.SaveChanges();
+
+            var row = (await NewService(town.Alive).GetStateAsync(town.TownId, Day)).Citizens.Single();
+
+            row.Should().Match<NightwatchCitizenStateDto>(c => c.IsTerrorised && c.IsDehydrated && c.IsAddict && c.IsInfected && c.IsHungOver && c.IsWounded && c.IsHealed);
+        }
+
+        [Theory]
+        [InlineData("head")]
+        [InlineData("hand")]
+        [InlineData("arm")]
+        [InlineData("leg")]
+        [InlineData("eye")]
+        [InlineData("foot")]
+        public async Task GetState_AnyWoundIsAWound(string part)
+        {
+            var town = Seed();
+            var db = NewContext();
+            var citizen = db.TownCitizens.Single(row => row.IdTown == town.TownId && row.IdUser == town.Alive);
+            switch (part)
+            {
+                case "head": citizen.IsHeadWounded = true; break;
+                case "hand": citizen.IsHandWounded = true; break;
+                case "arm": citizen.IsArmWounded = true; break;
+                case "leg": citizen.IsLegWounded = true; break;
+                case "eye": citizen.IsEyeWounded = true; break;
+                default: citizen.IsFootWounded = true; break;
+            }
+            db.SaveChanges();
+
+            var row = (await NewService(town.Alive).GetStateAsync(town.TownId, Day)).Citizens.Single();
+
+            row.IsWounded.Should().BeTrue();
+            row.IsTerrorised.Should().BeFalse();
+        }
+
+        [Fact]
         public async Task GetState_BankAndDesertCountBrokenAndIgnoreTownCells()
         {
             var town = Seed();

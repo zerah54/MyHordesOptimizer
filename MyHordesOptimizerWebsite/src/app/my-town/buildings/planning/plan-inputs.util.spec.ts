@@ -42,7 +42,7 @@ function context(overrides: Partial<PlanningContext> = {}, data_overrides: Parti
         item_emotes: {},
         ...data_overrides
     };
-    const days: Map<number, PlanningDay> = new Map<number, PlanningDay>([[10, { expeditions: [expedition(6, 1)], attack: 1400 }]]);
+    const days: Map<number, PlanningDay> = new Map<number, PlanningDay>([[10, { expeditions: [expedition(6, 1)], attack: 1400, attack_theoretical: true }]]);
     return { data, days, hard_mode: false, locale: 'fr', ...overrides };
 }
 
@@ -83,8 +83,10 @@ describe('buildDayInputs', (): void => {
     it('l\'attaque et les PA d\'expédition viennent du jour correspondant', (): void => {
         const [day10, day11]: DayInput[] = buildDayInputs(context(), 10, [empty, empty]);
         expect(day10.attack).toBe(1400);
+        expect(day10.attackTheoretical).toBe(true);
         expect(day10.expeditionPa.get(1)).toBe(6);
         expect(day11.attack).toBeNull();
+        expect(day11.attackTheoretical).toBe(false);
         expect(day11.expeditionPa.size).toBe(0);
     });
 

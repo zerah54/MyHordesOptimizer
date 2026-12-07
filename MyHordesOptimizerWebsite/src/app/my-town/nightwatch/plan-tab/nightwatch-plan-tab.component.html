@@ -17,10 +17,27 @@
                             <span class="value">{{ totals.planned_margin }}</span>
                         </div>
                     }
+                    <div class="kpi" data-field="night-death">
+                        <span class="title" i18n>Au moins un mort</span>
+                        <span class="value">{{ percent(store.night_outcome().death) }} %</span>
+                    </div>
+                    <div class="kpi" data-field="night-wound">
+                        <span class="title" i18n>Au moins un blessé</span>
+                        <span class="value">{{ percent(store.night_outcome().wound) }} %</span>
+                    </div>
+                    <div class="kpi" data-field="night-terror">
+                        <span class="title" i18n>Au moins un terrorisé</span>
+                        <span class="value">{{ percent(store.night_outcome().terror) }} %</span>
+                    </div>
                 </div>
             }
             <mat-form-field class="attack" appearance="outline" subscriptSizing="dynamic">
-                <mat-label i18n>Attaque (vide = estimée)</mat-label>
+                <mat-label>
+                    <ng-container i18n>Attaque (vide = estimée)</ng-container>
+                    @if (store.attack_theoretical()) {
+                        <ng-container i18n>(théorique)</ng-container>
+                    }
+                </mat-label>
                 <input matInput type="number" min="0" step="1" data-field="attack-override" [value]="draft.attackOverride ?? ''" [disabled]="!store.can_edit()"
                        #attack
                        [placeholder]="store.estimated_attack() === null ? '' : '' + store.estimated_attack()" (change)="setAttack(attack.value)">
@@ -91,6 +108,9 @@
                             <img class="job" [src]="HORDES_IMG_REPO + job.value.img" [alt]="job.value.label">
                         }
                         {{ citizen.name }}
+                        @if (citizen.risk !== null) {
+                            <span class="risk">{{ percent(citizen.risk) }} %</span>
+                        }
                     </mat-option>
                 }
             </mat-select>

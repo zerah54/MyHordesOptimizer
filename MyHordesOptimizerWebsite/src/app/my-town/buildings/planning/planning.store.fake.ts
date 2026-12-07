@@ -111,6 +111,7 @@ export function fakeEvaluation(content: BuildingPlanContentDTO, overrides: Parti
         bank: new Map<number, number>([[5, 1]]),
         itemValues: new Map<number, number>([[5, 2]]),
         attack: 1100,
+        attackTheoretical: false,
         baseDefense: 1000,
         temporaryDefense: 0,
         guardTowerDone: new Set<number>(),

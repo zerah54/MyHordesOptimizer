@@ -42,7 +42,7 @@ export class NightwatchBuildingNeedsService {
                 }
                 const days: number[] = Array.from({ length: day - current_day + 1 }, (_: unknown, index: number): number => current_day + index);
                 return forkJoin(days.map((current: number): Observable<PlanningDay> => this.data_service.loadDay(current).pipe(
-                    catchError((): Observable<PlanningDay> => of({ expeditions: [], attack: null }))
+                    catchError((): Observable<PlanningDay> => of({ expeditions: [], attack: null, attack_theoretical: false }))
                 ))).pipe(map((loaded: PlanningDay[]): BuildingNeeds => {
                     const contents: BuildingPlanContentDTO[] = days.map((current: number): BuildingPlanContentDTO => current === day
                         ? effective(day)?.content ?? emptyPlanContent()

@@ -1,5 +1,5 @@
+import { NightwatchItemDefDTO, NightwatchReferentialDTO, NightwatchStateDTO } from './nightwatch.types';
 import { PlannedBuildings } from './nightwatch-planned-buildings.util';
-import { NightwatchItemDefDTO, NightwatchReferentialDTO, NightwatchStateDTO, NightwatchStatusDefDTO } from './nightwatch.types';
 
 /** Contexte de calcul : référentiel et état de la ville. */
 export interface NightwatchContext {
@@ -13,6 +13,16 @@ export interface NightwatchContext {
 
 const GUARD_ROOM_UID: string = 'small_watchmen_#02';
 const SPRINKLER_UID: string = 'small_sprinkler_#00';
+const GAZSPRAY_UID: string = 'small_gazspray_#00';
+const CATAPULT_UID: string = 'small_catapult3_#00';
+const WOUND_RATIO: number = 0.2;
+const TERROR_RATIO: number = 0.1;
+const PANDA_WOUND_RATIO: number = 0.3;
+const PANDA_TERROR_RATIO: number = 0.2;
+const GAZSPRAY_TERROR_BONUS: number = 0.1;
+
+/** Objets qui empêchent la terreur, dans le sac ou le coffre (`prevent_terror`). */
+export const TERROR_PROOF_ITEM_UIDS: ReadonlySet<string> = new Set<string>(['lilboo_#00', 'chudol_#00']);
 
 /** Chantiers du contexte de calcul. */
 export type BuildingFlags = Pick<NightwatchContext, 'built_building_uids' | 'has_guard_room' | 'has_sprinkler' | 'round_path_level'>;
@@ -59,12 +69,12 @@ export type SurvivalTier = 'certain' | 't15' | 't30' | 't45' | 't60' | 't75' | '
 
 /** Alerte sur un veilleur ; le plafond de veilleurs est une alerte du plan, affichée par l'onglet Plan. */
 export interface WatcherAlert {
-    kind: 'unknown_item' | 'risk_above_zero';
+    kind: 'unknown_item' | 'risk_above_zero' | 'dies_before_attack' | 'may_die_before_attack';
     item_id?: number;
 }
 
 const GHOUL_KEY: string = 'ghoul';
-const TIER_THRESHOLDS: ReadonlyArray<[number, SurvivalTier]> = [
+const TIER_THRESHOLDS: readonly [number, SurvivalTier][] = [
     [0.15, 't15'], [0.3, 't30'], [0.45, 't45'], [0.6, 't60'], [0.75, 't75'], [0.9, 't90']
 ];
 
@@ -79,6 +89,18 @@ function effectiveStatuses(input: WatcherInput): Set<string> {
         keys.add(GHOUL_KEY);
     }
     return keys;
+}
+
+/**
+ * Fatigue d'un veilleur selon ses veilles passées.
+ * @param input veilleur
+ * @param ref référentiel
+ * @returns fatigue ; au-delà de la table, le jeu lit une case inexistante : fatigue nulle
+ */
+function fatigue(input: WatcherInput, ref: NightwatchReferentialDTO): number {
+    const table: number[] = input.is_pro ? ref.fatiguePro : ref.fatigue;
+    const watches: number = Number.isFinite(input.past_watches) ? Math.max(0, Math.floor(input.past_watches)) : 0;
+    return table[watches] ?? 0;
 }
 
 /**
@@ -106,56 +128,67 @@ export function itemDefense(item_id: number, ctx: NightwatchContext): number {
 }
 
 /**
- * Risque de mort d'un veilleur, dans l'ordre du jeu : base, fatigue, bains, objets, ghoul/statuts,
- * corps de garde, ronde niveau 3, arroseurs, doublement panda, bonus héroïque.
+ * Risque de mort brut, calculé comme le jeu et dans son ordre (même arithmétique flottante) : base + fatigue arrondies au centième, bains,
+ * objets, goule, statuts, corps de garde, ronde niveau 3, arroseurs, doublement panda, bonus héroïque.
+ * @param input veilleur
+ * @param ctx contexte de calcul
+ * @returns fraction, éventuellement négative
+ */
+function rawDeathChance(input: WatcherInput, ctx: NightwatchContext): number {
+    const ref: NightwatchReferentialDTO = ctx.referential;
+    const baths: number = Number.isFinite(input.baths) ? Math.max(0, input.baths) : 0;
+    let chance: number = Math.round(Math.min(1, Math.max(0, ref.baseRisk + fatigue(input, ref))) * 100) / 100;
+
+    if (chance > ref.baseRisk) {
+        chance = Math.max(ref.baseRisk, chance - baths * ref.bathBonus);
+    }
+
+    let items_impact: number = 0;
+    for (const key of Object.keys(input.items)) {
+        const id: number = Number(key);
+        const def: NightwatchItemDefDTO | undefined = ref.items[id];
+        let impact: number = 0;
+        for (let unit: number = def === undefined ? 0 : (def.cumulative ? input.items[id] : Math.min(1, input.items[id])); unit > 0; unit--) {
+            impact += def?.watchImpact ?? 0;
+        }
+        items_impact += impact;
+    }
+    chance -= items_impact;
+
+    const statuses: Set<string> = effectiveStatuses(input);
+    if (statuses.has(GHOUL_KEY)) {
+        chance += ref.statuses[GHOUL_KEY]?.deathRisk ?? 0;
+    }
+    for (const status of statuses) {
+        const penalty: number = status === GHOUL_KEY ? 0 : ref.statuses[status]?.deathRisk ?? 0;
+        if (penalty !== 0) {
+            chance += penalty;
+        }
+    }
+
+    if (ctx.has_guard_room) {
+        chance -= ref.guardRoomBonus;
+    }
+    if (ctx.round_path_level === 3) {
+        chance -= ref.roundPathLevel3Bonus;
+    }
+    if (ctx.has_sprinkler) {
+        chance += ref.sprinklerMalus;
+    }
+    if (ctx.town_is_panda && chance >= 0) {
+        chance += chance;
+    }
+    return chance - input.hero_bonus;
+}
+
+/**
+ * Risque de mort d'un veilleur, tel que le jeu l'affiche.
  * @param input veilleur
  * @param ctx contexte de calcul
  * @returns fraction arrondie à 4 décimales, éventuellement négative
  */
 export function deathRisk(input: WatcherInput, ctx: NightwatchContext): number {
-    const ref: NightwatchReferentialDTO = ctx.referential;
-    const table: number[] = input.is_pro ? ref.fatiguePro : ref.fatigue;
-    const watches: number = Number.isFinite(input.past_watches) ? Math.max(0, Math.floor(input.past_watches)) : 0;
-    const baths: number = Number.isFinite(input.baths) ? Math.max(0, input.baths) : 0;
-    const fatigue: number = table.length === 0 ? 0 : table[Math.min(watches, table.length - 1)];
-    let risk: number = ref.baseRisk + fatigue;
-
-    if (fatigue > 0) {
-        risk = Math.max(ref.baseRisk, risk - baths * ref.bathBonus);
-    }
-
-    for (const key of Object.keys(input.items)) {
-        const id: number = Number(key);
-        const quantity: number = input.items[id];
-        const def: NightwatchItemDefDTO | undefined = ref.items[id];
-        if (def === undefined || quantity <= 0) {
-            continue;
-        }
-        risk -= def.watchImpact * (def.cumulative ? quantity : 1);
-    }
-
-    for (const status of effectiveStatuses(input)) {
-        const def: NightwatchStatusDefDTO | undefined = ref.statuses[status];
-        if (def !== undefined) {
-            risk += def.deathRisk;
-        }
-    }
-
-    if (ctx.has_guard_room) {
-        risk -= ref.guardRoomBonus;
-    }
-    if (ctx.round_path_level === 3) {
-        risk -= ref.roundPathLevel3Bonus;
-    }
-    if (ctx.has_sprinkler) {
-        risk += ref.sprinklerMalus;
-    }
-    if (ctx.town_is_panda && risk >= 0) {
-        risk *= 2;
-    }
-    risk -= input.hero_bonus;
-
-    return Math.round(risk * 10000) / 10000;
+    return Math.round(rawDeathChance(input, ctx) * 10000) / 10000;
 }
 
 /**
@@ -215,13 +248,27 @@ export function townWatchDefense(defenses: number[]): number {
 }
 
 /**
- * Alertes d'un veilleur : objets inconnus du référentiel, risque > 0.
+ * Mort avant l'attaque (étape 1 de la nuit du jeu) : certaine si déshydraté (sauf goule) ou dépendant non drogué, une chance sur deux si infecté (sauf goule).
+ * @param input veilleur
+ * @returns alerte, `null` sans risque
+ */
+function deathBeforeAttack(input: WatcherInput): WatcherAlert | null {
+    const statuses: ReadonlySet<string> = new Set<string>(input.statuses);
+    if ((statuses.has('dehydrated') && !input.is_ghoul) || (statuses.has('addict') && !statuses.has('drugged'))) {
+        return { kind: 'dies_before_attack' };
+    }
+    return statuses.has('infected') && !input.is_ghoul ? { kind: 'may_die_before_attack' } : null;
+}
+
+/**
+ * Alertes d'un veilleur : mort avant l'attaque, objets inconnus du référentiel, risque > 0.
  * @param input veilleur
  * @param ctx contexte de calcul
  * @returns alertes
  */
 export function watcherAlerts(input: WatcherInput, ctx: NightwatchContext): WatcherAlert[] {
-    const alerts: WatcherAlert[] = [];
+    const before: WatcherAlert | null = deathBeforeAttack(input);
+    const alerts: WatcherAlert[] = before === null ? [] : [before];
     for (const key of Object.keys(input.items)) {
         const id: number = Number(key);
         if (input.items[id] > 0 && ctx.referential.items[id] === undefined) {
@@ -232,4 +279,85 @@ export function watcherAlerts(input: WatcherInput, ctx: NightwatchContext): Watc
         alerts.push({ kind: 'risk_above_zero' });
     }
     return alerts;
+}
+
+/** Probabilités de la nuit d'un veilleur, ou chance qu'au moins un veilleur meure, soit blessé, soit terrorisé. */
+export interface WatchOutcome {
+    death: number;
+    wound: number;
+    terror: number;
+}
+
+/**
+ * Chance de blessure ou de terreur du jeu, bornée et arrondie au centième.
+ * @param survival_base 1 - (risque de base + fatigue)
+ * @param ratio ratio de blessure ou de terreur
+ * @returns chance
+ */
+function injuryChance(survival_base: number, ratio: number): number {
+    return Math.round(Math.min(1, Math.max(0, 1 - survival_base * (1 - ratio))) * 100) / 100;
+}
+
+/**
+ * Probabilité réelle d'un tirage du jeu (`mt_rand(0, 99) < 100 × c`) : le pourcentage est arrondi au point supérieur.
+ * @param chance chance annoncée
+ * @returns probabilité tirée
+ */
+function drawnChance(chance: number): number {
+    if (chance >= 1) {
+        return 1;
+    }
+    return chance <= 0 ? 0 : Math.ceil(100 * chance) / 100;
+}
+
+/**
+ * Probabilités de la nuit d'un veilleur, dans l'ordre du jeu : mort, puis, s'il survit à un débordement, un seul tirage
+ * blessure ou terreur ; le choix sans effet (déjà blessé, déjà terrorisé, Lance-bêtes, Livre zen miniature, Figurine de Chuck) n'est pas redistribué.
+ * @param input veilleur (statuts effectifs du jour)
+ * @param ctx contexte de calcul
+ * @param overflow vrai si l'attaque dépasse la défense de la ville hors veille
+ * @param terror_proof vrai si le veilleur détient un objet qui empêche la terreur
+ * @returns probabilités
+ */
+export function watchOutcome(input: WatcherInput, ctx: NightwatchContext, overflow: boolean, terror_proof: boolean): WatchOutcome {
+    const death: number = drawnChance(rawDeathChance(input, ctx));
+    if (!overflow) {
+        return { death, wound: 0, terror: 0 };
+    }
+    const survival_base: number = 1 - (ctx.referential.baseRisk + fatigue(input, ctx.referential));
+    const wound: number = injuryChance(survival_base, ctx.town_is_panda ? PANDA_WOUND_RATIO : WOUND_RATIO);
+    const terror: number = injuryChance(survival_base, ctx.town_is_panda ? PANDA_TERROR_RATIO : TERROR_RATIO)
+        + (ctx.built_building_uids.has(GAZSPRAY_UID) ? GAZSPRAY_TERROR_BONUS : 0);
+    const wound_weight: number = Math.round(wound * 100);
+    const terror_weight: number = Math.round(terror * 100);
+    if (wound_weight + terror_weight <= 0) {
+        return { death, wound: 0, terror: 0 };
+    }
+    const drawn: number = (1 - death) * drawnChance(wound + terror) / (wound_weight + terror_weight);
+    const statuses: ReadonlySet<string> = new Set<string>(input.statuses);
+    return {
+        death,
+        wound: statuses.has('wounded') ? 0 : drawn * wound_weight,
+        terror: terror_proof || statuses.has('terrorised') || ctx.built_building_uids.has(CATAPULT_UID) ? 0 : drawn * terror_weight
+    };
+}
+
+/**
+ * Fraction en pourcentage, au centième.
+ * @param fraction fraction (risque, probabilité)
+ * @returns pourcentage
+ */
+export function toPercent(fraction: number): number {
+    return Math.round(fraction * 10000) / 100;
+}
+
+/**
+ * Chance qu'au moins un veilleur meure, soit blessé, soit terrorisé : tirages indépendants d'un veilleur à l'autre.
+ * @param outcomes probabilités de chaque veilleur
+ * @returns chances de la nuit
+ */
+export function nightOutcome(outcomes: readonly WatchOutcome[]): WatchOutcome {
+    const none: (key: keyof WatchOutcome) => number = (key: keyof WatchOutcome): number =>
+        outcomes.reduce((product: number, outcome: WatchOutcome): number => product * (1 - outcome[key]), 1);
+    return { death: 1 - none('death'), wound: 1 - none('wound'), terror: 1 - none('terror') };
 }

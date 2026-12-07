@@ -146,27 +146,31 @@ describe('PlanningDataService', (): void => {
         expect(get_refinement).toHaveBeenCalledWith(10);
         expect(result?.expeditions).toEqual([expedition]);
         expect(result?.attack).toBe(1450);
+        expect(result?.attack_theoretical).toBe(false);
     });
 
     it('loadDay retombe sur l\'attaque minimale quand le maximum est inconnu', (): void => {
         get_refinement.mockReturnValue(of(<RefinementViewDTO>{ attackMin: 1400, attackMax: null }));
-        let attack: number | null | undefined;
-        service.loadDay(10).subscribe((loaded: PlanningDay): void => {
-            attack = loaded.attack;
-        });
-
-        expect(attack).toBe(1400);
-    });
-
-    it('loadDay renvoie une attaque nulle sans faire échouer les expéditions quand l\'affinage échoue', (): void => {
-        const failing: Observable<RefinementViewDTO> = throwError((): Error => new Error('400'));
-        get_refinement.mockReturnValue(failing);
         let result: PlanningDay | undefined;
         service.loadDay(10).subscribe((loaded: PlanningDay): void => {
             result = loaded;
         });
 
-        expect(result?.attack).toBeNull();
+        expect(result?.attack).toBe(1400);
+        expect(result?.attack_theoretical).toBe(false);
+    });
+
+    it('loadDay renvoie l\'attaque théorique sans faire échouer les expéditions quand toutes les sources échouent', (): void => {
+        get_refinement.mockReturnValue(throwError((): Error => new Error('400')));
+        get_attack_calculation.mockReturnValue(throwError((): Error => new Error('400')));
+        get_estimations.mockReturnValue(throwError((): Error => new Error('404')));
+        let result: PlanningDay | undefined;
+        service.loadDay(10).subscribe((loaded: PlanningDay): void => {
+            result = loaded;
+        });
+
+        expect(result?.attack).toBe(1464);
+        expect(result?.attack_theoretical).toBe(true);
         expect(result?.expeditions).toEqual([expedition]);
     });
 
@@ -174,22 +178,25 @@ describe('PlanningDataService', (): void => {
         const no_refinement: Observable<RefinementViewDTO> = of(<RefinementViewDTO>{ attackMin: null, attackMax: null });
 
         /**
-         * Attaque renvoyée par loadDay(10).
-         * @returns {number | null | undefined} Attaque.
+         * Données renvoyées par loadDay.
+         * @param {number} day Jour chargé.
+         * @returns {PlanningDay | undefined} Données du jour.
          */
-        function attackOf(): number | null | undefined {
-            let attack: number | null | undefined;
-            service.loadDay(10).subscribe((loaded: PlanningDay): void => {
-                attack = loaded.attack;
+        function dayOf(day: number = 10): PlanningDay | undefined {
+            let result: PlanningDay | undefined;
+            service.loadDay(day).subscribe((loaded: PlanningDay): void => {
+                result = loaded;
             });
-            return attack;
+            return result;
         }
 
         it('prend le max calculé', (): void => {
             get_refinement.mockReturnValue(no_refinement);
             get_attack_calculation.mockReturnValue(of(Object.assign(new EstimationsResult(), { result: { min: 1200, max: 1300 } })));
 
-            expect(attackOf()).toBe(1300);
+            const result: PlanningDay | undefined = dayOf();
+            expect(result?.attack).toBe(1300);
+            expect(result?.attack_theoretical).toBe(false);
             expect(get_attack_calculation).toHaveBeenCalledWith(10, false, true);
             expect(get_estimations).not.toHaveBeenCalled();
         });
@@ -201,16 +208,30 @@ describe('PlanningDataService', (): void => {
                 estim: { 33: { min: 900, max: 1500 }, 66: { min: 1000, max: 1400 }, 100: { min: undefined, max: undefined } }
             })));
 
-            expect(attackOf()).toBe(1400);
+            const result: PlanningDay | undefined = dayOf();
+            expect(result?.attack).toBe(1400);
+            expect(result?.attack_theoretical).toBe(false);
             expect(get_estimations).toHaveBeenCalledWith(10, true);
         });
 
-        it('sans aucune estimation, attaque nulle', (): void => {
+        it('sans aucune estimation, attaque théorique max du jour', (): void => {
             get_refinement.mockReturnValue(no_refinement);
             get_attack_calculation.mockReturnValue(of(Object.assign(new EstimationsResult(), { result: { min: undefined, max: undefined } })));
             get_estimations.mockReturnValue(throwError((): Error => new Error('404')));
 
-            expect(attackOf()).toBeNull();
+            const result: PlanningDay | undefined = dayOf();
+            expect(result?.attack).toBe(1464);
+            expect(result?.attack_theoretical).toBe(true);
+        });
+
+        it('jour 1 sans source : attaque théorique 38', (): void => {
+            get_refinement.mockReturnValue(no_refinement);
+            get_attack_calculation.mockReturnValue(throwError((): Error => new Error('400')));
+            get_estimations.mockReturnValue(throwError((): Error => new Error('404')));
+
+            const result: PlanningDay | undefined = dayOf(1);
+            expect(result?.attack).toBe(38);
+            expect(result?.attack_theoretical).toBe(true);
         });
     });
 });

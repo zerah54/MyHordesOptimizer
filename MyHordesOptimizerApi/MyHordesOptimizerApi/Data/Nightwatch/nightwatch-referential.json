@@ -61,6 +61,41 @@
       "defense": 0,
       "deathRisk": -0.05,
       "source": "game"
+    },
+    "terrorised": {
+      "defense": -30,
+      "deathRisk": 0.05,
+      "source": "game"
+    },
+    "dehydrated": {
+      "defense": -10,
+      "deathRisk": 0.03,
+      "source": "game"
+    },
+    "addict": {
+      "defense": 10,
+      "deathRisk": 0.06,
+      "source": "game"
+    },
+    "infected": {
+      "defense": -15,
+      "deathRisk": 0.1,
+      "source": "game"
+    },
+    "hungover": {
+      "defense": -15,
+      "deathRisk": 0.06,
+      "source": "game"
+    },
+    "wounded": {
+      "defense": -15,
+      "deathRisk": 0.1,
+      "source": "game"
+    },
+    "healed": {
+      "defense": -15,
+      "deathRisk": 0.05,
+      "source": "game"
     }
   },
   "items": {

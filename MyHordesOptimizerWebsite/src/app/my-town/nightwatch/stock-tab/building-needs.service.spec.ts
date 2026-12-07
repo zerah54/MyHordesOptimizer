@@ -53,7 +53,7 @@ describe('NightwatchBuildingNeedsService', (): void => {
 
     beforeEach((): void => {
         load_static = vi.fn((): Observable<PlanningStatic> => of(data([plan(11, true, build_wall)])));
-        load_day = vi.fn((): Observable<PlanningDay> => of({ expeditions: [], attack: null }));
+        load_day = vi.fn((): Observable<PlanningDay> => of({ expeditions: [], attack: null, attack_theoretical: false }));
         TestBed.configureTestingModule({ providers: [{ provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } }] });
     });
 

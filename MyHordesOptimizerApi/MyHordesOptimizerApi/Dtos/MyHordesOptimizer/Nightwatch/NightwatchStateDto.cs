@@ -39,6 +39,16 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Nightwatch
         public bool IsDrunk { get; set; }
         public bool IsThirsty { get; set; }
         public bool IsImmune { get; set; }
+        public bool IsTerrorised { get; set; }
+        /// <summary>Déshydraté (<c>thirst2</c>).</summary>
+        public bool IsDehydrated { get; set; }
+        public bool IsAddict { get; set; }
+        public bool IsInfected { get; set; }
+        public bool IsHungOver { get; set; }
+        /// <summary>Au moins une des 6 blessures.</summary>
+        public bool IsWounded { get; set; }
+        /// <summary>Convalescent (<c>healed</c>).</summary>
+        public bool IsHealed { get; set; }
         /// <summary>Quantité totale par objet (cassés compris).</summary>
         public Dictionary<int, int> Bag { get; set; } = new();
         /// <summary>Part cassée de <see cref="Bag"/>.</summary>

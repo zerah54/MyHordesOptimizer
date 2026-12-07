@@ -32,7 +32,7 @@ export function simulatedCitizens(count: number): Citizen[] {
 export function simulatedNightwatchCitizens(count: number): NightwatchCitizenStateDTO[] {
     return Array.from({ length: count }, (_: unknown, index: number): NightwatchCitizenStateDTO => ({
         userId: -(index + 1), name: simulatedName(index + 1),
-        isShunned: false, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false,
+        isShunned: false, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false, isTerrorised: false, isDehydrated: false, isAddict: false, isInfected: false, isHungOver: false, isWounded: false, isHealed: false,
         bag: {}, bagBroken: {}, chest: {}, chestBroken: {}, chestUpdatedAt: null, bagUpdatedAt: null
     }));
 }

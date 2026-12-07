@@ -10,6 +10,7 @@ import { RealtimeNightwatchPlansService } from '../../_abstract_model/realtime-s
 import { ApiService } from '../../_abstract_model/services/api.service';
 import { BuildingPlanService } from '../../_abstract_model/services/building-plan.service';
 import { NightwatchPlanService } from '../../_abstract_model/services/nightwatch-plan.service';
+import { DayAttack } from '../../_abstract_model/services/planning-data.service';
 import { TownService } from '../../_abstract_model/services/town.service';
 import { Building } from '../../_abstract_model/types/building.class';
 import { Citizen } from '../../_abstract_model/types/citizen.class';
@@ -43,21 +44,27 @@ import {
     buildingFlags,
     deathRisk,
     itemDefense,
+    nightOutcome,
     NightwatchContext,
     PlannedWatcher,
     RealWatcher,
     SurvivalTier,
     survivalTier,
+    TERROR_PROOF_ITEM_UIDS,
     townWatchDefense,
     WatcherAlert,
     watcherAlerts,
     watcherCap,
-    watcherDefense
+    watcherDefense,
+    WatchOutcome,
+    watchOutcome
 } from './nightwatch-model.util';
 import { PlannedBuildings, plannedBuildings, RealBuildings } from './nightwatch-planned-buildings.util';
 import {
     attackGoal,
+    attackOverflows,
     CityDefenseValues,
+    effectivePastWatches,
     offeredCapacity,
     remainingStock,
     remainingToCover,
@@ -65,6 +72,16 @@ import {
     simulationPastWatches,
     verdict
 } from './nightwatch-simulation.util';
+import {
+    chainBase,
+    DAY_INDEPENDENT_KEYS,
+    GHOUL_KEY,
+    NOT_GHOUL_KEY,
+    plannedGhoul,
+    plannedStatuses,
+    realStatuses,
+    toggledStatuses
+} from './nightwatch-status-chain.util';
 import { ChestStock, computeCost, computeStock, CostSummary, StockLine, StockSources } from './nightwatch-stock.util';
 
 /** Délai d'enregistrement automatique après la dernière modification de la copie de travail. */
@@ -109,21 +126,6 @@ function cityDefenseInput(field: keyof NightwatchCityDefenseDTO, value: number |
     return field === 'fddCoefficient' ? clampInput(value, 10, false) : clampInput(value, MAX_INPUT);
 }
 
-/** Goule forcée dans le plan. */
-const GHOUL_KEY: string = 'ghoul';
-/** Goule retirée dans le plan, alors que la page citoyens la renseigne goule. */
-const NOT_GHOUL_KEY: string = 'notGhoul';
-
-/**
- * Goule retenue pour un veilleur : la saisie du plan l'emporte sur l'état de la page citoyens.
- * @param {readonly string[]} statuses Statuts prévus du veilleur.
- * @param {boolean} real Goule d'après la page citoyens.
- * @returns {boolean} Vrai si goule.
- */
-function plannedGhoul(statuses: readonly string[], real: boolean): boolean {
-    return statuses.includes(GHOUL_KEY) ? true : statuses.includes(NOT_GHOUL_KEY) ? false : real;
-}
-
 type OtherLock = Extract<PlanLockState, { kind: 'other' }>;
 
 /** Main de cette connexion, avec la connexion qui l'a obtenue : une reconnexion en change et la rend caduque. */
@@ -142,10 +144,14 @@ export interface NightwatchWatcherRow {
     user_id: number;
     name: string;
     past_watches: number;
+    /** Statuts effectifs, sans clé goule. */
+    statuses: string[];
     defense: number;
     risk: number;
     tier: SurvivalTier;
     alerts: WatcherAlert[];
+    /** Probabilités de la nuit : mort, blessure, terreur. */
+    outcome: WatchOutcome;
 }
 
 /** Totaux du brouillon : défense prévue/réelle, marge contre l'attaque estimée, coûts, effectif et plafond. */
@@ -164,6 +170,21 @@ export interface NightwatchTotals {
 /** Places de sac et encombrants offerts par les veilleurs d'un jour. */
 export type OfferedCapacity = ReturnType<typeof offeredCapacity>;
 
+/** Proposition affichée, son jour, son scénario et la chaîne de ses propositions (vide hors scénario). */
+interface DraftChain {
+    plan_id: number | null;
+    simulation_id: number | null;
+    day: number;
+    chain: NightwatchPlanDTO[];
+    plans_with_draft: NightwatchPlanDTO[];
+}
+
+/** Chantiers prévus et défense de la ville de chaque jour d'une chaîne de propositions. */
+interface ChainDefenses {
+    planned: (PlannedBuildings | null)[];
+    defenses: CityDefenseValues[];
+}
+
 /** Verdict de couverture d'un jour de simulation. */
 export type SimulationVerdict = ReturnType<typeof verdict>;
 
@@ -172,6 +193,8 @@ export interface SimulationWatcherView {
     user_id: number;
     risk: number;
     defense: number;
+    /** Probabilités de la nuit : mort, blessure, terreur. */
+    outcome: WatchOutcome;
 }
 
 /** Calculs d'un jour de la simulation sélectionnée ; reste et verdict nuls tant que l'attaque est inconnue. */
@@ -179,6 +202,8 @@ export interface SimulationDayView {
     day: number;
     plan_id: number;
     attack: number | null;
+    /** Vrai si `attack` est le max théorique (jamais pour une attaque saisie). */
+    attack_theoretical: boolean;
     goal: number | null;
     defense: CityDefenseValues;
     remaining: number | null;
@@ -187,6 +212,8 @@ export interface SimulationDayView {
     stock: Record<number, number>;
     verdict: SimulationVerdict | null;
     watchers: SimulationWatcherView[];
+    /** Chance d'au moins un mort, un blessé, un terrorisé. */
+    outcome: WatchOutcome;
 }
 
 /**
@@ -203,6 +230,15 @@ function unassignedDefense(content: NightwatchPlanContentDTO, ctx: NightwatchCon
         defense += Math.max(0, quantity - assigned) * itemDefense(item_id, ctx);
     }
     return defense;
+}
+
+/**
+ * Veilleur tel qu'ajouté à une proposition : ni statut prévu, ni objet, veilles passées calculées.
+ * @param {number} user_id Citoyen.
+ * @returns {NightwatchWatcherDTO} Veilleur.
+ */
+function newWatcher(user_id: number): NightwatchWatcherDTO {
+    return { userId: user_id, statuses: [], items: {}, pastWatches: null, hasDiscourse: false, note: null };
 }
 
 /**
@@ -253,11 +289,12 @@ export class NightwatchStore {
     /** Défense réelle de la ville poste par poste ; nulle tant qu'elle manque. */
     private readonly town_defense: WritableSignal<TownDefenseStateDTO | null> = signal<TownDefenseStateDTO | null>(null);
     /** Attaque lue par jour pour les simulations. */
-    private readonly simulation_attacks: WritableSignal<ReadonlyMap<number, number | null>> = signal<ReadonlyMap<number, number | null>>(new Map<number, number | null>());
+    private readonly simulation_attacks: WritableSignal<ReadonlyMap<number, DayAttack>> = signal<ReadonlyMap<number, DayAttack>>(new Map<number, DayAttack>());
     /** Jours dont l'attaque a déjà été demandée. */
     private readonly requested_attack_days: Set<number> = new Set<number>();
     private readonly _selected_simulation_id: WritableSignal<number | null> = signal<number | null>(null);
     private readonly _estimated_attack: WritableSignal<number | null> = signal<number | null>(null);
+    private readonly _estimated_attack_theoretical: WritableSignal<boolean> = signal<boolean>(false);
     private readonly _selected_day: WritableSignal<number> = signal(getTown()?.day ?? 1);
     private readonly selected_plan_id: WritableSignal<number | null> = signal(null);
     private readonly _draft: WritableSignal<NightwatchPlanContentDTO | null> = signal(null);
@@ -322,16 +359,19 @@ export class NightwatchStore {
     public readonly can_edit_simulations: Signal<boolean> = computed((): boolean =>
         this.plans_dto()?.access.canEdit === true && !this.town_context.isReadonly());
 
-    /** Droit d'écriture, main mise à part : citoyen, hors mode observateur, sur aujourd'hui ou un jour à venir (jour passé : lecture seule). */
+    /** Jour affiché passé : son contenu se corrige, mais on n'y crée, duplique, retient ni ne supprime la proposition effective. */
+    public readonly is_past_day: Signal<boolean> = computed((): boolean => this._selected_day() < this.current_day);
+
+    /** Droit d'écriture, main mise à part : citoyen, hors mode observateur. */
     public readonly can_write: Signal<boolean> = computed((): boolean =>
-        this.plans_dto()?.access.canEdit === true && !this.town_context.isReadonly() && this._selected_day() >= this.current_day);
+        this.plans_dto()?.access.canEdit === true && !this.town_context.isReadonly());
 
     /** Droit de modifier la proposition affichée : refusé tant qu'une autre connexion a la main. */
     public readonly can_edit: Signal<boolean> = computed((): boolean => this.can_write() && this.lock().kind !== 'other');
 
     /** Jour modifiable du scénario choisi sans proposition : la création est proposée ; sans scénario, rien à créer. */
     public readonly can_create: Signal<boolean> = computed((): boolean =>
-        this._selected_simulation_id() !== null && this.can_write() && this.days().includes(this._selected_day()) && this.plans_of_day().length === 0);
+        this._selected_simulation_id() !== null && this.can_write() && !this.is_past_day() && this.days().includes(this._selected_day()) && this.plans_of_day().length === 0);
 
     /** Jours du scénario choisi, de son premier jour à son dernier jour à défendre ; vide sans scénario. */
     public readonly days: Signal<number[]> = computed((): number[] => {
@@ -347,7 +387,8 @@ export class NightwatchStore {
         this.plans().filter((plan: NightwatchPlanDTO): boolean => plan.simulationId === this._selected_simulation_id() && plan.day === this._selected_day()));
 
     /** Une proposition du jour peut être supprimée : la dernière d'un jour ne l'est jamais. */
-    public readonly can_delete_plan: Signal<boolean> = computed((): boolean => this.plans_of_day().length >= 2);
+    public readonly can_delete_plan: Signal<boolean> = computed((): boolean =>
+        this.plans_of_day().length >= 2 && !(this.is_past_day() && this.selected_plan()?.isEffective === true));
 
     public readonly selected_plan: Signal<NightwatchPlanDTO | null> = computed((): NightwatchPlanDTO | null =>
         this.plans_of_day().find((plan: NightwatchPlanDTO): boolean => plan.id === this.selected_plan_id()) ?? null);
@@ -381,21 +422,55 @@ export class NightwatchStore {
         };
     });
 
+    /** L'attaque retenue dépasse la défense de la ville du jour affiché, hors veille ; inconnue = débordement supposé. */
+    private readonly draft_overflows: Signal<boolean> = computed((): boolean => {
+        const state: NightwatchStateDTO | null = this._state();
+        const selected: NightwatchPlanDTO | null = this.selected_plan();
+        const draft: NightwatchPlanContentDTO | null = this._draft();
+        if (state === null || selected === null || draft === null) {
+            return true;
+        }
+        const simulation_id: number | null | undefined = selected.simulationId;
+        const others: NightwatchPlanDTO[] = simulation_id === null || simulation_id === undefined
+            ? []
+            : this.simulationPlans(simulation_id).filter((plan: NightwatchPlanDTO): boolean => plan.day !== selected.day);
+        const days: NightwatchPlanDTO[] = [...others, { ...selected, content: draft }].sort((a: NightwatchPlanDTO, b: NightwatchPlanDTO): number => a.day - b.day);
+        const index: number = days.findIndex((plan: NightwatchPlanDTO): boolean => plan.id === selected.id);
+        return attackOverflows(this.attack(), this.chainDefenses(state, days).defenses[index], draft);
+    });
+
     /** Au moins un veilleur du brouillon porte le Discours rassurant. */
     private readonly discourse_active: Signal<boolean> = computed((): boolean =>
         (this._draft()?.watchers ?? []).some((watcher: NightwatchWatcherDTO): boolean => watcher.hasDiscourse));
 
+    /** Proposition affichée, son jour, son scénario, la chaîne de ses propositions et les propositions de la ville avec la copie de travail. */
+    private readonly draft_chain: Signal<DraftChain> = computed((): DraftChain => {
+        const selected: NightwatchPlanDTO | null = this.selected_plan();
+        const simulation_id: number | null = selected?.simulationId ?? null;
+        return {
+            plan_id: selected?.id ?? null, simulation_id, day: this._selected_day(),
+            chain: simulation_id === null ? [] : this.simulationPlans(simulation_id), plans_with_draft: simulation_id === null ? [] : this.plansWithDraft()
+        };
+    });
+
     /** Veilleurs du brouillon tels que prévus. */
-    private readonly planned: Signal<PlannedWatcher[]> = computed((): PlannedWatcher[] => {
-        const state: NightwatchStateDTO | null = this._state();
-        const simulation_id: number | null | undefined = this.selected_plan()?.simulationId;
-        const day: number = this._selected_day();
-        return (this._draft()?.watchers ?? []).map((watcher: NightwatchWatcherDTO): PlannedWatcher => {
-            const past: number = simulation_id === null || simulation_id === undefined
-                ? state?.pastWatches[watcher.userId] ?? 0
-                : this.simulationPast(simulation_id, day, watcher.userId);
-            return this.plannedWatcher(watcher, watcher.pastWatches ?? past);
-        });
+    private readonly planned: Signal<PlannedWatcher[]> = computed((): PlannedWatcher[] =>
+        (this._draft()?.watchers ?? []).map((watcher: NightwatchWatcherDTO): PlannedWatcher => this.draftWatcher(watcher)));
+
+    /** Risque de mort de chaque citoyen pas encore inscrit, s'il était ajouté au jour affiché (statuts réels reportés, sans objet). */
+    public readonly candidate_risks: Signal<ReadonlyMap<number, number>> = computed((): ReadonlyMap<number, number> => {
+        const ctx: NightwatchContext | null = this.context();
+        const draft: NightwatchPlanContentDTO | null = this._draft();
+        if (ctx === null || draft === null) {
+            return new Map<number, number>();
+        }
+        const enrolled: Set<number> = new Set<number>(draft.watchers.map((watcher: NightwatchWatcherDTO): number => watcher.userId));
+        return new Map<number, number>((this._state()?.citizens ?? [])
+            .filter((citizen: NightwatchCitizenStateDTO): boolean => !enrolled.has(citizen.userId))
+            .map((citizen: NightwatchCitizenStateDTO): [number, number] => [
+                citizen.userId,
+                deathRisk(this.draftWatcher(newWatcher(citizen.userId)), ctx)
+            ]));
     });
 
     /** Jours de la simulation sélectionnée. */
@@ -407,31 +482,35 @@ export class NightwatchStore {
             return [];
         }
         const days: NightwatchPlanDTO[] = this.simulationPlans(simulation.id);
-        const prefill: CityDefenseValues = this.defensePrefill();
-        const planned_of_days: (PlannedBuildings | null)[] = days.map((plan: NightwatchPlanDTO): PlannedBuildings | null =>
-            this.plannedOfDay(state, plan.day, plan.content.buildingPlanId ?? null));
-        const defenses: CityDefenseValues[] = resolvedCityDefense(days, planned_of_days.map((planned: PlannedBuildings | null): CityDefenseValues =>
-            ({ ...prefill, buildings: prefill.buildings + this.plannedBuildingsDefence(state, planned) })));
+        const plans_with_draft: NightwatchPlanDTO[] = this.plansWithDraft();
+        const { planned: planned_of_days, defenses }: ChainDefenses = this.chainDefenses(state, days);
         const item_uids: ReadonlyMap<number, string> = this.item_uids();
         const single_use_ids: ReadonlySet<number> = new Set<number>(Object.entries(referential.items)
             .filter(([, def]: [string, NightwatchItemDefDTO]): boolean => def.usage === 'single')
             .map(([id]: [string, NightwatchItemDefDTO]): number => Number(id)));
-        const attacks: ReadonlyMap<number, number | null> = this.simulation_attacks();
+        const attacks: ReadonlyMap<number, DayAttack> = this.simulation_attacks();
         return days.map((plan: NightwatchPlanDTO, index: number): SimulationDayView => {
             const ctx: NightwatchContext = { referential, town_is_panda: state.townIsPanda, ...buildingFlags(state, planned_of_days[index]) };
             const discourse: boolean = plan.content.watchers.some((watcher: NightwatchWatcherDTO): boolean => watcher.hasDiscourse);
+            const overridden: boolean = plan.content.attackOverride !== null && plan.content.attackOverride !== undefined;
+            const read: DayAttack | undefined = attacks.get(plan.day);
+            const attack: number | null = plan.content.attackOverride ?? read?.attack ?? null;
+            const overflows: boolean = attackOverflows(attack, defenses[index], plan.content);
             const watchers: SimulationWatcherView[] = plan.content.watchers.map((watcher: NightwatchWatcherDTO): SimulationWatcherView => {
-                const input: PlannedWatcher = this.plannedWatcher(watcher, watcher.pastWatches ?? this.simulationPast(simulation.id, plan.day, watcher.userId));
-                return { user_id: watcher.userId, risk: deathRisk(input, ctx), defense: watcherDefense(input, ctx, discourse) };
+                const input: PlannedWatcher = this.plannedWatcher(watcher, watcher.pastWatches ?? this.simulationPast(plan.day, watcher.userId, days, plans_with_draft),
+                                                                  this.watcherBase(plan.id, plan.day, watcher.userId, days));
+                return {
+                    user_id: watcher.userId, risk: deathRisk(input, ctx), defense: watcherDefense(input, ctx, discourse), outcome: watchOutcome(input, ctx, overflows, this.terrorProof(watcher.userId, watcher.items))
+                };
             });
             const watchers_defense: number = townWatchDefense(watchers.map((watcher: SimulationWatcherView): number => watcher.defense));
             const watch_defense: number = watchers_defense + unassignedDefense(plan.content, ctx);
-            const attack: number | null = plan.content.attackOverride ?? attacks.get(plan.day) ?? null;
             const remaining: number | null = attack === null ? null : remainingToCover(attack, defenses[index], plan.content);
             return {
                 day: plan.day,
                 plan_id: plan.id,
                 attack,
+                attack_theoretical: !overridden && read?.theoretical === true,
                 goal: attack === null ? null : attackGoal(attack, defenses[index].adLevel, plan.content),
                 defense: defenses[index],
                 remaining,
@@ -445,7 +524,8 @@ export class NightwatchStore {
                 }))),
                 stock: remainingStock(simulation.stock, days, plan.day, single_use_ids),
                 verdict: remaining === null ? null : verdict(remaining, watch_defense, watchers.length === 0 ? 0 : watchers_defense / watchers.length),
-                watchers
+                watchers,
+                outcome: nightOutcome(watchers.map((watcher: SimulationWatcherView): WatchOutcome => watcher.outcome))
             };
         });
     });
@@ -453,19 +533,7 @@ export class NightwatchStore {
     /** État réel des veilleurs du brouillon ; les statuts chien sont repris du plan. */
     private readonly real: Signal<RealWatcher[]> = computed((): RealWatcher[] => this.planned().map((planned: PlannedWatcher): RealWatcher => {
         const citizen: NightwatchCitizenStateDTO | undefined = this.citizenState(planned.user_id);
-        const statuses: string[] = planned.statuses.filter((status: string): boolean => PLAN_ONLY_STATUSES.includes(status));
-        if (citizen?.isDrugged === true) {
-            statuses.push('drugged');
-        }
-        if (citizen?.isDrunk === true) {
-            statuses.push('drunk');
-        }
-        if (citizen?.isThirsty === true) {
-            statuses.push('thirsty');
-        }
-        if (citizen?.isImmune === true) {
-            statuses.push('immune');
-        }
+        const statuses: string[] = [...planned.statuses.filter((status: string): boolean => PLAN_ONLY_STATUSES.includes(status)), ...realStatuses(citizen)];
         return { ...planned, items: citizen?.bag ?? {}, items_broken: citizen?.bagBroken ?? {}, statuses, is_ghoul: citizen?.isGhoul === true };
     }));
 
@@ -476,19 +544,26 @@ export class NightwatchStore {
             return [];
         }
         const discourse: boolean = this.discourse_active();
+        const overflows: boolean = this.draft_overflows();
         return this.planned().map((planned: PlannedWatcher): NightwatchWatcherRow => {
             const risk: number = deathRisk(planned, ctx);
             return {
                 user_id: planned.user_id,
                 name: this.citizenState(planned.user_id)?.name ?? '?',
                 past_watches: planned.past_watches,
+                statuses: planned.statuses,
                 defense: watcherDefense(planned, ctx, discourse),
                 risk,
                 tier: survivalTier(risk),
-                alerts: watcherAlerts(planned, ctx)
+                alerts: watcherAlerts(planned, ctx),
+                outcome: watchOutcome(planned, ctx, overflows, this.terrorProof(planned.user_id, planned.items))
             };
         });
     });
+
+    /** Chance d'au moins un mort, un blessé, un terrorisé parmi les veilleurs du brouillon. */
+    public readonly night_outcome: Signal<WatchOutcome> = computed((): WatchOutcome =>
+        nightOutcome(this.watcher_rows().map((row: NightwatchWatcherRow): WatchOutcome => row.outcome)));
 
     /** Le brouillon compte plus de veilleurs que le plafond du Chemin de ronde. */
     public readonly over_cap: Signal<boolean> = computed((): boolean => {
@@ -526,6 +601,12 @@ export class NightwatchStore {
 
     /** Attaque retenue : surcharge du plan de veille, sinon attaque lue pour le jour (surcharge du plan de chantiers ou estimation) ; `null` si inconnue. */
     public readonly attack: Signal<number | null> = computed((): number | null => this._draft()?.attackOverride ?? this._estimated_attack());
+
+    /** Vrai si l'attaque retenue est le max théorique : aucune surcharge de veille et attaque lue théorique. */
+    public readonly attack_theoretical: Signal<boolean> = computed((): boolean => {
+        const override: number | null | undefined = this._draft()?.attackOverride;
+        return (override === null || override === undefined) && this._estimated_attack_theoretical();
+    });
 
     /** Totaux du brouillon ; nuls tant que le calcul n'est pas possible. */
     public readonly totals: Signal<NightwatchTotals | null> = computed((): NightwatchTotals | null => {
@@ -706,6 +787,21 @@ export class NightwatchStore {
     }
 
     /**
+     * Chantiers prévus et défense de la ville hors veille de chaque jour d'une chaîne de propositions.
+     * @param {NightwatchStateDTO} state État réel.
+     * @param {readonly NightwatchPlanDTO[]} days Une proposition par jour, dans l'ordre des jours.
+     * @returns {ChainDefenses} Chantiers prévus et défense, jour par jour.
+     */
+    private chainDefenses(state: NightwatchStateDTO, days: readonly NightwatchPlanDTO[]): ChainDefenses {
+        const prefill: CityDefenseValues = this.defensePrefill();
+        const planned: (PlannedBuildings | null)[] = days.map((plan: NightwatchPlanDTO): PlannedBuildings | null =>
+            this.plannedOfDay(state, plan.day, plan.content.buildingPlanId ?? null));
+        const defenses: CityDefenseValues[] = resolvedCityDefense(days, planned.map((planned_of_day: PlannedBuildings | null): CityDefenseValues =>
+            ({ ...prefill, buildings: prefill.buildings + this.plannedBuildingsDefence(state, planned_of_day) })));
+        return { planned, defenses };
+    }
+
+    /**
      * Chantiers au soir d'un jour d'après les propositions de Chantiers.
      * @param {NightwatchStateDTO} state État réel.
      * @param {number} day Jour.
@@ -750,20 +846,44 @@ export class NightwatchStore {
      * Veilleur tel que prévu pour le calcul.
      * @param {NightwatchWatcherDTO} watcher Veilleur de la proposition.
      * @param {number} past_watches Veilles passées retenues.
+     * @param {readonly string[]} base Statuts reportés du jour.
      * @returns {PlannedWatcher} Entrée du moteur.
      */
-    private plannedWatcher(watcher: NightwatchWatcherDTO, past_watches: number): PlannedWatcher {
+    private plannedWatcher(watcher: NightwatchWatcherDTO, past_watches: number, base: readonly string[]): PlannedWatcher {
         return {
             user_id: watcher.userId,
             items: watcher.items,
             items_broken: {},
-            statuses: watcher.statuses.filter((status: string): boolean => status !== NOT_GHOUL_KEY),
+            statuses: plannedStatuses(base, watcher.statuses),
             is_ghoul: plannedGhoul(watcher.statuses, this.citizenState(watcher.userId)?.isGhoul === true),
             past_watches,
             is_pro: false,
             hero_bonus: 0,
             baths: 0
         };
+    }
+
+    /**
+     * Veilleur de la proposition affichée tel que prévu : veilles passées saisies ou calculées, statuts reportés du jour.
+     * @param {NightwatchWatcherDTO} watcher Veilleur.
+     * @returns {PlannedWatcher} Données de calcul.
+     */
+    private draftWatcher(watcher: NightwatchWatcherDTO): PlannedWatcher {
+        const { plan_id, simulation_id, day, chain, plans_with_draft }: DraftChain = this.draft_chain();
+        const past: number = simulation_id === null ? this._state()?.pastWatches[watcher.userId] ?? 0 : this.simulationPast(day, watcher.userId, chain, plans_with_draft);
+        return this.plannedWatcher(watcher, watcher.pastWatches ?? past, this.watcherBase(plan_id, day, watcher.userId, chain));
+    }
+
+    /**
+     * Le veilleur détient un objet qui empêche la terreur, dans son sac prévu ou dans son coffre actuel.
+     * @param {number} user_id Citoyen.
+     * @param {Record<number, number>} items Sac prévu.
+     * @returns {boolean} Vrai si la terreur ne peut pas l'atteindre.
+     */
+    private terrorProof(user_id: number, items: Record<number, number>): boolean {
+        const uids: ReadonlyMap<number, string> = this.item_uids();
+        return [items, this.citizenState(user_id)?.chest ?? {}].some((inventory: Record<number, number>): boolean =>
+            Object.entries(inventory).some(([id, quantity]: [string, number]): boolean => quantity > 0 && TERROR_PROOF_ITEM_UIDS.has(uids.get(Number(id)) ?? '')));
     }
 
     /**
@@ -796,13 +916,74 @@ export class NightwatchStore {
 
     /**
      * Veilles passées d'un citoyen dans une simulation : réelles au jour courant plus celles de la simulation entre le jour courant et le jour considéré.
-     * @param {number} simulation_id Simulation.
      * @param {number} day Jour considéré.
      * @param {number} user_id Citoyen.
+     * @param {readonly NightwatchPlanDTO[]} chain Chaîne de la simulation (`simulationPlans`).
+     * @param {readonly NightwatchPlanDTO[]} plans_with_draft Propositions de la ville avec la copie de travail (`plansWithDraft`).
      * @returns {number} Nombre de veilles.
      */
-    private simulationPast(simulation_id: number, day: number, user_id: number): number {
-        return simulationPastWatches(this.simulationPlans(simulation_id), day, user_id, this.today_state()?.pastWatches[user_id] ?? 0, this.current_day);
+    private simulationPast(day: number, user_id: number, chain: readonly NightwatchPlanDTO[], plans_with_draft: readonly NightwatchPlanDTO[]): number {
+        const real_past: number = effectivePastWatches(plans_with_draft, Math.min(day, this.current_day), user_id);
+        return simulationPastWatches(chain, day, user_id, real_past, this.current_day);
+    }
+
+    /**
+     * Propositions de la ville, la proposition affichée remplacée par sa copie de travail.
+     * @returns {NightwatchPlanDTO[]} Propositions.
+     */
+    private plansWithDraft(): NightwatchPlanDTO[] {
+        const draft: NightwatchPlanContentDTO | null = this._draft();
+        const selected_id: number | null = this.selected_plan_id();
+        return draft === null ? this.plans() : this.plans().map((plan: NightwatchPlanDTO): NightwatchPlanDTO => (plan.id === selected_id ? { ...plan, content: draft } : plan));
+    }
+
+    /**
+     * Statuts reportés d'un veilleur à un jour : base enregistrée pour un jour passé, sinon chaîne depuis l'état réel du jour courant.
+     * @param {number | null} plan_id Proposition du veilleur (sa version enregistrée porte la base d'un jour passé).
+     * @param {number} day Jour.
+     * @param {number} user_id Citoyen.
+     * @param {readonly NightwatchPlanDTO[]} chain Une proposition par jour du scénario.
+     * @returns {string[]} Base du jour.
+     */
+    private watcherBase(plan_id: number | null, day: number, user_id: number, chain: readonly NightwatchPlanDTO[]): string[] {
+        if (day < this.current_day) {
+            return this.plans().find((plan: NightwatchPlanDTO): boolean => plan.id === plan_id)?.content.watchers
+                .find((watcher: NightwatchWatcherDTO): boolean => watcher.userId === user_id)?.baseStatuses ?? [];
+        }
+        const citizen: NightwatchCitizenStateDTO | undefined = this.citizenState(user_id);
+        return chainBase(chain, day, user_id, this.current_day, realStatuses(citizen), citizen?.isGhoul === true);
+    }
+
+    /**
+     * Contenu à enregistrer : base de chaque veilleur calculée pour un jour courant ou à venir, base enregistrée gardée pour un jour passé
+     * ou tant que l'état du jour est illisible.
+     * @param {number | null} plan_id Proposition enregistrée, `null` pour une création.
+     * @param {number} day Jour de la proposition.
+     * @param {number | null} simulation_id Scénario de la proposition.
+     * @param {NightwatchPlanContentDTO} content Contenu.
+     * @returns {NightwatchPlanContentDTO} Contenu avec les bases.
+     */
+    private withBases(plan_id: number | null, day: number, simulation_id: number | null, content: NightwatchPlanContentDTO): NightwatchPlanContentDTO {
+        if (day >= this.current_day && this._state() === null) {
+            return content;
+        }
+        const chain: NightwatchPlanDTO[] = simulation_id === null ? [] : this.simulationPlans(simulation_id);
+        return {
+            ...content,
+            watchers: content.watchers.map((watcher: NightwatchWatcherDTO): NightwatchWatcherDTO => {
+                const base: string[] = this.watcherBase(plan_id, day, watcher.userId, chain);
+                return { ...watcher, baseStatuses: base.length === 0 ? null : base };
+            })
+        };
+    }
+
+    /**
+     * Statuts effectifs d'un veilleur de la copie de travail, au jour affiché.
+     * @param {number} user_id Citoyen.
+     * @returns {readonly string[]} Statuts, sans clé goule.
+     */
+    public watcherStatuses(user_id: number): readonly string[] {
+        return this.planned().find((planned: PlannedWatcher): boolean => planned.user_id === user_id)?.statuses ?? [];
     }
 
     /**
@@ -847,9 +1028,9 @@ export class NightwatchStore {
                 continue;
             }
             this.requested_attack_days.add(day);
-            this.attack_service.attackOfDay(day).pipe(takeUntilDestroyed(this.destroy_ref)).subscribe((attack: number | null): void => {
-                this.simulation_attacks.update((attacks: ReadonlyMap<number, number | null>): ReadonlyMap<number, number | null> =>
-                    new Map<number, number | null>(attacks).set(day, attack));
+            this.attack_service.attackOfDay(day).pipe(takeUntilDestroyed(this.destroy_ref)).subscribe((attack: DayAttack): void => {
+                this.simulation_attacks.update((attacks: ReadonlyMap<number, DayAttack>): ReadonlyMap<number, DayAttack> =>
+                    new Map<number, DayAttack>(attacks).set(day, attack));
             });
         }
     }
@@ -1170,12 +1351,14 @@ export class NightwatchStore {
      */
     private loadAttack(day: number): void {
         this._estimated_attack.set(null);
+        this._estimated_attack_theoretical.set(false);
         this.requested_attack_days.add(day);
-        this.attack_service.attackOfDay(day).pipe(takeUntilDestroyed(this.destroy_ref)).subscribe((attack: number | null): void => {
-            this.simulation_attacks.update((attacks: ReadonlyMap<number, number | null>): ReadonlyMap<number, number | null> =>
-                new Map<number, number | null>(attacks).set(day, attack));
+        this.attack_service.attackOfDay(day).pipe(takeUntilDestroyed(this.destroy_ref)).subscribe((attack: DayAttack): void => {
+            this.simulation_attacks.update((attacks: ReadonlyMap<number, DayAttack>): ReadonlyMap<number, DayAttack> =>
+                new Map<number, DayAttack>(attacks).set(day, attack));
             if (this._selected_day() === day) {
-                this._estimated_attack.set(attack);
+                this._estimated_attack.set(attack.attack);
+                this._estimated_attack_theoretical.set(attack.theoretical);
             }
         });
     }
@@ -1233,7 +1416,7 @@ export class NightwatchStore {
     /** Supprime la proposition sélectionnée, après avoir pris la main. */
     public deletePlan(): void {
         const plan: NightwatchPlanDTO | null = this.selected_plan();
-        if (!this.can_edit() || plan === null) {
+        if (!this.can_edit() || plan === null || (this.is_past_day() && plan.isEffective)) {
             return;
         }
         void this.removePlan(plan.id);
@@ -1242,7 +1425,7 @@ export class NightwatchStore {
     /** Retient la proposition sélectionnée pour son jour dans son scénario, même sous la main d'un autre, puis relit les propositions. */
     public retainPlan(): void {
         const plan: NightwatchPlanDTO | null = this.selected_plan();
-        if (!this.can_write() || plan === null) {
+        if (!this.can_write() || this.is_past_day() || plan === null) {
             return;
         }
         this.plan_service.retainPlan(plan.id, this.realtime.connectionId(), this.map_id).subscribe({
@@ -1271,7 +1454,7 @@ export class NightwatchStore {
     public addWatcher(user_id: number): void {
         this.updateDraft((content: NightwatchPlanContentDTO): void => {
             if (!content.watchers.some((watcher: NightwatchWatcherDTO): boolean => watcher.userId === user_id)) {
-                content.watchers.push({ userId: user_id, statuses: [], items: {}, pastWatches: null, hasDiscourse: false, note: null });
+                content.watchers.push(newWatcher(user_id));
             }
         });
     }
@@ -1291,7 +1474,7 @@ export class NightwatchStore {
      * @param {number} from_day Jour source : sa proposition retenue, sinon la première (la copie de travail pour le jour affiché).
      */
     public copyPlanFromDay(from_day: number): void {
-        const copied: NightwatchPlanContentDTO | null = this.copySource(from_day);
+        const copied: NightwatchPlanContentDTO | null = this.copySource(from_day, this._selected_day());
         if (copied !== null) {
             this.updateDraft((content: NightwatchPlanContentDTO): void => {
                 content.watchers = copied.watchers;
@@ -1310,18 +1493,20 @@ export class NightwatchStore {
         if (to_day < this.current_day) {
             return;
         }
-        const copied: NightwatchPlanContentDTO | null = this.copySource(from_day);
+        const copied: NightwatchPlanContentDTO | null = this.copySource(from_day, to_day);
         if (copied !== null) {
             this.addPlan(name, copied, to_day);
         }
     }
 
     /**
-     * Veilleurs et consignes d'un jour, prêts à copier : veilles passées recalculées (le nombre de nuits change), attaque et stock vides.
+     * Veilleurs et consignes d'un jour, prêts à copier : veilles passées recalculées (le nombre de nuits change), attaque et stock vides ;
+     * vers un autre jour, seuls chien et goule restent des statuts, la chaîne recalcule le reste.
      * @param {number} from_day Jour source.
+     * @param {number} to_day Jour cible.
      * @returns {NightwatchPlanContentDTO | null} Contenu copié, nul si le jour n'a pas de proposition.
      */
-    private copySource(from_day: number): NightwatchPlanContentDTO | null {
+    private copySource(from_day: number, to_day: number): NightwatchPlanContentDTO | null {
         const source: NightwatchPlanContentDTO | null | undefined = from_day === this._selected_day() ? this._draft() : this.planOfDay(from_day)?.content;
         if (source === null || source === undefined) {
             return null;
@@ -1330,7 +1515,10 @@ export class NightwatchStore {
         return {
             ...emptyNightwatchContent(),
             instructions: copied.instructions ?? null,
-            watchers: copied.watchers.map((watcher: NightwatchWatcherDTO): NightwatchWatcherDTO => ({ ...watcher, pastWatches: null }))
+            watchers: copied.watchers.map((watcher: NightwatchWatcherDTO): NightwatchWatcherDTO => ({
+                ...watcher, pastWatches: null,
+                statuses: from_day === to_day ? watcher.statuses : watcher.statuses.filter((key: string): boolean => DAY_INDEPENDENT_KEYS.includes(key))
+            }))
         };
     }
 
@@ -1398,14 +1586,10 @@ export class NightwatchStore {
             this.toggleGhoul(user_id);
             return;
         }
+        const { plan_id, day, chain }: DraftChain = this.draft_chain();
+        const base: string[] = this.watcherBase(plan_id, day, user_id, chain);
         this.updateWatcher(user_id, (watcher: NightwatchWatcherDTO): void => {
-            if (watcher.statuses.includes(status)) {
-                watcher.statuses = watcher.statuses.filter((candidate: string): boolean => candidate !== status);
-                return;
-            }
-            // Chien avec et sans steak s'excluent.
-            const excluded: string = status === 'dog' ? 'dogSteak' : status === 'dogSteak' ? 'dog' : '';
-            watcher.statuses = [...watcher.statuses.filter((candidate: string): boolean => candidate !== excluded), status];
+            watcher.statuses = toggledStatuses(base, watcher.statuses, status);
         });
     }
 
@@ -1621,11 +1805,11 @@ export class NightwatchStore {
      */
     private addPlan(name: string, content: NightwatchPlanContentDTO, day: number = this._selected_day()): void {
         const simulation_id: number | null = this._selected_simulation_id();
-        if (simulation_id === null || !this.can_write() || this.creating) {
+        if (simulation_id === null || !this.can_write() || day < this.current_day || this.creating) {
             return;
         }
         this.creating = true;
-        const request: NightwatchPlanRequestDTO = { day, name: name.slice(0, 64), simulationId: simulation_id, content };
+        const request: NightwatchPlanRequestDTO = { day, name: name.slice(0, 64), simulationId: simulation_id, content: this.withBases(null, day, simulation_id, content) };
         this.plan_service.savePlan(request, this.realtime.connectionId(), this.map_id).subscribe({
             next: (saved: NightwatchPlanDTO): void => {
                 this.creating = false;
@@ -1782,7 +1966,7 @@ export class NightwatchStore {
             }
         };
         mark('saving');
-        return this.write(plan.id, { id: plan.id, version: plan.version, day: plan.day, name: plan.name, content: draft }, (): void => {
+        return this.write(plan.id, { id: plan.id, version: plan.version, day: plan.day, name: plan.name, content: this.withBases(plan.id, plan.day, plan.simulationId ?? null, draft) }, (): void => {
             if (epoch === this.draft_epoch) {
                 this._dirty.set(this.revision !== sent);
                 mark(this._dirty() ? 'pending' : 'saved');

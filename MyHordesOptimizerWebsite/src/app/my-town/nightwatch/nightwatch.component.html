@@ -20,10 +20,6 @@
     } @else {
         <mho-nightwatch-header/>
 
-        @if (store.selected_day() < store.current_day) {
-            <p class="past-day" data-field="past-day" i18n>Jour passé : lecture seule.</p>
-        }
-
         @if (is_readonly) {
             <p class="past-day" data-field="readonly-town" i18n>Ville observée : lecture seule.</p>
         }

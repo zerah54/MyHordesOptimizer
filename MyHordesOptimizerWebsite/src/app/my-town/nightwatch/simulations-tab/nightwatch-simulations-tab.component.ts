@@ -13,6 +13,7 @@ import { ListElementAddRemoveComponent } from '../../../_shared/list-elements-ad
 import { NightwatchStore, SimulationDayView, SimulationWatcherView } from '../nightwatch.store';
 import { NightwatchCitizenStateDTO, NightwatchSimulationDTO } from '../nightwatch.types';
 import { bagItems } from '../nightwatch-bag.util';
+import { toPercent } from '../nightwatch-model.util';
 import { NightwatchSimulationDayComponent } from './day/nightwatch-simulation-day.component';
 
 const material_modules: Imports = [MatButtonModule, MatExpansionModule, MatIconModule, MatTooltipModule];
@@ -91,14 +92,8 @@ export class NightwatchSimulationsTabComponent {
 
     private readonly locale: string = inject(LOCALE_ID);
 
-    /**
-     * Risque en pourcentage, au centième.
-     * @param {number} risk Risque entre 0 et 1.
-     * @returns {number} Pourcentage arrondi.
-     */
-    protected percent(risk: number): number {
-        return Math.round(risk * 10000) / 100;
-    }
+    /** Fraction en pourcentage, au centième. */
+    protected readonly percent: (fraction: number) => number = toPercent;
 
     /**
      * Affiche un jour de la simulation (sa proposition du jour est sélectionnée par le store).

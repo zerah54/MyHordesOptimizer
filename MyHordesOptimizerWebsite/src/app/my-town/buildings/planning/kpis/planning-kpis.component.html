@@ -21,7 +21,11 @@
             </span>
             <span class="sub">
                 <ng-container i18n>Attaque</ng-container>
-                {{ evaluation.attack ?? '—' }} ·
+                <span data-field="attack">{{ evaluation.attack ?? '—' }}
+                    @if (evaluation.attackTheoretical) {
+                        <ng-container i18n>(théorique)</ng-container>
+                    }
+                </span> ·
                 <ng-container i18n>débordement</ng-container>
                 {{ store.draft()?.allowedOverflow ?? 0 }}
                 @if (store.can_edit()) {

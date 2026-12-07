@@ -119,6 +119,18 @@ describe('NightwatchEveningTabComponent', (): void => {
         expect(root().querySelector('[data-field="margin-warning"]')).not.toBeNull();
     });
 
+    it('marge contre une attaque connue : pas de mention théorique', async (): Promise<void> => {
+        await render([gap()], -25);
+        expect(root().querySelector('[data-field="margin"] .title')?.textContent).not.toContain('(théorique)');
+    });
+
+    it('marge contre l\'attaque théorique : signalée', async (): Promise<void> => {
+        await render([gap()], -25);
+        fake.attack_theoretical.set(true);
+        fixture.detectChanges();
+        expect(root().querySelector('[data-field="margin"] .title')?.textContent).toContain('(théorique)');
+    });
+
     it('marge positive : pas de mise en évidence ; attaque inconnue : pas de marge', async (): Promise<void> => {
         await render([gap()], 12);
         expect((root().querySelector('[data-field="margin"]') as HTMLElement).classList.contains('negative')).toBe(false);

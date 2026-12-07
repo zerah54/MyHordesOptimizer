@@ -40,7 +40,7 @@ describe('PlanDefenseService', (): void => {
             providers: [{
                 provide: PlanningDataService, useValue: {
                     loadStatic: (): Observable<PlanningStatic> => load_static(),
-                    loadDay: (): Observable<PlanningDay> => of({ expeditions: [], attack: null })
+                    loadDay: (): Observable<PlanningDay> => of({ expeditions: [], attack: null, attack_theoretical: false })
                 }
             }]
         });

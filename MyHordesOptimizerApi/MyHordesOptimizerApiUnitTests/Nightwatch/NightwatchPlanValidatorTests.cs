@@ -98,6 +98,52 @@ namespace MyHordesOptimizerApiUnitTests.Nightwatch
             act.Should().NotThrow();
         }
 
+        [Theory]
+        [InlineData("terrorised")]
+        [InlineData("dehydrated")]
+        [InlineData("addict")]
+        [InlineData("infected")]
+        [InlineData("hungover")]
+        [InlineData("wounded")]
+        [InlineData("healed")]
+        [InlineData("notWounded")]
+        [InlineData("notHungover")]
+        [InlineData("notDrunk")]
+        [InlineData("notDrugged")]
+        public void SerializeContent_AcceptsWatchStatusesAndRemovalMarks(string status)
+        {
+            var act = () => NightwatchPlanValidator.SerializeContent(ContentWith(new NightwatchWatcherDto { UserId = 1, Statuses = { status } }));
+            act.Should().NotThrow();
+        }
+
+        [Fact]
+        public void SerializeContent_AcceptsCarriedBaseStatuses_AndKeepsThem()
+        {
+            var watcher = new NightwatchWatcherDto { UserId = 1, BaseStatuses = new List<string> { "drugged", "drunk", "thirsty", "immune", "terrorised", "dehydrated", "addict", "infected", "hungover", "wounded", "healed" } };
+
+            var json = NightwatchPlanValidator.SerializeContent(ContentWith(watcher));
+
+            json.Should().Contain("\"BaseStatuses\":[\"drugged\"");
+        }
+
+        [Theory]
+        [InlineData("dog")]
+        [InlineData("ghoul")]
+        [InlineData("notWounded")]
+        [InlineData("flying")]
+        public void SerializeContent_RejectsANonCarriedBaseStatus(string status)
+        {
+            var act = () => NightwatchPlanValidator.SerializeContent(ContentWith(new NightwatchWatcherDto { UserId = 1, BaseStatuses = new List<string> { status } }));
+            act.Should().Throw<MhoTechnicalException>();
+        }
+
+        [Fact]
+        public void SerializeContent_RejectsADuplicatedBaseStatus()
+        {
+            var act = () => NightwatchPlanValidator.SerializeContent(ContentWith(new NightwatchWatcherDto { UserId = 1, BaseStatuses = new List<string> { "wounded", "wounded" } }));
+            act.Should().Throw<MhoTechnicalException>();
+        }
+
         [Fact]
         public void SerializeContent_RejectsNull()
         {

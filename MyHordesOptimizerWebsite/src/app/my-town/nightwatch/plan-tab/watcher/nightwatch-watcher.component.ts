@@ -19,7 +19,7 @@ import { NightwatchStore, NightwatchWatcherRow } from '../../nightwatch.store';
 import { NightwatchItemDefDTO, NightwatchPlanContentDTO, NightwatchWatcherDTO } from '../../nightwatch.types';
 import { bagItems, bagItemUids, bagUsed, DISCOURSE_UID } from '../../nightwatch-bag.util';
 import { HEAVY_TOLERANCE, heavySlotsLeft, isHeavy } from '../../nightwatch-heavy.util';
-import { WatcherAlert } from '../../nightwatch-model.util';
+import { toPercent, WatcherAlert } from '../../nightwatch-model.util';
 import { NightwatchStatusesComponent } from '../../statuses/nightwatch-statuses.component';
 
 const material_modules: Imports = [MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTooltipModule];
@@ -123,14 +123,8 @@ export class NightwatchWatcherComponent {
 
 
 
-    /**
-     * Risque en pourcentage, à deux décimales.
-     * @param {number} risk Risque (fraction).
-     * @returns {number} Pourcentage.
-     */
-    protected percent(risk: number): number {
-        return Math.round(risk * 10000) / 100;
-    }
+    /** Fraction en pourcentage, au centième. */
+    protected readonly percent: (fraction: number) => number = toPercent;
 
     /** Colle le stuff copié ; avertit s'il dépasse les encombrants que le sac accepte normalement. */
     protected pasteItems(): void {

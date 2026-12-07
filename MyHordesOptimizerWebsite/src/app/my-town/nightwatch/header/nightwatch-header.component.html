@@ -55,7 +55,7 @@
                         }
                     </span>
                 }
-                <button mat-stroked-button type="button" data-action="new-plan" [disabled]="!store.can_write()" (click)="newPlan()">
+                <button mat-stroked-button type="button" data-action="new-plan" [disabled]="!store.can_write() || store.is_past_day()" (click)="newPlan()">
                     <span class="label">
                         <mat-icon>add</mat-icon>
                         <ng-container i18n>Proposition</ng-container>
@@ -84,7 +84,7 @@
         <mat-icon>edit</mat-icon>
         <span i18n>Renommer</span>
     </button>
-    <button mat-menu-item type="button" data-action="duplicate" (click)="duplicate()">
+    <button mat-menu-item type="button" data-action="duplicate" [disabled]="store.is_past_day()" (click)="duplicate()">
         <mat-icon>content_copy</mat-icon>
         <span i18n>Dupliquer</span>
     </button>
@@ -96,7 +96,8 @@
         <mat-icon>event_repeat</mat-icon>
         <span i18n>Copier vers le jour…</span>
     </button>
-    <button mat-menu-item type="button" data-action="retain" [disabled]="store.selected_plan()?.isRetained === true" (click)="store.retainPlan()">
+    <button mat-menu-item type="button" data-action="retain" [disabled]="store.is_past_day() || store.selected_plan()?.isRetained === true"
+            (click)="store.retainPlan()">
         <mat-icon>star</mat-icon>
         <span i18n>Retenir pour ce jour</span>
     </button>

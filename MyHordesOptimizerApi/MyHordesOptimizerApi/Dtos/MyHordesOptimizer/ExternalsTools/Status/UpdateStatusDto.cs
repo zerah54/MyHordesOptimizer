@@ -44,7 +44,7 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Status
         Terrorised,
         [Description("thirst1")]
         Thirsty,
-        [Description("thisrt2")]
+        [Description("thirst2")]
         Desy,
         [Description("tired")]
         Tired,

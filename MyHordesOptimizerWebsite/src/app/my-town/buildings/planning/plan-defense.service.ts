@@ -28,7 +28,7 @@ export class PlanDefenseService {
                 }
                 const days: number[] = Array.from({ length: plan.day - current_day + 1 }, (_: unknown, index: number): number => current_day + index);
                 return forkJoin(days.map((day: number): Observable<PlanningDay> => this.data_service.loadDay(day).pipe(
-                    catchError((): Observable<PlanningDay> => of({ expeditions: [], attack: null }))
+                    catchError((): Observable<PlanningDay> => of({ expeditions: [], attack: null, attack_theoretical: false }))
                 ))).pipe(map((loaded: PlanningDay[]): number | null => {
                     const locale: string = moment.locale();
                     const context: PlanningContext = {

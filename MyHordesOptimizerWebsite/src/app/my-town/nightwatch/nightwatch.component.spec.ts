@@ -9,14 +9,14 @@ import { RealtimeNightwatchPlansService } from '../../_abstract_model/realtime-s
 import { ApiService } from '../../_abstract_model/services/api.service';
 import { SnackbarService } from '../../_core/services/snackbar.service';
 import { TownContextService } from '../../_core/services/town-context.service';
-import { NightwatchComponent } from './nightwatch.component';
-import { NightwatchStore } from './nightwatch.store';
-import { createFakeNightwatchStore, FAKE_NIGHTWATCH_STATE, FakeNightwatchStore } from './nightwatch.store.fake';
-import { NightwatchPlanContentDTO } from './nightwatch.types';
 import { buildForumInput } from './nightwatch-forum-input.util';
 import { buildForumLabels } from './nightwatch-forum-labels';
 import { buildForumPost } from './nightwatch-forum-post.util';
 import { statusLabel } from './nightwatch-status-labels';
+import { NightwatchComponent } from './nightwatch.component';
+import { NightwatchStore } from './nightwatch.store';
+import { createFakeNightwatchStore, FAKE_NIGHTWATCH_STATE, FakeNightwatchStore, NO_WATCH_OUTCOME } from './nightwatch.store.fake';
+import { NightwatchPlanContentDTO } from './nightwatch.types';
 import { NightwatchBuildingNeedsService } from './stock-tab/building-needs.service';
 
 describe('NightwatchComponent', (): void => {
@@ -115,14 +115,13 @@ describe('NightwatchComponent', (): void => {
         expect(root().querySelector('[data-field="readonly-town"]')).toBeNull();
     });
 
-    it('jour passé : message de lecture seule', async (): Promise<void> => {
+    it('jour passé : modifiable, aucun message de lecture seule', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
             f.selected_day.set(9);
-            f.can_write.set(false);
-            f.can_edit.set(false);
+            f.is_past_day.set(true);
         });
 
-        expect(root().querySelector('[data-field="past-day"]')?.textContent).toContain('lecture seule');
+        expect(root().querySelector('[data-field="past-day"]')).toBeNull();
     });
 
     it('main tenue par un autre : nom du détenteur et prise de main', async (): Promise<void> => {
@@ -177,7 +176,7 @@ describe('NightwatchComponent', (): void => {
     it('bouton « Copier le message forum » : copie le message construit depuis le store, avec confirmation', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
             f.draft.set({ instructions: 'Soyez à l\'heure', watchers: [{ userId: 1, statuses: [], items: {}, hasDiscourse: false }], manualStock: {} });
-            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 0, defense: 42, risk: 0, tier: 'certain', alerts: [] }]);
+            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 0, statuses: [], defense: 42, risk: 0, tier: 'certain', alerts: [], outcome: NO_WATCH_OUTCOME }]);
             f.totals.set({ defense: 300, real_defense: 280, planned_margin: 5, real_margin: 5, cost: { repair_pa: 12, batteries: 5, water: 3 }, watcher_count: 1, cap: 4 });
         });
 

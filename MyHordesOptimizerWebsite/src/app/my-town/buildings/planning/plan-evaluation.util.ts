@@ -100,6 +100,8 @@ export interface DayInput {
     bank: ReadonlyMap<number, number>;
     itemValues: ReadonlyMap<number, number>;
     attack: number | null;
+    /** Vrai si `attack` est le max théorique du jeu. */
+    attackTheoretical: boolean;
     baseDefense: number;
     temporaryDefense: number;
     /** Citoyens qui sont déjà passés à la Tour des gardiens ce jour (vide pour un jour à venir). */
@@ -173,6 +175,8 @@ export interface DayEvaluation {
     /** PA des consignes d'agrandissement et d'amélioration de maison. */
     homeWorkPa: number;
     attack: number | null;
+    /** Vrai si l'attaque retenue est le max théorique (jamais pour une attaque saisie). */
+    attackTheoretical: boolean;
     target: number | null;
     projectedDefense: number;
     /** Défense gagnée dans la journée, par origine. */
@@ -303,6 +307,7 @@ export function evaluateDay(input: DayInput): DayEvaluation {
         lostDef: defense_gains.losses,
         sources: content.defenseSources.map((source: { def: number; qty: number }): { def: number; qty: number } => ({ def: source.def, qty: source.qty }))
     }) + defense_gains.guardTower;
+    const overridden: boolean = content.attackOverride !== null && content.attackOverride !== undefined;
     const attack: number | null = content.attackOverride ?? input.attack;
 
     const evaluation: Omit<DayEvaluation, 'nextDayDefense'> = {
@@ -321,6 +326,7 @@ export function evaluateDay(input: DayInput): DayEvaluation {
         needs,
         missing: missingResources(needs, input.bank),
         attack,
+        attackTheoretical: !overridden && input.attackTheoretical,
         target: attack === null ? null : attack - content.allowedOverflow,
         projectedDefense: projected,
         defenseGains: { ...defense_gains, total: projected - input.baseDefense },

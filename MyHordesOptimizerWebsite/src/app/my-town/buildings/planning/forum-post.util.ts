@@ -277,7 +277,8 @@ function stepAction(context: PostContext, result: StepResult, suffix: string = '
  * @returns {string} Ligne.
  */
 function defenseSummary(context: PostContext): string {
-    const target: string = context.evaluation.target === null ? '?' : String(context.evaluation.target);
+    const target: string = context.evaluation.target === null ? '?'
+        : `${context.evaluation.target}${context.evaluation.attackTheoretical ? ` ${$localize`(théorique)`}` : ''}`;
     return `[b]${$localize`Défense`}[/b] : ${context.evaluation.projectedDefense} / ${target} (${$localize`projetée / visée`})`;
 }
 
@@ -354,7 +355,7 @@ function defenseLines(context: PostContext): string[] {
     const evaluation: DayEvaluation = context.evaluation;
     const unknown: string = $localize`inconnue`;
     const lines: string[] = [
-        `:middot: ${$localize`Attaque`} : ${evaluation.attack ?? unknown}`,
+        `:middot: ${$localize`Attaque`} : ${evaluation.attack ?? unknown}${evaluation.attackTheoretical ? ` ${$localize`(théorique)`}` : ''}`,
         `:middot: ${$localize`Débordement autorisé`} : ${context.content.allowedOverflow}`,
         `:middot: ${$localize`Cible`} : ${evaluation.target ?? unknown}`,
         `:middot: ${$localize`Défense projetée`} : ${evaluation.projectedDefense}`

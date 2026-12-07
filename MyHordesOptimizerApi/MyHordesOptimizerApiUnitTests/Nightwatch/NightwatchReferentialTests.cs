@@ -50,13 +50,31 @@ namespace MyHordesOptimizerApiUnitTests.Nightwatch
         {
             var dto = NightwatchReferentialMapper.Map(LoadCode(), new Dictionary<string, int>());
 
-            dto.Statuses.Keys.Should().BeEquivalentTo("drugged", "drunk", "thirsty", "immune", "dog", "dogSteak", "ghoul");
+            dto.Statuses.Keys.Should().BeEquivalentTo("drugged", "drunk", "thirsty", "immune", "dog", "dogSteak", "ghoul",
+                "terrorised", "dehydrated", "addict", "infected", "hungover", "wounded", "healed");
             dto.Statuses["dog"].Defense.Should().Be(10);
             dto.Statuses["dog"].DeathRisk.Should().Be(-0.02);
             dto.Statuses["dogSteak"].Defense.Should().Be(15);
             dto.Statuses["dogSteak"].DeathRisk.Should().Be(-0.03);
             dto.Statuses["ghoul"].DeathRisk.Should().Be(-0.05);
             dto.Statuses.Values.Should().OnlyContain(status => status.Source == "game" || status.Source == "excel");
+        }
+
+        [Theory]
+        [InlineData("terrorised", -30, 0.05)]
+        [InlineData("dehydrated", -10, 0.03)]
+        [InlineData("addict", 10, 0.06)]
+        [InlineData("infected", -15, 0.10)]
+        [InlineData("hungover", -15, 0.06)]
+        [InlineData("wounded", -15, 0.10)]
+        [InlineData("healed", -15, 0.05)]
+        public void Statuses_WatchValuesAreTheGameOnes(string key, int defense, double deathRisk)
+        {
+            var dto = NightwatchReferentialMapper.Map(LoadCode(), new Dictionary<string, int>());
+
+            dto.Statuses[key].Defense.Should().Be(defense);
+            dto.Statuses[key].DeathRisk.Should().Be(deathRisk);
+            dto.Statuses[key].Source.Should().Be("game");
         }
 
         [Theory]

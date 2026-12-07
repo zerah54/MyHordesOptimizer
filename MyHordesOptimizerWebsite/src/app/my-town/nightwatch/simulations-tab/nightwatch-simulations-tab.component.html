@@ -38,6 +38,9 @@
                     } @else {
                         ?
                     }
+                    @if (day.attack_theoretical) {
+                        <ng-container i18n>(théorique)</ng-container>
+                    }
                 </span>
                 <span class="count">
                     {{ day.watchers.length }}

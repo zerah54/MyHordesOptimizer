@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 
-import { PlanningDataService, PlanningDay, PlanningStatic } from '../../_abstract_model/services/planning-data.service';
+import { DayAttack, PlanningDataService, PlanningDay, PlanningStatic } from '../../_abstract_model/services/planning-data.service';
 import { NightwatchAttackService } from './nightwatch-attack.service';
 
-function statics(plans: Array<{ day: number; isEffective: boolean; attackOverride: number | null }>): PlanningStatic {
+function statics(plans: { day: number; isEffective: boolean; attackOverride: number | null }[]): PlanningStatic {
     return {
         plans: { access: { isCitizen: true, canEdit: true }, plans: plans.map((plan: { day: number; isEffective: boolean; attackOverride: number | null }): unknown => ({
             id: 1, day: plan.day, name: 'P', isEffective: plan.isEffective, content: { attackOverride: plan.attackOverride }
@@ -21,15 +21,15 @@ describe('NightwatchAttackService', (): void => {
         return TestBed.inject(NightwatchAttackService);
     }
 
-    async function attack(day: number): Promise<number | null> {
-        return new Promise<number | null>((resolve: (value: number | null) => void): void => {
-            service().attackOfDay(day).subscribe((value: number | null): void => resolve(value));
+    async function attack(day: number): Promise<DayAttack> {
+        return new Promise<DayAttack>((resolve: (value: DayAttack) => void): void => {
+            service().attackOfDay(day).subscribe((value: DayAttack): void => resolve(value));
         });
     }
 
     beforeEach((): void => {
         load_static = vi.fn((): Observable<PlanningStatic> => of(statics([])));
-        load_day = vi.fn((): Observable<PlanningDay> => of({ expeditions: [], attack: null }));
+        load_day = vi.fn((): Observable<PlanningDay> => of({ expeditions: [], attack: null, attack_theoretical: false }));
     });
 
     afterEach((): void => {
@@ -39,25 +39,31 @@ describe('NightwatchAttackService', (): void => {
     it('surcharge du plan de chantiers effectif du jour, sans charger l\'estimation', async (): Promise<void> => {
         load_static.mockReturnValue(of(statics([{ day: 10, isEffective: true, attackOverride: 700 }])));
 
-        expect(await attack(10)).toBe(700);
+        expect(await attack(10)).toEqual({ attack: 700, theoretical: false });
         expect(load_day).not.toHaveBeenCalled();
     });
 
     it('un plan de chantiers non effectif ou d\'un autre jour est ignoré : repli sur l\'estimation', async (): Promise<void> => {
         load_static.mockReturnValue(of(statics([{ day: 10, isEffective: false, attackOverride: 700 }, { day: 11, isEffective: true, attackOverride: 800 }])));
-        load_day.mockReturnValue(of({ expeditions: [], attack: 650 }));
+        load_day.mockReturnValue(of({ expeditions: [], attack: 650, attack_theoretical: false }));
 
-        expect(await attack(10)).toBe(650);
+        expect(await attack(10)).toEqual({ attack: 650, theoretical: false });
         expect(load_day).toHaveBeenCalledWith(10);
     });
 
-    it('aucun résultat : null', async (): Promise<void> => {
-        expect(await attack(10)).toBeNull();
+    it('repli théorique : signalé', async (): Promise<void> => {
+        load_day.mockReturnValue(of({ expeditions: [], attack: 1464, attack_theoretical: true }));
+
+        expect(await attack(10)).toEqual({ attack: 1464, theoretical: true });
     });
 
-    it('échec de chargement : null, jamais d\'erreur', async (): Promise<void> => {
+    it('aucun résultat : attaque nulle', async (): Promise<void> => {
+        expect(await attack(10)).toEqual({ attack: null, theoretical: false });
+    });
+
+    it('échec de chargement : attaque nulle, jamais d\'erreur', async (): Promise<void> => {
         load_static.mockReturnValue(throwError((): Error => new Error('api')));
 
-        expect(await attack(10)).toBeNull();
+        expect(await attack(10)).toEqual({ attack: null, theoretical: false });
     });
 });

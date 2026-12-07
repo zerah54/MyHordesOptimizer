@@ -2,6 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, defer, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
 
 import { TownContextService } from '../../_core/services/town-context.service';
+import { getMaxAttack } from '../../_core/utilities/estimations.util';
+import { getTown } from '../../_core/utilities/localstorage.util';
 import { BuildingUpgradesDTO } from '../../my-town/buildings/planning/building-upgrades.types';
 import { HomeReferentialDTO } from '../../my-town/buildings/planning/home-referential.types';
 import { BuildingPlansDTO, BuildingPlanStateDTO } from '../../my-town/buildings/planning/plan.types';
@@ -39,10 +41,17 @@ export interface PlanningStatic {
     item_emotes: ItemEmotesDTO;
 }
 
-/** Données propres à un jour : expéditions et attaque connue (nulle si aucun affinage n'existe). */
+/** Données propres à un jour : expéditions et attaque ; `attack_theoretical` vrai si l'attaque est le max théorique du jeu. */
 export interface PlanningDay {
     expeditions: Expedition[];
     attack: number | null;
+    attack_theoretical: boolean;
+}
+
+/** Attaque d'un jour et son origine théorique. */
+export interface DayAttack {
+    attack: number | null;
+    theoretical: boolean;
 }
 
 /** Charge les données nécessaires à la planification des chantiers, en agrégeant les services existants. */
@@ -86,7 +95,7 @@ export class PlanningDataService {
     }
 
     /**
-     * Charge les expéditions et l'attaque d'un jour ; une attaque introuvable donne `null` sans faire échouer les expéditions.
+     * Charge les expéditions et l'attaque d'un jour ; sans source, l'attaque est le max théorique, sans faire échouer les expéditions.
      * @param {number} day Jour de la ville.
      * @returns {Observable<PlanningDay>} Données du jour.
      */
@@ -94,15 +103,27 @@ export class PlanningDataService {
         return forkJoin({
             expeditions: this.expedition_service.getExpeditions(day).pipe(take(1)),
             attack: this.attackOf(day)
-        });
+        }).pipe(map(({ expeditions, attack }: { expeditions: Expedition[]; attack: DayAttack }): PlanningDay =>
+            ({ expeditions, attack: attack.attack, attack_theoretical: attack.theoretical })));
     }
 
     /**
-     * Attaque du jour, de la source la plus sûre à la moins sûre : max affiné, max calculé, max de l'estimation TDG la plus précise.
+     * Attaque du jour, de la source la plus sûre à la moins sûre : max affiné, max calculé, max de l'estimation TDG la plus précise, max théorique.
+     * @param {number} day Jour attaqué.
+     * @returns {Observable<DayAttack>} Attaque et origine théorique.
+     */
+    private attackOf(day: number): Observable<DayAttack> {
+        return this.knownAttackOf(day).pipe(map((attack: number | null): DayAttack => attack !== null
+            ? { attack, theoretical: false }
+            : { attack: getMaxAttack(day, getTown()?.town_type ?? 'RE'), theoretical: true }));
+    }
+
+    /**
+     * Attaque connue du jour : max affiné, max calculé, max de l'estimation TDG la plus précise.
      * @param {number} day Jour attaqué.
      * @returns {Observable<number | null>} Attaque, nulle sans aucune source.
      */
-    private attackOf(day: number): Observable<number | null> {
+    private knownAttackOf(day: number): Observable<number | null> {
         const refined: Observable<number | null> = defer((): Observable<RefinementViewDTO> => this.statistics_service.getRefinement(day)).pipe(
             map((refinement: RefinementViewDTO): number | null => refinement.attackMax ?? refinement.attackMin ?? null)
         );

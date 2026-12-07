@@ -9,7 +9,7 @@ import { Category } from '../../../../_abstract_model/types/category.class';
 import { Item } from '../../../../_abstract_model/types/item.class';
 import { ListElementAddRemoveComponent } from '../../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { NightwatchStore, SimulationDayView } from '../../nightwatch.store';
-import { createFakeNightwatchStore, FakeNightwatchStore } from '../../nightwatch.store.fake';
+import { createFakeNightwatchStore, FakeNightwatchStore, NO_WATCH_OUTCOME } from '../../nightwatch.store.fake';
 import { emptyNightwatchContent, NightwatchPlanContentDTO, NightwatchReferentialDTO } from '../../nightwatch.types';
 import { NightwatchSimulationDayComponent } from './nightwatch-simulation-day.component';
 
@@ -36,13 +36,13 @@ const REFERENTIAL: NightwatchReferentialDTO = {
  */
 function simDay(overrides: Partial<SimulationDayView> = {}): SimulationDayView {
     return {
-        day: 10, plan_id: 7, attack: 500, goal: 500,
+        day: 10, plan_id: 7, attack: 500, attack_theoretical: false, goal: 500,
         defense: {
             buildings: 100, upgrades: 20, wall: 40, bankDefenseItems: 2, homes: 30, guardians: 5, guardTowerPa: 0, souls: 1,
             cemetery: 2, eveningVote: 0, dumpContribution: 0, fddCoefficient: 1.5, adLevel: -1
         },
         remaining: 120, watch_defense: 80, offered: { slots: 4, slots_known: true, heavy: 1 }, stock: { 22: 3, 999: 1 },
-        verdict: { covered: false, missing_watchers: 2 }, watchers: [],
+        verdict: { covered: false, missing_watchers: 2 }, watchers: [], outcome: NO_WATCH_OUTCOME,
         ...overrides
     };
 }
@@ -153,6 +153,17 @@ describe('NightwatchSimulationDayComponent', (): void => {
         expect(fake.actions.setCityDefense).toHaveBeenCalledWith('dumpContribution', 15);
     });
 
+    it('attaque connue : pas de mention théorique', async (): Promise<void> => {
+        await render();
+        expect(text(root().querySelector('label[for="sim-attack"]'))).not.toContain('(théorique)');
+    });
+
+    it('attaque théorique : signalée à côté du libellé et de l\'objectif replié', async (): Promise<void> => {
+        await render({}, { attack: 1464, attack_theoretical: true });
+        expect(text(root().querySelector('label[for="sim-attack"]'))).toContain('(théorique)');
+        expect(text(root().querySelector('[data-field="attack-goal"]'))).toContain('(théorique)');
+    });
+
     it('attaque, débordement, % retranché et dégâts du réacteur', async (): Promise<void> => {
         await render();
 
@@ -167,8 +178,35 @@ describe('NightwatchSimulationDayComponent', (): void => {
         expect(fake.actions.setReactorDamage).toHaveBeenCalledWith(50);
     });
 
+    it('blessure et terreur par veilleur, chances de la nuit du jour', async (): Promise<void> => {
+        await render({ watchers: [{ userId: 3, statuses: [], items: {}, hasDiscourse: false }] }, {
+            watchers: [{ user_id: 3, risk: 0.08, defense: 10, outcome: { death: 0.08, wound: 0.2392, terror: 0.1564 } }],
+            outcome: { death: 0.08, wound: 0.2392, terror: 0.1564 }
+        });
+
+        const card: HTMLElement | null = root().querySelector('[data-watcher="3"]');
+        expect(text(card?.querySelector('[data-field="wound"]') ?? null)).toContain('23.92 %');
+        expect(text(card?.querySelector('[data-field="terror"]') ?? null)).toContain('15.64 %');
+        expect(text(root().querySelector('[data-field="night-death"]'))).toContain('8 %');
+        expect(text(root().querySelector('[data-field="night-wound"]'))).toContain('23.92 %');
+        expect(text(root().querySelector('[data-field="night-terror"]'))).toContain('15.64 %');
+    });
+
+    it('liste d’ajout : les moins exposés en tête, avec leur risque', async (): Promise<void> => {
+        await render();
+        fake.candidate_risks.set(new Map<number, number>([[1, 0.12], [2, 0.28], [3, 0.08]]));
+        fixture.detectChanges();
+
+        root().querySelector<HTMLElement>('mat-select[data-field="add-watcher"] .mat-mdc-select-trigger')?.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(Array.from(document.querySelectorAll<HTMLElement>('mat-option')).map((option: HTMLElement): string => text(option)))
+            .toEqual(['Chloé 8 %', 'Alice 12 %', 'Bob 28 %']);
+    });
+
     it('veilleurs : une fiche par veilleur (défense, risque), retrait ; ajout par la liste des autres citoyens', async (): Promise<void> => {
-        await render({ watchers: [{ userId: 3, statuses: [], items: {}, hasDiscourse: false }] }, { watchers: [{ user_id: 3, risk: 0.125, defense: 42 }] });
+        await render({ watchers: [{ userId: 3, statuses: [], items: {}, hasDiscourse: false }] }, { watchers: [{ user_id: 3, risk: 0.125, defense: 42, outcome: NO_WATCH_OUTCOME }] });
 
         const card: HTMLElement | null = root().querySelector('[data-watcher="3"]');
         expect(text(card)).toContain('Chloé');

@@ -13,7 +13,7 @@ import { SnackbarService } from '../../../_core/services/snackbar.service';
 import { ListElementAddRemoveComponent } from '../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { BuildingPlanDTO } from '../../buildings/planning/plan.types';
 import { NightwatchStore } from '../nightwatch.store';
-import { createFakeNightwatchStore, FakeNightwatchStore } from '../nightwatch.store.fake';
+import { createFakeNightwatchStore, FakeNightwatchStore, NO_WATCH_OUTCOME } from '../nightwatch.store.fake';
 import {
     NightwatchCitizenStateDTO,
     NightwatchPlanContentDTO,
@@ -36,7 +36,7 @@ describe('NightwatchPlanTabComponent', (): void => {
             watchers: [{ userId: 1, statuses: ['drunk'], items: { 5: 2 }, pastWatches: 3, hasDiscourse: false, note: null }]
         });
         fake.referential.set({ items: { 5: { defense: 6 } }, watcherCapByRoundPathLevel: {} } as unknown as NightwatchReferentialDTO);
-        fake.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, defense: 25, risk: 0.12, tier: 't15', alerts: [] }]);
+        fake.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, statuses: [], defense: 25, risk: 0.12, tier: 't15', alerts: [], outcome: NO_WATCH_OUTCOME }]);
         fake.totals.set({ defense: 25, real_defense: 0, planned_margin: 5, real_margin: 999, cost: {} as never, watcher_count: 1, cap: 4 });
         setup(fake);
         const label: Record<string, string> = { fr: 'Bois', en: 'Wood', de: 'Holz', es: 'Madera' };
@@ -100,6 +100,20 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(control('[data-field="tier"]').textContent).toContain('vous vous sentez invincible');
     });
 
+    it('affiche blessure et terreur du veilleur, et les chances de la nuit', async (): Promise<void> => {
+        await render((f: FakeNightwatchStore): void => {
+            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, statuses: [], defense: 25, risk: 0.12, tier: 't15', alerts: [],
+                                  outcome: { death: 0.12, wound: 0.2392, terror: 0.1564 } }]);
+            f.night_outcome.set({ death: 0.3, wound: 0.4512, terror: 0.25 });
+        });
+
+        expect(control('[data-field="wound"]').textContent).toContain('23.92 %');
+        expect(control('[data-field="terror"]').textContent).toContain('15.64 %');
+        expect(control('[data-field="night-death"]').textContent).toContain('30 %');
+        expect(control('[data-field="night-wound"]').textContent).toContain('45.12 %');
+        expect(control('[data-field="night-terror"]').textContent).toContain('25 %');
+    });
+
     it('charge le catalogue des objets une seule fois', async (): Promise<void> => {
         await render();
 
@@ -128,6 +142,15 @@ describe('NightwatchPlanTabComponent', (): void => {
 
         expect(options).toBe('Bob|Chloé');
         expect(fake.actions.addWatcher).toHaveBeenCalledWith(3);
+    });
+
+    it('liste d’ajout : les moins exposés en tête, avec leur risque', async (): Promise<void> => {
+        await render((f: FakeNightwatchStore): void => f.candidate_risks.set(new Map<number, number>([[2, 0.28], [3, 0.08]])));
+
+        const options: string[] = (await openSelect(control<HTMLElement>('mat-select[data-field="add-watcher"]')))
+            .map((option: HTMLElement): string => (option.textContent ?? '').replace(/\s+/g, ' ').trim());
+
+        expect(options).toEqual(['Chloé 8 %', 'Bob 28 %']);
     });
 
     it('affiche le métier des citoyens proposés', async (): Promise<void> => {
@@ -312,7 +335,7 @@ describe('NightwatchPlanTabComponent', (): void => {
         const wood: Item = Object.assign(new Item(), { id: 5, uid: 'wood', label, img: 'item/item_wood.gif' });
         const extra_bag: Item = Object.assign(new Item(), { id: 9, uid: 'bag_#00', label: { fr: 'Sac supplémentaire', en: 'Extra bag' }, img: 'item/item_bag.gif' });
         await render((f: FakeNightwatchStore): void => {
-            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, defense: 25, risk: 0.12, tier: 't15', alerts: [{ kind: 'unknown_item', item_id: 9 }] }]);
+            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, statuses: [], defense: 25, risk: 0.12, tier: 't15', alerts: [{ kind: 'unknown_item', item_id: 9 }], outcome: NO_WATCH_OUTCOME }]);
         }, of([wood, extra_bag]));
 
         expect(tab(/veille/).map((item: Item): number => item.id)).toContain(9);
@@ -379,6 +402,15 @@ describe('NightwatchPlanTabComponent', (): void => {
 
         expect(control<HTMLInputElement>('input[data-field="attack-override"]').placeholder).toBe('1800');
         expect(root().querySelector('.attack mat-label')?.textContent).toContain('vide = estimée');
+        expect(root().querySelector('.attack mat-label')?.textContent).not.toContain('(théorique)');
+    });
+
+    it('attaque retenue théorique : signalée dans le libellé', async (): Promise<void> => {
+        await render((store: FakeNightwatchStore): void => {
+            store.estimated_attack.set(1464);
+            store.attack_theoretical.set(true);
+        });
+        expect(root().querySelector('.attack mat-label')?.textContent).toContain('(théorique)');
     });
 
     it('enregistre la note du veilleur dans la copie de travail', async (): Promise<void> => {
@@ -409,7 +441,7 @@ describe('NightwatchPlanTabComponent', (): void => {
     it('plafond dépassé : une seule alerte, même si une ligne de veilleur la porterait aussi', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
             f.over_cap.set(true);
-            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, defense: 25, risk: 0, tier: 'certain', alerts: [{ kind: 'over_cap' } as never] }]);
+            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, statuses: [], defense: 25, risk: 0, tier: 'certain', alerts: [{ kind: 'over_cap' } as never], outcome: NO_WATCH_OUTCOME }]);
         });
 
         const text: string = root().textContent ?? '';
@@ -461,11 +493,23 @@ describe('NightwatchPlanTabComponent', (): void => {
 
     it('signale un objet inconnu et un risque non nul', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
-            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, defense: 0, risk: 0.2, tier: 't30', alerts: [{ kind: 'unknown_item', item_id: 99 }, { kind: 'risk_above_zero' }] }]);
+            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, statuses: [], defense: 0, risk: 0.2, tier: 't30', alerts: [{ kind: 'unknown_item', item_id: 99 }, { kind: 'risk_above_zero' }], outcome: NO_WATCH_OUTCOME }]);
         });
 
         expect(root().querySelector('[data-watcher="1"] [data-alert="unknown_item"]')).not.toBeNull();
         expect(root().querySelector('[data-watcher="1"] [data-alert="risk_above_zero"]')).not.toBeNull();
+    });
+
+    it('signale une mort certaine ou probable avant l\'attaque', async (): Promise<void> => {
+        await render((f: FakeNightwatchStore): void => {
+            f.watcher_rows.set([
+                { user_id: 1, name: 'Alice', past_watches: 0, statuses: ['dehydrated'], defense: 0, risk: 0, tier: 'certain', alerts: [{ kind: 'dies_before_attack' }], outcome: NO_WATCH_OUTCOME },
+                { user_id: 2, name: 'Bob', past_watches: 0, statuses: ['infected'], defense: 0, risk: 0, tier: 'certain', alerts: [{ kind: 'may_die_before_attack' }], outcome: NO_WATCH_OUTCOME }
+            ]);
+        });
+
+        expect(root().querySelector('[data-watcher="1"] [data-alert="dies_before_attack"]')?.textContent).toContain('Mort avant l\'attaque');
+        expect(root().querySelector('[data-watcher="2"] [data-alert="may_die_before_attack"]')?.textContent).toContain('Une chance sur deux de mourir avant l\'attaque');
     });
 
     it('désactive tous les champs sans droit de modification (jour passé ou main d\'un autre), sauf la copie du stuff', async (): Promise<void> => {

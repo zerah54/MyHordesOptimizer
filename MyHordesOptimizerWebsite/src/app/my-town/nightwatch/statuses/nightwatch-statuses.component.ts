@@ -5,7 +5,6 @@ import { MatChipsModule } from '@angular/material/chips';
 import { HORDES_IMG_REPO } from '../../../_abstract_model/const';
 import { Imports } from '../../../_abstract_model/types/_types';
 import { NightwatchStore } from '../nightwatch.store';
-import { NightwatchWatcherDTO } from '../nightwatch.types';
 import { StatusOption, statusOptions } from '../nightwatch-status-labels';
 
 const material_modules: Imports = [MatButtonToggleModule, MatChipsModule];
@@ -35,9 +34,8 @@ export class NightwatchStatusesComponent {
     protected readonly chip_options: readonly StatusOption[] = statusOptions().filter((option: StatusOption): boolean => !DOG_KEYS.includes(option.key));
     protected readonly dog_options: readonly StatusOption[] = statusOptions().filter((option: StatusOption): boolean => DOG_KEYS.includes(option.key));
 
-    /** Statuts prévus du veilleur. */
-    private readonly statuses: Signal<readonly string[]> = computed((): readonly string[] =>
-        this.store.draft()?.watchers.find((watcher: NightwatchWatcherDTO): boolean => watcher.userId === this.userId())?.statuses ?? []);
+    /** Statuts effectifs du veilleur au jour affiché (reportés compris). */
+    private readonly statuses: Signal<readonly string[]> = computed((): readonly string[] => this.store.watcherStatuses(this.userId()));
 
     /** Chien prévu, `none` sans chien. */
     protected readonly dog: Signal<string> = computed((): string => DOG_KEYS.find((key: string): boolean => this.statuses().includes(key)) ?? NO_DOG);

@@ -468,6 +468,23 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
+        public async Task SavePlan_PastDayEffective_ContentEditable_StaysEffective_AndKeepsBaseStatuses()
+        {
+            var (townId, alive, p1, _) = await SeedPastDayAsync();
+            var content = new NightwatchPlanContentDto
+            {
+                Watchers = { new NightwatchWatcherDto { UserId = alive, Statuses = { "notDrunk" }, BaseStatuses = new List<string> { "drunk", "wounded" } } }
+            };
+
+            await NewService(alive).SavePlanAsync(townId, new NightwatchPlanRequestDto { Id = p1.Id, Version = p1.Version, Day = 9, Name = p1.Name, Content = content });
+
+            var saved = (await NewService(alive).GetPlansAsync(townId)).Plans.Single(plan => plan.Id == p1.Id);
+            saved.IsEffective.Should().BeTrue();
+            saved.Content.Watchers.Single().BaseStatuses.Should().Equal("drunk", "wounded");
+            saved.Content.Watchers.Single().Statuses.Should().Equal("notDrunk");
+        }
+
+        [Fact]
         public async Task DeletePlan_PastEffective_Rejected()
         {
             var (townId, alive, p1, _) = await SeedPastDayAsync();

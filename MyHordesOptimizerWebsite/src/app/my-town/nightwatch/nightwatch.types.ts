@@ -52,7 +52,10 @@ export interface NightwatchReferentialDTO {
 /** Veilleur d'une proposition de plan. */
 export interface NightwatchWatcherDTO {
     userId: number;
+    /** Statuts ajoutés (clés du référentiel, `ghoul`) et statuts reportés retirés (`not` + clé en PascalCase, `notGhoul`). */
     statuses: string[];
+    /** Statuts reportés au dernier enregistrement (base de la chaîne des statuts) ; absent = aucun. */
+    baseStatuses?: string[] | null;
     items: Record<number, number>;
     pastWatches?: number | null;
     hasDiscourse: boolean;
@@ -159,6 +162,14 @@ export interface NightwatchCitizenStateDTO {
     isDrunk: boolean;
     isThirsty: boolean;
     isImmune: boolean;
+    isTerrorised: boolean;
+    isDehydrated: boolean;
+    isAddict: boolean;
+    isInfected: boolean;
+    isHungOver: boolean;
+    /** Au moins une des 6 blessures. */
+    isWounded: boolean;
+    isHealed: boolean;
     bag: Record<number, number>;
     bagBroken: Record<number, number>;
     chest: Record<number, number>;

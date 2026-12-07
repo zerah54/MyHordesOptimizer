@@ -21,7 +21,11 @@
                 </div>
                 @if (totals.real_margin !== null) {
                     <div class="kpi" data-field="margin" [class.negative]="totals.real_margin < 0">
-                        <span class="title" i18n>Marge contre l'attaque estimée</span>
+                        <span class="title"><ng-container i18n>Marge contre l'attaque estimée</ng-container>
+                            @if (store.attack_theoretical()) {
+                                <ng-container i18n>(théorique)</ng-container>
+                            }
+                        </span>
                         <span class="value">
                             {{ totals.real_margin }}
                             @if (totals.real_margin < 0) {

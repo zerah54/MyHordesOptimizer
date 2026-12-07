@@ -46,6 +46,10 @@
                 <source>Restaure l&apos;ensemble des points d&apos;actions sans donner l&apos;effet gueule de bois</source>
                 <target state="final">Restores all action points without causing the hungover effect</target>
             </trans-unit>
+            <trans-unit id="4345678520266201528" datatype="html">
+                <source>Terreur</source>
+                <target state="translated">Terrorised</target>
+            </trans-unit>
             <trans-unit id="7379497535385101020" datatype="html" approved="yes">
                 <source> ni à</source>
                 <target state="final"> nor with</target>
@@ -517,6 +521,10 @@
             <trans-unit id="1260504455353929494" datatype="html">
                 <source>À faire</source>
                 <target state="translated">To do</target>
+            </trans-unit>
+            <trans-unit id="1261326409152212315" datatype="html">
+                <source>Une chance sur deux de mourir avant l&apos;attaque</source>
+                <target state="translated">50% chance of dying before the attack</target>
             </trans-unit>
             <trans-unit id="1269215144979610420" datatype="html">
                 <source>Aucun programme effectif pour ce jour.</source>
@@ -2866,6 +2874,10 @@
                 <source>&lt;p&gt;Tous les objets, par catégorie. « Filtrer » cherche par nom (sans tenir compte des majuscules ni des accents) ; « Chercher des objets par propriétés » garde les objets qui ont au moins une des propriétés ou actions choisies.&lt;/p&gt; &lt;p&gt;Un clic sur un objet ouvre sa fiche : description, fréquence en fouille, recettes, objets qui l&apos;ouvrent et qu&apos;il ouvre, effet à la catapulte, décoration, arme de veille, encombrant, propriétés et actions.&lt;/p&gt; &lt;p&gt;La &lt;strong&gt;fréquence en fouille&lt;/strong&gt; est la chance d&apos;obtenir l&apos;objet lors d&apos;une fouille réussie, sur une zone non épuisée (ou épuisée, pour les deux objets qu&apos;on n&apos;y trouve que là) : un palier (de très courant à très rare), « ≈ 1 fouille réussie sur N » (« ≈ 5 fouilles réussies sur 8 » au-delà de 25 %) et le pourcentage exact.&lt;/p&gt; &lt;p&gt;Avec une ville active, le bouton caddie ajoute l&apos;objet à la liste de courses.&lt;/p&gt;</source>
                 <target state="final">&lt;p&gt;All the items, by category. &quot;Filter&quot; searches by name (ignoring case and accents); &quot;Search items by properties&quot; keeps the items that have at least one of the chosen properties or actions.&lt;/p&gt; &lt;p&gt;Clicking an item opens its sheet: description, dig frequency, recipes, items that open it and that it opens, catapult effect, decoration, watch weapon, heavy, properties and actions.&lt;/p&gt; &lt;p&gt;The &lt;strong&gt;dig frequency&lt;/strong&gt; is the chance of obtaining the item during a successful dig, in a non-depleted zone (or a depleted one, for the two items that are only found there): a tier (from very common to very rare), &quot;≈ 1 successful dig out of N&quot; (&quot;≈ 5 successful digs out of 8&quot; above 25%) and the exact percentage.&lt;/p&gt; &lt;p&gt;With an active town, the cart button adds the item to the shopping list.&lt;/p&gt;</target>
             </trans-unit>
+            <trans-unit id="5863160269896838568" datatype="html">
+                <source>Blessure</source>
+                <target state="translated">Wounded</target>
+            </trans-unit>
             <trans-unit id="5872739682756299764" datatype="html">
                 <source>Utilisations</source>
                 <target state="translated">Uses</target>
@@ -3626,6 +3638,10 @@
                 <source>Agrandissements</source>
                 <target state="translated">Extensions</target>
             </trans-unit>
+            <trans-unit id="9132295984835858943" datatype="html">
+                <source>Au moins un terrorisé</source>
+                <target state="translated">At least one terrorised</target>
+            </trans-unit>
             <trans-unit id="2046490270137592735" datatype="html" approved="yes">
                 <source>Afficher les zones en distance</source>
                 <target state="final">Show zones by distance</target>
@@ -3945,6 +3961,10 @@
             <trans-unit id="5928971148307390010" datatype="html" approved="yes">
                 <source>Réduction feux d&apos;artifice estimée</source>
                 <target state="final">Estimated fireworks reduction</target>
+            </trans-unit>
+            <trans-unit id="5929072518899514530" datatype="html">
+                <source>Mort avant l&apos;attaque</source>
+                <target state="translated">Dies before the attack</target>
             </trans-unit>
             <trans-unit id="6880130371070591431" datatype="html" approved="yes">
                 <source>Total ville : <x id="PH" equiv-text="picto.town_total_count ?? 0"/></source>
@@ -8082,6 +8102,10 @@
                 <source>Débordement</source>
                 <target state="final">Overflow</target>
             </trans-unit>
+            <trans-unit id="871000960581276180" datatype="html">
+                <source>Blessé(e)</source>
+                <target state="translated">Injured</target>
+            </trans-unit>
             <trans-unit id="8717039946133094101" datatype="html">
                 <source>Retirer le campeur</source>
                 <target state="translated">Remove the camper</target>
@@ -8121,6 +8145,10 @@
             <trans-unit id="4600150865988679417" datatype="html" approved="yes">
                 <source>Citoyens ciblés</source>
                 <target state="final">Targeted citizens</target>
+            </trans-unit>
+            <trans-unit id="4607770218142706324" datatype="html">
+                <source>Au moins un blessé</source>
+                <target state="translated">At least one wounded</target>
             </trans-unit>
             <trans-unit id="3984811377363261575" datatype="html">
                 <source>Non-bannis : budget dépassé de <x id="overrun" equiv-text="overrun"/> PA</source>

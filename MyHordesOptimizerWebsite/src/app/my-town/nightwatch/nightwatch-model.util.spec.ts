@@ -3,14 +3,18 @@ import {
     buildingFlags,
     deathRisk,
     itemDefense,
+    nightOutcome,
     NightwatchBuildingState,
     NightwatchContext,
     survivalTier,
+    toPercent,
     townWatchDefense,
     watcherAlerts,
     watcherCap,
     watcherDefense,
-    WatcherInput
+    WatcherInput,
+    WatchOutcome,
+    watchOutcome
 } from './nightwatch-model.util';
 
 const ARMORY: string = 'small_armor_#00';
@@ -90,12 +94,19 @@ describe('nightwatch-model.util', () => {
             expect(deathRisk(watcher(), ctx())).toBe(0.08);
         });
 
-        it('fatigue, version pro et borne à la dernière entrée', () => {
+        it('fatigue et version pro', () => {
             expect(deathRisk(watcher({ past_watches: 3 }), ctx())).toBe(0.17);
             expect(deathRisk(watcher({ past_watches: 3, is_pro: true }), ctx())).toBe(0.17);
             expect(deathRisk(watcher({ past_watches: 4, is_pro: true }), ctx())).toBe(0.23);
             expect(deathRisk(watcher({ past_watches: 4 }), ctx())).toBe(0.28);
-            expect(deathRisk(watcher({ past_watches: 40 }), ctx())).toBe(0.98);
+            expect(deathRisk(watcher({ past_watches: 9 }), ctx())).toBe(0.98);
+            expect(deathRisk(watcher({ past_watches: 11, is_pro: true }), ctx())).toBe(0.98);
+        });
+
+        it('fatigue au-delà de la table : 0, comme le jeu (case inexistante lue)', () => {
+            expect(deathRisk(watcher({ past_watches: 10 }), ctx())).toBe(0.08);
+            expect(deathRisk(watcher({ past_watches: 40 }), ctx())).toBe(0.08);
+            expect(deathRisk(watcher({ past_watches: 12, is_pro: true }), ctx())).toBe(0.08);
         });
 
         it('risque négatif non borné, palier certain', () => {
@@ -192,6 +203,21 @@ describe('nightwatch-model.util', () => {
             expect(watcherAlerts(w, ctx())).toContainEqual({ kind: 'unknown_item', item_id: 999 });
         });
 
+        it('mort certaine avant l attaque : déshydraté (sauf goule), dépendant non drogué (goule comprise)', () => {
+            const safe: Partial<WatcherInput> = { items: { 1: 1, 2: 1, 3: 1 } };
+            expect(watcherAlerts(watcher({ ...safe, statuses: ['dehydrated'] }), ctx())).toEqual([{ kind: 'dies_before_attack' }]);
+            expect(watcherAlerts(watcher({ ...safe, statuses: ['addict'], is_ghoul: true }), ctx())).toEqual([{ kind: 'dies_before_attack' }]);
+            expect(watcherAlerts(watcher({ ...safe, statuses: ['addict', 'drugged'] }), ctx())).toEqual([]);
+            expect(watcherAlerts(watcher({ ...safe, statuses: ['dehydrated'], is_ghoul: true }), ctx())).toEqual([]);
+        });
+
+        it('infecté : une chance sur deux de mourir avant l attaque, jamais pour une goule', () => {
+            const safe: Partial<WatcherInput> = { items: { 1: 1, 2: 1, 3: 1 } };
+            expect(watcherAlerts(watcher({ ...safe, statuses: ['infected'] }), ctx())).toEqual([{ kind: 'may_die_before_attack' }]);
+            expect(watcherAlerts(watcher({ ...safe, statuses: ['infected'], is_ghoul: true }), ctx())).toEqual([]);
+            expect(watcherAlerts(watcher({ ...safe, statuses: ['infected', 'dehydrated'] }), ctx())).toEqual([{ kind: 'dies_before_attack' }]);
+        });
+
         it('risque > 0 signalé, aucune alerte sinon', () => {
             expect(watcherAlerts(watcher(), ctx())).toEqual([{ kind: 'risk_above_zero' }]);
             expect(watcherAlerts(watcher({ items: { 1: 1, 2: 1, 3: 1 } }), ctx())).toEqual([]);
@@ -222,6 +248,83 @@ describe('nightwatch-model.util', () => {
         it('somme des défenses', () => {
             expect(townWatchDefense([10, 25, 40])).toBe(75);
             expect(townWatchDefense([])).toBe(0);
+        });
+    });
+
+    describe('watchOutcome', () => {
+        /** Blessure + terreur tirées à 44 % (0,26 + 0,17 dépasse 43 en flottant), partagées 26 : 17. */
+        const DRAWN: number = 0.44;
+
+        /**
+         * Vérifie les probabilités de la nuit d'un veilleur.
+         * @param {WatchOutcome} actual Résultat.
+         * @param {WatchOutcome} expected Attendu.
+         */
+        function expectOutcome(actual: WatchOutcome, expected: WatchOutcome): void {
+            expect(actual.death).toBeCloseTo(expected.death, 10);
+            expect(actual.wound).toBeCloseTo(expected.wound, 10);
+            expect(actual.terror).toBeCloseTo(expected.terror, 10);
+        }
+
+        it('ville normale, 0 veille : blessure 26 % et terreur 17 % tirées ensemble à 44 %, pour un survivant', () => {
+            expectOutcome(watchOutcome(watcher(), ctx(), true, false), { death: 0.08, wound: 0.92 * DRAWN * 26 / 43, terror: 0.92 * DRAWN * 17 / 43 });
+        });
+
+        it('Pandémonium : blessure 36 %, terreur 26 %, mort doublée', () => {
+            expectOutcome(watchOutcome(watcher(), ctx({ town_is_panda: true }), true, false), { death: 0.16, wound: 0.84 * 0.36, terror: 0.84 * 0.26 });
+        });
+
+        it('sans débordement : ni blessure ni terreur, la mort reste possible', () => {
+            expectOutcome(watchOutcome(watcher(), ctx(), false, false), { death: 0.08, wound: 0, terror: 0 });
+        });
+
+        it('tirage du jeu au point supérieur : un risque affiché de 7 % tue à 8 %', () => {
+            expect(deathRisk(watcher(), ctx({ round_path_level: 3 }))).toBe(0.07);
+            expect(watchOutcome(watcher(), ctx({ round_path_level: 3 }), false, false).death).toBe(0.08);
+        });
+
+        it('déjà blessé : pas de blessure, la terreur garde sa part', () => {
+            expectOutcome(watchOutcome(watcher({ statuses: ['wounded'] }), ctx(), true, false), { death: 0.08, wound: 0, terror: 0.92 * DRAWN * 17 / 43 });
+        });
+
+        it('déjà terrorisé, Lance-bêtes construit ou Livre zen miniature ou Figurine de Chuck détenu : pas de terreur, la blessure garde sa part', () => {
+            const catapult: NightwatchContext = ctx({ built_building_uids: new Set<string>([ARMORY, 'small_catapult3_#00']) });
+            expect(watchOutcome(watcher({ statuses: ['terrorised'] }), ctx(), true, false).terror).toBe(0);
+            expectOutcome(watchOutcome(watcher(), catapult, true, false), { death: 0.08, wound: 0.92 * DRAWN * 26 / 43, terror: 0 });
+            expectOutcome(watchOutcome(watcher(), ctx(), true, true), { death: 0.08, wound: 0.92 * DRAWN * 26 / 43, terror: 0 });
+        });
+
+        it('Neurotoxine construit : terreur + 10 points', () => {
+            const gazspray: NightwatchContext = ctx({ built_building_uids: new Set<string>([ARMORY, 'small_gazspray_#00']) });
+            expect(watchOutcome(watcher(), gazspray, true, false).terror).toBeCloseTo(0.92 * 0.27, 10);
+        });
+
+        it('forte fatigue : blessure + terreur au-delà de 100 %, partage au prorata', () => {
+            expectOutcome(watchOutcome(watcher({ past_watches: 6 }), ctx(), true, false), { death: 0.5, wound: 0.5 * 60 / 115, terror: 0.5 * 55 / 115 });
+        });
+
+        it('objets, statuts et chantiers ne changent que la mort ; au-delà de la table, fatigue nulle', () => {
+            const outcome: WatchOutcome = watchOutcome(watcher({ items: { 1: 1, 2: 1, 3: 1 }, statuses: ['drugged'] }), ctx({ has_guard_room: true }), true, false);
+            expectOutcome(outcome, { death: 0, wound: DRAWN * 26 / 43, terror: DRAWN * 17 / 43 });
+            expectOutcome(watchOutcome(watcher({ past_watches: 20 }), ctx(), true, false), { death: 0.08, wound: 0.92 * DRAWN * 26 / 43, terror: 0.92 * DRAWN * 17 / 43 });
+        });
+    });
+
+    it('toPercent : pourcentage au centième', () => {
+        expect(toPercent(0.2392)).toBe(23.92);
+        expect(toPercent(-0.01)).toBe(-1);
+    });
+
+    describe('nightOutcome', () => {
+        it('chance d’au moins un mort, un blessé, un terrorisé', () => {
+            const night: WatchOutcome = nightOutcome([{ death: 0.5, wound: 0.2, terror: 0 }, { death: 0.5, wound: 0.5, terror: 0.1 }]);
+            expect(night.death).toBeCloseTo(0.75, 10);
+            expect(night.wound).toBeCloseTo(0.6, 10);
+            expect(night.terror).toBeCloseTo(0.1, 10);
+        });
+
+        it('sans veilleur : rien', () => {
+            expect(nightOutcome([])).toEqual({ death: 0, wound: 0, terror: 0 });
         });
     });
 });

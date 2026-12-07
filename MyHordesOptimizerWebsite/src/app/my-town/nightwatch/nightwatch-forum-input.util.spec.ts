@@ -12,9 +12,11 @@ function stockLine(item_id: number, need: number): StockLine {
 }
 
 function sources(overrides: Partial<ForumInputSources> = {}): ForumInputSources {
-    const row: NightwatchWatcherRow = { user_id: 1, name: 'Alice', past_watches: 0, defense: 42, risk: 0, tier: 'certain', alerts: [] };
+    const row: NightwatchWatcherRow = {
+        user_id: 1, name: 'Alice', past_watches: 0, statuses: ['drugged', 'dog'], defense: 42, risk: 0, tier: 'certain', alerts: [], outcome: { death: 0, wound: 0, terror: 0 }
+    };
     const citizen: NightwatchCitizenStateDTO = {
-        userId: 1, name: 'Alice', jobUid: 'shield', isShunned: false, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false,
+        userId: 1, name: 'Alice', jobUid: 'shield', isShunned: false, isGhoul: false, isDrugged: false, isDrunk: false, isThirsty: false, isImmune: false, isTerrorised: false, isDehydrated: false, isAddict: false, isInfected: false, isHungOver: false, isWounded: false, isHealed: false,
         bag: {}, bagBroken: {}, chest: {}, chestBroken: {}
     };
     const referential: NightwatchReferentialDTO = {
@@ -39,6 +41,17 @@ function sources(overrides: Partial<ForumInputSources> = {}): ForumInputSources 
 }
 
 describe('buildForumInput', (): void => {
+    it('statuts : effectifs de la ligne (reportés compris), sans marque de retrait ; goule forcée affichée', (): void => {
+        const base: ForumInputSources = sources();
+        const result: ReturnType<typeof buildForumInput> = buildForumInput({
+            ...base,
+            rows: [{ ...base.rows[0], statuses: ['wounded', 'dog'] }],
+            draft: { ...base.draft, watchers: [{ ...base.draft.watchers[0], statuses: ['notDrunk', 'dog', 'ghoul'] }] }
+        });
+
+        expect(result.watchers[0].status_labels).toEqual(['S-wounded', 'S-dog', 'S-ghoul']);
+    });
+
     it('reprend les consignes, le total et le coût', (): void => {
         const result: ReturnType<typeof buildForumInput> = buildForumInput(sources());
 

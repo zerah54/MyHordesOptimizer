@@ -25,6 +25,7 @@ import { NightwatchCitizenStateDTO, NightwatchItemDefDTO, NightwatchWatcherDTO }
 import { AddableCitizen, addableCitizens } from '../../nightwatch-addable-citizens.util';
 import { bagItems, bagItemUids, bagUsed } from '../../nightwatch-bag.util';
 import { isHeavy } from '../../nightwatch-heavy.util';
+import { toPercent } from '../../nightwatch-model.util';
 import { cityDefenseTotal, CityDefenseValues } from '../../nightwatch-simulation.util';
 import { NightwatchStatusesComponent } from '../../statuses/nightwatch-statuses.component';
 
@@ -45,6 +46,8 @@ interface DefensePost {
 interface WatcherCard extends AddableCitizen {
     defense: number;
     risk: number;
+    wound: number;
+    terror: number;
 }
 
 /** Ligne du stock restant. */
@@ -112,9 +115,9 @@ export class NightwatchSimulationDayComponent {
     private readonly watchers: Signal<ReadonlyMap<number, NightwatchWatcherDTO>> = computed((): ReadonlyMap<number, NightwatchWatcherDTO> =>
         new Map<number, NightwatchWatcherDTO>((this.store.draft()?.watchers ?? []).map((watcher: NightwatchWatcherDTO): [number, NightwatchWatcherDTO] => [watcher.userId, watcher])));
 
-    /** Citoyens pas encore inscrits, avec leur métier, par ordre alphabétique. */
+    /** Citoyens pas encore inscrits, avec leur métier et leur risque, les moins exposés en tête. */
     protected readonly addable_citizens: Signal<AddableCitizen[]> = computed((): AddableCitizen[] =>
-        addableCitizens(this.store.state()?.citizens ?? [], [...this.watchers().values()], this.site_locale));
+        addableCitizens(this.store.state()?.citizens ?? [], [...this.watchers().values()], this.site_locale, this.store.candidate_risks()));
 
     /** Veilleurs inscrits, par ordre alphabétique, avec la défense et le risque du jour. */
     protected readonly watcher_cards: Signal<WatcherCard[]> = computed((): WatcherCard[] => {
@@ -122,7 +125,7 @@ export class NightwatchSimulationDayComponent {
             .filter((citizen: NightwatchCitizenStateDTO): boolean => this.watchers().has(citizen.userId));
         return addableCitizens(enrolled, [], this.site_locale).map((citizen: AddableCitizen): WatcherCard => {
             const view: SimulationWatcherView | undefined = this.day().watchers.find((watcher: SimulationWatcherView): boolean => watcher.user_id === citizen.user_id);
-            return { ...citizen, defense: view?.defense ?? 0, risk: view?.risk ?? 0 };
+            return { ...citizen, defense: view?.defense ?? 0, risk: view?.risk ?? 0, wound: view?.outcome.wound ?? 0, terror: view?.outcome.terror ?? 0 };
         });
     });
 
@@ -259,14 +262,8 @@ export class NightwatchSimulationDayComponent {
         }
     }
 
-    /**
-     * Risque en pourcentage, au centième.
-     * @param {number} risk Risque entre 0 et 1.
-     * @returns {number} Pourcentage arrondi.
-     */
-    protected percent(risk: number): number {
-        return Math.round(risk * 10000) / 100;
-    }
+    /** Fraction en pourcentage, au centième. */
+    protected readonly percent: (fraction: number) => number = toPercent;
 
 
 

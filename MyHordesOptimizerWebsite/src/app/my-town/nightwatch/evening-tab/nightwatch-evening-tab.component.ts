@@ -17,6 +17,7 @@ import { NightwatchCitizenStateDTO, NightwatchItemDefDTO, NightwatchPlanDTO, Nig
 import { bagItems, bagItemUids, bagUsed } from '../nightwatch-bag.util';
 import { WatcherGap } from '../nightwatch-compare.util';
 import { injectItemLabeler } from '../nightwatch-item-labels';
+import { toPercent } from '../nightwatch-model.util';
 import { statusLabel } from '../nightwatch-status-labels';
 import { tierLabel } from '../nightwatch-tier-labels';
 
@@ -101,8 +102,8 @@ export class NightwatchEveningTabComponent {
             planned_bag: this.bagView(gap.user_id, this.plannedWatcher(gap.user_id)?.items ?? {}, this.plannedWatcher(gap.user_id)?.hasDiscourse === true),
             real_bag: this.bagView(gap.user_id, this.store.citizenState(gap.user_id)?.bag ?? {}, false),
             name: this.citizen(gap.user_id)?.name ?? '?',
-            planned_risk: this.percent(gap.planned_risk),
-            real_risk: this.percent(gap.real_risk),
+            planned_risk: toPercent(gap.planned_risk),
+            real_risk: toPercent(gap.real_risk),
             planned_phrase: tierLabel(gap.tier_planned),
             real_phrase: tierLabel(gap.tier_real),
             missing_items: this.quantities(gap.missing_items),
@@ -158,15 +159,6 @@ export class NightwatchEveningTabComponent {
      */
     private citizen(user_id: number): NightwatchCitizenStateDTO | undefined {
         return this.store.state()?.citizens.find((candidate: NightwatchCitizenStateDTO): boolean => candidate.userId === user_id);
-    }
-
-    /**
-     * Risque en pourcentage, à deux décimales.
-     * @param {number} risk Risque (fraction).
-     * @returns {number} Pourcentage.
-     */
-    private percent(risk: number): number {
-        return Math.round(risk * 10000) / 100;
     }
 
     /**

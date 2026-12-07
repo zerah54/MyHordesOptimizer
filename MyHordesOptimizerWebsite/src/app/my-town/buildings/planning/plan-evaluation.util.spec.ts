@@ -70,6 +70,7 @@ function input(content: Partial<BuildingPlanContentDTO>, overrides: Partial<DayI
         bank: new Map<number, number>([[5, 1]]),
         itemValues: new Map<number, number>([[5, 2]]),
         attack: 1100,
+        attackTheoretical: false,
         baseDefense: 1000,
         temporaryDefense: 0,
         guardTowerDone: new Set<number>(),
@@ -160,6 +161,18 @@ describe('plan-evaluation.util', (): void => {
 
         it('utilise l\'attaque affinée quand aucune n\'est saisie', (): void => {
             expect(evaluateDay(input({}, { attack: 1200 })).defenseGap).toBe(200);
+        });
+
+        it('attaque théorique sans saisie : signalée', (): void => {
+            const evaluation: DayEvaluation = evaluateDay(input({}, { attack: 1464, attackTheoretical: true }));
+            expect(evaluation.attack).toBe(1464);
+            expect(evaluation.attackTheoretical).toBe(true);
+        });
+
+        it('attaque saisie : jamais théorique', (): void => {
+            const evaluation: DayEvaluation = evaluateDay(input({ attackOverride: 1500 }, { attack: 1464, attackTheoretical: true }));
+            expect(evaluation.attack).toBe(1500);
+            expect(evaluation.attackTheoretical).toBe(false);
         });
 
         it('un citoyen sur-engagé a une capacité nulle et est signalé', (): void => {

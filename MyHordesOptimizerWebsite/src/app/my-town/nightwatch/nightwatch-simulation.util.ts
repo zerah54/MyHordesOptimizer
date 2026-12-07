@@ -94,6 +94,23 @@ export function remainingToCover(attack: number, defense: CityDefenseValues, con
 }
 
 /**
+ * Débordement du jeu : l'attaque (réduction et réacteur compris) dépasse la défense de la ville hors veille, porte fermée ; comme le jeu, objets de
+ * défense arrondis à l'inférieur et total multiplié par l'AD puis arrondi. Le débordement autorisé est un objectif, pas une défense.
+ * @param {number | null} attack Attaque estimée ; inconnue = débordement supposé.
+ * @param {CityDefenseValues} defense Défense de la ville du jour.
+ * @param {NightwatchPlanContentDTO} content Contenu de la proposition (réduction, réacteur).
+ * @returns {boolean} Vrai si des zombies passent la défense de la ville.
+ */
+export function attackOverflows(attack: number | null, defense: CityDefenseValues, content: NightwatchPlanContentDTO): boolean {
+    if (attack === null) {
+        return true;
+    }
+    const zombies: number = attack * (100 - (content.attackReductionPercent ?? 0)) / 100 + (content.reactorDamage ?? 0);
+    const posts: number = cityDefenseTotal({ ...defense, bankDefenseItems: Math.floor(defense.bankDefenseItems * defense.fddCoefficient), fddCoefficient: 1 });
+    return zombies > Math.round(posts * (1 + (AD_COEFFICIENTS[defense.adLevel] ?? 0)));
+}
+
+/**
  * Veilles passées d'un citoyen : réelles plus celles de la simulation du jour courant (inclus) au jour considéré (exclu).
  * @param {readonly NightwatchPlanDTO[]} days Propositions de la simulation.
  * @param {number} day Jour considéré (exclu).
@@ -105,6 +122,18 @@ export function remainingToCover(attack: number, defense: CityDefenseValues, con
 export function simulationPastWatches(days: readonly NightwatchPlanDTO[], day: number, user_id: number, real_past: number, current_day: number): number {
     return real_past + days.filter((d: NightwatchPlanDTO): boolean =>
         d.day >= current_day && d.day < day && d.content.watchers.some((w: { userId: number }): boolean => w.userId === user_id)).length;
+}
+
+/**
+ * Veilles réelles d'un citoyen avant un jour : propositions effectives des jours antérieurs où il veille.
+ * @param {readonly NightwatchPlanDTO[]} plans Propositions de la ville.
+ * @param {number} day Jour considéré.
+ * @param {number} user_id Citoyen.
+ * @returns {number} Nombre de veilles.
+ */
+export function effectivePastWatches(plans: readonly NightwatchPlanDTO[], day: number, user_id: number): number {
+    return plans.filter((plan: NightwatchPlanDTO): boolean =>
+        plan.isEffective && plan.day < day && plan.content.watchers.some((watcher: { userId: number }): boolean => watcher.userId === user_id)).length;
 }
 
 /**

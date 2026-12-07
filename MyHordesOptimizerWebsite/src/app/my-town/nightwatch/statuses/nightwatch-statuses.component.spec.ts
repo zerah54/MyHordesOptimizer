@@ -51,7 +51,7 @@ describe('NightwatchStatusesComponent', (): void => {
         await render(['dog']);
 
         const chips: string[] = Array.from(root().querySelectorAll('mat-chip-option')).map((chip: Element): string => chip.getAttribute('data-status') ?? '');
-        expect(chips).toEqual(['drugged', 'drunk', 'thirsty', 'immune', 'ghoul']);
+        expect(chips).toEqual(['drugged', 'drunk', 'hungover', 'thirsty', 'dehydrated', 'immune', 'addict', 'terrorised', 'infected', 'wounded', 'healed', 'ghoul']);
         expect(dogButton('dog')?.getAttribute('aria-checked')).toBe('true');
         expect(dogButton('none')?.getAttribute('aria-checked')).toBe('false');
     });
@@ -63,6 +63,16 @@ describe('NightwatchStatusesComponent', (): void => {
         expect(fake.actions.toggleStatus).toHaveBeenCalledWith(1, 'dogSteak');
         dogButton('none')?.click();
         expect(fake.actions.toggleStatus).toHaveBeenLastCalledWith(1, 'dog');
+    });
+
+    it('statut reporté coché sans clé dans le plan ; marque de retrait décochée', async (): Promise<void> => {
+        await render(['notDrunk']);
+        fake.base_statuses.set(['drunk', 'wounded']);
+        fixture.detectChanges();
+
+        const selected: string[] = Array.from(root().querySelectorAll('mat-chip-option.mat-mdc-chip-selected'))
+            .map((chip: Element): string => chip.getAttribute('data-status') ?? '');
+        expect(selected).toEqual(['wounded']);
     });
 
     it('puce cochée par l\'utilisateur → toggleStatus', async (): Promise<void> => {

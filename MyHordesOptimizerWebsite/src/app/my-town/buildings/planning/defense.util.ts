@@ -105,13 +105,16 @@ export interface TomorrowCoverage {
 /**
  * Couverture de l'attaque du lendemain par la défense de demain.
  * @param {number} defense Défense de demain.
- * @param {number | null} refined Attaque affinée du lendemain, nulle si aucun affinage.
+ * @param {number | null} attack Attaque connue du lendemain, nulle si inconnue.
+ * @param {boolean} theoretical Vrai si `attack` est le max théorique.
  * @param {number} day Jour du lendemain.
  * @param {TownTypeId} town_type Type de ville (fourchette théorique).
  * @returns {TomorrowCoverage} Attaque retenue et écart.
  */
-export function tomorrowCoverage(defense: number, refined: number | null, day: number, town_type: TownTypeId): TomorrowCoverage {
-    const min: number = refined ?? getMinAttack(day, town_type);
-    const max: number = refined ?? getMaxAttack(day, town_type);
-    return { refined: refined !== null, min, max, gap: max - defense };
+export function tomorrowCoverage(defense: number, attack: number | null, theoretical: boolean, day: number, town_type: TownTypeId): TomorrowCoverage {
+    if (attack === null || theoretical) {
+        const max: number = getMaxAttack(day, town_type);
+        return { refined: false, min: getMinAttack(day, town_type), max, gap: max - defense };
+    }
+    return { refined: true, min: attack, max: attack, gap: attack - defense };
 }

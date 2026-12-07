@@ -21,7 +21,7 @@ import { TownDetails } from '../../../_abstract_model/types/town-details.class';
 import { errorInterceptor } from '../../../_core/services/errors-interceptor.service';
 import { SnackbarService } from '../../../_core/services/snackbar.service';
 import { TownContextService } from '../../../_core/services/town-context.service';
-import { getMaxAttack } from '../../../_core/utilities/estimations.util';
+import { getMaxAttack, getMinAttack } from '../../../_core/utilities/estimations.util';
 import { setObservedTown, setTown, setUser } from '../../../_core/utilities/localstorage.util';
 import { simulatedCitizens } from '../../../pre-town/simulated-citizens.util';
 import { CitizenCapacity } from './budget.util';
@@ -201,7 +201,7 @@ describe('PlanningStore', (): void => {
         query_params = {};
         setTown(Object.assign(new TownDetails(), { town_id: 42, day: TODAY, town_type: 'RNE' }));
         setUser(Object.assign(new Me(), { id: ME }));
-        load_day.mockImplementation((day: number): Observable<PlanningDay> => of({ expeditions: [], attack: 1000 + day }));
+        load_day.mockImplementation((day: number): Observable<PlanningDay> => of({ expeditions: [], attack: 1000 + day, attack_theoretical: false }));
         // Écritures sans réponse par défaut : la sortie du store (destruction du module) peut encore enregistrer.
         save_plan.mockReturnValue(NEVER);
         get_plans.mockReturnValue(NEVER);
@@ -2271,10 +2271,20 @@ describe('PlanningStore', (): void => {
         });
 
         it('sans affinage du lendemain : fourchette théorique du jeu', (): void => {
-            load_day.mockImplementation((day: number): Observable<PlanningDay> => of({ expeditions: [], attack: day === TODAY ? 1000 : null }));
+            load_day.mockImplementation((day: number): Observable<PlanningDay> => of({ expeditions: [], attack: day === TODAY ? 1000 : null, attack_theoretical: false }));
             store = create();
 
             expect(store.tomorrow()?.refined).toBe(false);
+            expect(store.tomorrow()?.max).toBe(getMaxAttack(TODAY + 1, 'RNE'));
+        });
+
+        it('attaque du lendemain théorique : fourchette théorique, jamais présentée comme affinée', (): void => {
+            load_day.mockImplementation((day: number): Observable<PlanningDay> =>
+                of({ expeditions: [], attack: day === TODAY ? 1000 : getMaxAttack(day, 'RNE'), attack_theoretical: day !== TODAY }));
+            store = create();
+
+            expect(store.tomorrow()?.refined).toBe(false);
+            expect(store.tomorrow()?.min).toBe(getMinAttack(TODAY + 1, 'RNE'));
             expect(store.tomorrow()?.max).toBe(getMaxAttack(TODAY + 1, 'RNE'));
         });
     });

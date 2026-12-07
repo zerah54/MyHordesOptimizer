@@ -8,7 +8,7 @@ import { ListForAddRemove } from '../../../_abstract_model/types/_types';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { ListElementAddRemoveComponent } from '../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { NightwatchStore, SimulationDayView, SimulationVerdict, SimulationWatcherView } from '../nightwatch.store';
-import { createFakeNightwatchStore, FAKE_NIGHTWATCH_STATE, FakeNightwatchStore } from '../nightwatch.store.fake';
+import { createFakeNightwatchStore, FAKE_NIGHTWATCH_STATE, FakeNightwatchStore, NO_WATCH_OUTCOME } from '../nightwatch.store.fake';
 import { NightwatchSimulationDTO } from '../nightwatch.types';
 import { NightwatchSimulationsTabComponent } from './nightwatch-simulations-tab.component';
 
@@ -23,12 +23,13 @@ function simulation(id: number, name: string, stock: Record<number, number> = {}
 /** Jour de simulation réduit aux champs affichés. */
 function simDay(day: number, watchers: SimulationWatcherView[], verdict: SimulationVerdict | null): SimulationDayView {
     return {
-        day, plan_id: 100 + day, attack: null, goal: null, remaining: null, watch_defense: 0, stock: {}, verdict, watchers,
+        day, plan_id: 100 + day, attack: null, attack_theoretical: false, goal: null, remaining: null, watch_defense: 0, stock: {}, verdict, watchers,
         defense: {
             buildings: 0, upgrades: 0, wall: 0, bankDefenseItems: 0, homes: 0, guardians: 0, guardTowerPa: 0, souls: 0,
             cemetery: 0, eveningVote: 0, dumpContribution: 0, fddCoefficient: 1, adLevel: -1
         },
-        offered: { slots: 0, slots_known: true, heavy: 0 }
+        offered: { slots: 0, slots_known: true, heavy: 0 },
+        outcome: NO_WATCH_OUTCOME
     };
 }
 
@@ -106,7 +107,7 @@ describe('NightwatchSimulationsTabComponent', (): void => {
         fake.simulations.set([simulation(1, 'J36')]);
         fake.selected_simulation_id.set(1);
         fake.simulation_days.set([
-            simDay(10, [{ user_id: 1, risk: 0.1234, defense: 10 }], { covered: true, missing_watchers: 0 }),
+            simDay(10, [{ user_id: 1, risk: 0.1234, defense: 10, outcome: NO_WATCH_OUTCOME }], { covered: true, missing_watchers: 0 }),
             simDay(11, [], { covered: false, missing_watchers: 2 }),
             simDay(12, [], null),
             simDay(13, [], { covered: false, missing_watchers: 1 })
@@ -123,6 +124,21 @@ describe('NightwatchSimulationsTabComponent', (): void => {
         root().querySelectorAll<HTMLButtonElement>('button[data-action="select-day"]')[1].click();
 
         expect(fake.actions.selectDay).toHaveBeenCalledWith(11);
+    });
+
+    it('frise : verdict tiré de l\'attaque théorique signalé', async (): Promise<void> => {
+        await render();
+        fake.simulations.set([simulation(1, 'J36')]);
+        fake.selected_simulation_id.set(1);
+        fake.simulation_days.set([
+            { ...simDay(10, [], { covered: false, missing_watchers: 2 }), attack: 1464, attack_theoretical: true },
+            { ...simDay(11, [], { covered: false, missing_watchers: 2 }), attack: 1500 }
+        ]);
+        fixture.detectChanges();
+
+        const verdicts: string[] = Array.from(root().querySelectorAll('button[data-action="select-day"] .verdict')).map((verdict: Element): string => text(verdict));
+        expect(verdicts[0]).toContain('(théorique)');
+        expect(verdicts[1]).not.toContain('(théorique)');
     });
 
     it('affiche la vue du jour sélectionné sous le tableau', async (): Promise<void> => {

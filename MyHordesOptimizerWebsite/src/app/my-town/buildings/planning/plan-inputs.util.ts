@@ -75,6 +75,7 @@ export function buildDayInputs(context: PlanningContext, first_day: number, cont
             bank,
             itemValues: item_values,
             attack: day?.attack ?? null,
+            attackTheoretical: day?.attack_theoretical ?? false,
             baseDefense: data.state.defense?.total ?? 0,
             temporaryDefense: data.state.defense?.temp ?? 0,
             guardTowerDone: index === 0 ? guardTowerDoneIds(data.citizens, first_day) : new Set<number>(),

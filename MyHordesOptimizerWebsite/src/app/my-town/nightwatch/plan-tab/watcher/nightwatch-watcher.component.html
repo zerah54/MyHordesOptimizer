@@ -67,6 +67,14 @@
                     <span class="title" i18n>Risque</span>
                     <strong class="value">{{ percent(row().risk) }} %</strong>
                 </div>
+                <div class="stat" data-field="wound">
+                    <span class="title" i18n>Blessure</span>
+                    <strong class="value">{{ percent(row().outcome.wound) }} %</strong>
+                </div>
+                <div class="stat" data-field="terror">
+                    <span class="title" i18n>Terreur</span>
+                    <strong class="value">{{ percent(row().outcome.terror) }} %</strong>
+                </div>
             </div>
             <p class="tier" data-field="tier">
                 @switch (row().tier) {
@@ -130,6 +138,12 @@
                                 }
                                 @case ('risk_above_zero') {
                                     <ng-container i18n>Risque de mort non nul</ng-container>
+                                }
+                                @case ('dies_before_attack') {
+                                    <ng-container i18n>Mort avant l'attaque</ng-container>
+                                }
+                                @case ('may_die_before_attack') {
+                                    <ng-container i18n>Une chance sur deux de mourir avant l'attaque</ng-container>
                                 }
                             }
                         </span>

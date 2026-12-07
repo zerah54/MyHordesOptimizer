@@ -411,7 +411,8 @@ export class PlanningStore {
             return null;
         }
         const next_day: number = this._selected_day() + 1;
-        return tomorrowCoverage(evaluation.nextDayDefense, this.loaded_days().get(next_day)?.attack ?? null, next_day, getTown()?.town_type ?? 'RE');
+        const tomorrow: PlanningDay | undefined = this.loaded_days().get(next_day);
+        return tomorrowCoverage(evaluation.nextDayDefense, tomorrow?.attack ?? null, tomorrow?.attack_theoretical ?? false, next_day, getTown()?.town_type ?? 'RE');
     });
 
     /** BDE construit au jour affiché ; un jour passé n'a pas d'évaluation et lit l'état synchronisé. */
@@ -781,7 +782,7 @@ export class PlanningStore {
             this.requested_days.add(current);
             this.data_service.loadDay(current).subscribe({
                 next: (loaded: PlanningDay): void => this.storeDay(current, loaded),
-                error: (): void => this.storeDay(current, { expeditions: [], attack: null })
+                error: (): void => this.storeDay(current, { expeditions: [], attack: null, attack_theoretical: false })
             });
         }
     }

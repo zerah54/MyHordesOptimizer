@@ -1,8 +1,8 @@
 import { JobEnum } from '../../_abstract_model/enum/job.enum';
-import { ForumLine, ForumPostInput, ForumWatcher } from './nightwatch-forum-post.util';
-import { CostSummary, StockLine } from './nightwatch-stock.util';
 import { NightwatchWatcherRow } from './nightwatch.store';
 import { NightwatchCitizenStateDTO, NightwatchItemUsage, NightwatchPlanContentDTO, NightwatchReferentialDTO, NightwatchWatcherDTO } from './nightwatch.types';
+import { ForumLine, ForumPostInput, ForumWatcher } from './nightwatch-forum-post.util';
+import { CostSummary, StockLine } from './nightwatch-stock.util';
 
 /** Icône de métier des citoyens dont le métier est inconnu. */
 const DEFAULT_JOB_ICON: string = ':basic:';
@@ -10,9 +10,9 @@ const DEFAULT_JOB_ICON: string = ':basic:';
 /** Données du store nécessaires au message forum. */
 export interface ForumInputSources {
     draft: NightwatchPlanContentDTO;
-    rows: ReadonlyArray<NightwatchWatcherRow>;
-    citizens: ReadonlyArray<NightwatchCitizenStateDTO>;
-    stock_lines: ReadonlyArray<StockLine>;
+    rows: readonly NightwatchWatcherRow[];
+    citizens: readonly NightwatchCitizenStateDTO[];
+    stock_lines: readonly StockLine[];
     referential: NightwatchReferentialDTO | null;
     total_defense: number;
     cost: CostSummary;
@@ -45,7 +45,7 @@ function forumWatcher(watcher: NightwatchWatcherDTO, sources: ForumInputSources)
     return {
         name: citizen?.name ?? row?.name ?? '?',
         job_icon: job === undefined ? DEFAULT_JOB_ICON : `:${job.value.forum_icon}:`,
-        status_labels: watcher.statuses.filter((key: string): boolean => key !== 'notGhoul').map((key: string): string => sources.statusLabel(key)),
+        status_labels: [...(row?.statuses ?? []), ...watcher.statuses.filter((key: string): boolean => key === 'ghoul')].map((key: string): string => sources.statusLabel(key)),
         defense: row?.defense ?? 0,
         items: Object.entries(watcher.items)
             .filter(([, quantity]: [string, number]): boolean => quantity > 0)

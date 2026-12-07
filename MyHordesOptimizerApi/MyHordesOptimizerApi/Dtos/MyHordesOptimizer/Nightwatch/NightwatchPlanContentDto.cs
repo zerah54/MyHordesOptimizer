@@ -47,8 +47,10 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Nightwatch
     {
         /// <summary>Identifiant du citoyen (<c>User.IdUser</c>), unique dans le plan.</summary>
         public int UserId { get; set; }
-        /// <summary>Statuts prévus : <c>drugged</c>, <c>drunk</c>, <c>thirsty</c>, <c>immune</c>, <c>dog</c>, <c>dogSteak</c>, <c>ghoul</c>.</summary>
+        /// <summary>Statuts ajoutés à la main (clés du référentiel, <c>ghoul</c>) et statuts reportés retirés (<c>not</c> + clé en PascalCase, <c>notGhoul</c>).</summary>
         public List<string> Statuses { get; set; } = new();
+        /// <summary>Statuts reportés au dernier enregistrement de la proposition (base de la chaîne des statuts) ; null = aucun.</summary>
+        public List<string>? BaseStatuses { get; set; }
         /// <summary>Quantité attribuée par <c>Item.IdItem</c>.</summary>
         public Dictionary<int, int> Items { get; set; } = new();
         /// <summary>Veilles passées ; null = calculé par le site.</summary>

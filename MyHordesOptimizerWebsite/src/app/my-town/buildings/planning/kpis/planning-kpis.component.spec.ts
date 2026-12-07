@@ -71,6 +71,18 @@ describe('PlanningKpisComponent', (): void => {
         expect(tomorrow()?.textContent).toContain('20');
     });
 
+    it('attaque théorique : signalée à côté de la valeur', async (): Promise<void> => {
+        await render();
+        const attack: () => string | undefined = (): string | undefined => root().querySelector('.kpi.defense [data-field="attack"]')?.textContent?.replace(/\s+/g, ' ').trim();
+        expect(attack()).not.toContain('(théorique)');
+
+        fake.evaluation.set({ ...fake.evaluation() as DayEvaluation, attack: 1464, attackTheoretical: true });
+        fixture.detectChanges();
+
+        expect(attack()).toContain('1464');
+        expect(attack()).toContain('(théorique)');
+    });
+
     it('récapitule les gains de défense du jour : chantiers, maisons, total, et le reste seulement s\'il compte', async (): Promise<void> => {
         await render();
         fake.evaluation.set({

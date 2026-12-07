@@ -59,12 +59,18 @@ describe('defense.util', (): void => {
     });
 
     it('tomorrowCoverage : affinage du lendemain s\'il existe, écart face à lui', (): void => {
-        expect(tomorrowCoverage(800, 850, 5, 'RE')).toEqual({ refined: true, min: 850, max: 850, gap: 50 });
+        expect(tomorrowCoverage(800, 850, false, 5, 'RE')).toEqual({ refined: true, min: 850, max: 850, gap: 50 });
     });
 
     it('tomorrowCoverage : sans affinage, fourchette théorique du jeu, écart face au max', (): void => {
-        expect(tomorrowCoverage(800, null, 5, 'RNE')).toEqual({
+        expect(tomorrowCoverage(800, null, false, 5, 'RNE')).toEqual({
             refined: false, min: getMinAttack(5, 'RNE'), max: getMaxAttack(5, 'RNE'), gap: getMaxAttack(5, 'RNE') - 800
+        });
+    });
+
+    it('tomorrowCoverage : attaque du lendemain théorique, fourchette théorique conservée', (): void => {
+        expect(tomorrowCoverage(800, getMaxAttack(10, 'RE'), true, 10, 'RE')).toEqual({
+            refined: false, min: getMinAttack(10, 'RE'), max: getMaxAttack(10, 'RE'), gap: getMaxAttack(10, 'RE') - 800
         });
     });
 });

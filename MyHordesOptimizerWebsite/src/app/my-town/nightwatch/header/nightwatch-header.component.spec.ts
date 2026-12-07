@@ -84,6 +84,19 @@ describe('NightwatchHeaderComponent', (): void => {
         expect(menuItem('retain')?.disabled).toBe(false);
     });
 
+    it('jour passé : ni nouvelle proposition, ni duplication, ni retenue ; copie depuis un jour possible', async (): Promise<void> => {
+        await render();
+        fake.is_past_day.set(true);
+        fake.selected_plan.set({ ...(fake.selected_plan() as NightwatchPlanDTO), isRetained: false });
+        fixture.detectChanges();
+
+        expect(root().querySelector<HTMLButtonElement>('button[data-action="new-plan"]')?.disabled).toBe(true);
+        await openMenu();
+        expect(menuItem('duplicate')?.disabled).toBe(true);
+        expect(menuItem('retain')?.disabled).toBe(true);
+        expect(menuItem('copy-from-day')?.disabled).toBe(false);
+    });
+
     async function openMenu(kind: string = 'plan-menu'): Promise<void> {
         root().querySelector<HTMLButtonElement>(`button[data-action="${kind}"]`)?.click();
         fixture.detectChanges();

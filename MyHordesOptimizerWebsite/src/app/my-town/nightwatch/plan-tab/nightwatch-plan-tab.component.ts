@@ -18,6 +18,7 @@ import { itemIcon, itemLabel } from '../../buildings/planning/planning-labels.ut
 import { NightwatchStore } from '../nightwatch.store';
 import { NightwatchPlanContentDTO } from '../nightwatch.types';
 import { AddableCitizen, addableCitizens } from '../nightwatch-addable-citizens.util';
+import { toPercent } from '../nightwatch-model.util';
 import { defaultPlanName } from '../nightwatch-plan-name';
 import { StockLine } from '../nightwatch-stock.util';
 import { NightwatchWatcherComponent } from './watcher/nightwatch-watcher.component';
@@ -55,9 +56,9 @@ export class NightwatchPlanTabComponent {
     /** Objets du référentiel du jeu (libellés et choix des objets attribuables). */
     protected readonly items: Signal<readonly Item[]> = toSignal(inject(ApiService).getItems().pipe(catchError((): Observable<Item[]> => of([]))), { initialValue: [] as Item[] });
 
-    /** Citoyens vivants pas encore inscrits comme veilleurs, par ordre alphabétique. */
+    /** Citoyens vivants pas encore inscrits comme veilleurs, les moins exposés en tête. */
     protected readonly addable_citizens: Signal<AddableCitizen[]> = computed((): AddableCitizen[] =>
-        addableCitizens(this.store.state()?.citizens ?? [], this.store.draft()?.watchers ?? [], this.locale));
+        addableCitizens(this.store.state()?.citizens ?? [], this.store.draft()?.watchers ?? [], this.locale, this.store.candidate_risks()));
 
     /** Lien vers la page Chantiers, sur le jour affiché et la proposition retenue par la veille. */
     protected readonly buildings_link: Signal<Params> = computed((): Params => {
@@ -94,6 +95,9 @@ export class NightwatchPlanTabComponent {
 
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
     private readonly locale: string = moment.locale();
+
+    /** Fraction en pourcentage, au centième. */
+    protected readonly percent: (fraction: number) => number = toPercent;
 
     /** Crée la première proposition du jour. */
     protected create(): void {
