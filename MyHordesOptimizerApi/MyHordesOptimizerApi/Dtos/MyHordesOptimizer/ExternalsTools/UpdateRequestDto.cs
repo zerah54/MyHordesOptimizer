@@ -1,4 +1,5 @@
-﻿using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Bags;
+using System.Collections.Generic;
+using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Bags;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Chest;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Digs;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.HeroicAction;
@@ -27,5 +28,8 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools
         public UpdateStatusDto? Status { get; set; }
         [JsonProperty("successedDig")]
         public UpdateSuccesDigDto? SuccessedDig { get; set; }
+        /// <summary>Zones d'âmes relevées par le chaman : null = rien envoyé (zones intactes), liste vide = toutes supprimées.</summary>
+        [JsonProperty("souls")]
+        public List<UpdateSoulAnchorDto>? Souls { get; set; }
     }
 }

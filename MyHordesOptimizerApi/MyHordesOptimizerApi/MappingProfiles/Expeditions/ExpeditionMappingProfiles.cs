@@ -96,6 +96,7 @@ namespace MyHordesOptimizerApi.MappingProfiles.Expeditions
                 .ForMember(model => model.HeroSkill, opt => opt.MapFrom(dto => dto.HeroSkill))
                 .ForMember(model => model.IdTargetUser, opt => opt.MapFrom(dto => dto.TargetUserId))
                 .ForMember(model => model.IdTargetExpedition, opt => opt.MapFrom(dto => dto.TargetExpeditionId))
+                .ForMember(model => model.IdTargetExpeditionCitizen, opt => opt.MapFrom(dto => dto.TargetExpeditionCitizenId))
                 .ForMember(model => model.Note, opt => opt.MapFrom(dto => string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim()))
                 .ForMember(model => model.IdExpeditionCitizen, opt => opt.Ignore())
                 .ForMember(model => model.IdExpeditionCitizenNavigation, opt => opt.Ignore())
@@ -118,6 +119,7 @@ namespace MyHordesOptimizerApi.MappingProfiles.Expeditions
                 .ForMember(dto => dto.HeroSkill, opt => opt.MapFrom(model => model.HeroSkill))
                 .ForMember(dto => dto.TargetUserId, opt => opt.MapFrom(model => model.IdTargetUser))
                 .ForMember(dto => dto.TargetExpeditionId, opt => opt.MapFrom(model => model.IdTargetExpedition))
+                .ForMember(dto => dto.TargetExpeditionCitizenId, opt => opt.MapFrom(model => model.IdTargetExpeditionCitizen))
                 .ForMember(dto => dto.TargetExpeditionLabel, opt => opt.Ignore())
                 .ForMember(dto => dto.Note, opt => opt.MapFrom(model => model.Note));
 

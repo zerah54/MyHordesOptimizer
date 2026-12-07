@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MyHordesOptimizerApi.Models;
 
 [Table("MapCell")]
+[Index("IdFloorLastUpdateInfo", Name = "idFloorLastUpdateInfo")]
 [Index("IdLastUpdateInfo", Name = "idLastUpdateInfo")]
 [Index("IdRuin", Name = "idRuin")]
 [Index("IdTown", "X", "Y", Name = "idTown", IsUnique = true)]
@@ -104,6 +105,10 @@ public partial class MapCell
     [Column("idScoutEstimationLastUpdateInfo", TypeName = "int(11)")]
     public int? IdScoutEstimationLastUpdateInfo { get; set; }
 
+    /// <summary>Date du dernier relevé du sol (objets au sol) de la case, distincte de <see cref="IdLastUpdateInfo"/> posée à chaque relevé.</summary>
+    [Column("idFloorLastUpdateInfo", TypeName = "int(11)")]
+    public int? IdFloorLastUpdateInfo { get; set; }
+
     /// <summary>Référence du marqueur posé sur la case (<c>ZoneTag::getRef()</c> côté MyHordes). Null si aucun marqueur.</summary>
     [Column("tag", TypeName = "int(11)")]
     public int? Tag { get; set; }
@@ -144,6 +149,10 @@ public partial class MapCell
     [ForeignKey("IdScoutEstimationLastUpdateInfo")]
     [InverseProperty("ScoutEstimationMapCells")]
     public virtual LastUpdateInfo? IdScoutEstimationLastUpdateInfoNavigation { get; set; }
+
+    [ForeignKey("IdFloorLastUpdateInfo")]
+    [InverseProperty("FloorMapCells")]
+    public virtual LastUpdateInfo? IdFloorLastUpdateInfoNavigation { get; set; }
 
     [ForeignKey("IdRuin")]
     [InverseProperty("MapCells")]

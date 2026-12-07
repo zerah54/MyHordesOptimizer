@@ -49,7 +49,8 @@ namespace MyHordesOptimizerApi.Models.Expeditions
             Quantity = 2,
             Hero = 4,
             Target = 8,
-            TargetExpedition = 16
+            TargetExpedition = 16,
+            TargetPlace = 32
         }
 
         public static void Validate(ExpeditionOrder order, int mapWidth, int mapHeight)
@@ -94,10 +95,10 @@ namespace MyHordesOptimizerApi.Models.Expeditions
                     }
                     break;
                 case ExpeditionOrderKinds.Wait:
-                    Expect(order, required: Params.None, optional: Params.Target | Params.TargetExpedition);
-                    if (order.IdTargetUser.HasValue && order.IdTargetExpedition.HasValue)
+                    Expect(order, required: Params.None, optional: Params.Target | Params.TargetExpedition | Params.TargetPlace);
+                    if ((order.IdTargetUser.HasValue ? 1 : 0) + (order.IdTargetExpedition.HasValue ? 1 : 0) + (order.IdTargetExpeditionCitizen.HasValue ? 1 : 0) > 1)
                     {
-                        throw new MhoTechnicalException("Une consigne « wait » attend un citoyen ou une expédition, pas les deux.");
+                        throw new MhoTechnicalException("Une consigne « wait » attend un citoyen, une expédition ou une place, pas plusieurs.");
                     }
                     break;
                 default:
@@ -128,6 +129,7 @@ namespace MyHordesOptimizerApi.Models.Expeditions
             if (!string.IsNullOrEmpty(order.HeroSkill)) present |= Params.Hero;
             if (order.IdTargetUser.HasValue) present |= Params.Target;
             if (order.IdTargetExpedition.HasValue) present |= Params.TargetExpedition;
+            if (order.IdTargetExpeditionCitizen.HasValue) present |= Params.TargetPlace;
             var missing = required & ~present;
             var unexpected = present & ~(required | optional);
             if (missing != Params.None || unexpected != Params.None)

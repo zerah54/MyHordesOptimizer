@@ -1,0 +1,24 @@
+@if (layer(); as view) {
+    @for (halo of view.halos; track halo.key) {
+        <div class="halo" [style.left]="halo.left" [style.top]="halo.top" [style.--mho-soul-p]="halo.opacity"></div>
+    }
+    <svg class="outlines" [attr.viewBox]="view_box()" preserveAspectRatio="none" focusable="false">
+        @for (zone of view.outlines; track $index) {
+            <path class="outline" [class]="'outline ' + zone.palette" [attr.d]="zone.path" [attr.stroke-dasharray]="zone.dash"></path>
+        }
+    </svg>
+    @for (soul of view.fixed; track soul.key) {
+        <div class="soul" [style.left]="soul.left" [style.top]="soul.top"><img [src]="soulIcon()" alt=""></div>
+    }
+    @for (wanderer of view.wanderers; track wanderer.key; let index = $index) {
+        @if (animated) {
+            @for (lag of trail_lags; track lag) {
+                <div #mover class="ghost mover" [style.left]="wanderer.left" [style.top]="wanderer.top" [attr.data-wanderer]="index"
+                     [attr.data-lag]="lag" [style.opacity]="0.5 - lag / 400"></div>
+            }
+        }
+        <div #mover class="soul mover" [style.left]="wanderer.left" [style.top]="wanderer.top" [attr.data-wanderer]="index" data-lag="0">
+            <img [src]="soulIcon()" alt="">
+        </div>
+    }
+}

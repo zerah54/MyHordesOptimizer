@@ -25,6 +25,13 @@ namespace MyHordesOptimizerApiUnitTests.MappingProfiles
         }
 
         [Fact]
+        public void Consigne_PlaceAAttendre_AllerRetour()
+        {
+            Mapper.Map<ExpeditionOrder>(new ExpeditionOrderDto { Kind = "wait", TargetExpeditionCitizenId = 9 }).IdTargetExpeditionCitizen.Should().Be(9);
+            Mapper.Map<ExpeditionOrderDto>(new ExpeditionOrder { Kind = "wait", IdTargetExpeditionCitizen = 9 }).TargetExpeditionCitizenId.Should().Be(9);
+        }
+
+        [Fact]
         public void Consigne_Passage_AllerRetour()
         {
             Mapper.Map<ExpeditionOrder>(new ExpeditionOrderDto { X = 3, Y = 3, Passage = 2 }).Passage.Should().Be(2);

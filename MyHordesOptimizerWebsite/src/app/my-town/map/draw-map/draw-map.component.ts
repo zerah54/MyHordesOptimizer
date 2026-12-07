@@ -22,30 +22,35 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 
+import { HORDES_IMG_REPO } from '../../../_abstract_model/const';
 import { Imports } from '../../../_abstract_model/types/_types';
 import { Cell } from '../../../_abstract_model/types/cell.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { MapRoutePoint } from '../../../_abstract_model/types/map-route.class';
 import { Ruin } from '../../../_abstract_model/types/ruin.class';
+import { SoulZone, SoulZones } from '../../../_abstract_model/types/soul-zones.class';
 import { Town } from '../../../_abstract_model/types/town.class';
 import { TownContextService } from '../../../_core/services/town-context.service';
 import { groupBy } from '../../../_core/utilities/array.util';
+import { getDisplayedXFromArrayX, getDisplayedYFromArrayY } from '../../../_core/utilities/coordinates.util';
 import { getUserId } from '../../../_core/utilities/localstorage.util';
-import { MapOptions } from '../map.component';
 import { MapOrderBadge } from '../map-orders/map-order-badges';
 import { MapRouteDrawing } from '../map-routes/map-route-views';
 import { pointKey } from '../map-routes/route-path.util';
 import { NO_SPOTTED_ITEMS } from '../map-spotted-items';
+import { MapOptions } from '../map.component';
 import { MapBorderComponent } from './map-border/map-border.component';
+import { MapCellDetailsComponent } from './map-cell-details/map-cell-details.component';
+import { MapCellMenuComponent, MapCellMenuRequest, RemovableSoulZone } from './map-cell-menu/map-cell-menu.component';
 import { MapCellComponent, MapCellSelection } from './map-cell/map-cell.component';
 import { DumpUpgrades, NO_DUMP } from './map-cell/pipes/trash-value.pipe';
-import { MapCellDetailsComponent } from './map-cell-details/map-cell-details.component';
 import { MapRoutesLayerComponent } from './map-routes-layer/map-routes-layer.component';
+import { MapSoulsLayerComponent } from './map-souls-layer/map-souls-layer.component';
 import { MapUpdateComponent, MapUpdateData } from './map-update/map-update.component';
 
 const angular_common: Imports = [CommonModule, NgTemplateOutlet];
-const components: Imports = [MapBorderComponent, MapCellComponent, MapCellDetailsComponent, MapRoutesLayerComponent];
+const components: Imports = [MapBorderComponent, MapCellComponent, MapCellDetailsComponent, MapCellMenuComponent, MapRoutesLayerComponent, MapSoulsLayerComponent];
 const pipes: Imports = [];
 const material_modules: Imports = [];
 
@@ -54,7 +59,7 @@ const material_modules: Imports = [];
 const COMPACT_BELOW: number = 28;
 const DETAIL_FROM: number = 60;
 
-/** Appui long au toucher (mode tracé) : durée avant de couper le tracé, et déplacement toléré en pixels. */
+/** Appui long au toucher : durée avant d'ouvrir le menu de la case, et déplacement toléré en pixels. */
 const LONG_PRESS_DELAY: number = 500;
 const LONG_PRESS_TOLERANCE: number = 10;
 
@@ -65,7 +70,7 @@ export interface MapCellPick extends MapRoutePoint {
     readonly touch: boolean;
 }
 
-/** Appui long en cours sur une case du tracé. */
+/** Appui long en cours sur une case. */
 interface LongPress {
     readonly pointer_id: number;
     readonly client_x: number;
@@ -105,6 +110,8 @@ export class DrawMapComponent {
     public routes: InputSignal<readonly MapRouteDrawing[]> = input<readonly MapRouteDrawing[]>([]);
     /** Pastilles des cases à consignes, posées sur le calque des tracés. */
     public orderBadges: InputSignal<readonly MapOrderBadge[]> = input<readonly MapOrderBadge[]>([]);
+    /** Zones d'âmes à dessiner par-dessus les cases ; `null` : aucune. */
+    public soulZones: InputSignal<SoulZones | null> = input<SoulZones | null>(null);
     /** Mode tracé : un clic choisit une destination au lieu d'ouvrir le détail de la zone. */
     public routeEditing: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     /** Version passée de la carte : consultable, jamais modifiable. */
@@ -120,19 +127,31 @@ export class DrawMapComponent {
     public cellHovered: OutputEmitterRef<MapRoutePoint | null> = output();
     /** Mode tracé : cases du tracé saisi (« x,y »), où un clic droit ou un appui long le coupe. */
     public editedCells: InputSignal<ReadonlySet<string>> = input<ReadonlySet<string>>(new Set<string>());
-    /** Mode tracé : clic droit ou appui long sur une case du tracé saisi. */
+    /** Mode tracé : « Couper le tracé » choisi dans le menu d'une case du tracé saisi. */
     public cellCut: OutputEmitterRef<MapRoutePoint> = output();
+    /** « Ajouter une zone d'âme » : case marquée de la nouvelle zone. */
+    public soulZoneAdded: OutputEmitterRef<MapRoutePoint> = output();
+    /** « Retirer la zone d'âme » : case marquée de la zone à retirer. */
+    public soulZoneRemoved: OutputEmitterRef<MapRoutePoint> = output();
     /** Case enregistrée depuis l'éditeur de zone. */
     public cellUpdated: OutputEmitterRef<Cell> = output();
 
     // Signaux (pas de simples champs) : lus par le template sous OnPush, un `effect()` qui les
     // muterait comme de simples champs ne marquerait pas la vue pour vérification.
+    /** Image de l'objet « âme errante », `null` tant que le référentiel d'objets ne la fournit pas. */
+    protected readonly soul_icon: Signal<string | null> = computed((): string | null => {
+        const img: string | undefined = this.allItems().find((item: Item): boolean => item.uid === 'soul_blue_#00')?.img;
+        return img ? HORDES_IMG_REPO + img : null;
+    });
+
     protected readonly x_row: WritableSignal<number[]> = signal([]);
     protected readonly complete_map: WritableSignal<Town | undefined> = signal(undefined);
     protected readonly my_cell: WritableSignal<Cell | undefined> = signal(undefined);
     protected readonly drawed_map: WritableSignal<Cell[][]> = signal([]);
     protected readonly selected: WritableSignal<SelectedCell | undefined> = signal(undefined);
     protected hovered_cell: Cell | undefined;
+    /** Menu de case ouvert (clic droit ou appui long) ; `null` : fermé. */
+    protected readonly menu_request: WritableSignal<MapCellMenuRequest | null> = signal(null);
 
     protected readonly selected_cell: Signal<Cell | undefined> = computed((): Cell | undefined => this.selected()?.cell);
     protected readonly selected_row: Signal<number> = computed((): number => this.selected()?.row ?? -1);
@@ -164,7 +183,9 @@ export class DrawMapComponent {
     /** Type du dernier pointeur enfoncé sur la grille : le `click` qui suit ne le dit pas partout. */
     private last_pointer_type: string = 'mouse';
     private long_press: LongPress | null = null;
-    /** Un appui long vient de couper le tracé : le `click` éventuel du relâchement n'ajoute rien. */
+    /** Case du menu ouvert. */
+    private menu_cell: MapRoutePoint | null = null;
+    /** Un appui long vient d'ouvrir le menu : le `click` éventuel du relâchement n'ajoute rien. */
     private suppress_click: boolean = false;
 
     /** Écoutés seulement pendant un appui long, hors gabarit : un `pointermove` relancerait la détection à chaque pixel. */
@@ -244,7 +265,7 @@ export class DrawMapComponent {
         this.suppress_click = false;
         this.cancelLongPress();
         if (event.pointerType !== 'touch' || !(event.currentTarget instanceof HTMLElement)) return;
-        const cell: MapRoutePoint | undefined = this.editedCellAt(event.target);
+        const cell: MapRoutePoint | undefined = this.cellAt(event.target);
         if (!cell) return;
         const element: HTMLElement = event.currentTarget;
         element.addEventListener('pointermove', this.onLongPressMove);
@@ -258,19 +279,29 @@ export class DrawMapComponent {
             element,
             timer: setTimeout((): void => {
                 this.cancelLongPress();
-                this.suppress_click = true;
-                this.cellCut.emit(cell);
+                this.suppress_click = this.openMenu(cell, event.clientX, event.clientY);
             }, LONG_PRESS_DELAY)
         };
     }
 
-    /** Clic droit sur le tracé saisi : le coupe, sans menu du navigateur. Ailleurs, le menu reste. */
+    /** Clic droit sur une case : ouvre le menu de la case, sans menu du navigateur. Sans entrée à proposer, il reste. */
     protected onContextMenu(event: MouseEvent): void {
-        const cell: MapRoutePoint | undefined = this.editedCellAt(event.target);
-        if (!cell) return;
+        const cell: MapRoutePoint | undefined = this.cellAt(event.target);
+        if (!cell || !this.openMenu(cell, event.clientX, event.clientY)) return;
         event.preventDefault();
         this.cancelLongPress();
-        this.cellCut.emit(cell);
+    }
+
+    protected onMenuClosed(): void {
+        this.menu_request.set(null);
+    }
+
+    protected onMenuSoulZoneAdded(): void {
+        if (this.menu_cell) this.soulZoneAdded.emit(this.menu_cell);
+    }
+
+    protected onMenuRouteCut(): void {
+        if (this.menu_cell) this.cellCut.emit(this.menu_cell);
     }
 
     protected onHoveredCell(cell: Cell | undefined): void {
@@ -281,11 +312,11 @@ export class DrawMapComponent {
     }
 
     protected selectCell(selection: MapCellSelection, row: number, column: number): void {
+        if (this.suppress_click) {
+            this.suppress_click = false;
+            return;
+        }
         if (this.routeEditing()) {
-            if (this.suppress_click) {
-                this.suppress_click = false;
-                return;
-            }
             this.cellPicked.emit({ x: selection.cell.x, y: selection.cell.y, touch: this.last_pointer_type === 'touch' });
             return;
         }
@@ -332,11 +363,35 @@ export class DrawMapComponent {
     }
 
     /**
-     * Case du tracé saisi sous un élément de la grille, `undefined` hors mode tracé ou hors du tracé. Retrouvée par
-     * sa place dans la grille (ligne puis colonne) : pas d'attribut par case, ce gabarit en rend des centaines.
+     * Ouvre le menu de la case ; `false` si rien n'est à proposer.
+     * Le menu est attaché à la position du curseur, en coordonnées de la fenêtre.
      */
-    private editedCellAt(target: EventTarget | null): MapRoutePoint | undefined {
-        if (!this.routeEditing() || !(target instanceof Element)) return undefined;
+    private openMenu(cell: MapRoutePoint, client_x: number, client_y: number): boolean {
+        const editable: boolean = !this.is_readonly();
+        const removable: RemovableSoulZone[] = editable ? this.zonesCovering(cell) : [];
+        const can_cut: boolean = this.routeEditing() && this.editedCells().has(pointKey(cell));
+        if (!editable && !can_cut) return false;
+        this.menu_cell = cell;
+        this.menu_request.set({ client_x, client_y, can_add: editable, removable, can_cut });
+        return true;
+    }
+
+    /** Zones d'âmes dont le carré {x-1, x} × {y-1, y} contient la case, même si elle en est éliminée ; libellé = case marquée. */
+    private zonesCovering(cell: MapRoutePoint): RemovableSoulZone[] {
+        return (this.soulZones()?.zones ?? [])
+            .filter((zone: SoulZone): boolean => cell.x >= zone.x - 1 && cell.x <= zone.x && cell.y >= zone.y - 1 && cell.y <= zone.y)
+            .map((zone: SoulZone): RemovableSoulZone => ({
+                point: { x: zone.x, y: zone.y },
+                label: `[${getDisplayedXFromArrayX(zone.x)}\u00a0;\u00a0${getDisplayedYFromArrayY(zone.y)}]`
+            }));
+    }
+
+    /**
+     * Case de la grille sous un élément. Retrouvée par sa place dans la grille (ligne puis colonne) :
+     * pas d'attribut par case, ce gabarit en rend des centaines.
+     */
+    private cellAt(target: EventTarget | null): MapRoutePoint | undefined {
+        if (!(target instanceof Element)) return undefined;
         const cell_element: Element | null = target.closest('mho-map-cell');
         const row_element: Element | null | undefined = cell_element?.parentElement;
         const grid: HTMLElement | undefined = this.grid()?.nativeElement;
@@ -345,9 +400,7 @@ export class DrawMapComponent {
             .filter((child: Element): boolean => child.classList.contains('map-row') && !child.classList.contains('axis-row'));
         const columns: Element[] = Array.from(row_element.children).filter((child: Element): boolean => child.tagName === 'MHO-MAP-CELL');
         const cell: Cell | undefined = this.drawed_map()[rows.indexOf(row_element)]?.[columns.indexOf(cell_element)];
-        if (!cell) return undefined;
-        const point: MapRoutePoint = { x: cell.x, y: cell.y };
-        return this.editedCells().has(pointKey(point)) ? point : undefined;
+        return cell ? { x: cell.x, y: cell.y } : undefined;
     }
 
     private cancelLongPress(): void {

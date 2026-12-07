@@ -33,9 +33,9 @@ describe('expedition-orders.util', (): void => {
     });
 
     it('copies the note and the expedition to wait for', (): void => {
-        const copy: ExpeditionOrder = cloneOrder(new ExpeditionOrder({ type: 'checkbox', text: '', isDone: false, position: 0, kind: 'wait', targetExpeditionId: 4, note: 'ensemble' }));
+        const copy: ExpeditionOrder = cloneOrder(new ExpeditionOrder({ type: 'checkbox', text: '', isDone: false, position: 0, kind: 'wait', targetExpeditionId: 4, targetExpeditionCitizenId: 8, note: 'ensemble' }));
 
-        expect(copy.modelToDto()).toEqual(expect.objectContaining({ targetExpeditionId: 4, note: 'ensemble' }));
+        expect(copy.modelToDto()).toEqual(expect.objectContaining({ targetExpeditionId: 4, targetExpeditionCitizenId: 8, note: 'ensemble' }));
     });
 
     it('collects the cell orders of the part and of its citizens', (): void => {

@@ -174,7 +174,7 @@ export function buildCellOrdersView(entries: readonly CellOrderEntry[], context:
             target.lines.push({ key: entry.key, entry, scope: personal ? $localize`Moi` : null, passage_label: passageLabelOf(entry) });
             continue;
         }
-        const member_name: string | null = personal ? memberLabel(personal, entry.part.citizens.indexOf(personal), context.citizens) : null;
+        const member_name: string | null = personal ? memberLabel(personal, entry.part.citizens, context.citizens) : null;
         const expedition_name: string = partLabel(entry.expedition, entry.part, true);
         const who: string = in_part && member_name
             ? $localize`${member_name}:name: (même expé)`

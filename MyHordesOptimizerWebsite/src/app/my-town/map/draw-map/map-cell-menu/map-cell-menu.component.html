@@ -1,0 +1,34 @@
+<span #anchor="matMenuTrigger" class="anchor" [matMenuTriggerFor]="menu" [style.left.px]="request()?.client_x ?? 0" [style.top.px]="request()?.client_y ?? 0"
+      (menuClosed)="closed.emit()"></span>
+
+<mat-menu #menu="matMenu">
+    @if (shown(); as req) {
+        @if (req.can_add) {
+            <button mat-menu-item type="button" data-action="add-soul-zone" (click)="soulZoneAdded.emit()">
+                <ng-container i18n>Ajouter une zone d'âme</ng-container>
+            </button>
+        }
+        @if (req.removable.length === 1) {
+            <button mat-menu-item type="button" data-action="remove-soul-zone" (click)="soulZoneRemoved.emit(req.removable[0].point)">
+                <ng-container i18n>Retirer la zone d'âme</ng-container>
+            </button>
+        } @else if (req.removable.length > 1) {
+            <button mat-menu-item type="button" data-action="remove-soul-zone" [matMenuTriggerFor]="zones_menu">
+                <ng-container i18n>Retirer la zone d'âme</ng-container>
+            </button>
+        }
+        @if (req.can_cut) {
+            <button mat-menu-item type="button" data-action="cut-route" (click)="routeCut.emit()">
+                <ng-container i18n>Couper le tracé</ng-container>
+            </button>
+        }
+    }
+</mat-menu>
+
+<mat-menu #zones_menu="matMenu">
+    <!-- Item factice caché : MatMenu calcule mal `items.first` d'un sous-menu. -->
+    <button mat-menu-item type="button" hidden aria-hidden="true" tabindex="-1"></button>
+    @for (zone of shown()?.removable ?? []; track zone.label) {
+        <button mat-menu-item type="button" data-action="remove-soul-zone-item" (click)="soulZoneRemoved.emit(zone.point)">{{ zone.label }}</button>
+    }
+</mat-menu>

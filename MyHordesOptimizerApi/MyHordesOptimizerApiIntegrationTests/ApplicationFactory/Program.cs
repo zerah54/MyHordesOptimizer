@@ -155,6 +155,7 @@ builder.Services.AddSignalR();
 
 // Requis par TownWriteAccessHttpTests (Controllers.MyHordesOptimizerMapController).
 builder.Services.AddScoped<IMyHordesOptimizerMapService, MyHordesOptimizerMapService>();
+builder.Services.AddScoped<MyHordesOptimizerApi.Services.Interfaces.ISoulZoneService, MyHordesOptimizerApi.Services.Impl.Maps.SoulZones.SoulZoneService>();
 
 // Requis par CitizenStateControllerTests (Controllers.CitizenStateController).
 builder.Services.AddSingleton<IMyHordesCodeRepository, MyHordesCodeRepository>();

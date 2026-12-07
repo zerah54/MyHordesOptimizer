@@ -6,7 +6,7 @@
     }
 </div>
 
-<mat-button-toggle-group [value]="view()" (change)="view.set($event.value)" aria-label="Vue" i18n-aria-label hideSingleSelectionIndicator>
+<mat-button-toggle-group [value]="view()" (change)="setView($event.value)" aria-label="Vue" i18n-aria-label hideSingleSelectionIndicator>
     <mat-button-toggle value="me">
         <ng-container i18n>Moi</ng-container>
     </mat-button-toggle>

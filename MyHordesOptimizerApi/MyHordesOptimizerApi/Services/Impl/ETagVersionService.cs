@@ -141,6 +141,8 @@ namespace MyHordesOptimizerApi.Services.Impl
             rows.AddRange(RowsOf(_dbContext.Items.Where(it => itemIds.Contains(it.IdItem)), lastUpdateIds));
             rows.AddRange(Serialized(nameof(LastUpdateInfo), _dbContext.LastUpdateInfos.Where(l => lastUpdateIds.Contains(l.IdLastUpdateInfo))
                 .Select(l => new { l.IdLastUpdateInfo, l.DateUpdate, l.IdUser, UserName = l.IdUserNavigation != null ? l.IdUserNavigation.Name : null })));
+            // Zones d'âmes servies avec la carte ; leur réduction par le sol passe déjà par les empreintes des cases.
+            rows.AddRange(Serialized(nameof(MapSoulZone), _dbContext.MapSoulZones.Where(z => z.IdTown == townId).Select(z => new { z.X, z.Y, z.CreatedAt })));
             rows.Add(MapHistoryFingerprint(townId));
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', rows.Order(StringComparer.Ordinal)))));
         }

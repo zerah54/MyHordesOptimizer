@@ -208,6 +208,73 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             copiedOrders.Should().OnlyContain(o => o.IdTargetExpedition == waitedCopy.IdExpedition && o.Note == "avancer ensemble");
         }
 
+        private static List<ExpeditionOrderDto> WaitForPlace(int placeId)
+        {
+            return new List<ExpeditionOrderDto> { new ExpeditionOrderDto { Kind = "wait", TargetExpeditionCitizenId = placeId } };
+        }
+
+        [Fact]
+        public async Task SavePartOrdersAsync_AttendreUnePlaceDUneAutreExpedition_Refuse()
+        {
+            var townId = NewTown(day: 5);
+            var other = await NewExpedition(townId, 5);
+            var place = await NewService().SaveExpeditionCitizenAsync(other.PartId, new ExpeditionCitizenRequestDto { OrdersId = new List<int>() });
+            var waiting = await NewExpedition(townId, 5);
+
+            await FluentActions.Awaiting(() => NewService().SavePartOrdersAsync(waiting.PartId, WaitForPlace(place.Id!.Value)))
+                .Should().ThrowAsync<MhoTechnicalException>();
+        }
+
+        [Fact]
+        public async Task SavePartOrdersAsync_AttendreUnePlaceDeLaMemeExpedition_EnregistreEtRelit()
+        {
+            var townId = NewTown(day: 5);
+            var own = await NewExpedition(townId, 5);
+            var place = await NewService().SaveExpeditionCitizenAsync(own.PartId, new ExpeditionCitizenRequestDto { OrdersId = new List<int>() });
+
+            var result = await NewService().SavePartOrdersAsync(own.PartId, WaitForPlace(place.Id!.Value));
+
+            result.Single().TargetExpeditionCitizenId.Should().Be(place.Id);
+            var context = _factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            context.ExpeditionOrders.Single(o => o.IdExpeditionOrder == result.Single().Id!.Value).IdTargetExpeditionCitizen.Should().Be(place.Id);
+        }
+
+        [Fact]
+        public async Task CopyExpeditionsAsync_AttendreUnePlace_ViseLaPlaceCopiee()
+        {
+            var townId = NewTown(day: 5);
+            var own = await NewExpedition(townId, 5);
+            var place = await NewService().SaveExpeditionCitizenAsync(own.PartId, new ExpeditionCitizenRequestDto { OrdersId = new List<int>() });
+            await NewService().SavePartOrdersAsync(own.PartId, WaitForPlace(place.Id!.Value));
+
+            await NewService().CopyExpeditionsAsync(townId, fromDay: 5, targetDay: 6);
+
+            var context = _factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var copiedPart = context.ExpeditionParts.Include(p => p.IdExpeditionOrders).Include(p => p.ExpeditionCitizens)
+                .Single(p => p.IdExpeditionNavigation!.IdTown == townId && p.IdExpeditionNavigation.Day == 6 && p.IdExpeditionOrders.Any());
+            var target = copiedPart.IdExpeditionOrders.Single().IdTargetExpeditionCitizen;
+            target.Should().NotBe(place.Id!.Value);
+            copiedPart.ExpeditionCitizens.Select(c => (int?)c.IdExpeditionCitizen).Should().Contain(target);
+        }
+
+        [Fact]
+        public async Task DuplicateExpeditionAsync_AttendreUnePlace_ViseLaPlaceCopiee()
+        {
+            var townId = NewTown(day: 5);
+            var own = await NewExpedition(townId, 5);
+            var place = await NewService().SaveExpeditionCitizenAsync(own.PartId, new ExpeditionCitizenRequestDto { OrdersId = new List<int>() });
+            await NewService().SavePartOrdersAsync(own.PartId, WaitForPlace(place.Id!.Value));
+
+            var copy = await NewService().DuplicateExpeditionAsync(own.ExpeditionId, "copie", keepRoute: false, keepGeneralOrders: true, keepRouteOrders: false);
+
+            var context = _factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var copiedPart = context.ExpeditionParts.Include(p => p.IdExpeditionOrders).Include(p => p.ExpeditionCitizens)
+                .Single(p => p.IdExpedition == copy.Id!.Value && p.IdExpeditionOrders.Any());
+            var target = copiedPart.IdExpeditionOrders.Single().IdTargetExpeditionCitizen;
+            target.Should().NotBe(place.Id!.Value);
+            copiedPart.ExpeditionCitizens.Select(c => (int?)c.IdExpeditionCitizen).Should().Contain(target);
+        }
+
         [Fact]
         public async Task SavePartOrdersAsync_GardeLePassage()
         {

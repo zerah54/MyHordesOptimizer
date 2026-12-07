@@ -131,6 +131,9 @@ public partial class TownCitizen
     [Column("hasFence")]
     public bool? HasFence { get; set; }
 
+    [Column("barricadeCount", TypeName = "int(11)")]
+    public int? BarricadeCount { get; set; }
+
     [Column("kitchenLevel", TypeName = "int(11)")]
     public int? KitchenLevel { get; set; }
 

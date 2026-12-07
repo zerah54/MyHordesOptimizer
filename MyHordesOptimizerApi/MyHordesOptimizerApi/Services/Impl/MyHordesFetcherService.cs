@@ -52,6 +52,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         protected IUserInfoProvider UserInfoProvider { get; set; }
         protected MhoContext DbContext { get; set; }
         protected ITownAccessService TownAccessService { get; set; }
+        protected ISoulZoneService SoulZoneService { get; set; }
 
         public MyHordesFetcherService(ILogger<MyHordesFetcherService> logger,
             IMyHordesApiRepository myHordesJsonApiRepository,
@@ -62,8 +63,10 @@ namespace MyHordesOptimizerApi.Services.Impl
             IMyHordesScrutateurConfiguration myHordesScrutateurConfiguration,
             TownSyncLock townSyncLock,
             MhoContext mhoContext,
-            ITownAccessService townAccessService)
+            ITownAccessService townAccessService,
+            ISoulZoneService soulZoneService)
         {
+            SoulZoneService = soulZoneService;
             TownSyncLock = townSyncLock;
             Logger = logger;
             MyHordesJsonApiRepository = myHordesJsonApiRepository;
@@ -1739,6 +1742,10 @@ namespace MyHordesOptimizerApi.Services.Impl
                 .AsNoTracking()
                 .FirstOrDefault();
             var dto = Mapper.Map<MyHordesOptimizerMapDto>(model);
+            if (model is not null)
+            {
+                dto.SoulZones = SoulZoneService.Read(DbContext, townId);
+            }
             return dto;
         }
 

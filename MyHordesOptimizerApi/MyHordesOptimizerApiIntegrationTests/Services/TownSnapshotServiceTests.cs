@@ -478,9 +478,10 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             string Fingerprint()
             {
                 using var db = NewContext();
-                var total = db.Towns.Count();
+                // Limité aux lignes que la capture pourrait toucher : des comptes globaux bougent avec les tests parallèles.
+                var towns = db.Towns.Count(x => x.IdTown == id || x.MapId == 99);
                 var t = db.Towns.AsNoTracking().Single(x => x.IdTown == id);
-                return $"{total}|{t.MapId}|{t.Name}|{t.Season}|{t.PhaseId}|{t.Language}|{t.Score}|{t.IsFinished}|{db.TownCitizens.Count()}|{db.Users.Count()}";
+                return $"{towns}|{t.MapId}|{t.Name}|{t.Season}|{t.PhaseId}|{t.Language}|{t.Score}|{t.IsFinished}|{db.TownCitizens.Count(c => c.IdTown == id)}|{db.Users.Count(u => u.IdUser == Low + 5)}";
             }
             var before = Fingerprint();
 

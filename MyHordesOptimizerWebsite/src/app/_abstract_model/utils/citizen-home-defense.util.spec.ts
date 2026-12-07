@@ -13,6 +13,7 @@ describe('computeReconstructedHomeDefense', (): void => {
         job?: JobEnum;
         renfort_level?: number;
         has_fence?: boolean;
+        barricades?: number;
         chest_items?: Item[];
     }): Citizen {
         const citizen: Citizen = new Citizen();
@@ -24,6 +25,9 @@ describe('computeReconstructedHomeDefense', (): void => {
         }
         if (overrides.has_fence !== undefined) {
             content.push({ element: HomeEnum.HAS_FENCE, value: overrides.has_fence });
+        }
+        if (overrides.barricades !== undefined) {
+            content.push({ element: HomeEnum.BARRICADES, value: overrides.barricades });
         }
         (citizen as unknown as {
             home: {
@@ -67,6 +71,11 @@ describe('computeReconstructedHomeDefense', (): void => {
         expect(computeReconstructedHomeDefense(citizen)).toBe(10);
     });
 
+    it('ajoute +1 par Barricade à clouer posée, à tout citoyen quel que soit son métier', (): void => {
+        expect(computeReconstructedHomeDefense(citizenWith({ house_defense: 10, job: JobEnum.CITIZEN, barricades: 3 }))).toBe(13);
+        expect(computeReconstructedHomeDefense(citizenWith({ house_defense: 10, job: JobEnum.CITIZEN, barricades: 0 }))).toBe(10);
+    });
+
     it('ignores renfort/fence for a non-heroic (basic) job even when present', (): void => {
         const citizen: Citizen = citizenWith({ house_defense: 5, job: JobEnum.CITIZEN, renfort_level: 8, has_fence: true });
 
@@ -98,13 +107,13 @@ describe('computeReconstructedHomeDefense', (): void => {
         expect(computeReconstructedHomeDefense(citizen)).toBe(2 + 2);
     });
 
-    it('counts two points per non-broken soul item (blue/red)', (): void => {
+    it('compte deux points par âme (bleue/rouge), cassée ou non, comme le jeu (countSpecificItems sans filtre broken)', (): void => {
         const citizen: Citizen = citizenWith({
             house_defense: 0,
             chest_items: [soulItem('soul_blue_#00'), soulItem('soul_blue_#01'), soulItem('soul_red_#00'), soulItem('soul_red_#00', true)]
         });
 
-        expect(computeReconstructedHomeDefense(citizen)).toBe(2 + 2 + 2 + 2);
+        expect(computeReconstructedHomeDefense(citizen)).toBe(2 + 2 + 2 + 2 + 2);
     });
 
     it('sums all known components together', (): void => {

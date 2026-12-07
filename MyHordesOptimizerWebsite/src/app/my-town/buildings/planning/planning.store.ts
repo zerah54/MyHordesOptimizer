@@ -43,8 +43,8 @@ import {
 } from './plan.types';
 import { PlanAlert, planAlerts } from './plan-alerts.util';
 import { contentForCopy, CopyParts, mergeCopiedParts } from './plan-copy.util';
-import { BuildingRef, CitizenRef, DayEvaluation, evaluateDays, homeCosts, HomeLevelRef, URBANISM_UID } from './plan-evaluation.util';
-import { buildDayInputs } from './plan-inputs.util';
+import { BuildingRef, CitizenRef, DayEvaluation, homeCosts, HomeLevelRef, URBANISM_UID } from './plan-evaluation.util';
+import { evaluatePlanChain } from './plan-inputs.util';
 import { bankMap, buildingRefs, builtUidsOf, citizenRefs, hasSlaveryOf, homeLevelRefs, itemValueMap } from './planning-data.util';
 import { expandPoolTasks, freezePoolTasksForDay, PoolTaskContext } from './pool-tasks.util';
 import { sanitizeContent, ToggleContext } from './program-edit.util';
@@ -394,21 +394,14 @@ export class PlanningStore {
         if (data === null || plans === null || draft === null || day < this.current_day) {
             return null;
         }
-        const context: PoolTaskContext = this.pool_task_context();
-        const contents: BuildingPlanContentDTO[] = [];
-        let chaos: boolean = getTown()?.is_chaos === true;
-        for (let current: number = this.current_day; current <= day; current++) {
-            const content: BuildingPlanContentDTO = current === day ? draft : (basePlanOf(plans.plans, current, draft.basePlans)?.content ?? emptyPlanContent());
-            chaos = this.dayChaos(chaos, current, content);
-            contents.push(expandPoolTasks(content, { ...context, chaos }));
-        }
-        const inputs: ReturnType<typeof buildDayInputs> = buildDayInputs(
+        return evaluatePlanChain(
             { data: { ...data, plans }, days: this.loaded_days(), hard_mode: this.hardMode(), locale: moment.locale() },
             this.current_day,
-            contents
+            day,
+            draft,
+            this.pool_task_context(),
+            getTown()?.is_chaos === true
         );
-        const evaluations: DayEvaluation[] = evaluateDays(inputs);
-        return evaluations[evaluations.length - 1] ?? null;
     });
 
     /** Attaque du lendemain (affinage, sinon fourchette théorique) face à la défense de demain ; nul sans évaluation. */

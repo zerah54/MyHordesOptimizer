@@ -25,6 +25,23 @@
                     <input [ngModel]="attack()" (ngModelChange)="attack.set($event); scheduleCompute()" [min]="0" matInput type="number">
                 </mat-form-field>
 
+                @if (in_town && my_town) {
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label i18n>Source de la défense</mat-label>
+                        <mat-select data-field="defense-plan" [value]="selected_plan_id" (selectionChange)="selectPlan($event.value)">
+                            <mat-option [value]="null" i18n>Défense réelle</mat-option>
+                            @for (plan of dayPlans(); track plan.id) {
+                                <mat-option [value]="plan.id">
+                                    @if (plan.isEffective) {
+                                        <mat-icon i18n-aria-label aria-label="Proposition effective du jour">star</mat-icon>
+                                    }
+                                    {{ plan.name }}
+                                </mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                }
+
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label i18n>Défense de la ville</mat-label>
                     <input [(ngModel)]="town_defense" (ngModelChange)="scheduleCompute()" [min]="0" matInput type="number">
@@ -53,7 +70,7 @@
             <div class="fields">
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label i18n>Jour</mat-label>
-                    <input [(ngModel)]="day" (ngModelChange)="scheduleCompute()" [min]="1" matInput type="number">
+                    <input [(ngModel)]="day" (ngModelChange)="changeDay()" [min]="1" matInput type="number">
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -131,7 +148,7 @@
                 @if (in_town && planned_home_gains !== null) {
                     <mat-checkbox [(ngModel)]="use_plan_homes" (ngModelChange)="changePlanHomes()"
                                   i18n-matTooltip
-                                  matTooltip="Ajoute les améliorations de maison du programme chantiers effectif du jour. Écrase les défenses saisies à la main."
+                                  matTooltip="Ajoute les améliorations de maison du programme chantiers choisi. Écrase les défenses saisies à la main."
                                   i18n>Travaux de maison du programme chantiers
                     </mat-checkbox>
                 }

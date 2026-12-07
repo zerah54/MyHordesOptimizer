@@ -6,11 +6,11 @@ import { firstValueFrom } from 'rxjs';
 import { BURIED_RUIN_ID } from '../../../_abstract_model/const';
 import { hubLockHolder, RealtimeExpeditionsService } from '../../../_abstract_model/realtime-services/realtime-expeditions.service';
 import { Cell } from '../../../_abstract_model/types/cell.class';
-import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
+import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
+import { Expedition } from '../../../_abstract_model/types/expedition.class';
 import { ExpeditionOrder } from '../../../_abstract_model/types/expedition-order.class';
 import { ExpeditionPart } from '../../../_abstract_model/types/expedition-part.class';
-import { Expedition } from '../../../_abstract_model/types/expedition.class';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { MapRoutePoint } from '../../../_abstract_model/types/map-route.class';
 import { Ruin } from '../../../_abstract_model/types/ruin.class';
@@ -195,10 +195,10 @@ export class ExpeditionOrderEditorService {
     /** Places de la partie qui peuvent porter une consigne (enregistrées). */
     private members(part: ExpeditionPart, citizens: readonly Citizen[]): ExpeditionOrderFormMember[] {
         return part.citizens
-            .map((citizen: CitizenExpedition, index: number): ExpeditionOrderFormMember | null => citizen.id === undefined ? null : {
+            .map((citizen: CitizenExpedition): ExpeditionOrderFormMember | null => citizen.id === undefined ? null : {
                 id: citizen.id,
                 user_id: citizen.citizen_id ?? null,
-                label: memberLabel(citizen, index, citizens),
+                label: memberLabel(citizen, part.citizens, citizens),
                 is_scavenger: isScavengerPlace(citizen, citizens)
             })
             .filter((member: ExpeditionOrderFormMember | null): member is ExpeditionOrderFormMember => member !== null);

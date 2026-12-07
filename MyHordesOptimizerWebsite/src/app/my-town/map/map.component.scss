@@ -155,11 +155,26 @@
         background-color: var(--mho-surface);
 
         .map-settings {
-            /* Assez large pour la liste des tracés : nom, auteur et longueur sur une ligne. */
-            width: 320px;
+            /* Largeur portée par le composant (réglable à la poignée). */
             max-width: 85vw;
             background-color: var(--mho-surface);
             border-left: 1px solid var(--mho-line);
+
+            /* Positionnée sur .mat-drawer, qui ne défile pas : reste en place quand le contenu défile. */
+            .map-settings-resizer {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                z-index: 1;
+                width: 6px;
+                cursor: col-resize;
+                touch-action: none;
+
+                &:hover, &:active {
+                    background-color: var(--mho-accent-soft);
+                }
+            }
 
             /* En-tête de panneau, calqué sur `.mho-card-header` : le titre ne doit pas peser
                autant qu'un titre de page. Le padding est porté par le corps, pas par le panneau :

@@ -1,0 +1,89 @@
+/* Posé comme le calque des tracés : au-dessus des cases, sous les règles de coordonnées et le détail de zone. */
+:host {
+    position: absolute;
+    left: calc(var(--mho-map-padding) + var(--mho-axis));
+    top: calc(var(--mho-map-padding) + var(--mho-axis));
+    z-index: 2;
+    width: calc(var(--mho-souls-columns) * var(--mho-cell));
+    height: calc(var(--mho-souls-rows) * var(--mho-cell));
+    pointer-events: none;
+}
+
+/* Lueur bleue dont l'intensité suit la probabilité de la case (`--mho-soul-p`). */
+.halo {
+    position: absolute;
+    width: var(--mho-cell);
+    height: var(--mho-cell);
+    background: radial-gradient(
+        circle,
+        rgb(190 240 255 / var(--mho-soul-p)) 0,
+        rgb(120 200 255 / calc(var(--mho-soul-p) * 0.55)) 55%,
+        rgb(120 200 255 / calc(var(--mho-soul-p) * 0.2)) 100%
+    );
+}
+
+.outlines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+
+    .outline {
+        fill: none;
+        stroke: var(--zone-color);
+        stroke-width: 0.07;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+
+    .zone-0 {
+        --zone-color: #ffd166;
+    }
+
+    .zone-1 {
+        --zone-color: #ef476f;
+    }
+
+    .zone-2 {
+        --zone-color: #06d6a0;
+    }
+
+    .zone-3 {
+        --zone-color: #c77dff;
+    }
+
+    .zone-4 {
+        --zone-color: #4cc9f0;
+    }
+
+    .zone-5 {
+        --zone-color: #ff9f1c;
+    }
+}
+
+.soul,
+.ghost {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--mho-cell);
+    height: var(--mho-cell);
+}
+
+.soul img {
+    width: 65%;
+    height: 65%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 4px #9fe8ff) drop-shadow(0 0 10px #4fb8ff);
+}
+
+.ghost::after {
+    content: '';
+    width: 25%;
+    height: 25%;
+    border-radius: 50%;
+    background: rgb(160 230 255 / 0.6);
+    filter: blur(2px);
+}

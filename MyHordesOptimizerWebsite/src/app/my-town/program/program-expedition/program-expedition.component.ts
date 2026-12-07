@@ -7,11 +7,11 @@ import { HORDES_IMG_REPO } from '../../../_abstract_model/const';
 import { HeroicActionEnum } from '../../../_abstract_model/enum/heroic-action.enum';
 import { JobEnum } from '../../../_abstract_model/enum/job.enum';
 import { Imports } from '../../../_abstract_model/types/_types';
-import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
+import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
+import { Expedition } from '../../../_abstract_model/types/expedition.class';
 import { ExpeditionOrder } from '../../../_abstract_model/types/expedition-order.class';
 import { ExpeditionPart } from '../../../_abstract_model/types/expedition-part.class';
-import { Expedition } from '../../../_abstract_model/types/expedition.class';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { MapRoutePoint } from '../../../_abstract_model/types/map-route.class';
 import { Ruin } from '../../../_abstract_model/types/ruin.class';
@@ -67,6 +67,9 @@ interface TeamRow extends Member {
     imports: [...imports_list, IconApComponent, IconEpComponent]
 })
 export class ProgramExpeditionComponent {
+    /** Clé `localStorage` de la dernière vue choisie (Moi / Toute l'équipe). */
+    public static readonly VIEW_STORAGE_KEY: string = 'PROGRAM_EXPEDITION_VIEW';
+
     public readonly expedition: InputSignal<MyExpedition> = input.required();
     public readonly map: InputSignal<Town | undefined> = input<Town | undefined>(undefined);
     public readonly ruins: InputSignal<readonly Ruin[]> = input<readonly Ruin[]>([]);
@@ -80,7 +83,9 @@ export class ProgramExpeditionComponent {
 
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
     protected readonly spRequirementLabel: (place: CitizenExpedition) => string | null = spRequirementLabel;
-    protected readonly view: WritableSignal<'me' | 'team'> = signal<'me' | 'team'>('me');
+    protected readonly view: WritableSignal<'me' | 'team'> = signal<'me' | 'team'>(
+        localStorage.getItem(ProgramExpeditionComponent.VIEW_STORAGE_KEY) === 'team' ? 'team' : 'me'
+    );
 
     private readonly editor: ExpeditionOrderEditorService = inject(ExpeditionOrderEditorService);
     private readonly locale: string = moment.locale();
@@ -112,9 +117,9 @@ export class ProgramExpeditionComponent {
     protected readonly mates: Signal<Mate[]> = computed((): Mate[] => {
         const mates: Map<number, Mate> = new Map<number, Mate>();
         for (const mine of this.expedition().parts) {
-            (mine.part.citizens ?? []).forEach((place: CitizenExpedition, index: number): void => {
+            (mine.part.citizens ?? []).forEach((place: CitizenExpedition): void => {
                 if (place.citizen_id && place.citizen_id !== this.me() && !mates.has(place.citizen_id)) {
-                    mates.set(place.citizen_id, { id: place.citizen_id, ...this.memberOf(place, index) });
+                    mates.set(place.citizen_id, { id: place.citizen_id, ...this.memberOf(place, mine.part.citizens) });
                 }
             });
         }
@@ -123,9 +128,9 @@ export class ProgramExpeditionComponent {
 
     /** Une ligne par place de ma première partie. */
     protected readonly team_rows: Signal<TeamRow[]> = computed((): TeamRow[] =>
-        (this.expedition().parts[0].part.citizens ?? []).map((place: CitizenExpedition, index: number): TeamRow => ({
+        (this.expedition().parts[0].part.citizens ?? []).map((place: CitizenExpedition, _index: number, places: CitizenExpedition[]): TeamRow => ({
             place,
-            ...this.memberOf(place, index),
+            ...this.memberOf(place, places),
             departure: this.firstPlaceOf(place),
             orders: this.ordersInRouteOrder(place)
         }))
@@ -135,6 +140,12 @@ export class ProgramExpeditionComponent {
     protected readonly part_general_orders: Signal<ExpeditionOrder[]> = computed((): ExpeditionOrder[] =>
         this.all_parts().flatMap((part: ExpeditionPart): ExpeditionOrder[] => generalOrders(part.orders))
     );
+
+    /** Change de vue et la mémorise. */
+    protected setView(view: 'me' | 'team'): void {
+        this.view.set(view);
+        localStorage.setItem(ProgramExpeditionComponent.VIEW_STORAGE_KEY, view);
+    }
 
     /** Sac prévu regroupé par objet et état cassé. */
     protected bagOf(place: CitizenExpedition): BagLine[] {
@@ -168,10 +179,10 @@ export class ProgramExpeditionComponent {
     }
 
     /** Fiche de la personne placée, et son nom ou son nom de repli (« Place n »). */
-    private memberOf(place: CitizenExpedition, index: number): Member {
+    private memberOf(place: CitizenExpedition, places: readonly CitizenExpedition[]): Member {
         return {
             citizen: place.citizen_id ? this.citizens().find((citizen: Citizen): boolean => citizen.id === place.citizen_id) : undefined,
-            label: memberLabel(place, index, this.citizens())
+            label: memberLabel(place, places, this.citizens())
         };
     }
 

@@ -547,6 +547,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             if (zone.Items != null)
                             {
                                 cellsWithKnownFloor.Add(cellModel);
+                                cell.IdFloorLastUpdateInfo = newLastUpdate!.IdLastUpdateInfo;
                                 // IdItem est une clé étrangère : un objet non résolu est ignoré plutôt
                                 // que rattaché à un identifiant inventé.
                                 foreach (var item in zone.Items.Where(item => item.Uuid != null || item.Id.HasValue))
@@ -652,6 +653,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                 });
                                 listCellItems.AddRange(items);
                                 cellsWithKnownFloor.Add(cellToUpdate);
+                                cellToUpdate.IdFloorLastUpdateInfo = newLastUpdate!.IdLastUpdateInfo;
                             }
 
                             // Relevés des métiers Fouineur et Éclaireur : ils portent sur la case
@@ -725,6 +727,17 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                 townEntity.Width, townEntity.Height, knownAuthorIds, newLastUpdate!.IdLastUpdateInfo));
                         }
                         dbContext.SaveChanges();
+                        // Après le SaveChanges du sol (une zone vidée par cette synchro doit être vue à 0 case) ;
+                        // aucun ChangeTracker.Clear() ne doit s'intercaler avant le SaveChanges suivant.
+                        if (updateRequestDto.Souls != null && townEntity != null && IsShamanOfTown(dbContext, townEntity, townId, UserInfoProvider.UserId))
+                        {
+                            var anchors = updateRequestDto.Souls
+                                .Select(soul => (X: updateRequestDto.TownDetails.TownX + soul.X, Y: updateRequestDto.TownDetails.TownY - soul.Y))
+                                .ToList();
+                            scope.ServiceProvider.GetRequiredService<MyHordesOptimizerApi.Services.Interfaces.ISoulZoneService>()
+                                .ReplaceFromShaman(dbContext, townId, UserInfoProvider.UserId, anchors, DateTime.UtcNow);
+                            dbContext.SaveChanges();
+                        }
                         transaction.Commit();
                         sink.Succeeded(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Map);
                     }
@@ -1268,6 +1281,13 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         #endregion
 
         #region Bags
+
+        /// <summary>Chaman de la ville : porteur du rôle, ou citoyen dont le métier est « shaman ».</summary>
+        private static bool IsShamanOfTown(MhoContext dbContext, Town town, int townId, int userId)
+        {
+            return town.IdShaman == userId
+                || dbContext.TownCitizens.AsNoTracking().Any(citizen => citizen.IdTown == townId && citizen.IdUser == userId && citizen.JobUid == "shaman");
+        }
 
         /// <summary>Écarte les objets dont l'IdItem n'existe pas dans le référentiel local (icône non résolue côté addon, référentiel pas à jour...), en journalisant chacun pour diagnostic immédiat plutôt que de laisser la violation de clé étrangère faire échouer tout le SaveChanges.</summary>
         private List<UpdateObjectDto> FilterKnownItems(HashSet<int> validItemIds, List<UpdateObjectDto> items, string context, int townId, int userId)

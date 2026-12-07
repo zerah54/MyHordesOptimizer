@@ -21,6 +21,7 @@ export interface ExpeditionOrderDTO {
     targetUserId?: number | null;
     /** Autre expédition du jour à attendre, à la place d'un citoyen. */
     targetExpeditionId?: number | null;
+    targetExpeditionCitizenId?: number | null;
     /** Précision libre d'une consigne typée, en texte brut. */
     note?: string | null;
     /** Passage voulu sur la case (1 = premier) ; `null` : le premier. */

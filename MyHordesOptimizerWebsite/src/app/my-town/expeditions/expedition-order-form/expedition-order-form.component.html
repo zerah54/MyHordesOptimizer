@@ -70,12 +70,15 @@
                 <mat-label i18n>Qui attendre</mat-label>
                 <mat-select [value]="wait_target()" (valueChange)="changeWaitTarget($event)">
                     <mat-option value="group" i18n>Tout le groupe</mat-option>
-                    @if (wait_targets.length > 0) {
-                        <mat-optgroup label="Citoyens" i18n-label>
-                            @for (member of wait_targets; track member.id) {
-                                <mat-option [value]="'user:' + member.user_id">{{ member.label }}</mat-option>
+                    @if (data.members.length > 0) {
+                        <mat-optgroup label="Places" i18n-label>
+                            @for (member of data.members; track member.id) {
+                                <mat-option [value]="'place:' + member.id">{{ member.label }}</mat-option>
                             }
                         </mat-optgroup>
+                    }
+                    @if (target_user_id() !== null) {
+                        <mat-option [value]="'user:' + target_user_id()" i18n>Ancien citoyen</mat-option>
                     }
                     @if (data.expeditions.length > 0) {
                         <mat-optgroup label="Autres expéditions" i18n-label>

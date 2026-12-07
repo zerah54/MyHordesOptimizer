@@ -8,15 +8,15 @@ import { HORDES_IMG_REPO } from '../../../../_abstract_model/const';
 import { Property } from '../../../../_abstract_model/enum/property.enum';
 import { Cell } from '../../../../_abstract_model/types/cell.class';
 import { Citizen } from '../../../../_abstract_model/types/citizen.class';
-import { ItemCountShort } from '../../../../_abstract_model/types/item-count-short.class';
 import { Item } from '../../../../_abstract_model/types/item.class';
+import { ItemCountShort } from '../../../../_abstract_model/types/item-count-short.class';
 import { Ruin } from '../../../../_abstract_model/types/ruin.class';
 import { UpdateInfo } from '../../../../_abstract_model/types/update-info.class';
 import { TownContextService } from '../../../../_core/services/town-context.service';
+import { MapOptions } from '../../map.component';
 import { CornerLayout, CORNERS_VERSION, MAP_TYPES, sanitizeCorners } from '../../map-corners';
 import { provideMapOrdersTesting } from '../../map-orders/map-orders.testing';
 import { DEFAULT_ROUTES_DISPLAY } from '../../map-routes/map-routes-display';
-import { MapOptions } from '../../map.component';
 import { MapCellComponent, MapCellSelection } from './map-cell.component';
 
 function newCell(overrides: Partial<Cell> = {}): Cell {
@@ -70,7 +70,8 @@ const options: MapOptions = {
     corners_version: CORNERS_VERSION,
     routes: DEFAULT_ROUTES_DISPLAY,
     spotted_item_uids: [],
-    items_sort: 'category'
+    items_sort: 'category',
+    side_panel_width: 320
 };
 
 /** Options dont la disposition des coins du type affiché est remplacée. */

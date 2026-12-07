@@ -65,6 +65,10 @@ public partial class ExpeditionOrder
     [Column("idTargetExpedition", TypeName = "int(11)")]
     public int? IdTargetExpedition { get; set; }
 
+    /// <summary>Place d'expédition à attendre (FK ExpeditionCitizen ON DELETE SET NULL), à la place d'un citoyen.</summary>
+    [Column("idTargetExpeditionCitizen", TypeName = "int(11)")]
+    public int? IdTargetExpeditionCitizen { get; set; }
+
     /// <summary>Précision libre d'une consigne typée, en texte brut.</summary>
     [Column("note")]
     [StringLength(255)]

@@ -279,11 +279,14 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         [Fact]
         public async Task SetSimulatedCitizens_Linked_BadRequest()
         {
-            var (service, context) = As(NewUser("creator"));
-            var created = await service.CreateAsync("Simu");
+            var creator = NewUser("creator");
+            var (creatorService, context) = As(creator);
+            var created = await creatorService.CreateAsync("Simu");
             var linkedIdTown = -Rng.Next(1, PreTownIds.Offset);
             await context.PreTowns.Where(p => p.IdPreTown == created.PreTownId)
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.LinkedIdTown, linkedIdTown).SetProperty(p => p.LinkedAt, DateTime.UtcNow));
+            // Nouveau scope : le contexte du premier service suit encore la pré-ville non liée (ExecuteUpdate contourne le suivi).
+            var (service, _) = As(creator);
 
             await service.Invoking(s => s.SetSimulatedCitizensAsync(created.PreTownId, 20)).Should().ThrowAsync<MhoBadRequestException>();
         }

@@ -1,4 +1,5 @@
 import { CellDTO } from './cell.dto';
+import { SoulZonesDTO } from './soul-zones.dto';
 
 export interface TownDTO {
     townId: number;
@@ -12,4 +13,5 @@ export interface TownDTO {
     waterWell: number;
     day: number;
     cells: CellDTO[];
+    soulZones: SoulZonesDTO | null;
 }

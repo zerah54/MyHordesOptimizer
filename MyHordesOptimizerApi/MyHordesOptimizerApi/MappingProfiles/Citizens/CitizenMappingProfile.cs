@@ -113,6 +113,7 @@ namespace MyHordesOptimizerApi.MappingProfiles.Citizens
                 .ForMember(dest => dest.HasAlarm, opt => opt.MapFrom(src => src.HasAlarm))
                 .ForMember(dest => dest.HasCurtain, opt => opt.MapFrom(src => src.HasCurtain))
                 .ForMember(dest => dest.HasFence, opt => opt.MapFrom(src => src.HasFence))
+                .ForMember(dest => dest.BarricadeCount, opt => opt.MapFrom(src => src.BarricadeCount))
                 .ForMember(dest => dest.HasLock, opt => opt.MapFrom(src => src.HasLock))
                 .ForMember(dest => dest.HouseLevel, opt => opt.MapFrom(src => src.HouseLevel))
                 .ForMember(dest => dest.KitchenLevel, opt => opt.MapFrom(src => src.KitchenLevel))

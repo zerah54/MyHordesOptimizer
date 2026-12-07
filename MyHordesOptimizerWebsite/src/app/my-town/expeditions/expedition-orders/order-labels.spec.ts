@@ -40,8 +40,27 @@ describe('order-labels', (): void => {
     it('names a place by its citizen, else by its rank and job', (): void => {
         const citizens: Citizen[] = [Object.assign(new Citizen(), { id: 7, name: 'Zerah' })];
 
-        expect(memberLabel(Object.assign(new CitizenExpedition(), { citizen_id: 7 }), 0, citizens)).toBe('Zerah');
-        expect(memberLabel(new CitizenExpedition(), 2, citizens)).toBe('Place 3');
+        const place: (job?: string, citizen_id?: number) => CitizenExpedition = (job?: string, citizen_id?: number): CitizenExpedition =>
+            Object.assign(new CitizenExpedition(), { preinscrit_job: job, citizen_id });
+        const places: CitizenExpedition[] = [place(), place('tamer'), place(), place('dig'), place('tamer')];
+
+        expect(memberLabel(place(undefined, 7), [], citizens)).toBe('Zerah');
+        expect(places.map((member: CitizenExpedition): string => memberLabel(member, places, citizens)))
+            .toEqual(['Place 1', 'Apprivoiseur 1', 'Place 2', 'Fouineur 1', 'Apprivoiseur 2']);
+    });
+
+    it('waits for a place by its current label, and shows a question mark once it is gone', (): void => {
+        const citizens: Citizen[] = [Object.assign(new Citizen(), { id: 7, name: 'Zerah' })];
+        const free: CitizenExpedition = Object.assign(new CitizenExpedition(), { id: 11 });
+        const taken: CitizenExpedition = Object.assign(new CitizenExpedition(), { id: 12, citizen_id: 7 });
+        const part: ExpeditionPart = Object.assign(new ExpeditionPart(), { id: 1, citizens: [free, taken] });
+        const expeditions: Expedition[] = [Object.assign(new Expedition(), { id: 3, parts: [part] })];
+        const wait: (target: number) => ExpeditionOrder = (target: number): ExpeditionOrder =>
+            new ExpeditionOrder({ type: 'checkbox', text: '', isDone: false, position: 0, kind: 'wait', targetExpeditionCitizenId: target });
+
+        expect(describeOrder(wait(11), [], citizens, moment.locale(), expeditions).rest).toBe('Place 1');
+        expect(describeOrder(wait(12), [], citizens, moment.locale(), expeditions).rest).toBe('Zerah');
+        expect(describeOrder(wait(99), [], citizens, moment.locale(), expeditions).rest).toBe('?');
     });
 
     it('names a part by its expedition, its route and its rank among several', (): void => {

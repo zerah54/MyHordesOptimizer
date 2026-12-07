@@ -10,6 +10,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
@@ -36,7 +37,8 @@ import { PageTitleComponent } from '../../_shared/page-title/page-title.componen
 import { ToolPresetsComponent } from '../../_shared/tool-presets/tool-presets.component';
 import { FORTIFIED_HOMES_UID } from '../../my-town/buildings/planning/defense-rules.const';
 import { HomeReferentialDTO } from '../../my-town/buildings/planning/home-referential.types';
-import { BuildingPlanDTO, BuildingPlansDTO } from '../../my-town/buildings/planning/plan.types';
+import { BuildingPlanDTO, BuildingPlansDTO, BuildingPlanStateDTO, TownDefenseStateDTO } from '../../my-town/buildings/planning/plan.types';
+import { PlanDefenseService } from '../../my-town/buildings/planning/plan-defense.service';
 import { CitizenRef, homeDefenseGainsByCitizen } from '../../my-town/buildings/planning/plan-evaluation.util';
 import { citizenRefs, homeLevelRefs } from '../../my-town/buildings/planning/planning-data.util';
 
@@ -77,7 +79,7 @@ const pipes: Imports = [DecimalPipe];
 const material_modules: Imports = [
     MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckboxModule,
     MatExpansionModule,
-    MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule, MatTooltipModule
+    MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSlideToggleModule, MatTooltipModule
 ];
 
 type DoorState = 'closed' | 'open' | 'open_long';
@@ -255,6 +257,7 @@ export class OverflowComponent implements OnInit {
     private readonly town_service: TownService = inject(TownService);
     private readonly built_buildings_service: BuiltBuildingsService = inject(BuiltBuildingsService);
     private readonly building_plan_service: BuildingPlanService = inject(BuildingPlanService);
+    private readonly plan_defense_service: PlanDefenseService = inject(PlanDefenseService);
     private readonly destroy_ref: DestroyRef = inject(DestroyRef);
     private readonly router: Router = inject(Router);
     private readonly snackbar_service: SnackbarService = inject(SnackbarService);
@@ -264,10 +267,18 @@ export class OverflowComponent implements OnInit {
     private known_citizens: Citizen[] = [];
     /** Chantier « Habitations fortifiées » construit ; faux s'il est inconnu (état non synchronisé). */
     private fortified_homes: boolean = false;
-    /** Défense de maison gagnée par citoyen avec le plan de chantiers effectif du jour ; nulle sans plan effectif lisible. */
+    /** Défense de maison gagnée par citoyen avec le plan de chantiers choisi ; nulle sans plan choisi. */
     protected planned_home_gains: ReadonlyMap<number, number> | null = null;
-    /** Ajoute à la défense des citoyens les travaux de maison du plan de chantiers effectif du jour. */
+    /** Ajoute à la défense des citoyens les travaux de maison du plan de chantiers choisi. */
     protected use_plan_homes: boolean = true;
+    /** Plan de chantiers dont la défense projetée remplace la défense réelle ; nul = défense réelle. */
+    protected selected_plan_id: number | null = null;
+    /** Défense réelle synchronisée de la ville ; nulle si indisponible. */
+    private real_defense: TownDefenseStateDTO | null = null;
+    /** Plans de chantiers de la ville. */
+    private town_plans: BuildingPlanDTO[] = [];
+    /** Référentiel des habitations, pour les travaux de maison du plan choisi. */
+    private home_referential: HomeReferentialDTO | null = null;
     // --- Résultats déterministes ---
     private overflow_after_defense: number = 0;
     /** Demandes de recalcul émises par les champs de saisie, regroupées par {@link COMPUTE_DEBOUNCE_MS}. */
@@ -324,6 +335,8 @@ export class OverflowComponent implements OnInit {
         // Le snapshot ne connaît ni la ville ni ses citoyens : « Ma ville » ne doit ni le recouvrir ni le renommer.
         this.in_town = false;
         this.known_citizens = [];
+        this.selected_plan_id = null;
+        this.planned_home_gains = null;
         this.attack.set(toBoundedNumber(raw['attack'], 0, SNAPSHOT_MAX_VALUE, this.attack()));
         this.town_defense = toBoundedNumber(raw['town_defense'], 0, SNAPSHOT_MAX_VALUE, this.town_defense);
         this.door_state = isDoorState(raw['door_state']) ? raw['door_state'] : this.door_state;
@@ -358,9 +371,69 @@ export class OverflowComponent implements OnInit {
             this.applyTownValues();
         } else {
             this.known_citizens = [];
+            this.selected_plan_id = null;
+            this.planned_home_gains = null;
             this.citizen_defenses.set([]);
             this.compute();
         }
+    }
+
+    /** Plans de chantiers du jour saisi, à partir du jour courant de la ville. */
+    protected dayPlans(): BuildingPlanDTO[] {
+        const current_day: number = this.my_town?.day ?? Infinity;
+        return this.day >= current_day ? this.town_plans.filter((plan: BuildingPlanDTO): boolean => plan.day === this.day) : [];
+    }
+
+    /** Nouveau jour : un plan d'un autre jour ne s'applique plus, on revient à la défense réelle. */
+    protected changeDay(): void {
+        const selected: BuildingPlanDTO | undefined = this.town_plans.find((plan: BuildingPlanDTO): boolean => plan.id === this.selected_plan_id);
+        if (selected !== undefined && selected.day !== this.day) {
+            this.selectPlan(null);
+        } else {
+            this.scheduleCompute();
+        }
+    }
+
+    /**
+     * Défense de ville tirée du plan choisi (défense projetée et travaux de maison) ou, sans plan, de la défense réelle.
+     * @param {number | null} plan_id Plan choisi ; nul = défense réelle.
+     */
+    protected selectPlan(plan_id: number | null): void {
+        this.selected_plan_id = plan_id;
+        const plan: BuildingPlanDTO | undefined = this.town_plans.find((candidate: BuildingPlanDTO): boolean => candidate.id === plan_id);
+        this.planned_home_gains = plan === undefined || this.home_referential === null
+            ? null
+            : homeDefenseGainsByCitizen(plan.content, this.plannableCitizens(this.known_citizens), homeLevelRefs(this.home_referential, new Map<string, number>(), this.locale));
+        this.citizen_defenses.set([]);
+        if (plan === undefined || this.my_town === null) {
+            this.applyRealDefense();
+            this.compute();
+            return;
+        }
+        this.plan_defense_service.projectedDefense(plan.id, this.my_town.day)
+            .pipe(take(1), takeUntilDestroyed(this.destroy_ref))
+            .subscribe((projected: number | null): void => {
+                if (this.selected_plan_id !== plan.id) {
+                    return;
+                }
+                if (projected === null) {
+                    this.selectPlan(null);
+                    return;
+                }
+                this.town_defense = Math.max(0, projected - (this.real_defense?.watchmen ?? 0));
+                this.compute();
+            });
+    }
+
+    /** Défense réelle : le total affiché en jeu compte les veilleurs, que le calcul retire à part via la défense de veille. */
+    private applyRealDefense(): void {
+        const total: number | null | undefined = this.real_defense?.total;
+        if (total === null || total === undefined) {
+            return;
+        }
+        const watchmen: number = this.real_defense?.watchmen ?? 0;
+        this.town_defense = Math.max(0, total - watchmen);
+        this.watch_defense = watchmen;
     }
 
     /** Recalcule la défense des citoyens connus avec ou sans les travaux de maison du plan de chantiers. */
@@ -555,14 +628,19 @@ ${this.formatPercent(overflow_min)} – ${this.formatPercent(overflow_max)} du d
             plans: this.building_plan_service.getPlans()
                 .pipe(take(1), catchError(() => of(null))),
             homes: this.building_plan_service.getHomeReferential()
+                .pipe(take(1), catchError(() => of(null))),
+            state: this.building_plan_service.getState(true)
                 .pipe(take(1), catchError(() => of(null)))
         })
             .pipe(takeUntilDestroyed(this.destroy_ref))
-            .subscribe(({ attack, citizens: citizensInfo, refinement, built, plans, homes }: {
+            .subscribe(({ attack, citizens: citizensInfo, refinement, built, plans, homes, state }: {
                 attack: EstimationsResult | null; citizens: CitizenInfo | null; refinement: RefinementViewDTO | null; built: ReadonlySet<string> | null;
-                plans: BuildingPlansDTO | null; homes: HomeReferentialDTO | null
+                plans: BuildingPlansDTO | null; homes: HomeReferentialDTO | null; state: BuildingPlanStateDTO | null
             }) => {
                 this.fortified_homes = built?.has(FORTIFIED_HOMES_UID) ?? false;
+                this.town_plans = plans?.plans ?? [];
+                this.home_referential = homes;
+                this.real_defense = state?.defense ?? null;
                 // Le max affiné est la plus basse valeur sûre : il prime sur le max estimé.
                 if (refinement?.status === 'Valid' && refinement.attackMax !== null) {
                     this.attack.set(refinement.attackMax);
@@ -584,14 +662,9 @@ ${this.formatPercent(overflow_min)} – ${this.formatPercent(overflow_max)} du d
                     }
                     this.house_counts.set(counts);
                     this.known_citizens = citizens;
-                    const effective: BuildingPlanDTO | undefined = plans?.plans.find((plan: BuildingPlanDTO): boolean => plan.day === town.day && plan.isEffective);
-                    this.planned_home_gains = effective === undefined || homes === null
-                        ? null
-                        : homeDefenseGainsByCitizen(effective.content, this.plannableCitizens(citizens), homeLevelRefs(homes, new Map<string, number>(), this.locale));
-                    this.citizen_defenses.set([]);
                     this.nb_alive.set(citizens.length);
                 }
-                this.compute();
+                this.selectPlan(null);
             });
     }
 

@@ -1546,6 +1546,10 @@
                 <source>Réinitialiser</source>
                 <target state="final">Reset</target>
             </trans-unit>
+            <trans-unit id="8273164193444198771" datatype="html">
+                <source><x id="job" equiv-text="job"/> <x id="place" equiv-text="rank"/></source>
+                <target state="translated"><x id="job" equiv-text="job"/> <x id="place" equiv-text="rank"/></target>
+            </trans-unit>
             <trans-unit id="8276159670708083309" datatype="html">
                 <source>Couvert</source>
                 <target state="translated">Covered</target>
@@ -1850,9 +1854,9 @@
                 <source>Sélection</source>
                 <target state="translated">Selection</target>
             </trans-unit>
-            <trans-unit id="9024256298703039456" datatype="html">
-                <source>Ajoute les améliorations de maison du programme chantiers effectif du jour. Écrase les défenses saisies à la main.</source>
-                <target state="translated">Adds the home upgrades from the day&apos;s effective construction program. Overwrites manually entered defenses.</target>
+            <trans-unit id="4071185863912225100" datatype="html">
+                <source>Ajoute les améliorations de maison du programme chantiers choisi. Écrase les défenses saisies à la main.</source>
+                <target state="translated">Adds the home upgrades from the chosen construction program. Overwrites manually entered defenses.</target>
             </trans-unit>
             <trans-unit id="9024315521358031554" datatype="html" approved="yes">
                 <source>Valeur de la décharge</source>
@@ -2370,6 +2374,10 @@
                 <source>Temps :</source>
                 <target state="final">Time:</target>
             </trans-unit>
+            <trans-unit id="1345551572868715142" datatype="html">
+                <source>Barricades à clouer</source>
+                <target state="translated">Barricades to nail</target>
+            </trans-unit>
             <trans-unit id="1346958904798542767" datatype="html">
                 <source>Changer le dernier jour</source>
                 <target state="translated">Change the last day</target>
@@ -2518,10 +2526,6 @@
                 <source>+1 objet de défense</source>
                 <target state="translated">+1 defense item</target>
             </trans-unit>
-            <trans-unit id="4132230770112488436" datatype="html" approved="yes">
-                <source>Place <x id="place" equiv-text="index + 1"/> (<x id="job" equiv-text="job"/>)</source>
-                <target state="final">Slot <x id="place" equiv-text="index + 1"/> (<x id="job" equiv-text="job"/>)</target>
-            </trans-unit>
             <trans-unit id="4138795500458027363" datatype="html">
                 <source>Modification refusée : en cours de modification par <x id="pseudo" equiv-text="holderName(state, citizens) ?? &apos;?&apos;"/></source>
                 <target state="translated">Change rejected: currently being edited by <x id="pseudo" equiv-text="holderName(state, citizens) ?? &apos;?&apos;"/></target>
@@ -2541,6 +2545,10 @@
             <trans-unit id="5151896715637532132" datatype="html" approved="yes">
                 <source>Dupliquer l&apos;expédition</source>
                 <target state="translated">Duplicate the expedition</target>
+            </trans-unit>
+            <trans-unit id="6662060321785719055" datatype="html">
+                <source>Retirer la zone d&apos;âme</source>
+                <target state="translated">Remove soul zone</target>
             </trans-unit>
             <trans-unit id="666260076563360835" datatype="html">
                 <source>consignes individuelles</source>
@@ -2785,6 +2793,10 @@
             <trans-unit id="8387602136843548693" datatype="html" approved="yes">
                 <source>Pas de consigne.</source>
                 <target state="final">No instructions.</target>
+            </trans-unit>
+            <trans-unit id="1730615539073349583" datatype="html">
+                <source>La zone d&apos;âme n&apos;a pas pu être retirée.</source>
+                <target state="translated">The soul zone could not be removed.</target>
             </trans-unit>
             <trans-unit id="1731498196085048589" datatype="html" approved="yes">
                 <source>Rappels</source>
@@ -3457,6 +3469,10 @@
             <trans-unit id="4597855385036057201" datatype="html" approved="yes">
                 <source>Auteur</source>
                 <target state="final">Author</target>
+            </trans-unit>
+            <trans-unit id="8102926234468189163" datatype="html">
+                <source>La zone d&apos;âme n&apos;a pas pu être ajoutée.</source>
+                <target state="translated">The soul zone could not be added.</target>
             </trans-unit>
             <trans-unit id="8104421162933956065" datatype="html" approved="yes">
                 <source>Notes</source>
@@ -4181,6 +4197,10 @@
             <trans-unit id="7544149270654743875" datatype="html" approved="yes">
                 <source>Liste numerotee</source>
                 <target state="final">Numbered list</target>
+            </trans-unit>
+            <trans-unit id="7545997349757208548" datatype="html">
+                <source>Redimensionner le panneau</source>
+                <target state="translated">Resize panel</target>
             </trans-unit>
             <trans-unit id="7546052101299540869" datatype="html" approved="yes">
                 <source>Afficher uniquement la différence</source>
@@ -6010,6 +6030,10 @@
                 <source>Quatre calculateurs, utilisables sans compte. Avec une ville active, certains se pré-remplissent. Rien n&apos;est sauvegardé : les saisies sont perdues au rechargement (le camping se partage par un lien).</source>
                 <target state="final">Four calculators, usable without an account. With an active town, some are pre-filled. Nothing is saved: entries are lost on reload (camping is shared via a link).</target>
             </trans-unit>
+            <trans-unit id="9178058930784709276" datatype="html">
+                <source>Couper le tracé</source>
+                <target state="translated">Cut the route</target>
+            </trans-unit>
             <trans-unit id="6870675063504416810" datatype="html">
                 <source>Les modifications sont enregistrées automatiquement. Une couleur non définie garde la valeur du site.</source>
                 <target state="translated">Changes are saved automatically. A colour left unset keeps the site value.</target>
@@ -6245,6 +6269,10 @@
             <trans-unit id="1090153617705734184" datatype="html">
                 <source>Copier le lien de cette configuration</source>
                 <target state="translated">Copy this configuration&apos;s link</target>
+            </trans-unit>
+            <trans-unit id="1099740573560261731" datatype="html">
+                <source>Ajouter une zone d&apos;âme</source>
+                <target state="translated">Add a soul zone</target>
             </trans-unit>
             <trans-unit id="4352081593458536812" datatype="html" approved="yes">
                 <source>&lt;p&gt;Rédige des consignes mises en forme et les publie dans le salon, au nom du bot. Un éditeur visible de vous seul permet d&apos;ajouter un titre, une description et des sections, puis « Publier les consignes ». Réservée par défaut aux administrateurs du serveur (réglable dans Paramètres du serveur &amp;gt; Intégrations) ; le bot doit être présent sur le serveur.&lt;/p&gt;</source>
@@ -7062,6 +7090,10 @@
                 <source>dès demain</source>
                 <target state="translated">from tomorrow</target>
             </trans-unit>
+            <trans-unit id="1397512334982372726" datatype="html">
+                <source>Places</source>
+                <target state="translated">Slots</target>
+            </trans-unit>
             <trans-unit id="1399288874439090263" datatype="html">
                 <source>PE au départ</source>
                 <target state="translated">EP at departure</target>
@@ -7497,6 +7529,10 @@
             <trans-unit id="8869100643990966351" datatype="html">
                 <source>PA de la Tour des Gardiens</source>
                 <target state="translated">Guard Tower AP</target>
+            </trans-unit>
+            <trans-unit id="4944068895012096244" datatype="html">
+                <source>Source de la défense</source>
+                <target state="translated">Defense source</target>
             </trans-unit>
             <trans-unit id="4945794230367496950" datatype="html" approved="yes">
                 <source>Avertissement en cas d&apos;inactivité</source>
@@ -8051,8 +8087,8 @@
                 <target state="translated">Remove the camper</target>
             </trans-unit>
             <trans-unit id="8717435952155155126" datatype="html" approved="yes">
-                <source>Place <x id="place" equiv-text="index + 1"/></source>
-                <target state="final">Slot <x id="place" equiv-text="index + 1"/></target>
+                <source>Place <x id="place" equiv-text="rank"/></source>
+                <target state="translated">Slot <x id="place" equiv-text="rank"/></target>
             </trans-unit>
             <trans-unit id="8718305312804238326" datatype="html">
                 <source>Enregistré</source>
@@ -8437,6 +8473,10 @@
             <trans-unit id="6751441754948847748" datatype="html">
                 <source>Autre</source>
                 <target state="translated">Other</target>
+            </trans-unit>
+            <trans-unit id="675696145971872878" datatype="html">
+                <source>Ancien citoyen</source>
+                <target state="translated">Former citizen</target>
             </trans-unit>
             <trans-unit id="6759786872532843195" datatype="html">
                 <source>Chances de survie en veille</source>

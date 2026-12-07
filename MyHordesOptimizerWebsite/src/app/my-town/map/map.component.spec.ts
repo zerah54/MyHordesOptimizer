@@ -17,7 +17,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import moment from 'moment';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 
 import { MapRouteDTO, MapRouteRequestDTO } from '../../_abstract_model/dto/map-route.dto';
@@ -39,9 +39,11 @@ import { MapRouteGame } from '../../_abstract_model/types/map-route-game.class';
 import { MapRouteAccess } from '../../_abstract_model/types/map-routes.class';
 import { Me } from '../../_abstract_model/types/me.class';
 import { Ruin } from '../../_abstract_model/types/ruin.class';
+import { SoulZones } from '../../_abstract_model/types/soul-zones.class';
 import { Town } from '../../_abstract_model/types/town.class';
 import { TownDetails } from '../../_abstract_model/types/town-details.class';
 import { MapThemeStateService } from '../../_core/services/map-theme-state.service';
+import { SnackbarService } from '../../_core/services/snackbar.service';
 import { TownContextService } from '../../_core/services/town-context.service';
 import { setTown, setUser } from '../../_core/utilities/localstorage.util';
 import { ConfirmDialogComponent } from '../../_shared/confirm-dialog/confirm-dialog.component';
@@ -76,6 +78,9 @@ class DrawMapStubComponent {
     public readonly editedCells: InputSignal<ReadonlySet<string>> = input<ReadonlySet<string>>(new Set<string>());
     public readonly cellCut: OutputEmitterRef<MapRoutePoint> = output();
     public readonly cellUpdated: OutputEmitterRef<Cell> = output();
+    public readonly soulZones: InputSignal<SoulZones | null> = input<SoulZones | null>(null);
+    public readonly soulZoneAdded: OutputEmitterRef<MapRoutePoint> = output();
+    public readonly soulZoneRemoved: OutputEmitterRef<MapRoutePoint> = output();
     public readonly spottedItems: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(new Set<number>());
     public readonly dump: InputSignal<DumpUpgrades | undefined> = input();
 }
@@ -238,6 +243,44 @@ describe('MapComponent', (): void => {
         expect(stub.allCitizens()).toBeUndefined();
     });
 
+    describe('soul zones', (): void => {
+        beforeEach((): void => {
+            create();
+            (townService.getMap as Mock).mockReturnValue(of(newTown()));
+            fixture = TestBed.createComponent(MapComponent);
+            fixture.detectChanges();
+            (townService.getMap as Mock).mockClear();
+        });
+
+        it('adds the zone then reloads the map', (): void => {
+            const add: Mock = vi.spyOn(townService, 'addSoulZone').mockReturnValue(of(undefined)) as unknown as Mock;
+
+            drawMapStub().soulZoneAdded.emit({ x: 4, y: 5 });
+
+            expect(add).toHaveBeenCalledWith(4, 5);
+            expect(townService.getMap).toHaveBeenCalledTimes(1);
+        });
+
+        it('removes the zone then reloads the map', (): void => {
+            const remove: Mock = vi.spyOn(townService, 'removeSoulZone').mockReturnValue(of(undefined)) as unknown as Mock;
+
+            drawMapStub().soulZoneRemoved.emit({ x: 4, y: 5 });
+
+            expect(remove).toHaveBeenCalledWith(4, 5);
+            expect(townService.getMap).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not reload when the call fails', (): void => {
+            vi.spyOn(townService, 'addSoulZone').mockReturnValue(throwError((): Error => new Error('boom')));
+            const error_snackbar: Mock = vi.spyOn(TestBed.inject(SnackbarService), 'errorSnackbar').mockImplementation((): void => undefined) as unknown as Mock;
+
+            drawMapStub().soulZoneAdded.emit({ x: 4, y: 5 });
+
+            expect(townService.getMap).not.toHaveBeenCalled();
+            expect(error_snackbar).toHaveBeenCalledTimes(1);
+        });
+    });
+
     it('passes the resolved map/items/ruins/citizens to draw-map once the API calls complete', (): void => {
         create();
         fixture.detectChanges();
@@ -341,6 +384,46 @@ describe('MapComponent', (): void => {
         fixture.detectChanges();
 
         expect(drawMapStub().zoom()).toBe(72);
+    });
+
+    describe('largeur du volet', (): void => {
+        function panel(): HTMLElement {
+            return fixture.nativeElement.querySelector('.map-settings');
+        }
+
+        function pointer(type: string, client_x: number): MouseEvent {
+            const event: MouseEvent = new MouseEvent(type, { clientX: client_x, bubbles: true });
+            Object.defineProperty(event, 'pointerId', { value: 1 });
+            return event;
+        }
+
+        it('restaure la largeur enregistrée, bornée', (): void => {
+            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ side_panel_width: 450 }));
+            create();
+            fixture.detectChanges();
+            expect(panel().style.width).toBe('450px');
+
+            fixture.destroy();
+            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ side_panel_width: 5 }));
+            create();
+            fixture.detectChanges();
+            expect(panel().style.width).toBe('320px');
+        });
+
+        it('glisser la poignée vers la gauche élargit le volet et mémorise la largeur au lâcher', (): void => {
+            create();
+            fixture.detectChanges();
+            const handle: HTMLElement = fixture.nativeElement.querySelector('.map-settings-resizer');
+
+            handle.dispatchEvent(pointer('pointerdown', 1000));
+            handle.dispatchEvent(pointer('pointermove', 900));
+            fixture.detectChanges();
+            expect(panel().style.width).toBe('420px');
+            expect(localStorage.getItem('MAP_OPTIONS')).toBeNull();
+
+            handle.dispatchEvent(pointer('pointerup', 900));
+            expect((<MapOptions>JSON.parse(localStorage.getItem('MAP_OPTIONS') as string)).side_panel_width).toBe(420);
+        });
     });
 
     it('falls back to the default options when the stored payload is not valid JSON', (): void => {

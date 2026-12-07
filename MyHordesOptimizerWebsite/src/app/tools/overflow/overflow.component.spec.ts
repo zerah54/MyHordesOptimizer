@@ -19,7 +19,15 @@ import { setTown } from '../../_core/utilities/localstorage.util';
 import { encodeSnapshot, TOOL_SNAPSHOT_PARAM } from '../../_core/utilities/tool-snapshot.util';
 import { ToolPresetsComponent } from '../../_shared/tool-presets/tool-presets.component';
 import { HomeReferentialDTO } from '../../my-town/buildings/planning/home-referential.types';
-import { BuildingPlanContentDTO, BuildingPlanDTO, BuildingPlansDTO, emptyPlanContent } from '../../my-town/buildings/planning/plan.types';
+import {
+    BuildingPlanContentDTO,
+    BuildingPlanDTO,
+    BuildingPlansDTO,
+    BuildingPlanStateDTO,
+    emptyPlanContent,
+    TownDefenseStateDTO
+} from '../../my-town/buildings/planning/plan.types';
+import { PlanDefenseService } from '../../my-town/buildings/planning/plan-defense.service';
 import { OverflowComponent, ScenarioResult } from './overflow.component';
 
 describe('OverflowComponent', (): void => {
@@ -29,6 +37,10 @@ describe('OverflowComponent', (): void => {
     let built_uids: ReadonlySet<string> | null;
     /** Propositions de chantiers renvoyées par la doublure du service. */
     let plans: BuildingPlanDTO[];
+    /** Défense réelle de la ville renvoyée par la doublure du service ; nulle = indisponible. */
+    let town_state: TownDefenseStateDTO | null;
+    /** Défense projetée de chaque proposition, par identifiant. */
+    let projected: Map<number, number>;
     /** Référentiel des maisons de la doublure : habitations niveaux 1 et 2. */
     const HOMES: HomeReferentialDTO = {
         levels: [
@@ -42,6 +54,8 @@ describe('OverflowComponent', (): void => {
         setTown(null);
         built_uids = null;
         plans = [];
+        town_state = null;
+        projected = new Map<number, number>();
         TestBed.configureTestingModule({
             imports: [OverflowComponent],
             providers: [
@@ -50,9 +64,11 @@ describe('OverflowComponent', (): void => {
                 {
                     provide: BuildingPlanService, useValue: {
                         getPlans: (): Observable<BuildingPlansDTO> => of({ plans } as unknown as BuildingPlansDTO),
-                        getHomeReferential: (): Observable<HomeReferentialDTO> => of(HOMES)
+                        getHomeReferential: (): Observable<HomeReferentialDTO> => of(HOMES),
+                        getState: (): Observable<BuildingPlanStateDTO> => of({ buildings: [], defense: town_state })
                     }
-                }
+                },
+                { provide: PlanDefenseService, useValue: { projectedDefense: (plan_id: number): Observable<number | null> => of(projected.get(plan_id) ?? null) } }
             ]
         });
         fixture = TestBed.createComponent(OverflowComponent);
@@ -601,43 +617,138 @@ describe('OverflowComponent', (): void => {
             expect(town_fixture.componentInstance['citizen_defenses']()[0]).toEqual(expect.objectContaining({ label: 'Alice', defense: 10 + 2 + 4 }));
         });
 
-        it('plan de chantiers effectif du jour : ses travaux de maison s\'ajoutent à la défense, case décochable', (): void => {
-            const content: BuildingPlanContentDTO = { ...emptyPlanContent(), citizens: [{ userId: 1, tasks: [{ kind: 'home', level: 2, pa: 4 }] }] };
-            plans = [
-                { id: 1, day: 5, name: 'A', isEffective: true, version: 1, authorId: 1, authorName: 'A', content, lastUpdateInfo: null },
-                { id: 2, day: 6, name: 'B', isEffective: true, version: 1, authorId: 1, authorName: 'A', content: emptyPlanContent(), lastUpdateInfo: null }
-            ];
+        /**
+         * Défense de ville synchronisée.
+         * @param {number} total Total affiché en jeu, veilleurs compris.
+         * @param {number} watchmen Défense des veilleurs.
+         * @returns {TownDefenseStateDTO} État.
+         */
+        const defenseState = (total: number, watchmen: number): TownDefenseStateDTO => ({
+            total, base: null, buildings: null, upgrades: null, items: null, itemsMul: null, citizenHomes: null, citizenGuardians: null,
+            watchmen, souls: null, temp: null, cadavers: null, bonus: null
+        });
+
+        /**
+         * Crée le composant en mode « Ma ville » au jour 5 et répond au préremplissage.
+         * @param {number} house_level Niveau d'habitation d'Alice.
+         * @returns {OverflowComponent} Composant.
+         */
+        const createInTown = (house_level: number = 1): OverflowComponent => {
             setTown(Object.assign(new TownDetails(), {
                 town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
                 is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
             }));
             const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
-            const town_component: OverflowComponent = town_fixture.componentInstance;
             town_fixture.detectChanges();
-            flushTown(town_fixture);
+            flushTown(town_fixture, house_level);
+            return town_fixture.componentInstance;
+        };
 
+        /**
+         * Proposition de chantiers.
+         * @param {number} id Identifiant.
+         * @param {number} day Jour.
+         * @param {BuildingPlanContentDTO} content Contenu.
+         * @returns {BuildingPlanDTO} Proposition.
+         */
+        const planOf = (id: number, day: number, content: BuildingPlanContentDTO = emptyPlanContent()): BuildingPlanDTO =>
+            ({ id, day, name: `P${id}`, isEffective: true, version: 1, authorId: 1, authorName: 'A', content, lastUpdateInfo: null });
+
+        const HOME_WORK: BuildingPlanContentDTO = { ...emptyPlanContent(), citizens: [{ userId: 1, tasks: [{ kind: 'home', level: 2, pa: 4 }] }] };
+
+        it('pré-remplit la défense de ville avec la défense réelle sans les veilleurs, et la défense de veille avec les veilleurs', (): void => {
+            town_state = defenseState(900, 50);
+            const town_component: OverflowComponent = createInTown();
+
+            expect(town_component['town_defense']).toBe(850);
+            expect(town_component['watch_defense']).toBe(50);
+        });
+
+        it('défense réelle indisponible : les défenses saisies restent', (): void => {
+            const town_component: OverflowComponent = createInTown();
+
+            expect(town_component['town_defense']).toBe(300);
+            expect(town_component['watch_defense']).toBe(0);
+        });
+
+        it('le choix de défense ne propose que les plans du jour saisi, à partir du jour courant', (): void => {
+            plans = [planOf(1, 4), planOf(2, 5), planOf(3, 6)];
+            const town_component: OverflowComponent = createInTown();
+
+            expect(town_component['dayPlans']().map((plan: BuildingPlanDTO): number => plan.id)).toEqual([2]);
+            town_component['day'] = 6;
+            expect(town_component['dayPlans']().map((plan: BuildingPlanDTO): number => plan.id)).toEqual([3]);
+            town_component['day'] = 4;
+            expect(town_component['dayPlans']()).toEqual([]);
+        });
+
+        it('choisir un plan reprend sa défense projetée sans les veilleurs, et ajoute ses travaux de maison, case décochable', (): void => {
+            town_state = defenseState(900, 50);
+            plans = [planOf(1, 5, HOME_WORK)];
+            projected.set(1, 1200);
+            const town_component: OverflowComponent = createInTown();
+            expect(town_component['citizen_defenses']()[0].defense).toBe(10 + 2);
+
+            town_component['selectPlan'](1);
+
+            expect(town_component['town_defense']).toBe(1150);
             // Habitation 1 → 2 : +3.
             expect(town_component['citizen_defenses']()[0].defense).toBe(10 + 2 + 3);
-
             town_component['use_plan_homes'] = false;
             town_component['changePlanHomes']();
             expect(town_component['citizen_defenses']()[0].defense).toBe(10 + 2);
         });
 
-        it('plan de chantiers effectif : une habitation de niveau inconnu n\'ajoute rien', (): void => {
-            plans = [{
-                id: 1, day: 5, name: 'A', isEffective: true, version: 1, authorId: 1, authorName: 'A', lastUpdateInfo: null,
-                content: { ...emptyPlanContent(), citizens: [{ userId: 1, tasks: [{ kind: 'home', level: 2, pa: 4 }] }] }
-            }];
-            setTown(Object.assign(new TownDetails(), {
-                town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
-                is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
-            }));
-            const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
-            town_fixture.detectChanges();
-            flushTown(town_fixture, -1);
+        it('revenir à la défense réelle la restaure et retire les travaux de maison du plan', (): void => {
+            town_state = defenseState(900, 50);
+            plans = [planOf(1, 5, HOME_WORK)];
+            projected.set(1, 1200);
+            const town_component: OverflowComponent = createInTown();
+            town_component['selectPlan'](1);
 
-            expect(town_fixture.componentInstance['citizen_defenses']()[0].defense).toBe(10 + 2);
+            town_component['selectPlan'](null);
+
+            expect(town_component['town_defense']).toBe(850);
+            expect(town_component['citizen_defenses']()[0].defense).toBe(10 + 2);
+        });
+
+        it('changer de jour quitte le plan d\'un autre jour et revient à la défense réelle', (): void => {
+            town_state = defenseState(900, 50);
+            plans = [planOf(1, 5, HOME_WORK)];
+            projected.set(1, 1200);
+            const town_component: OverflowComponent = createInTown();
+            town_component['selectPlan'](1);
+
+            town_component['day'] = 6;
+            town_component['changeDay']();
+
+            expect(town_component['selected_plan_id']).toBeNull();
+            expect(town_component['town_defense']).toBe(850);
+        });
+
+        it('plan sans défense projetée : retour à la défense réelle, sans garder celle du plan précédent', (): void => {
+            town_state = defenseState(900, 50);
+            plans = [planOf(1, 5, HOME_WORK), planOf(2, 5)];
+            projected.set(1, 1200);
+            const town_component: OverflowComponent = createInTown();
+            town_component['selectPlan'](1);
+
+            town_component['selectPlan'](2);
+
+            expect(town_component['selected_plan_id']).toBeNull();
+            expect(town_component['town_defense']).toBe(850);
+            expect(town_component['citizen_defenses']()[0].defense).toBe(10 + 2);
+        });
+
+        it('plan choisi : une habitation de niveau inconnu n\'ajoute rien', (): void => {
+            plans = [planOf(1, 5, HOME_WORK)];
+            projected.set(1, 1200);
+            const town_component: OverflowComponent = createInTown(-1);
+
+            town_component['selectPlan'](1);
+
+            expect(town_component['selected_plan_id']).toBe(1);
+            expect(town_component['citizen_defenses']()[0].defense).toBe(10 + 2);
         });
 
         it('recocher restitue les noms et les défenses reconstituées, pas celles saisies entre-temps', (): void => {

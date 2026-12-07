@@ -42,6 +42,10 @@ namespace MyHordesOptimizerApi.Services.Impl.Maps.History
         /// <summary>Case à journaliser : valeurs finales, id en base (null si pas encore insérée), entrée suivie (null si non suivie).</summary>
         private sealed record CellTarget(CellKey Key, MapCell Cell, int? PersistedId, EntityEntry? Entry);
 
+        /// <summary>Propriété de date de relevé : la modifier seule ne justifie pas de suivre la case.</summary>
+        public static bool IsDateOnlyProperty(string propertyName) =>
+            propertyName is nameof(MapCell.IdLastUpdateInfo) or nameof(MapCell.IdFloorLastUpdateInfo);
+
         private static bool IsChanged(EntityEntry entry) => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted;
 
         /// <summary>Valeur de clé suivie (temporaire pour une case ajoutée).</summary>
@@ -126,7 +130,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Maps.History
             foreach (var cellEntry in cellEntries.Values)
             {
                 if (cellEntry.State == EntityState.Added
-                    || (cellEntry.State == EntityState.Modified && cellEntry.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(MapCell.IdLastUpdateInfo))))
+                    || (cellEntry.State == EntityState.Modified && cellEntry.Properties.Any(p => p.IsModified && !IsDateOnlyProperty(p.Metadata.Name))))
                 {
                     AddTracked(cellEntry);
                 }

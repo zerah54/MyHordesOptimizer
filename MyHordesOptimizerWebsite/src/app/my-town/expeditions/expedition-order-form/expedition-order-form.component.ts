@@ -61,8 +61,8 @@ export interface ExpeditionOrderFormExpedition {
     readonly label: string;
 }
 
-/** Qui attendre : le groupe, un citoyen (`user:id`) ou une autre expédition (`expedition:id`). */
-type WaitTarget = 'group' | `user:${number}` | `expedition:${number}`;
+/** Qui attendre : le groupe, une place (`place:id`), une autre expédition (`expedition:id`) ou, pour une ancienne consigne, un citoyen (`user:id`). */
+type WaitTarget = 'group' | `place:${number}` | `user:${number}` | `expedition:${number}`;
 
 export interface ExpeditionOrderFormData {
     /** Case de la consigne, en coordonnées absolues. */
@@ -134,7 +134,6 @@ export class ExpeditionOrderFormComponent {
         .filter((heroic: HeroicActionEnum): boolean => heroic.value.count_in_daily && heroic.value.action !== '');
     protected readonly consumables: Item[];
     protected readonly all_items: Item[];
-    protected readonly wait_targets: readonly ExpeditionOrderFormMember[];
     /** Case actuelle de la consigne, puis les cases du tracé où la déplacer. */
     protected readonly original_cell_key: string;
     protected readonly move_options: readonly CellOption[];
@@ -149,6 +148,7 @@ export class ExpeditionOrderFormComponent {
     protected readonly hero_skill: WritableSignal<string | null>;
     protected readonly target_user_id: WritableSignal<number | null>;
     protected readonly target_expedition_id: WritableSignal<number | null>;
+    protected readonly target_expedition_citizen_id: WritableSignal<number | null>;
     /** Précision libre d'une consigne typée. */
     protected readonly note: WritableSignal<string>;
     /** Places qui portent la consigne ; tableau vide : toute l'expédition. */
@@ -172,6 +172,8 @@ export class ExpeditionOrderFormComponent {
     });
 
     protected readonly wait_target: Signal<WaitTarget> = computed((): WaitTarget => {
+        const place_id: number | null = this.target_expedition_citizen_id();
+        if (place_id !== null) return `place:${place_id}`;
         const expedition_id: number | null = this.target_expedition_id();
         if (expedition_id !== null) return `expedition:${expedition_id}`;
         const user_id: number | null = this.target_user_id();
@@ -195,7 +197,6 @@ export class ExpeditionOrderFormComponent {
         const order: ExpeditionOrder | null = this.data.order;
         this.all_items = [...this.data.items];
         this.consumables = this.all_items.filter(isConsumable);
-        this.wait_targets = this.data.members.filter((member: ExpeditionOrderFormMember): boolean => member.user_id !== null);
         this.original_cell_key = optionKey(this.data.cell, this.data.passage);
         this.original_label = this.data.passage === null ? this.data.cell_label : `${this.data.cell_label} · ${passageLabel(this.data.passage)}`;
         this.move_options = this.data.move_targets.map((target: ExpeditionOrderFormCell): CellOption => ({ key: optionKey(target.cell, target.passage), label: target.label }));
@@ -206,8 +207,14 @@ export class ExpeditionOrderFormComponent {
         this.item_id = signal(order?.item_id ?? null);
         this.quantity = signal(order?.quantity ?? 1);
         this.hero_skill = signal(order?.hero_skill ?? null);
-        this.target_user_id = signal(order?.target_user_id ?? null);
+        // Une ancienne cible citoyen devient la place qui le porte ; sans place, elle est conservée telle quelle.
+        const legacy_user_id: number | null = order?.target_expedition_citizen_id === null || order?.target_expedition_citizen_id === undefined ? order?.target_user_id ?? null : null;
+        const legacy_place: ExpeditionOrderFormMember | undefined = legacy_user_id === null
+            ? undefined
+            : this.data.members.find((member: ExpeditionOrderFormMember): boolean => member.user_id === legacy_user_id);
+        this.target_user_id = signal(legacy_place ? null : order?.target_user_id ?? null);
         this.target_expedition_id = signal(order?.target_expedition_id ?? null);
+        this.target_expedition_citizen_id = signal(order?.target_expedition_citizen_id ?? legacy_place?.id ?? null);
         this.note = signal(order?.kind ? order.note ?? '' : '');
         this.owner_ids = signal(this.data.owner_id !== null ? [this.data.owner_id] : []);
         this.cell_key = signal(this.original_cell_key);
@@ -239,11 +246,12 @@ export class ExpeditionOrderFormComponent {
         }
     }
 
-    /** Cible d'attente choisie : un citoyen ou une expédition, aucun des deux pour le groupe. */
+    /** Cible d'attente choisie : une place, une expédition ou un ancien citoyen ; aucune pour le groupe. */
     protected changeWaitTarget(target: WaitTarget): void {
         const [kind, id]: string[] = target.split(':');
         this.target_user_id.set(kind === 'user' ? Number(id) : null);
         this.target_expedition_id.set(kind === 'expedition' ? Number(id) : null);
+        this.target_expedition_citizen_id.set(kind === 'place' ? Number(id) : null);
     }
 
     protected changeItem(item_id: number | null | undefined): void {
@@ -274,6 +282,7 @@ export class ExpeditionOrderFormComponent {
         order.hero_skill = kind === 'hero' ? this.hero_skill() : null;
         order.target_user_id = kind === 'wait' ? this.target_user_id() : null;
         order.target_expedition_id = kind === 'wait' ? this.target_expedition_id() : null;
+        order.target_expedition_citizen_id = kind === 'wait' ? this.target_expedition_citizen_id() : null;
         order.note = kind === 'text' ? null : this.note().trim() || null;
         this.dialog_ref.close({ action: 'save', order, owner_ids: this.owner_ids() });
     }

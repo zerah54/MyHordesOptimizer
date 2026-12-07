@@ -35,7 +35,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
+import { MatSidenav, MatSidenavContainer, MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import moment from 'moment';
@@ -160,6 +160,10 @@ export class MapComponent implements OnInit, AfterViewInit {
     private static readonly ZOOM_PERSIST_DELAY: number = 250;
     /** En deçà, le geste reste un clic : on ne déplace pas la carte pour trois pixels de tremblement. */
     private static readonly DRAG_THRESHOLD: number = 4;
+    /** Assez large pour la liste des tracés : nom, auteur et longueur sur une ligne. */
+    private static readonly PANEL_WIDTH_DEFAULT: number = 320;
+    private static readonly PANEL_WIDTH_MIN: number = 280;
+    private static readonly PANEL_WIDTH_MAX: number = 900;
 
     private readonly breakpoint_observer: BreakpointObserver = inject(BreakpointObserver);
 
@@ -264,7 +268,8 @@ export class MapComponent implements OnInit, AfterViewInit {
         corners_version: CORNERS_VERSION,
         routes: DEFAULT_ROUTES_DISPLAY,
         spotted_item_uids: [],
-        items_sort: DEFAULT_ITEMS_SORT_MODE
+        items_sort: DEFAULT_ITEMS_SORT_MODE,
+        side_panel_width: MapComponent.PANEL_WIDTH_DEFAULT
     };
 
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
@@ -401,6 +406,7 @@ export class MapComponent implements OnInit, AfterViewInit {
      *  simplement ne rien faire plutôt que de lever. */
     private readonly draw_map: Signal<DrawMapComponent | undefined> = viewChild(DrawMapComponent);
     private readonly sidenav: Signal<MatSidenav | undefined> = viewChild<MatSidenav>('sidenav');
+    private readonly sidenav_container: Signal<MatSidenavContainer | undefined> = viewChild(MatSidenavContainer);
     /** Lien venu de la page Expéditions : fiche d'un tracé (`?route=<id>`) ou saisie d'un nouveau (`?route=new`). */
     private readonly route_request: WritableSignal<number | 'new' | null> = signal(null);
 
@@ -417,6 +423,7 @@ export class MapComponent implements OnInit, AfterViewInit {
     private zoom_persist_handle: ReturnType<typeof setTimeout> | undefined;
     private drag_origin: DragOrigin | null = null;
     private dragging: boolean = false;
+    private panel_resize_origin: PanelResizeOrigin | null = null;
 
     /** Zoom à la molette : `passive: false` est indispensable pour neutraliser le zoom navigateur,
      *  et l'écoute reste hors d'Angular pour ne pas déclencher une détection à chaque cran inutile.
@@ -684,6 +691,26 @@ export class MapComponent implements OnInit, AfterViewInit {
         }));
     }
 
+    /** Ajoute une zone d'âmes marquée sur la case, puis recharge la carte. */
+    protected onSoulZoneAdded(point: MapRoutePoint): void {
+        this.town_service.addSoulZone(point.x, point.y)
+            .pipe(takeUntilDestroyed(this.destroy_ref))
+            .subscribe({
+                next: (): void => this.map_requests.next('latest'),
+                error: (): void => this.snackbar.errorSnackbar($localize`La zone d'âme n'a pas pu être ajoutée.`)
+            });
+    }
+
+    /** Retire la zone d'âmes marquée sur la case, puis recharge la carte. */
+    protected onSoulZoneRemoved(point: MapRoutePoint): void {
+        this.town_service.removeSoulZone(point.x, point.y)
+            .pipe(takeUntilDestroyed(this.destroy_ref))
+            .subscribe({
+                next: (): void => this.map_requests.next('latest'),
+                error: (): void => this.snackbar.errorSnackbar($localize`La zone d'âme n'a pas pu être retirée.`)
+            });
+    }
+
     protected addSpottedItem(item_id: number): void {
         const uid: string | undefined = this.itemUid(item_id);
         if (uid && !this.spotted_item_uids().includes(uid)) {
@@ -914,6 +941,32 @@ export class MapComponent implements OnInit, AfterViewInit {
         }
     }
 
+    /** Début du glisser de la poignée du volet. */
+    protected startPanelResize(event: PointerEvent): void {
+        event.preventDefault();
+        (<HTMLElement>event.currentTarget).setPointerCapture?.(event.pointerId);
+        this.panel_resize_origin = { x: event.clientX, width: this.options().side_panel_width };
+    }
+
+    /** Le volet est à droite : tirer vers la gauche l'élargit. Enregistré seulement au lâcher. */
+    protected resizePanel(event: PointerEvent): void {
+        const origin: PanelResizeOrigin | null = this.panel_resize_origin;
+        if (origin === null) return;
+        // Le CSS plafonne le volet à 85vw : au-delà, la poignée ne suivrait plus le pointeur.
+        const max: number = Math.min(MapComponent.PANEL_WIDTH_MAX, Math.round(window.innerWidth * 0.85));
+        const width: number = Math.min(max, Math.max(MapComponent.PANEL_WIDTH_MIN, Math.round(origin.width + origin.x - event.clientX)));
+        if (width === this.options().side_panel_width) return;
+        this.options.set({ ...this.options(), side_panel_width: width });
+        // En mode « side », la marge de la carte n'est recalculée que sur demande.
+        afterNextRender((): void => this.sidenav_container()?.updateContentMargins(), { injector: this.injector });
+    }
+
+    protected endPanelResize(): void {
+        if (this.panel_resize_origin === null) return;
+        this.panel_resize_origin = null;
+        localStorage.setItem(MapComponent.STORAGE_KEY, JSON.stringify(this.options()));
+    }
+
     protected onSidePanelOpenedChange(opened: boolean): void {
         this.side_panel_opened.set(opened);
         if (!opened) {
@@ -1129,12 +1182,20 @@ export class MapComponent implements OnInit, AfterViewInit {
         merged.routes = sanitizeRoutesDisplay(stored.routes);
         merged.spotted_item_uids = sanitizeSpottedItemUids(stored.spotted_item_uids);
         merged.items_sort = sanitizeItemsSortMode(stored.items_sort);
+        merged.side_panel_width = MapComponent.sanitizePanelWidth(merged.side_panel_width, MapComponent.PANEL_WIDTH_DEFAULT);
         return merged;
     }
 
     private static clampZoom(value: number): number {
         if (!Number.isFinite(value)) return MapComponent.ZOOM_DEFAULT;
         return Math.min(MapComponent.ZOOM_MAX, Math.max(MapComponent.ZOOM_MIN, Math.round(value)));
+    }
+
+    /** Largeur bornée ; une valeur stockée hors bornes ou illisible retombe sur `fallback`. */
+    private static sanitizePanelWidth(value: number, fallback: number): number {
+        if (!Number.isFinite(value)) return fallback;
+        if (value < MapComponent.PANEL_WIDTH_MIN || value > MapComponent.PANEL_WIDTH_MAX) return fallback;
+        return Math.round(value);
     }
 
     /** Doit rester le pendant exact du `clamp()` posé sur `--mho-axis` dans draw-map.component.scss. */
@@ -1149,6 +1210,11 @@ interface DragOrigin {
     scroll_left: number;
     scroll_top: number;
     pointer_id: number;
+}
+
+interface PanelResizeOrigin {
+    x: number;
+    width: number;
 }
 
 interface ZoomAnchor {
@@ -1191,6 +1257,8 @@ export interface MapOptions {
     spotted_item_uids: string[];
     /** Tri des menus d'ajout d'objets de la carte (repérage, zones) : par catégorie ou par quantité sur la carte. */
     items_sort: ItemsSortMode;
+    /** Largeur du volet de droite, en pixels. */
+    side_panel_width: number;
 }
 
 export type DistanceBorderStyle = 'dashed' | 'dotted' | 'solid';

@@ -460,6 +460,38 @@ export class TownService extends GlobalService {
         });
     }
 
+    /** Ajoute une zone d'âmes centrée sur la case donnée. */
+    public addSoulZone(x: number, y: number): Observable<void> {
+        return new Observable((sub: Subscriber<void>) => {
+            super.post<void>(this.API_URL + `/Map/SoulZone?townId=${getTown()?.town_id}`, JSON.stringify({ x, y }))
+                .subscribe({
+                    next: (): void => {
+                        sub.next();
+                        sub.complete();
+                    },
+                    error: (error: HttpErrorResponse): void => {
+                        sub.error(error);
+                    }
+                });
+        });
+    }
+
+    /** Supprime la zone d'âmes centrée sur la case donnée. */
+    public removeSoulZone(x: number, y: number): Observable<void> {
+        return new Observable((sub: Subscriber<void>) => {
+            super.delete<void>(this.API_URL + `/Map/SoulZone?townId=${getTown()?.town_id}&x=${x}&y=${y}`)
+                .subscribe({
+                    next: (): void => {
+                        sub.next();
+                        sub.complete();
+                    },
+                    error: (error: HttpErrorResponse): void => {
+                        sub.error(error);
+                    }
+                });
+        });
+    }
+
     /** Aménagement de la zone pour le camping : ajouts du jour, ou niveau constaté. */
     public saveCampImprovement(update: CampImprovementUpdateDTO): Observable<CampImprovementDTO> {
         return new Observable((sub: Subscriber<CampImprovementDTO>) => {

@@ -32,6 +32,9 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Expeditions
         /// <summary>Autre expédition du jour à attendre, à la place d'un citoyen.</summary>
         public int? TargetExpeditionId { get; set; }
 
+        /// <summary>Place d'expédition à attendre, à la place d'un citoyen.</summary>
+        public int? TargetExpeditionCitizenId { get; set; }
+
         /// <summary>Nom de l'expédition à attendre, en lecture seule ; renseigné par GET expeditions/me.</summary>
         public string? TargetExpeditionLabel { get; set; }
 

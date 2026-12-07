@@ -39,6 +39,9 @@ public partial class LastUpdateInfo
     [InverseProperty("IdLastUpdateInfoNavigation")]
     public virtual ICollection<MapCell> MapCells { get; set; } = new List<MapCell>();
 
+    [InverseProperty("IdFloorLastUpdateInfoNavigation")]
+    public virtual ICollection<MapCell> FloorMapCells { get; set; } = new List<MapCell>();
+
     [InverseProperty("IdScoutEstimationLastUpdateInfoNavigation")]
     public virtual ICollection<MapCell> ScoutEstimationMapCells { get; set; } = new List<MapCell>();
 

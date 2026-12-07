@@ -25,6 +25,8 @@ namespace MyHordesOptimizerApi.MappingProfiles.Maps
                 .ForMember(map => map.TownId, opt => opt.MapFrom(town => town.IdTown))
                 .ForMember(map => map.TownX, opt => opt.MapFrom(town => town.X))
                 .ForMember(map => map.TownY, opt => opt.MapFrom(town => town.Y))
+                // Renseigné par MyHordesFetcherService.GetMap (ISoulZoneService)
+                .ForMember(map => map.SoulZones, opt => opt.Ignore())
                 .ForMember(map => map.WaterWell, opt => opt.MapFrom(town => town.WaterWell));
 
             CreateMap<Town, List<MyHordesOptimizerCellDto>>()
@@ -128,6 +130,7 @@ namespace MyHordesOptimizerApi.MappingProfiles.Maps
                .ForMember(dest => dest.ScoutVisits, opt => opt.Ignore())
                .ForMember(dest => dest.ScoutEstimationZombie, opt => opt.Ignore())
                .ForMember(dest => dest.IdScoutEstimationLastUpdateInfo, opt => opt.Ignore())
+               .ForMember(dest => dest.IdFloorLastUpdateInfo, opt => opt.Ignore())
                .ForMember(dest => dest.X, opt => opt.MapFrom(src => src.X))
                .ForMember(dest => dest.Y, opt => opt.MapFrom(src => src.Y))
                .ForMember(dest => dest.ZoneRegen, opt => opt.Ignore());

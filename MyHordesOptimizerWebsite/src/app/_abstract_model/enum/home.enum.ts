@@ -11,6 +11,7 @@ const LAB_LEVEL_KEY: string = 'laboLevel';
 const REST_LEVEL_KEY: string = 'restLevel';
 const HAS_LOCK_KEY: string = 'hasLock';
 const HAS_FENCE_KEY: string = 'hasFence';
+const BARRICADES_KEY: string = 'barricadeCount';
 
 const HOUSE_LABELS: I18nLabels[] = [
     {
@@ -125,6 +126,12 @@ const HAS_FENCE_DATA: HomeEnumData = {
     img: 'home/fence.gif',
     max_lvl: 1
 };
+/** Nombre de Barricades à clouer posées : pas de plafond en jeu, celui-ci borne seulement la saisie. */
+const BARRICADES_DATA: HomeEnumData = {
+    label: $localize`Barricades à clouer`,
+    img: 'item/item_home_def.gif',
+    max_lvl: 99
+};
 
 
 /** Type de champs de propriétés existants */
@@ -139,6 +146,7 @@ export class HomeEnum extends CommonEnum {
     public static REST_LEVEL: HomeEnum = new HomeEnum(REST_LEVEL_KEY, REST_LEVEL_DATA);
     public static HAS_LOCK: HomeEnum = new HomeEnum(HAS_LOCK_KEY, HAS_LOCK_DATA);
     public static HAS_FENCE: HomeEnum = new HomeEnum(HAS_FENCE_KEY, HAS_FENCE_DATA);
+    public static BARRICADES: HomeEnum = new HomeEnum(BARRICADES_KEY, BARRICADES_DATA);
 
     /**
      * Le constructeur privé empêche la création d'autres instances de cette classe.

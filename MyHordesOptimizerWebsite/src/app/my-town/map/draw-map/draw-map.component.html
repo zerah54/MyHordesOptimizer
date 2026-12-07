@@ -38,6 +38,11 @@
                                   [badges]="orderBadges()"></mho-map-routes-layer>
         }
 
+        @if (soulZones() && soul_icon(); as icon) {
+            <mho-map-souls-layer [width]="x_row().length" [height]="drawed_map().length" [soulZones]="soulZones()"
+                                 [soulIcon]="icon"></mho-map-souls-layer>
+        }
+
         @if (selected(); as selected) {
             <mho-map-cell-details [cell]="selected.cell" [cellHtml]="selected.element" [map]="complete_map"
                                   [allRuins]="allRuins()" [allCitizens]="allCitizens()" [allItems]="allItems()" [spottedItems]="spottedItems()"
@@ -58,4 +63,7 @@
             </div>
         </ng-template>
     </div>
+
+    <mho-map-cell-menu [request]="menu_request()" (soulZoneAdded)="onMenuSoulZoneAdded()" (soulZoneRemoved)="soulZoneRemoved.emit($event)"
+                       (routeCut)="onMenuRouteCut()" (closed)="onMenuClosed()"></mho-map-cell-menu>
 }

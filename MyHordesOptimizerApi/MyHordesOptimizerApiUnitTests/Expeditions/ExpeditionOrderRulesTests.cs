@@ -125,6 +125,30 @@ namespace MyHordesOptimizerApiUnitTests.Expeditions
         }
 
         [Fact]
+        public void Attendre_UnePlace_Accepte()
+        {
+            Validate(new ExpeditionOrder { Kind = ExpeditionOrderKinds.Wait, IdTargetExpeditionCitizen = 9 }).Should().NotThrow();
+        }
+
+        [Fact]
+        public void Attendre_UnePlaceEtUnCitoyen_Refuse()
+        {
+            Validate(new ExpeditionOrder { Kind = ExpeditionOrderKinds.Wait, IdTargetUser = 42, IdTargetExpeditionCitizen = 9 }).Should().Throw<MhoTechnicalException>();
+        }
+
+        [Fact]
+        public void Attendre_UnePlaceEtUneExpedition_Refuse()
+        {
+            Validate(new ExpeditionOrder { Kind = ExpeditionOrderKinds.Wait, IdTargetExpedition = 7, IdTargetExpeditionCitizen = 9 }).Should().Throw<MhoTechnicalException>();
+        }
+
+        [Fact]
+        public void Explorer_AvecPlaceAAttendre_Refuse()
+        {
+            Validate(new ExpeditionOrder { Kind = ExpeditionOrderKinds.Explore, IdTargetExpeditionCitizen = 9 }).Should().Throw<MhoTechnicalException>();
+        }
+
+        [Fact]
         public void TexteLibre_AvecParametreDeConsigneTypee_Refuse()
         {
             Validate(new ExpeditionOrder { Text = "x", IdTargetUser = 42 }).Should().Throw<MhoTechnicalException>();

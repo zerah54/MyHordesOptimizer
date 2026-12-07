@@ -31,6 +31,8 @@ export class ExpeditionOrder extends CommonModel<ExpeditionOrderDTO> {
     public target_user_id: number | null = null;
     /** Autre expédition du jour à attendre, à la place d'un citoyen. */
     public target_expedition_id: number | null = null;
+    /** Place d'expédition à attendre (`CitizenExpedition.id`), à la place d'un citoyen. */
+    public target_expedition_citizen_id: number | null = null;
     /** Précision libre d'une consigne typée, en texte brut. */
     public note: string | null = null;
     /** Passage voulu sur la case (1 = premier) ; `null` : le premier. */
@@ -61,6 +63,7 @@ export class ExpeditionOrder extends CommonModel<ExpeditionOrderDTO> {
             heroSkill: this.hero_skill,
             targetUserId: this.target_user_id,
             targetExpeditionId: this.target_expedition_id,
+            targetExpeditionCitizenId: this.target_expedition_citizen_id,
             note: this.note,
             passage: this.passage
         };
@@ -85,6 +88,7 @@ export class ExpeditionOrder extends CommonModel<ExpeditionOrderDTO> {
             this.hero_skill = dto.heroSkill ?? null;
             this.target_user_id = dto.targetUserId ?? null;
             this.target_expedition_id = dto.targetExpeditionId ?? null;
+            this.target_expedition_citizen_id = dto.targetExpeditionCitizenId ?? null;
             this.note = dto.note ?? null;
             this.passage = dto.passage ?? null;
         }

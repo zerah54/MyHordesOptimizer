@@ -22,6 +22,7 @@ namespace MyHordesOptimizerApi.Extensions.Models.Expeditions
             newOrder.HeroSkill = source.HeroSkill;
             newOrder.IdTargetUser = source.IdTargetUser;
             newOrder.IdTargetExpedition = source.IdTargetExpedition;
+            newOrder.IdTargetExpeditionCitizen = source.IdTargetExpeditionCitizen;
             newOrder.Note = source.Note;
 
             return newOrder;

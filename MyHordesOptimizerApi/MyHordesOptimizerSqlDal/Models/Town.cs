@@ -143,6 +143,9 @@ public partial class Town
     public virtual ICollection<TownCitizenDailyAction> TownCitizenDailyActions { get; set; } = new List<TownCitizenDailyAction>();
 
     [InverseProperty("IdTownNavigation")]
+    public virtual ICollection<MapSoulZone> MapSoulZones { get; set; } = new List<MapSoulZone>();
+
+    [InverseProperty("IdTownNavigation")]
     public virtual ICollection<TownCitizen> TownCitizens { get; set; } = new List<TownCitizen>();
 
     [InverseProperty("IdTownNavigation")]

@@ -5,8 +5,9 @@ import { DailyAction } from '../../../_abstract_model/types/daily-action.class';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { expeditionPaByCitizen } from './budget.util';
 import { TownDefenseFactors } from './defense-gain.util';
-import { BuildingPlanContentDTO } from './plan.types';
-import { BuildingRef, CitizenRef, DayInput, HomeLevelRef } from './plan-evaluation.util';
+import { homeUpgradeRefs } from './home-upgrades.util';
+import { basePlanOf, BuildingPlanContentDTO, emptyPlanContent, PlanCitizenDTO } from './plan.types';
+import { BuildingRef, CitizenRef, DayEvaluation, DayInput, evaluateDays, homeCosts, HomeLevelRef, URBANISM_UID } from './plan-evaluation.util';
 import {
     bankMap,
     buildingLevelsOf,
@@ -25,6 +26,7 @@ import {
     townDefenseFactors,
     workshopLevelOf
 } from './planning-data.util';
+import { expandPoolTasks, PoolTaskContext } from './pool-tasks.util';
 import { ResourceCount } from './resources.util';
 
 /** Données chargées et réglages d'affichage nécessaires à l'assemblage des entrées du calcul. */
@@ -85,6 +87,53 @@ export function buildDayInputs(context: PlanningContext, first_day: number, cont
             buildingLevels: building_levels
         };
     });
+}
+
+/**
+ * Évalue la proposition d'un jour en chaînant depuis le jour courant sur les plans de base, comme la page Chantiers.
+ * @param {PlanningContext} context Données chargées ; `data.plans` fournit les plans de base des jours intermédiaires.
+ * @param {number} current_day Jour courant de la ville.
+ * @param {number} day Jour de la proposition.
+ * @param {BuildingPlanContentDTO} content Contenu de la proposition.
+ * @param {Omit<PoolTaskContext, 'chaos'>} pool Contexte de répartition des consignes globales.
+ * @param {boolean} chaos_today Ville en chaos aujourd'hui.
+ * @returns {DayEvaluation | null} Évaluation du jour ; nulle pour un jour passé.
+ */
+export function evaluatePlanChain(
+    context: PlanningContext, current_day: number, day: number, content: BuildingPlanContentDTO, pool: Omit<PoolTaskContext, 'chaos'>, chaos_today: boolean
+): DayEvaluation | null {
+    if (day < current_day) {
+        return null;
+    }
+    const contents: BuildingPlanContentDTO[] = [];
+    let chaos: boolean = chaos_today;
+    for (let current: number = current_day; current <= day; current++) {
+        const day_content: BuildingPlanContentDTO = current === day ? content : (basePlanOf(context.data.plans.plans, current, content.basePlans)?.content ?? emptyPlanContent());
+        chaos = chaos || (current > current_day && day_content.chaos === true);
+        contents.push(expandPoolTasks(day_content, { ...pool, chaos }));
+    }
+    const evaluations: DayEvaluation[] = evaluateDays(buildDayInputs(context, current_day, contents));
+    return evaluations[evaluations.length - 1] ?? null;
+}
+
+/**
+ * Contexte de répartition des consignes globales d'une proposition, hors chaos.
+ * @param {PlanningStatic} data Données chargées.
+ * @param {BuildingPlanContentDTO} content Contenu de la proposition (bannissements simulés).
+ * @param {string} locale Langue des libellés.
+ * @returns {Omit<PoolTaskContext, 'chaos'>} Citoyens, habitations et améliorations.
+ */
+export function planPoolContext(data: PlanningStatic, content: BuildingPlanContentDTO, locale: string): Omit<PoolTaskContext, 'chaos'> {
+    const citizens: CitizenRef[] = citizenRefs(data.citizens).map((ref: CitizenRef): CitizenRef => {
+        const banned: boolean | null | undefined = content.citizens.find((entry: PlanCitizenDTO): boolean => entry.userId === ref.userId)?.banned;
+        return banned === undefined || banned === null ? ref : { ...ref, banned };
+    });
+    const item_id_by_uid: Map<string, number> = new Map<string, number>(data.items.map((item: Item): [string, number] => [item.uid, item.id]));
+    return {
+        citizens,
+        homes: homeCosts(homeLevelRefs(data.homes, item_id_by_uid, locale), builtUidsOf(data.buildings, data.state.buildings).has(URBANISM_UID)),
+        homeUpgrades: homeUpgradeRefs(data.homes)
+    };
 }
 
 /**

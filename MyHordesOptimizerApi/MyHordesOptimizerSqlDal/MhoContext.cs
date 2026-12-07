@@ -98,6 +98,8 @@ public partial class MhoContext : DbContext
 
     public virtual DbSet<MapHistoryVersion> MapHistoryVersions { get; set; }
 
+    public virtual DbSet<MapSoulZone> MapSoulZones { get; set; }
+
     public virtual DbSet<MapCellHistory> MapCellHistories { get; set; }
 
     public virtual DbSet<MapCitizenHistory> MapCitizenHistories { get; set; }
@@ -490,6 +492,8 @@ public partial class MhoContext : DbContext
 
             entity.HasOne(d => d.IdScoutEstimationLastUpdateInfoNavigation).WithMany(p => p.ScoutEstimationMapCells).HasConstraintName("MapCell_ibfk_4");
 
+            entity.HasOne(d => d.IdFloorLastUpdateInfoNavigation).WithMany(p => p.FloorMapCells).HasConstraintName("MapCell_ibfk_5");
+
             entity.HasOne(d => d.IdRuinNavigation).WithMany(p => p.MapCells).HasConstraintName("MapCell_ibfk_3");
 
             entity.HasOne(d => d.IdTownNavigation).WithMany(p => p.MapCells).HasConstraintName("MapCell_ibfk_1");
@@ -685,6 +689,13 @@ public partial class MhoContext : DbContext
             entity.HasOne(d => d.IdMapHistoryVersionNavigation).WithMany(p => p.MapCellHistories)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("MapCellHistory_ibfk_1");
+        });
+
+        modelBuilder.Entity<MapSoulZone>(entity =>
+        {
+            entity.HasOne(d => d.IdTownNavigation).WithMany(p => p.MapSoulZones)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("MapSoulZone_ibfk_1");
         });
 
         modelBuilder.Entity<MapCitizenHistory>(entity =>

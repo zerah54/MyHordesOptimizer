@@ -11,9 +11,9 @@ const DOUBLE_WEIGHT_ITEM_UIDS: readonly string[] = ['soul_blue_#00', 'soul_blue_
 
 /**
  * Reconstruit la défense de maison d'un citoyen à partir des composantes connues :
- * baseDef + renfort/clôture (citoyens héroïques uniquement) + objets de défense en coffre.
- * Best-effort : additionalDefense/temporaryDefense (bonus d'objets consommés) ne sont pas reconstructibles
- * (pas de source scrapable) — le résultat est un plancher, jamais un plafond.
+ * baseDef + renfort/clôture (citoyens héroïques uniquement) + Barricades à clouer posées + objets de défense en coffre.
+ * Best-effort : d'additionalDefense, seules les Barricades saisies à la main sont reprises, et temporaryDefense n'est pas
+ * reconstructible — le résultat est un plancher, jamais un plafond.
  * @param {Citizen} citizen Citoyen.
  * @param {boolean} [fortified_homes] Chantier « Habitations fortifiées » construit : +4 pour tout citoyen.
  * @returns {number} Défense de maison reconstituée.
@@ -23,7 +23,9 @@ export function computeReconstructedHomeDefense(citizen: Citizen, fortified_home
     const jobDefense: number = isHeroic ? 2 + (citizen.job?.key === JobEnum.GUARDIAN.key ? 1 : 0) : 0;
     const upgradesDefense: number = isHeroic ? computeUpgradesDefense(citizen) : 0;
     const itemDefense: number = computeItemDefense(citizen);
-    return (citizen.house_defense ?? 0) + (fortified_homes ? FORTIFIED_HOMES_BONUS : 0) + jobDefense + upgradesDefense + itemDefense;
+    const barricades: number | boolean | undefined = homeContentValue(citizen, HomeEnum.BARRICADES);
+    const barricadesDefense: number = typeof barricades === 'number' ? Math.max(0, barricades) : 0;
+    return (citizen.house_defense ?? 0) + (fortified_homes ? FORTIFIED_HOMES_BONUS : 0) + jobDefense + upgradesDefense + barricadesDefense + itemDefense;
 }
 
 function computeUpgradesDefense(citizen: Citizen): number {
@@ -53,15 +55,14 @@ function homeContentValue(citizen: Citizen, element: HomeEnum): number | boolean
 
 function computeItemDefense(citizen: Citizen): number {
     const items: Item[] = citizen.chest?.items ?? [];
-    return items
-        .filter((item: Item) => !item.is_broken)
-        .reduce((total: number, item: Item) => {
-            if (item.properties.some((property: Property) => property?.key === Property.DEFENCE.key)) {
-                return total + 1;
-            }
-            if (DOUBLE_WEIGHT_ITEM_UIDS.includes(item.uid)) {
-                return total + 2;
-            }
-            return total;
-        }, 0);
+    // Le jeu écarte les objets de défense cassés, mais compte les âmes cassées ou non.
+    return items.reduce((total: number, item: Item) => {
+        if (!item.is_broken && item.properties.some((property: Property) => property?.key === Property.DEFENCE.key)) {
+            return total + 1;
+        }
+        if (DOUBLE_WEIGHT_ITEM_UIDS.includes(item.uid)) {
+            return total + 2;
+        }
+        return total;
+    }, 0);
 }

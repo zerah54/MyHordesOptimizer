@@ -17,6 +17,9 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Map
 
         public List<MyHordesOptimizerCellDto> Cells { get; set; }
 
+        /// <summary>Zones d'âmes ; null pour une version passée de la carte.</summary>
+        public SoulZonesDto? SoulZones { get; set; }
+
         public MyHordesOptimizerMapDto()
         {
             Cells = new List<MyHordesOptimizerCellDto>();

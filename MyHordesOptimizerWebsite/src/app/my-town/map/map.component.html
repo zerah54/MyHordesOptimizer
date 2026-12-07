@@ -79,13 +79,21 @@
         <mat-sidenav-content #mapContainer class="map-container" mhoScrollAura>
             <mho-draw-map [map]="map()!" [allItems]="all_items()!" [allRuins]="all_ruins()!" [options]="cell_options()"
                           [zoom]="options().zoom" [allCitizens]="all_citizens()!" [routes]="route_drawings()" [orderBadges]="order_badges()"
+                          [soulZones]="map()?.soul_zones ?? null"
                           [routeEditing]="route_editing()" [readOnly]="viewing_past()" [editedCells]="route_editor.cell_keys()"
                           [spottedItems]="spotted_item_ids()" [dump]="dump()"
                           (cellPicked)="onCellPicked($event)" (cellHovered)="onCellHovered($event)" (cellCut)="route_editor.cutAt($event)"
-                          (cellUpdated)="onCellUpdated($event)"></mho-draw-map>
+                          (cellUpdated)="onCellUpdated($event)" (soulZoneAdded)="onSoulZoneAdded($event)"
+                          (soulZoneRemoved)="onSoulZoneRemoved($event)"></mho-draw-map>
         </mat-sidenav-content>
         <mat-sidenav #sidenav class="map-settings" [position]="'end'" [mode]="is_gt_xs() ? 'side' : 'over'"
-                     (openedChange)="onSidePanelOpenedChange($event)">
+                     [style.width.px]="options().side_panel_width" (openedChange)="onSidePanelOpenedChange($event)">
+            @if (is_gt_xs()) {
+                <div class="map-settings-resizer" role="separator" aria-orientation="vertical"
+                     aria-label="Redimensionner le panneau" i18n-aria-label
+                     (pointerdown)="startPanelResize($event)" (pointermove)="resizePanel($event)"
+                     (pointerup)="endPanelResize()" (pointercancel)="endPanelResize()"></div>
+            }
             <div class="settings-header">
                 <h2 class="side-panel-title">
                     @if (side_panel() === 'routes') {

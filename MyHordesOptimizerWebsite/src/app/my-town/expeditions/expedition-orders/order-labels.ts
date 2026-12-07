@@ -79,7 +79,15 @@ export function describeOrder(order: ExpeditionOrder, items: readonly Item[], ci
             img = HORDES_IMG_REPO + JobEnum.SCAVENGER.value.img;
             break;
         case 'wait':
-            if (order.target_expedition_id !== null) {
+            if (order.target_expedition_citizen_id !== null) {
+                rest = '?';
+                for (const expedition of expeditions) {
+                    for (const part of expedition.parts) {
+                        const place: CitizenExpedition | undefined = part.citizens.find((candidate: CitizenExpedition): boolean => candidate.id === order.target_expedition_citizen_id);
+                        if (place) rest = memberLabel(place, part.citizens, citizens);
+                    }
+                }
+            } else if (order.target_expedition_id !== null) {
                 const index: number = expeditions.findIndex((expedition: Expedition): boolean => expedition.id === order.target_expedition_id);
                 rest = index < 0 ? '?' : expeditionLabel(expeditions[index], index);
             } else {
@@ -96,12 +104,14 @@ export function describeOrder(order: ExpeditionOrder, items: readonly Item[], ci
     return { verb: info.verb, rest, html: null, img, icon: img ? null : info.icon, note, text: note ? `${text} — ${note}` : text };
 }
 
-/** Nom d'une place d'expédition : le citoyen placé, sinon « Place n (métier) ». */
-export function memberLabel(member: CitizenExpedition, index: number, citizens: readonly Citizen[]): string {
+/** Nom d'une place : le citoyen placé, sinon « Métier k » ou « Place k », k étant son rang parmi les places de même métier (ou sans métier). */
+export function memberLabel(member: CitizenExpedition, places: readonly CitizenExpedition[], citizens: readonly Citizen[]): string {
     const name: string | undefined = member.citizen_id ? citizens.find((candidate: Citizen): boolean => candidate.id === member.citizen_id)?.name : undefined;
     if (name) return name;
-    const job: string | undefined = member.preinscrit_job ? JobEnum.getByKey<JobEnum>(member.preinscrit_job)?.value.label : undefined;
-    return job ? $localize`Place ${index + 1}:place: (${job}:job:)` : $localize`Place ${index + 1}:place:`;
+    const job_key: string | null = member.preinscrit_job ? member.preinscrit_job : null;
+    const rank: number = places.filter((place: CitizenExpedition): boolean => (place.preinscrit_job || null) === job_key).indexOf(member) + 1;
+    const job: string | undefined = job_key ? JobEnum.getByKey<JobEnum>(job_key)?.value.label : undefined;
+    return job ? $localize`${job}:job: ${rank}:place:` : $localize`Place ${rank}:place:`;
 }
 
 /**

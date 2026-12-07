@@ -72,7 +72,8 @@ const options: MapOptions = {
     corners_version: CORNERS_VERSION,
     routes: DEFAULT_ROUTES_DISPLAY,
     spotted_item_uids: [],
-    items_sort: 'category'
+    items_sort: 'category',
+    side_panel_width: 320
 };
 
 describe('DrawMapComponent', (): void => {
@@ -432,6 +433,7 @@ describe('DrawMapComponent', (): void => {
 
         afterEach((): void => {
             vi.useRealTimers();
+            document.querySelectorAll('.cdk-overlay-container').forEach((overlay: Element): void => { overlay.innerHTML = ''; });
         });
 
         function cellElement(index: number): HTMLElement {
@@ -450,31 +452,153 @@ describe('DrawMapComponent', (): void => {
             }));
         }
 
-        it('cuts on a right-click on the route, without the browser menu', (): void => {
+        function menuTexts(): string[] {
+            return Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]'))
+                .filter((item: HTMLElement): boolean => !item.hidden)
+                .map((item: HTMLElement): string => (item.textContent ?? '').trim());
+        }
+
+        function menuItem(text: string): HTMLElement {
+            return Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]'))
+                .find((item: HTMLElement): boolean => (item.textContent ?? '').trim() === text)!;
+        }
+
+        it('opens the menu on a right-click on the route, without the browser menu, and cuts from it', async (): Promise<void> => {
             const event: MouseEvent = rightClick(0);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(menuTexts()).toEqual(['Ajouter une zone d\'âme', 'Couper le tracé']);
+            expect(cuts).toEqual([]);
+
+            menuItem('Couper le tracé').click();
 
             expect(cuts).toEqual([{ x: 0, y: 0 }]);
-            expect(event.defaultPrevented).toBe(true);
         });
 
-        it('keeps the browser menu off the route, and outside route input', (): void => {
-            expect(rightClick(1).defaultPrevented).toBe(false);
+        it('offers no cut off the route, nor outside route input', async (): Promise<void> => {
+            expect(rightClick(1).defaultPrevented).toBe(true);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(menuTexts()).toEqual(['Ajouter une zone d\'âme']);
 
+            menuItem('Ajouter une zone d\'âme').click();
             fixture.componentRef.setInput('routeEditing', false);
+            fixture.detectChanges();
+            rightClick(0);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(menuTexts()).toEqual(['Ajouter une zone d\'âme']);
+            expect(cuts).toEqual([]);
+        });
+
+        it('keeps the browser menu on a read-only map', (): void => {
+            fixture.componentRef.setInput('routeEditing', false);
+            fixture.componentRef.setInput('readOnly', true);
             fixture.detectChanges();
 
             expect(rightClick(0).defaultPrevented).toBe(false);
-            expect(cuts).toEqual([]);
         });
 
-        it('cuts on a long touch, and the release does not add a destination', (): void => {
+        it('adds a soul zone marked on the clicked cell', async (): Promise<void> => {
+            const added: MapRoutePoint[] = [];
+            fixture.componentInstance.soulZoneAdded.subscribe((point: MapRoutePoint): void => { added.push(point); });
+
+            rightClick(1);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            menuItem('Ajouter une zone d\'âme').click();
+
+            expect(added).toEqual([{ x: 1, y: 0 }]);
+        });
+
+        async function openMenuOn(index: number): Promise<void> {
+            rightClick(index);
+            fixture.detectChanges();
+            await fixture.whenStable();
+        }
+
+        it('removes the soul zone covering the cell, and only offers it there', async (): Promise<void> => {
+            const removed: MapRoutePoint[] = [];
+            fixture.componentInstance.soulZoneRemoved.subscribe((point: MapRoutePoint): void => { removed.push(point); });
+            fixture.componentRef.setInput('soulZones', { zones: [{ x: 0, y: 0, cells: [{ x: 0, y: 0 }] }], found_cells: [] });
+            fixture.detectChanges();
+
+            await openMenuOn(1);
+            expect(menuTexts()).not.toContain('Retirer la zone d\'âme');
+            menuItem('Ajouter une zone d\'âme').click();
+            await fixture.whenStable();
+
+            await openMenuOn(0);
+            expect(menuTexts()).toContain('Retirer la zone d\'âme');
+            menuItem('Retirer la zone d\'âme').click();
+
+            expect(removed).toEqual([{ x: 0, y: 0 }]);
+        });
+
+        it('still offers the removal on a cell eliminated from its zone', async (): Promise<void> => {
+            fixture.componentRef.setInput('soulZones', { zones: [{ x: 1, y: 1, cells: [{ x: 1, y: 1 }] }], found_cells: [] });
+            fixture.detectChanges();
+
+            await openMenuOn(0);
+
+            expect(menuTexts()).toContain('Retirer la zone d\'âme');
+        });
+
+        it('still offers the removal of a zone with no remaining cell, anywhere in its square', async (): Promise<void> => {
+            fixture.componentRef.setInput('soulZones', { zones: [{ x: 1, y: 1, cells: [] }], found_cells: [] });
+            fixture.detectChanges();
+
+            await openMenuOn(1);
+
+            expect(menuTexts()).toContain('Retirer la zone d\'âme');
+        });
+
+        it('does not offer the removal outside the square of a zone', async (): Promise<void> => {
+            fixture.componentRef.setInput('soulZones', { zones: [{ x: 5, y: 5, cells: [{ x: 5, y: 5 }] }], found_cells: [] });
+            fixture.detectChanges();
+
+            await openMenuOn(0);
+
+            expect(menuTexts()).not.toContain('Retirer la zone d\'âme');
+        });
+
+        it('lets the user choose among several zones covering the cell', async (): Promise<void> => {
+            const removed: MapRoutePoint[] = [];
+            fixture.componentInstance.soulZoneRemoved.subscribe((point: MapRoutePoint): void => { removed.push(point); });
+            fixture.componentRef.setInput('soulZones', {
+                zones: [{ x: 1, y: 1, cells: [{ x: 0, y: 0 }] }, { x: 0, y: 1, cells: [{ x: 0, y: 0 }, { x: 1, y: 0 }] }],
+                found_cells: []
+            });
+            fixture.detectChanges();
+
+            rightClick(0);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            menuItem('Retirer la zone d\'âme').click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const zone_items: HTMLElement[] = Array.from(document.querySelectorAll<HTMLElement>('[data-action="remove-soul-zone-item"]'));
+            expect(zone_items.length).toBe(2);
+            expect((zone_items[0].textContent ?? '').trim()).toBe('[1 ; -1]');
+            zone_items[1].click();
+
+            expect(removed).toEqual([{ x: 0, y: 1 }]);
+        });
+
+        it('opens the menu on a long touch, and the release does not add a destination', async (): Promise<void> => {
             vi.useFakeTimers();
             touch('pointerdown', 0);
             vi.advanceTimersByTime(499);
-            expect(cuts).toEqual([]);
+            expect(document.querySelector('.mat-mdc-menu-panel')).toBeNull();
 
-            vi.advanceTimersByTime(1);
-            expect(cuts).toEqual([{ x: 0, y: 0 }]);
+            await vi.advanceTimersByTimeAsync(1);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+            expect(menuTexts()).toEqual(['Ajouter une zone d\'âme', 'Couper le tracé']);
 
             cellElement(0).dispatchEvent(new MouseEvent('click'));
             expect(picks).toEqual([]);
@@ -483,17 +607,16 @@ describe('DrawMapComponent', (): void => {
             touch('pointerup', 0);
             cellElement(0).dispatchEvent(new MouseEvent('click'));
             expect(picks).toEqual([{ x: 0, y: 0, touch: true }]);
-            expect(cuts.length).toBe(1);
         });
 
-        it('cancels the long touch when the finger moves, and ignores cells off the route', (): void => {
+        it('cancels the long touch when the finger moves', (): void => {
             vi.useFakeTimers();
             touch('pointerdown', 0);
             touch('pointermove', 0, 20);
-            touch('pointerdown', 1);
             vi.advanceTimersByTime(1000);
+            fixture.detectChanges();
 
-            expect(cuts).toEqual([]);
+            expect(document.querySelector('.mat-mdc-menu-panel')).toBeNull();
         });
     });
 });

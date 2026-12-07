@@ -34,6 +34,7 @@ interface TestableForm {
     readonly hero_skill: WritableSignal<string | null>;
     readonly target_user_id: WritableSignal<number | null>;
     readonly target_expedition_id: WritableSignal<number | null>;
+    readonly target_expedition_citizen_id: WritableSignal<number | null>;
     readonly wait_target: Signal<string>;
     readonly note: WritableSignal<string>;
     readonly owner_ids: WritableSignal<readonly number[]>;
@@ -304,7 +305,7 @@ describe('ExpeditionOrderFormComponent', (): void => {
         }));
     });
 
-    it('waits for a citizen or for another expedition of the day, never both', (): void => {
+    it('waits for a place or for another expedition of the day, never both', (): void => {
         create(data());
         form.changeKind({ value: 'wait' });
         expect(form.wait_target()).toBe('group');
@@ -312,13 +313,46 @@ describe('ExpeditionOrderFormComponent', (): void => {
         form.changeWaitTarget('expedition:3');
         expect(form.wait_target()).toBe('expedition:3');
         form.save();
-        expect(savedOrder()).toEqual(expect.objectContaining({ kind: 'wait', target_user_id: null, target_expedition_id: 3 }));
+        expect(savedOrder()).toEqual(expect.objectContaining({
+            kind: 'wait', target_user_id: null, target_expedition_id: 3, target_expedition_citizen_id: null
+        }));
 
-        form.changeWaitTarget('user:42');
+        form.changeWaitTarget('place:11');
         expect(form.target_expedition_id()).toBeNull();
-        expect(form.target_user_id()).toBe(42);
+        expect(form.target_expedition_citizen_id()).toBe(11);
+        expect(form.wait_target()).toBe('place:11');
         form.changeWaitTarget('group');
         expect(form.wait_target()).toBe('group');
+    });
+
+    it('offers every place to wait for, including those without a citizen', (): void => {
+        create(data());
+        form.changeKind({ value: 'wait' });
+        form.changeWaitTarget('place:11');
+        form.save();
+
+        expect(savedOrder()).toEqual(expect.objectContaining({
+            kind: 'wait', target_user_id: null, target_expedition_id: null, target_expedition_citizen_id: 11
+        }));
+    });
+
+    it('maps the legacy citizen target of an order to its place, and keeps it when no place holds the citizen', (): void => {
+        create(data({ order: typedOrder('wait', { target_user_id: 43 }), owner_id: 10 }));
+        expect(form.wait_target()).toBe('place:12');
+        form.save();
+        expect(savedOrder()).toEqual(expect.objectContaining({ target_user_id: null, target_expedition_citizen_id: 12 }));
+
+        TestBed.resetTestingModule();
+        create(data({ order: typedOrder('wait', { target_user_id: 99 }), owner_id: 10 }));
+        expect(form.wait_target()).toBe('user:99');
+        form.save();
+        expect(savedOrder()).toEqual(expect.objectContaining({ target_user_id: 99, target_expedition_citizen_id: null }));
+    });
+
+    it('reads the place to wait for of an existing order', (): void => {
+        create(data({ order: typedOrder('wait', { target_expedition_citizen_id: 11 }), owner_id: 10 }));
+
+        expect(form.wait_target()).toBe('place:11');
     });
 
     it('reads the expedition to wait for and the note of an existing order', (): void => {
@@ -363,10 +397,10 @@ describe('ExpeditionOrderFormComponent', (): void => {
     it('edits a copy of the order, keeping its identity, state and position', (): void => {
         const original: ExpeditionOrder = typedOrder('wait', { target_user_id: 42 });
         create(data({ order: original, owner_id: 10 }));
-        expect(form.target_user_id()).toBe(42);
+        expect(form.target_expedition_citizen_id()).toBe(10);
         expect(form.owner_ids()).toEqual([10]);
 
-        form.target_user_id.set(null);
+        form.changeWaitTarget('group');
         form.save();
 
         const order: ExpeditionOrder = savedOrder();

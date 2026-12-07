@@ -8,10 +8,10 @@ import moment from 'moment';
 import { BURIED_RUIN_ID } from '../../../_abstract_model/const';
 import { Imports } from '../../../_abstract_model/types/_types';
 import { Cell } from '../../../_abstract_model/types/cell.class';
-import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
-import { ExpeditionPart, ExpeditionPartRoute } from '../../../_abstract_model/types/expedition-part.class';
+import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
 import { Expedition } from '../../../_abstract_model/types/expedition.class';
+import { ExpeditionPart, ExpeditionPartRoute } from '../../../_abstract_model/types/expedition-part.class';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { mapRouteColorVar, MapRoutePoint } from '../../../_abstract_model/types/map-route.class';
 import { Ruin } from '../../../_abstract_model/types/ruin.class';
@@ -296,9 +296,8 @@ export class ExpeditionRoadbookComponent {
             return { key, owned, scope: $localize`N'importe qui`, is_me: false };
         }
         const citizen: CitizenExpedition = owned.owner.citizen;
-        const position: number = this.part().citizens.indexOf(citizen);
         const is_me: boolean = citizen.citizen_id !== undefined && citizen.citizen_id === this.me();
-        return { key, owned, scope: is_me ? $localize`Moi` : memberLabel(citizen, position, this.citizens()), is_me };
+        return { key, owned, scope: is_me ? $localize`Moi` : memberLabel(citizen, this.part().citizens, this.citizens()), is_me };
     }
 
     private miniCellClasses(cell: Cell | undefined, off_route: boolean): string {

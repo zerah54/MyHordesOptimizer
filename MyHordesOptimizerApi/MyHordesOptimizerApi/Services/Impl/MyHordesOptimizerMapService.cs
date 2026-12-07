@@ -66,6 +66,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             var cell = Mapper.Map<MapCell>(updateRequest);
             cell.IdTown = townId;
             cell.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
+            cell.IdFloorLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
             var cellItems = Mapper.Map<List<MapCellItem>>(updateRequest.Items);
 
             // Les relevés des métiers portent aussi sur les cases adjacentes : on charge

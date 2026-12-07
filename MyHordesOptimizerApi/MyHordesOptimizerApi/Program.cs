@@ -258,6 +258,7 @@ builder.Services.AddSingleton<IMyHordesRuineService, MyHordesRuineService>();
 builder.Services.AddSingleton<IGlossaryService, GlossaryService>();
 builder.Services.AddScoped<IMyHordesOptimizerParametersService, MyHordesOptimizerParametersService>();
 builder.Services.AddScoped<IMyHordesOptimizerMapService, MyHordesOptimizerMapService>();
+builder.Services.AddScoped<MyHordesOptimizerApi.Services.Interfaces.ISoulZoneService, MyHordesOptimizerApi.Services.Impl.Maps.SoulZones.SoulZoneService>();
 builder.Services.AddScoped<IMyHordesOptimizerEstimationService, MyHordesOptimizerEstimationService>();
 builder.Services.AddScoped<IRefinementService, MyHordesOptimizerApi.Services.Impl.Estimations.Refinement.RefinementService>();
 builder.Services.AddScoped<ICampingService, CampingService>();

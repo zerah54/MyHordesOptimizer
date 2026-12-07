@@ -17,6 +17,12 @@ namespace MyHordesOptimizerApiUnitTests.Expeditions
         }
 
         [Fact]
+        public void Copy_GardeLaPlaceAAttendre()
+        {
+            new ExpeditionOrder { Kind = "wait", IdTargetExpeditionCitizen = 9 }.Copy().IdTargetExpeditionCitizen.Should().Be(9);
+        }
+
+        [Fact]
         public void Copy_GardeLePassage()
         {
             new ExpeditionOrder { X = 3, Y = 3, Passage = 2 }.Copy().Passage.Should().Be(2);

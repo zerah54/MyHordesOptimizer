@@ -1,6 +1,7 @@
 import { TownDTO } from '../dto/town.dto';
 import { CommonModel, dtoToModelArray, modelToDtoArray } from './_common.class';
 import { Cell } from './cell.class';
+import { SoulZones, toSoulZones } from './soul-zones.class';
 
 export class Town extends CommonModel<TownDTO> {
 
@@ -15,6 +16,7 @@ export class Town extends CommonModel<TownDTO> {
     private water_well!: number;
     public day!: number;
     public cells!: Cell[];
+    public soul_zones: SoulZones | null = null;
 
     public constructor(dto?: TownDTO | null) {
         super();
@@ -33,7 +35,11 @@ export class Town extends CommonModel<TownDTO> {
             isDoorOpen: this.is_door_open,
             waterWell: this.water_well,
             day: this.day,
-            cells: modelToDtoArray(this.cells)
+            cells: modelToDtoArray(this.cells),
+            soulZones: this.soul_zones === null ? null : {
+                zones: this.soul_zones.zones.map((z) => ({ x: z.x, y: z.y, cells: z.cells.map((c) => ({ x: c.x, y: c.y })) })),
+                foundCells: this.soul_zones.found_cells.map((c) => ({ x: c.x, y: c.y }))
+            }
         };
     }
 
@@ -51,6 +57,7 @@ export class Town extends CommonModel<TownDTO> {
             this.water_well = dto.waterWell;
             this.day = dto.day;
             this.cells = dtoToModelArray(Cell, dto.cells);
+            this.soul_zones = dto.soulZones === null || dto.soulZones === undefined ? null : toSoulZones(dto.soulZones);
         }
     }
 

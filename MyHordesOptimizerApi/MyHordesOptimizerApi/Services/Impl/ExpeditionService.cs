@@ -256,6 +256,32 @@ namespace MyHordesOptimizerApi.Services.Impl
             await DbContext.SaveChangesAsync();
         }
 
+        /// <summary>
+        /// Les consignes copiées attendent encore les places des sources : elles visent leurs copies (parties puis places
+        /// dans l'ordre de la source), null si introuvable. Identifiants attribués par le SaveChanges précédent.
+        /// </summary>
+        private async Task RetargetCopiedWaitPlacesAsync(List<Expedition> sources, List<Expedition> copies)
+        {
+            var copyPlaceIds = sources.Zip(copies)
+                .SelectMany(pair => pair.First.ExpeditionParts.Zip(pair.Second.ExpeditionParts))
+                .SelectMany(parts => parts.First.ExpeditionCitizens.Zip(parts.Second.ExpeditionCitizens))
+                .ToDictionary(places => places.First.IdExpeditionCitizen, places => places.Second.IdExpeditionCitizen);
+            var waitOrders = copies
+                .SelectMany(expedition => expedition.ExpeditionParts)
+                .SelectMany(part => part.IdExpeditionOrders.Concat(part.ExpeditionCitizens.SelectMany(citizen => citizen.ExpeditionOrders)))
+                .Where(order => order.IdTargetExpeditionCitizen.HasValue)
+                .ToList();
+            if (waitOrders.Count == 0)
+            {
+                return;
+            }
+            foreach (var order in waitOrders)
+            {
+                order.IdTargetExpeditionCitizen = copyPlaceIds.TryGetValue(order.IdTargetExpeditionCitizen!.Value, out var copyId) ? copyId : null;
+            }
+            await DbContext.SaveChangesAsync();
+        }
+
         public void DeleteExpedition(int expeditionId)
         {
             EnsureExpeditionWritable(expeditionId);
@@ -340,6 +366,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
             await DbContext.SaveChangesAsync();
             await RetargetCopiedWaitOrdersAsync(modelsFromDb, newExpeditions);
+            await RetargetCopiedWaitPlacesAsync(modelsFromDb, newExpeditions);
             await BumpRouteVersionsAsync(unlinkedRouteIds);
             await transaction.CommitAsync();
             _mapRouteChanges.AddRange(routeCopies.Values.Select(routeCopy => new MapRouteChangeDto { Id = routeCopy.IdMapRoute, Version = routeCopy.Version }));
@@ -381,6 +408,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
             DbContext.Add(copy);
             await DbContext.SaveChangesAsync();
+            await RetargetCopiedWaitPlacesAsync(new List<Expedition> { source }, new List<Expedition> { copy });
             await transaction.CommitAsync();
             _mapRouteChanges.AddRange(routeCopies.Values.Select(routeCopy => new MapRouteChangeDto { Id = routeCopy.IdMapRoute, Version = routeCopy.Version }));
             return Mapper.Map<ExpeditionDto>(copy);
@@ -1125,6 +1153,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             modelFromDto.HeroSkill = null;
             modelFromDto.IdTargetUser = null;
             modelFromDto.IdTargetExpedition = null;
+            modelFromDto.IdTargetExpeditionCitizen = null;
             modelFromDto.Note = null;
             expeditionOrderModel.UpdateAllButKeysProperties(modelFromDto, ignoreNull: true);
             DbContext.Update(expeditionOrderModel);
@@ -1267,6 +1296,12 @@ namespace MyHordesOptimizerApi.Services.Impl
                 {
                     throw new MhoTechnicalException("L'expédition à attendre n'est pas une expédition du même jour de la ville.");
                 }
+            }
+            var targetPlaceIds = orders.Where(order => order.IdTargetExpeditionCitizen.HasValue).Select(order => order.IdTargetExpeditionCitizen!.Value).Distinct().ToList();
+            if (targetPlaceIds.Count > 0
+                && await DbContext.ExpeditionCitizens.CountAsync(place => targetPlaceIds.Contains(place.IdExpeditionCitizen) && place.IdExpeditionPartNavigation!.IdExpedition == idExpedition) != targetPlaceIds.Count)
+            {
+                throw new MhoTechnicalException("La place à attendre n'est pas une place de la même expédition.");
             }
         }
 

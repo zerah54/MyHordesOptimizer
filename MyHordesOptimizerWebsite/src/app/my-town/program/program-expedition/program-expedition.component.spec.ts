@@ -43,7 +43,8 @@ describe('ProgramExpeditionComponent', (): void => {
     let editor: { toggleDone: ReturnType<typeof vi.fn> };
 
     beforeEach((): void => {
-        editor = { toggleDone: vi.fn().mockResolvedValue(undefined) };
+        localStorage.removeItem(ProgramExpeditionComponent.VIEW_STORAGE_KEY);
+        editor ={ toggleDone: vi.fn().mockResolvedValue(undefined) };
         TestBed.configureTestingModule({
             imports: [ProgramExpeditionComponent],
             providers: [
@@ -87,7 +88,24 @@ describe('ProgramExpeditionComponent', (): void => {
         expect(text()).toContain('Bob');
     });
 
-    it('montre le prévu de départ une seule fois pour plusieurs parties', (): void => {
+    it('mémorise la vue choisie pour le prochain affichage', async (): Promise<void> => {
+        const value: Expedition = expedition([part(1, 0, [place(10, ALICE.id), place(11, BOB.id)])]);
+        render(value);
+        await showTeam();
+
+        render(value);
+
+        expect(fixture.nativeElement.querySelectorAll('.member').length).toBe(2);
+    });
+
+    it('ignore une vue mémorisée inconnue', (): void => {
+        localStorage.setItem(ProgramExpeditionComponent.VIEW_STORAGE_KEY, 'oops');
+        render(expedition([part(1, 0, [place(10, ALICE.id), place(11, BOB.id)])]));
+
+        expect(roadbooks()[0].onlyUser()).toBe(ALICE.id);
+    });
+
+    it('montre le prévu de départ une seule fois pour plusieurs parties',(): void => {
         render(expedition([
             part(1, 0, [place(10, ALICE.id, { base_ap: 9 })]),
             part(2, 1, [place(20, ALICE.id)])

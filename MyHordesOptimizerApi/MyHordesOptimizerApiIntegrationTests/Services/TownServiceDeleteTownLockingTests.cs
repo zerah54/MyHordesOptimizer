@@ -130,5 +130,17 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             context.TownAttackSettings.AsNoTracking().Any(s => s.IdTown == townId).Should().BeFalse();
             context.TownAttackRefinements.AsNoTracking().Any(r => r.IdTown == townId).Should().BeFalse();
         }
+
+        [Fact]
+        public void DeleteTown_SupprimeLesZonesDAmes()
+        {
+            var (context, service, _, townId, _) = NewFixture(_factory);
+            context.MapSoulZones.Add(new MapSoulZone { IdTown = townId, X = 5, Y = 7, CreatedAt = DateTime.UtcNow });
+            context.SaveChanges();
+
+            service.DeleteTown(townId);
+
+            context.MapSoulZones.AsNoTracking().Any(z => z.IdTown == townId).Should().BeFalse();
+        }
     }
 }

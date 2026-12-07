@@ -1,14 +1,14 @@
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
 import { PlanningDay, PlanningStatic } from '../../../_abstract_model/services/planning-data.service';
 import { Building } from '../../../_abstract_model/types/building.class';
-import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
-import { ExpeditionPart, ExpeditionPartRoute } from '../../../_abstract_model/types/expedition-part.class';
+import { CitizenExpedition } from '../../../_abstract_model/types/citizen-expedition.class';
 import { Expedition } from '../../../_abstract_model/types/expedition.class';
+import { ExpeditionPart, ExpeditionPartRoute } from '../../../_abstract_model/types/expedition-part.class';
 import { Item } from '../../../_abstract_model/types/item.class';
-import { CitizenRef, DayInput } from './plan-evaluation.util';
-import { buildDayInputs, PlanningContext } from './plan-inputs.util';
 import { BuildingPlanContentDTO, emptyPlanContent } from './plan.types';
+import { CitizenRef, DayEvaluation, DayInput } from './plan-evaluation.util';
+import { buildDayInputs, evaluatePlanChain, PlanningContext, planPoolContext } from './plan-inputs.util';
 
 function wall(): Building {
     return new Building({
@@ -103,5 +103,36 @@ describe('buildDayInputs', (): void => {
         expect(first.homes.get(1)?.resources).toEqual([{ itemId: 5, count: 1 }]);
         expect(first.homeUpgrades.get(HomeEnum.HAS_LOCK.key)?.get(1)).toEqual([{ itemId: 5, count: 2 }]);
         expect(first.content).toBe(empty);
+    });
+});
+
+describe('evaluatePlanChain', (): void => {
+    const empty: BuildingPlanContentDTO = emptyPlanContent();
+
+    it('défense projetée du jour courant : défense synchronisée plus les sources du plan', (): void => {
+        const content: BuildingPlanContentDTO = { ...empty, defenseSources: [{ label: 'Pièges', pa: 0, def: 5, qty: 2 }] };
+        const evaluation: DayEvaluation | null = evaluatePlanChain(context(), 10, 10, content, planPoolContext(context().data, content, 'fr'), false);
+        expect(evaluation?.projectedDefense).toBe(1010);
+    });
+
+    it('jour à venir : chaîne depuis le jour courant, la défense du jour cible suit celle de la veille', (): void => {
+        const content: BuildingPlanContentDTO = { ...empty, defenseSources: [{ label: 'Pièges', pa: 0, def: 5, qty: 2 }] };
+        const today: DayEvaluation | null = evaluatePlanChain(context(), 10, 10, empty, planPoolContext(context().data, empty, 'fr'), false);
+        const tomorrow: DayEvaluation | null = evaluatePlanChain(context(), 10, 11, content, planPoolContext(context().data, content, 'fr'), false);
+        expect(tomorrow?.projectedDefense).toBe((today?.nextDayDefense ?? NaN) + 10);
+    });
+
+    it('jour passé : aucune évaluation', (): void => {
+        expect(evaluatePlanChain(context(), 10, 9, empty, planPoolContext(context().data, empty, 'fr'), false)).toBeNull();
+    });
+});
+
+describe('planPoolContext', (): void => {
+    it('le bannissement du plan l\'emporte sur l\'état réel du citoyen', (): void => {
+        const content: BuildingPlanContentDTO = {
+            ...emptyPlanContent(),
+            citizens: [{ userId: 1, basePaOverride: null, worker: false, ghoul: null, banned: true, tasks: [] }]
+        };
+        expect(planPoolContext(context().data, content, 'fr').citizens[0].banned).toBe(true);
     });
 });

@@ -15,11 +15,14 @@ namespace MyHordesOptimizerApi.Controllers
     public class MyHordesOptimizerMapController : AbstractMyHordesOptimizerControllerBase
     {
         protected IMyHordesOptimizerMapService _mapService { get; private set; }
+        protected ISoulZoneService _soulZoneService { get; private set; }
         public MyHordesOptimizerMapController(ILogger<MyHordesOptimizerMapController> logger,
           IMyHordesOptimizerMapService mapService,
+          ISoulZoneService soulZoneService,
           IUserInfoProvider userKeyProvider) : base(logger, userKeyProvider)
         {
             _mapService = mapService;
+            _soulZoneService = soulZoneService;
         }
 
         /// <summary>
@@ -63,6 +66,38 @@ namespace MyHordesOptimizerApi.Controllers
                 return BadRequest("Invalid camp improvement");
             }
             return _mapService.UpdateCampImprovement(townId.Value, request);
+        }
+
+        /// <summary>Ajoute une zone d'âmes marquée en (x, y), coordonnées absolues ; sans effet si elle existe déjà.</summary>
+        [HttpPost]
+        [Route("SoulZone")]
+        [Authorize]
+        public ActionResult AddSoulZone([FromQuery] int? townId, [FromBody] SoulZoneAnchorDto request)
+        {
+            if (!townId.HasValue)
+            {
+                return BadRequest($"{nameof(townId)} cannot be empty");
+            }
+            if (request == null)
+            {
+                return BadRequest($"{nameof(request)} cannot be empty");
+            }
+            _soulZoneService.Add(townId.Value, request.X, request.Y);
+            return Ok();
+        }
+
+        /// <summary>Retire la zone d'âmes marquée en (x, y), coordonnées absolues ; sans effet si elle est inconnue.</summary>
+        [HttpDelete]
+        [Route("SoulZone")]
+        [Authorize]
+        public ActionResult RemoveSoulZone([FromQuery] int? townId, [FromQuery] int x, [FromQuery] int y)
+        {
+            if (!townId.HasValue)
+            {
+                return BadRequest($"{nameof(townId)} cannot be empty");
+            }
+            _soulZoneService.Remove(townId.Value, x, y);
+            return Ok();
         }
     }
 }
