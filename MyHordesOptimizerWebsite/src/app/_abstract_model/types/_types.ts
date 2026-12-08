@@ -58,8 +58,6 @@ export interface AddMenuGroup {
     items: Item[];
     /** Objets du groupe déjà présents dans la zone d'ajout */
     placed_item_ids: ReadonlySet<number>;
-    /** Modifiable et supprimable (⋮) */
-    manageable: boolean;
 }
 
 export type LogLevel = 'Verbose' | 'Debug' | 'Information' | 'Warning' | 'Error' | 'Fatal';

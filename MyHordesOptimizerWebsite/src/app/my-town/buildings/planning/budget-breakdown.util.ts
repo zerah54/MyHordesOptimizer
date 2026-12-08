@@ -90,7 +90,7 @@ function taskCategory(task: PlanTaskDTO): BudgetCategory {
     if (task.kind === 'action' && task.ref !== undefined && task.ref !== null) {
         return `action:${task.ref}`;
     }
-    return task.kind === 'action' ? 'free' : task.kind;
+    return task.kind === 'action' || task.kind === 'repair' ? 'free' : task.kind;
 }
 
 /**

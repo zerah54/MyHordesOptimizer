@@ -1,5 +1,7 @@
-import { Item } from '../../_abstract_model/types/item.class';
+import { UserWishlistGroupDTO } from '../../_abstract_model/dto/user-wishlist-group.dto';
+import { AddMenuGroup } from '../../_abstract_model/types/_types';
 import { ActionOutcome, ItemActionEffects } from '../../_abstract_model/types/item-action-effects.class';
+import { Item } from '../../_abstract_model/types/item.class';
 
 /**
  * Critère d'appartenance : OU entre les valeurs d'un même critère.
@@ -71,6 +73,28 @@ export function selectGroupItems(
     const catalog: ReadonlyMap<string, Item> = itemCatalog(items);
     return items.filter((item: Item): boolean =>
         !excluded_ids.has(item.id) && (added_ids.has(item.id) || matchesCriteria(item, criteria, catalog)));
+}
+
+/**
+ * Groupes du menu d'ajout : ceux du jeu (clé `game:<clé>`) puis les miens (`user:<id>`).
+ * @param {Item[]} items Catalogue des objets.
+ * @param {UserWishlistGroupDTO[]} my_groups Mes groupes.
+ * @param {ReadonlySet<number>} placed_ids Objets déjà dans la liste visée.
+ * @returns {AddMenuGroup[]} Groupes à proposer.
+ */
+export function addMenuGroups(items: Item[], my_groups: readonly UserWishlistGroupDTO[], placed_ids: ReadonlySet<number>): AddMenuGroup[] {
+    const catalog: ReadonlyMap<string, Item> = itemCatalog(items);
+    const build: (key: string, label: string, section: string, group_items: Item[]) => AddMenuGroup =
+        (key: string, label: string, section: string, group_items: Item[]): AddMenuGroup => ({
+            key, label, section, items: group_items,
+            placed_item_ids: new Set(group_items.filter((item: Item): boolean => placed_ids.has(item.id)).map((item: Item): number => item.id))
+        });
+    return [
+        ...gameWishlistGroups().map((group: GameWishlistGroup): AddMenuGroup => build(`game:${group.key}`, group.label, 'game',
+                                                                                      items.filter((item: Item): boolean => matchesCriteria(item, group.criteria, catalog)))),
+        ...my_groups.map((group: UserWishlistGroupDTO): AddMenuGroup => build(`user:${group.id}`, group.name, 'user',
+                                                                              items.filter((item: Item): boolean => group.itemUids.includes(item.uid))))
+    ];
 }
 
 /** Les 11 groupes du jeu ; libellés évalués à l'appel pour passer par `$localize` à l'exécution. */

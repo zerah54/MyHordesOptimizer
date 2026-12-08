@@ -35,16 +35,16 @@ import { TownContextService } from '../../../_core/services/town-context.service
 import { groupBy } from '../../../_core/utilities/array.util';
 import { getDisplayedXFromArrayX, getDisplayedYFromArrayY } from '../../../_core/utilities/coordinates.util';
 import { getUserId } from '../../../_core/utilities/localstorage.util';
+import { MapOptions } from '../map.component';
 import { MapOrderBadge } from '../map-orders/map-order-badges';
 import { MapRouteDrawing } from '../map-routes/map-route-views';
 import { pointKey } from '../map-routes/route-path.util';
-import { NO_SPOTTED_ITEMS } from '../map-spotted-items';
-import { MapOptions } from '../map.component';
+import { NO_SPOTTED_CELLS, NO_SPOTTED_ITEMS } from '../map-spotted-items';
 import { MapBorderComponent } from './map-border/map-border.component';
-import { MapCellDetailsComponent } from './map-cell-details/map-cell-details.component';
-import { MapCellMenuComponent, MapCellMenuRequest, RemovableSoulZone } from './map-cell-menu/map-cell-menu.component';
 import { MapCellComponent, MapCellSelection } from './map-cell/map-cell.component';
 import { DumpUpgrades, NO_DUMP } from './map-cell/pipes/trash-value.pipe';
+import { MapCellDetailsComponent } from './map-cell-details/map-cell-details.component';
+import { MapCellMenuComponent, MapCellMenuRequest, RemovableSoulZone } from './map-cell-menu/map-cell-menu.component';
 import { MapRoutesLayerComponent } from './map-routes-layer/map-routes-layer.component';
 import { MapSoulsLayerComponent } from './map-souls-layer/map-souls-layer.component';
 import { MapUpdateComponent, MapUpdateData } from './map-update/map-update.component';
@@ -118,6 +118,8 @@ export class DrawMapComponent {
     public readOnly: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     /** Ids des objets à repérer : les cases qui en portent sont mises en valeur, les autres atténuées. */
     public spottedItems: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(NO_SPOTTED_ITEMS);
+    /** Ids des cases repérées pour elles-mêmes (bâtiment, citoyen), mises en valeur comme celles des objets. */
+    public spottedCells: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(NO_SPOTTED_CELLS);
     /** Évolutions de la Décharge, pour la carte « Décharge ». */
     public dump: InputSignal<DumpUpgrades> = input<DumpUpgrades>(NO_DUMP);
 

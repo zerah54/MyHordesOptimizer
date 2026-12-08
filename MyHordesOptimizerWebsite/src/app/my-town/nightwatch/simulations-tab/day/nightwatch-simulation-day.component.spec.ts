@@ -20,7 +20,7 @@ const DOOR: Item = Object.assign(new Item(), { id: 21, uid: 'door_#00', label: {
 const WOOD: Item = Object.assign(new Item(), { id: 22, uid: 'wood_#00', label: { fr: 'Planche', en: 'Wood' }, img: 'item/item_wood.gif', is_heaver: false, category: RESOURCES });
 const ROCK: Item = Object.assign(new Item(), { id: 23, uid: 'rock_#00', label: { fr: 'Pierre', en: 'Rock' }, img: 'item/item_rock.gif', is_heaver: false, category: RESOURCES });
 
-/** Référentiel réduit : le café a un effet de survie, porte et planche n'en ont pas. */
+/** Référentiel réduit : objets de veille connus du site. */
 const REFERENTIAL: NightwatchReferentialDTO = {
     items: {
         20: { defense: 0, usage: 'single', watchImpact: 0.05, isEssential: false },
@@ -36,13 +36,13 @@ const REFERENTIAL: NightwatchReferentialDTO = {
  */
 function simDay(overrides: Partial<SimulationDayView> = {}): SimulationDayView {
     return {
-        day: 10, plan_id: 7, attack: 500, attack_theoretical: false, goal: 500,
+        day: 10, plan_id: 7, attack: 500, real_attack: null, prediction: null, attack_theoretical: false, goal: 500,
         defense: {
             buildings: 100, upgrades: 20, wall: 40, bankDefenseItems: 2, homes: 30, guardians: 5, guardTowerPa: 0, souls: 1,
             cemetery: 2, eveningVote: 0, dumpContribution: 0, fddCoefficient: 1.5, adLevel: -1
         },
         remaining: 120, watch_defense: 80, offered: { slots: 4, slots_known: true, heavy: 1 }, stock: { 22: 3, 999: 1 },
-        verdict: { covered: false, missing_watchers: 2 }, watchers: [], outcome: NO_WATCH_OUTCOME,
+        verdict: { covered: false, missing_watchers: 2 }, watchers: [], candidate_risks: new Map<number, number>(), outcome: NO_WATCH_OUTCOME,
         ...overrides
     };
 }
@@ -158,6 +158,27 @@ describe('NightwatchSimulationDayComponent', (): void => {
         expect(text(root().querySelector('label[for="sim-attack"]'))).not.toContain('(théorique)');
     });
 
+    it('jour passé avec attaque réelle : mho-past-attack à la place du champ, sans mention théorique', async (): Promise<void> => {
+        await render({}, { attack: 412, real_attack: 412, prediction: { attack: 398, kind: 'refined' } });
+
+        expect(root().querySelector('mho-past-attack [data-field="real-attack"]')?.textContent).toContain('412');
+        expect(root().querySelector('input[data-field="attack"]')).toBeNull();
+        expect(text(root().querySelector('.lines'))).not.toContain('(théorique)');
+        expect(text(root().querySelector('.line .label'))).toBe('Attaque réelle');
+    });
+
+    it('jour passé avec attaque réelle : la ligne reste non modifiée malgré une surcharge', async (): Promise<void> => {
+        await render({ attackOverride: 500 }, { attack: 412, real_attack: 412 });
+
+        expect(root().querySelector('.line.edited')).toBeNull();
+    });
+
+    it('jour sans attaque réelle : la ligne est marquée modifiée par une surcharge', async (): Promise<void> => {
+        await render({ attackOverride: 500 });
+
+        expect(root().querySelector('.line.edited')).not.toBeNull();
+    });
+
     it('attaque théorique : signalée à côté du libellé et de l\'objectif replié', async (): Promise<void> => {
         await render({}, { attack: 1464, attack_theoretical: true });
         expect(text(root().querySelector('label[for="sim-attack"]'))).toContain('(théorique)');
@@ -176,62 +197,6 @@ describe('NightwatchSimulationDayComponent', (): void => {
         expect(fake.actions.setAllowedOverflow).toHaveBeenCalledWith(10);
         expect(fake.actions.setAttackReduction).toHaveBeenCalledWith(null);
         expect(fake.actions.setReactorDamage).toHaveBeenCalledWith(50);
-    });
-
-    it('blessure et terreur par veilleur, chances de la nuit du jour', async (): Promise<void> => {
-        await render({ watchers: [{ userId: 3, statuses: [], items: {}, hasDiscourse: false }] }, {
-            watchers: [{ user_id: 3, risk: 0.08, defense: 10, outcome: { death: 0.08, wound: 0.2392, terror: 0.1564 } }],
-            outcome: { death: 0.08, wound: 0.2392, terror: 0.1564 }
-        });
-
-        const card: HTMLElement | null = root().querySelector('[data-watcher="3"]');
-        expect(text(card?.querySelector('[data-field="wound"]') ?? null)).toContain('23.92 %');
-        expect(text(card?.querySelector('[data-field="terror"]') ?? null)).toContain('15.64 %');
-        expect(text(root().querySelector('[data-field="night-death"]'))).toContain('8 %');
-        expect(text(root().querySelector('[data-field="night-wound"]'))).toContain('23.92 %');
-        expect(text(root().querySelector('[data-field="night-terror"]'))).toContain('15.64 %');
-    });
-
-    it('liste d’ajout : les moins exposés en tête, avec leur risque', async (): Promise<void> => {
-        await render();
-        fake.candidate_risks.set(new Map<number, number>([[1, 0.12], [2, 0.28], [3, 0.08]]));
-        fixture.detectChanges();
-
-        root().querySelector<HTMLElement>('mat-select[data-field="add-watcher"] .mat-mdc-select-trigger')?.click();
-        fixture.detectChanges();
-        await fixture.whenStable();
-
-        expect(Array.from(document.querySelectorAll<HTMLElement>('mat-option')).map((option: HTMLElement): string => text(option)))
-            .toEqual(['Chloé 8 %', 'Alice 12 %', 'Bob 28 %']);
-    });
-
-    it('veilleurs : une fiche par veilleur (défense, risque), retrait ; ajout par la liste des autres citoyens', async (): Promise<void> => {
-        await render({ watchers: [{ userId: 3, statuses: [], items: {}, hasDiscourse: false }] }, { watchers: [{ user_id: 3, risk: 0.125, defense: 42, outcome: NO_WATCH_OUTCOME }] });
-
-        const card: HTMLElement | null = root().querySelector('[data-watcher="3"]');
-        expect(text(card)).toContain('Chloé');
-        expect(text(card?.querySelector('[data-field="defense"]') ?? null)).toContain('42');
-        expect(text(card?.querySelector('[data-field="risk"]') ?? null)).toContain('12.5 %');
-        card?.querySelector<HTMLButtonElement>('button[data-action="remove-watcher"]')?.click();
-        expect(fake.actions.removeWatcher).toHaveBeenCalledWith(3);
-
-        root().querySelector<HTMLElement>('mat-select[data-field="add-watcher"] .mat-mdc-select-trigger')?.click();
-        fixture.detectChanges();
-        await fixture.whenStable();
-        const options: HTMLElement[] = Array.from(document.querySelectorAll<HTMLElement>('mat-option'));
-        expect(options.map((option: HTMLElement): string => text(option))).toEqual(['Alice', 'Bob']);
-        options[0].click();
-        expect(fake.actions.addWatcher).toHaveBeenCalledWith(1);
-    });
-
-    it('objets de survie d\'un veilleur : seuls ceux à watchImpact non nul, ajout → setSurvivalItem (le stuff global suit)', async (): Promise<void> => {
-        await render({ watchers: [{ userId: 1, statuses: [], items: { 20: 1, 22: 1 }, hasDiscourse: false }] });
-
-        const survival: ListElementAddRemoveComponent = bag('survival-1');
-        expect((survival.lists()[0].list as Item[]).map((item: Item): number => item.id)).toEqual([20]);
-        expect((survival.currentList() as Item[]).map((item: Item): number => item.id)).toEqual([20]);
-        survival.add.emit(20);
-        expect(fake.actions.setSurvivalItem).toHaveBeenCalledWith(1, 20, 2);
     });
 
     it('stuff global : ajout et retrait → setGlobalItem', async (): Promise<void> => {
@@ -280,12 +245,15 @@ describe('NightwatchSimulationDayComponent', (): void => {
         expect(text(root().querySelector('[data-alert="heavy"]'))).toContain('Anomalie dans l\'équipement : Trop d\'encombrants');
     });
 
-    it('affiche reste à couvrir, défense de la veille et verdict', async (): Promise<void> => {
-        await render();
+    it('ne rend ni les indicateurs ni le panneau « Veilleurs » (portés par le tableau et l’onglet Plan)', async (): Promise<void> => {
+        await render({ watchers: [{ userId: 3, statuses: [], items: {}, hasDiscourse: false }] });
 
-        expect(text(root().querySelector('[data-field="remaining"]'))).toContain('120');
-        expect(text(root().querySelector('[data-field="watch-defense"]'))).toContain('80');
-        expect(text(root().querySelector('[data-field="verdict"]'))).toContain('Manque 2 veilleurs');
+        expect(root().querySelector('.kpis')).toBeNull();
+        expect(root().querySelector('[data-field="verdict"]')).toBeNull();
+        expect(root().querySelector('[data-watcher]')).toBeNull();
+        expect(root().querySelector('[data-field="add-watcher"]')).toBeNull();
+        expect(Array.from(root().querySelectorAll('mat-panel-title')).map((title: Element): string => text(title)))
+            .toEqual(['Attaque', 'Défense de la ville', 'Stuff de la nuit', 'Stock restant']);
     });
 
     it('stock restant : objets connus seulement', async (): Promise<void> => {

@@ -1,12 +1,11 @@
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, of, switchMap } from 'rxjs';
+import { catchError, Observable, of } from 'rxjs';
 
-import { DayAttack, PlanningDataService, PlanningDay, PlanningStatic } from '../../_abstract_model/services/planning-data.service';
-import { BuildingPlanDTO } from '../buildings/planning/plan.types';
+import { DayAttack, PlanningDataService } from '../../_abstract_model/services/planning-data.service';
 
-const UNKNOWN_ATTACK: DayAttack = { attack: null, theoretical: false };
+const UNKNOWN_ATTACK: DayAttack = { attack: null, kind: null };
 
-/** Attaque d'un jour, lue comme le plan de chantiers : surcharge du plan de chantiers effectif, sinon attaque du jour du site (affinée, calculée, estimée ou théorique). */
+/** Attaque d'un jour lue par le site (affinée, calculée, estimée ou théorique) ; la surcharge des Chantiers est appliquée par le store. */
 @Injectable({ providedIn: 'root' })
 export class NightwatchAttackService {
 
@@ -18,15 +17,6 @@ export class NightwatchAttackService {
      * @returns {Observable<DayAttack>} Émet une fois ; attaque nulle seulement en cas d'échec de chargement.
      */
     public attackOfDay(day: number): Observable<DayAttack> {
-        return this.data_service.loadStatic().pipe(
-            switchMap((data: PlanningStatic): Observable<DayAttack> => {
-                const override: number | null | undefined = data.plans.plans
-                    .find((plan: BuildingPlanDTO): boolean => plan.day === day && plan.isEffective)?.content.attackOverride;
-                return override !== null && override !== undefined
-                    ? of({ attack: override, theoretical: false })
-                    : this.data_service.loadDay(day).pipe(map((loaded: PlanningDay): DayAttack => ({ attack: loaded.attack, theoretical: loaded.attack_theoretical })));
-            }),
-            catchError((): Observable<DayAttack> => of(UNKNOWN_ATTACK))
-        );
+        return this.data_service.attackOf(day).pipe(catchError((): Observable<DayAttack> => of(UNKNOWN_ATTACK)));
     }
 }

@@ -123,6 +123,8 @@ export class PlanningTreeDrawerComponent {
     /** Débloqués seulement par défaut, sauf en Pandémonium où l'on règle le niveau de plan des chantiers non débloqués. */
     protected readonly unlocked_only: WritableSignal<boolean> = signal(!this.hard_mode);
     protected readonly hide_built: WritableSignal<boolean> = signal(false);
+    /** Seulement les chantiers construits à réparer. */
+    protected readonly repairs_only: WritableSignal<boolean> = signal(false);
     /** Ressource requise par les chantiers affichés, nulle sans filtre. */
     protected readonly resource_filter: WritableSignal<number | null> = signal<number | null>(null);
     protected readonly resource_query: WritableSignal<string> = signal('');
@@ -299,6 +301,9 @@ export class PlanningTreeDrawerComponent {
         }
         const item_id: number | null = this.resource_filter();
         if (item_id !== null && !row.resources.some((resource: ResourceView): boolean => resource.itemId === item_id)) {
+            return false;
+        }
+        if (this.repairs_only() && !(row.state === 'built' && row.life < row.maxLife)) {
             return false;
         }
         return !(this.hide_built() && row.state === 'built');

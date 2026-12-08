@@ -41,7 +41,7 @@ import { DailyActionEnum, displayableDailyActions, isDailyActionAvailable } from
 import { HeroicActionEnum } from '../../../_abstract_model/enum/heroic-action.enum';
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
 import { JobEnum } from '../../../_abstract_model/enum/job.enum';
-import { StatusEnum } from '../../../_abstract_model/enum/status.enum';
+import { GOOD_SMELL_STATUS, StatusEnum } from '../../../_abstract_model/enum/status.enum';
 import { StandardColumn } from '../../../_abstract_model/interfaces';
 import { ApiService } from '../../../_abstract_model/services/api.service';
 import { BuiltBuildingsService } from '../../../_abstract_model/services/built-buildings.service';
@@ -176,6 +176,9 @@ export class CitizensListComponent implements OnInit {
     protected readonly daily_action_keys: Signal<DailyActionEnum[]> = computed((): DailyActionEnum[] =>
         this.built_daily_actions().filter((action: DailyActionEnum): boolean =>
             action.value.home_upgrade === undefined || this.alive_citizens().some((citizen: Citizen): boolean => isDailyActionAvailable(action, citizen))));
+    /** Actions quotidiennes en colonne ou en bande : le bain est affiché dans les états (good_smell). */
+    protected readonly daily_action_columns: Signal<DailyActionEnum[]> = computed((): DailyActionEnum[] =>
+        this.daily_action_keys().filter((action: DailyActionEnum): boolean => action !== DailyActionEnum.HOME_POOL));
     /** Toutes les actions héroïques possibles, ordonnées (booléens puis niveaux) : pilotent les colonnes du mode étendu. */
     protected readonly heroic_actions_all: readonly HeroicActionEnum[] = HEROIC_FIELDS;
     /** Champs de la maison, le niveau d'habitation en tête : pilotent les colonnes du mode étendu. */
@@ -225,16 +228,16 @@ export class CitizensListComponent implements OnInit {
     /** La liste des listes disponibles dans le coffre */
     protected chest_lists: ListForAddRemove[] = [];
     /** La liste des listes disponibles dans les status */
-    protected readonly status_lists: ListForAddRemove[] = [
-        { label: $localize`Tous`, list: this.all_status }
-    ];
+    protected readonly status_lists: Signal<ListForAddRemove[]> = computed((): ListForAddRemove[] => [
+        { label: $localize`Tous`, list: this.built_daily_actions().includes(DailyActionEnum.HOME_POOL) ? [...this.all_status, GOOD_SMELL_STATUS] : this.all_status }
+    ]);
     private sort: Signal<MatSort | undefined> = viewChild(MatSort);
     /** Colonnes affichées en mode « groupé » (regroupées par type ; immunité en colonne dédiée pour le tri). */
     private readonly grouped_columns: string[] = ['avatar_name', 'etats_sac', 'immune', 'daily_actions', 'heroic_actions', 'home', 'hero_skills', 'camping', SHOES_EQUIPPED_ID, 'last_update'];
     /** Colonnes affichées en mode « colonnes » (une par champ). */
     private readonly per_field_columns: Signal<string[]> = computed((): string[] => [
         'job', 'town_roles', 'avatar_name', 'sac', 'coffre', 'etats', 'immune',
-        ...this.daily_action_keys().map((action: DailyActionEnum): string => 'daily_' + action.key),
+        ...this.daily_action_columns().map((action: DailyActionEnum): string => 'daily_' + action.key),
         ...this.heroic_actions_all.map((action: HeroicActionEnum): string => 'heroic_' + action.key),
         ...this.home_all.map((home: HomeEnum): string => 'home_' + home.key),
         ...HERO_SKILL_FAMILIES.map((family: HeroSkillFamilyInfo): string => HERO_SKILL_ID_PREFIX + family.key),
@@ -708,6 +711,10 @@ export class CitizensListComponent implements OnInit {
      * @param {number} status_key
      */
     protected addStatus(citizen_id: number, status_key: string): void {
+        if (status_key === GOOD_SMELL_STATUS.key) {
+            this.saveDailyAction(DailyActionEnum.HOME_POOL.key, true, citizen_id);
+            return;
+        }
         const citizen: Citizen | undefined = this.citizen_list.data.find((citizen: Citizen) => citizen.id === citizen_id);
         if (citizen && citizen.status) {
             citizen.status.icons = [...citizen.status.icons, <StatusEnum>this.all_status.find((status: StatusEnum) => status?.key === status_key)];
@@ -735,6 +742,10 @@ export class CitizensListComponent implements OnInit {
      * @param {number} status_key
      */
     protected removeStatus(citizen_id: number, status_key: string): void {
+        if (status_key === GOOD_SMELL_STATUS.key) {
+            this.saveDailyAction(DailyActionEnum.HOME_POOL.key, false, citizen_id);
+            return;
+        }
         const citizen: Citizen | undefined = this.citizen_list.data.find((citizen: Citizen) => citizen.id === citizen_id);
         if (citizen && citizen.status) {
             const existing_status_index: number | undefined = citizen.status.icons.findIndex((status: StatusEnum) => status?.key === status_key);
@@ -764,6 +775,7 @@ export class CitizensListComponent implements OnInit {
      */
     protected emptyStatus(citizen_id: number): void {
         const citizen: Citizen | undefined = this.citizen_list.data.find((citizen: Citizen) => citizen.id === citizen_id);
+        if (citizen && this.hasBathedToday(citizen)) this.saveDailyAction(DailyActionEnum.HOME_POOL.key, false, citizen_id);
         if (citizen && citizen.status) {
             citizen.status.icons = [];
             this.town_service
@@ -850,6 +862,17 @@ export class CitizensListComponent implements OnInit {
                     }
                 });
         }
+    }
+
+    /** États affichés d'un citoyen : ceux enregistrés, plus good_smell s'il a pris son bain aujourd'hui. */
+    protected statusIcons(citizen: Citizen): StatusEnum[] {
+        const icons: StatusEnum[] = citizen.status?.icons ?? [];
+        return this.hasBathedToday(citizen) ? [...icons, GOOD_SMELL_STATUS] : icons;
+    }
+
+    /** Bain pris aujourd'hui (action quotidienne `home_pool` du jour). */
+    private hasBathedToday(citizen: Citizen): boolean {
+        return !!this.daily_action_pipe.transform(citizen.daily_actions, this.current_day, DailyActionEnum.HOME_POOL.key);
     }
 
     /** Résout la valeur courante d'une action pour un citoyen — même forme que getHeroicAction/getHomeUpgrade ; nul si sa maison ou son sac ne permet pas l'action. */

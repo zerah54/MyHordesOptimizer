@@ -27,6 +27,7 @@ import {
     workshopLevelOf
 } from './planning-data.util';
 import { expandPoolTasks, PoolTaskContext } from './pool-tasks.util';
+import { manufactureAfter, ManufactureRef, manufactureRefOf, REPAIR_KIT_UIDS } from './repair-task.util';
 import { ResourceCount } from './resources.util';
 
 /** Données chargées et réglages d'affichage nécessaires à l'assemblage des entrées du calcul. */
@@ -79,6 +80,7 @@ export function buildDayInputs(context: PlanningContext, first_day: number, cont
             baseDefense: data.state.defense?.total ?? 0,
             temporaryDefense: data.state.defense?.temp ?? 0,
             guardTowerDone: index === 0 ? guardTowerDoneIds(data.citizens, first_day) : new Set<number>(),
+            greenKitItemId: item_id_by_uid.get(REPAIR_KIT_UIDS.green) ?? null,
             homes,
             homeUpgrades: home_upgrades,
             hardMode: context.hard_mode,
@@ -108,10 +110,12 @@ export function evaluatePlanChain(
     }
     const contents: BuildingPlanContentDTO[] = [];
     let chaos: boolean = chaos_today;
+    let manufacture: ManufactureRef | null = pool.manufacture ?? null;
     for (let current: number = current_day; current <= day; current++) {
         const day_content: BuildingPlanContentDTO = current === day ? content : (basePlanOf(context.data.plans.plans, current, content.basePlans)?.content ?? emptyPlanContent());
         chaos = chaos || (current > current_day && day_content.chaos === true);
-        contents.push(expandPoolTasks(day_content, { ...pool, chaos }));
+        contents.push(expandPoolTasks(day_content, { ...pool, chaos, manufacture }));
+        manufacture = manufactureAfter(manufacture, day_content);
     }
     const evaluations: DayEvaluation[] = evaluateDays(buildDayInputs(context, current_day, contents));
     return evaluations[evaluations.length - 1] ?? null;
@@ -122,7 +126,7 @@ export function evaluatePlanChain(
  * @param {PlanningStatic} data Données chargées.
  * @param {BuildingPlanContentDTO} content Contenu de la proposition (bannissements simulés).
  * @param {string} locale Langue des libellés.
- * @returns {Omit<PoolTaskContext, 'chaos'>} Citoyens, habitations et améliorations.
+ * @returns {Omit<PoolTaskContext, 'chaos'>} Citoyens, habitations, améliorations et Manufacture synchronisée.
  */
 export function planPoolContext(data: PlanningStatic, content: BuildingPlanContentDTO, locale: string): Omit<PoolTaskContext, 'chaos'> {
     const citizens: CitizenRef[] = citizenRefs(data.citizens).map((ref: CitizenRef): CitizenRef => {
@@ -133,7 +137,8 @@ export function planPoolContext(data: PlanningStatic, content: BuildingPlanConte
     return {
         citizens,
         homes: homeCosts(homeLevelRefs(data.homes, item_id_by_uid, locale), builtUidsOf(data.buildings, data.state.buildings).has(URBANISM_UID)),
-        homeUpgrades: homeUpgradeRefs(data.homes)
+        homeUpgrades: homeUpgradeRefs(data.homes),
+        manufacture: manufactureRefOf(data.buildings, data.state.buildings)
     };
 }
 

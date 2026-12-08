@@ -90,6 +90,9 @@ export function taskLabel(task: PlanTaskDTO, homes: ReadonlyMap<number, HomeLeve
         const label: string = DailyActionEnum.getByKey<DailyActionEnum>(task.ref ?? '')?.getLabel() ?? task.ref ?? '—';
         return typeof task.count === 'number' && task.count > 1 ? `${label} ×${task.count}` : label;
     }
+    if (task.kind === 'repair') {
+        return $localize`Réparer des objets ×${task.count ?? 0}:count:`;
+    }
     const upgrade: HomeEnum | undefined = task.kind === 'homeUpgrade' && typeof task.ref === 'string' ? HomeEnum.getByKey<HomeEnum>(task.ref) : undefined;
     if (upgrade !== undefined) {
         return upgrade.value.max_lvl > 1 && typeof task.level === 'number' ? `${upgrade.getLabel()} ${$localize`niv.`} ${task.level}` : upgrade.getLabel();

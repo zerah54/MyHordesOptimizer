@@ -6,7 +6,7 @@ import { By } from '@angular/platform-browser';
 import { HORDES_IMG_REPO } from '../../_abstract_model/const';
 import { Property } from '../../_abstract_model/enum/property.enum';
 import { StatusEnum } from '../../_abstract_model/enum/status.enum';
-import { ListForAddRemove } from '../../_abstract_model/types/_types';
+import { AddMenuGroup, ListForAddRemove } from '../../_abstract_model/types/_types';
 import { Item } from '../../_abstract_model/types/item.class';
 import { ItemsSortMode } from './items-sort-mode';
 import { ListElementAddRemoveComponent } from './list-element-add-remove.component';
@@ -235,6 +235,24 @@ describe('ListElementAddRemoveComponent', (): void => {
         const menuAdd: MenuAddComponent = fixture.debugElement.query(By.directive(MenuAddComponent)).componentInstance;
         expect(menuAdd.keepOpen()).toBe(true);
         expect(menuAdd.lists()).toBe(lists);
+    });
+
+    it('forwards groups to menu-add and re-emits its addGroup and manageGroups', (): void => {
+        const groups: AddMenuGroup[] = [{ key: 'game:water', label: 'Eau', section: 'game', items: [createItem(1)], placed_item_ids: new Set() }];
+        const added: string[] = [];
+        let managed: number = 0;
+        fixture.componentInstance.addGroup.subscribe((key: string): number => added.push(key));
+        fixture.componentInstance.manageGroups.subscribe((): number => managed++);
+        setInputs();
+        fixture.componentRef.setInput('groups', groups);
+        fixture.detectChanges();
+
+        const menuAdd: MenuAddComponent = fixture.debugElement.query(By.directive(MenuAddComponent)).componentInstance;
+        expect(menuAdd.groups()).toBe(groups);
+        menuAdd.addGroup.emit('game:water');
+        expect(added).toEqual(['game:water']);
+        menuAdd.manageGroups.emit();
+        expect(managed).toBe(1);
     });
 
     it('does not keep menu-add open by default', (): void => {

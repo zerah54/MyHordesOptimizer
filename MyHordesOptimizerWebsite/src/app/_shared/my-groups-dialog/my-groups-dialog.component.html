@@ -1,0 +1,175 @@
+@if (edited(); as edited) {
+    <h2 mat-dialog-title>
+        @if (edited.id === null) {
+            <ng-container i18n>Nouveau groupe</ng-container>
+        } @else {
+            <ng-container i18n>Modifier le groupe</ng-container>
+        }
+    </h2>
+    <div mat-dialog-content class="group-editor">
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n>Nom du groupe</mat-label>
+            <input matInput type="text" [ngModel]="name()" (ngModelChange)="name.set($event)">
+        </mat-form-field>
+        @for (kind of kinds(); track kind; let first = $first) {
+            @if (!first) {
+                <div class="and" i18n>ET</div>
+            }
+            <div class="criterion">
+                <span class="criterion-name">
+                    @switch (kind) {
+                        @case ('action') {
+                            <ng-container i18n>Action</ng-container>
+                        }
+                        @case ('property') {
+                            <ng-container i18n>Propriété</ng-container>
+                        }
+                        @case ('category') {
+                            <ng-container i18n>Catégorie</ng-container>
+                        }
+                        @case ('heavy') {
+                            <ng-container i18n>Encombrant</ng-container>
+                        }
+                    }
+                </span>
+                @switch (kind) {
+                    @case ('action') {
+                        <mat-form-field subscriptSizing="dynamic" class="criterion-select">
+                            <mat-select multiple [value]="action_keys()" (selectionChange)="setActionKeys($event.value)">
+                                @for (option of action_options; track option.value) {
+                                    <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    }
+                    @case ('property') {
+                        <mat-form-field subscriptSizing="dynamic" class="criterion-select">
+                            <mat-select multiple [value]="property_keys()" (selectionChange)="setPropertyKeys($event.value)">
+                                @for (option of property_options; track option.value) {
+                                    <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    }
+                    @case ('category') {
+                        <mat-form-field subscriptSizing="dynamic" class="criterion-select">
+                            <mat-select multiple [value]="category_ids()" (selectionChange)="setCategoryIds($event.value)">
+                                @for (option of category_options; track option.id) {
+                                    <mat-option [value]="option.id">{{ option.label | localizedLabel }}</mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    }
+                    @case ('heavy') {
+                        <mat-form-field subscriptSizing="dynamic" class="criterion-select">
+                            <mat-select [value]="heavy()" (selectionChange)="setHeavy($event.value)">
+                                <mat-option [value]="true" i18n>Oui</mat-option>
+                                <mat-option [value]="false" i18n>Non</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    }
+                }
+                <button mat-icon-button type="button" (click)="removeCriterion(kind)" aria-label="Retirer le critère" i18n-aria-label>
+                    <mat-icon>close</mat-icon>
+                </button>
+            </div>
+        }
+        @if (available_kinds().length > 0) {
+            <div class="add-criterion">
+                <ng-container i18n>+ Ajouter un critère :</ng-container>
+                @for (kind of available_kinds(); track kind) {
+                    <button mat-button type="button" (click)="addCriterion(kind)">
+                        @switch (kind) {
+                            @case ('action') {
+                                <ng-container i18n>Action</ng-container>
+                            }
+                            @case ('property') {
+                                <ng-container i18n>Propriété</ng-container>
+                            }
+                            @case ('category') {
+                                <ng-container i18n>Catégorie</ng-container>
+                            }
+                            @case ('heavy') {
+                                <ng-container i18n>Encombrant</ng-container>
+                            }
+                        }
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="preview">
+            <div class="preview-head">
+                <b>{{ selected().length }}
+                    <ng-container i18n>objets dans le groupe</ng-container>
+                </b>
+            </div>
+            <div class="item-grid">
+                @for (item of preview(); track item.id) {
+                    <span class="tile" [class.excluded]="excluded_ids().has(item.id)"
+                          (click)="toggleExcluded(item)">
+                        <img [ngSrc]="HORDES_IMG_REPO + item.img" [title]="labelOf(item)" height="16" width="16">
+                    </span>
+                }
+                <span class="tile add-tile" (click)="picking.set(!picking())" [title]="add_title" role="button">
+                    <mat-icon>add</mat-icon>
+                </span>
+            </div>
+            @if (picking()) {
+                <div class="picker">
+                    <mat-form-field subscriptSizing="dynamic">
+                        <mat-label i18n>Rechercher un objet</mat-label>
+                        <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)">
+                    </mat-form-field>
+                    @for (category of pickable() | itemsGroupByCategory; track category.category.id_category) {
+                        <div class="category">
+                            <div class="category-label">{{ category.category.label | localizedLabel:'Sans catégorie' }}</div>
+                            <div class="item-grid">
+                                @for (item of category.items; track item.id) {
+                                    <span class="tile" (click)="pick(item)">
+                                        <img [ngSrc]="HORDES_IMG_REPO + item.img" [title]="labelOf(item)" height="16" width="16">
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div mat-dialog-actions>
+        <button mat-button type="button" (click)="closeEditor()" i18n>Retour</button>
+        <button mat-flat-button type="button" class="submit" [disabled]="!can_save()" (click)="save()" i18n>Enregistrer</button>
+    </div>
+} @else {
+    <h2 mat-dialog-title i18n>Mes groupes</h2>
+    <div mat-dialog-content class="group-list">
+        @for (group of store.groups(); track group.id) {
+            <div class="group-row">
+                <div class="group-head">
+                    <span class="group-name">{{ group.name }}</span>
+                    <button mat-icon-button type="button" (click)="openEditor(group)" aria-label="Modifier le groupe" i18n-aria-label>
+                        <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button type="button" (click)="remove(group)" aria-label="Supprimer le groupe" i18n-aria-label>
+                        <mat-icon>delete</mat-icon>
+                    </button>
+                </div>
+                <div class="item-grid">
+                    @for (item of itemsOf(group); track item.id) {
+                        <img [ngSrc]="HORDES_IMG_REPO + item.img" [title]="labelOf(item)" height="16" width="16">
+                    }
+                </div>
+            </div>
+        } @empty {
+            <p class="empty" i18n>Aucun groupe.</p>
+        }
+    </div>
+    <div mat-dialog-actions>
+        <button mat-button type="button" mat-dialog-close i18n>Fermer</button>
+        <button mat-flat-button type="button" class="create" (click)="openEditor(null)">
+            <mat-icon>add</mat-icon>
+            <ng-container i18n>Nouveau groupe</ng-container>
+        </button>
+    </div>
+}

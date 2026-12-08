@@ -37,7 +37,7 @@ import {
     updateAgeTone
 } from '../../map-corners';
 import { MAP_LEGENDS, MapLegendEntry } from '../../map-legends';
-import { CellSpottedItems, cellSpottedItems, NO_SPOTTED_ITEMS } from '../../map-spotted-items';
+import { CellSpottedItems, cellSpottedItems, NO_SPOTTED_CELLS, NO_SPOTTED_ITEMS } from '../../map-spotted-items';
 import { DIG_LEVELS, digLevel, remainingDigs } from './pipes/dig-level.pipe';
 import { DistBorderBottom, DistBorderLeft, DistBorderRight, DistBorderTop } from './pipes/dist-borders.pipe';
 import { ScrutBorderBottom, ScrutBorderLeft, ScrutBorderRight, ScrutBorderTop } from './pipes/scrut-borders.pipe';
@@ -115,6 +115,8 @@ export class MapCellComponent {
     public detailed: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     /** Ids des objets repérés sur la carte : la même instance pour toutes les cases. */
     public spottedItems: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(NO_SPOTTED_ITEMS);
+    /** Ids des cases repérées pour elles-mêmes (bâtiment, citoyen) : la même instance pour toutes les cases. */
+    public spottedCells: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(NO_SPOTTED_CELLS);
     /** Évolutions de la Décharge : la même instance pour toutes les cases. */
     public dump: InputSignal<DumpUpgrades> = input<DumpUpgrades>(NO_DUMP);
     /** Version passée de la carte : l'infobulle n'affiche pas les consignes du jour. */
@@ -170,7 +172,7 @@ export class MapCellComponent {
     private readonly spotted_items: Signal<CellSpottedItems | null> = computed((): CellSpottedItems | null => {
         return cellSpottedItems(this.cell(), this.spottedItems());
     });
-    protected readonly spotted: Signal<boolean> = computed((): boolean => this.spotted_items() !== null);
+    protected readonly spotted: Signal<boolean> = computed((): boolean => this.spotted_items() !== null || this.spottedCells().has(this.cell().cell_id));
     /** Icône de l'objet repéré le plus nombreux, posée au milieu à gauche de la case. */
     protected readonly spotted_icon: Signal<string | null> = computed((): string | null => {
         const spotted: CellSpottedItems | null = this.spotted_items();

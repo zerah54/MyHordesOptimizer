@@ -454,15 +454,26 @@ $empty-color: var(--mho-map-hatch);
 
     /* Croix de repérage : la ligne et la colonne de la case choisie sont éclaircies, pour lire
        ses coordonnées sans suivre la grille du doigt. Voile posé au-dessus du fond de case,
-       sous les marqueurs. */
-    &.crossed::before {
+       sous les marqueurs. Hors croix, le même voile sert à la croix de survol (mho-draw-map). */
+    &::before {
         content: '';
         position: absolute;
         inset: 0;
         z-index: 3;
         pointer-events: none;
         background-color: var(--mho-map-sel);
-        opacity: 0.16;
+        opacity: var(--mho-hover-veil, 0);
+    }
+
+    &.crossed::before {
+        opacity: calc(0.16 + var(--mho-hover-veil, 0));
+    }
+
+    /* Case survolée : voile nettement plus marqué que sa ligne et sa colonne. */
+    @media (hover: hover) {
+        &:hover::before {
+            opacity: 0.3;
+        }
     }
 
     /* Case choisie : anneau extérieur, doublé d'un liseré sombre pour tenir sur les quatre

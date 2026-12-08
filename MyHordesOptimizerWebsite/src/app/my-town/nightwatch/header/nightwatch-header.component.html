@@ -35,33 +35,11 @@
             <mho-day-selector [days]="store.days()" [value]="store.selected_day()" [today]="store.current_day"
                               (valueChange)="selectDay($event)"></mho-day-selector>
 
-            <div class="chips" role="group" i18n-aria-label aria-label="Propositions du jour">
-                @for (plan of store.plans_of_day(); track plan.id) {
-                    <span class="chip" [class.selected]="isSelected(plan)">
-                        <button mat-button type="button" data-action="select-plan" [attr.aria-pressed]="isSelected(plan)" (click)="selectPlan(plan.id)">
-                            <span class="label">
-                                @if (plan.isRetained) {
-                                    <mat-icon class="retained" role="img" i18n-aria-label aria-label="Proposition retenue pour ce jour" i18n-matTooltip
-                                              matTooltip="Proposition retenue pour ce jour">star</mat-icon>
-                                }
-                                {{ plan.name }}
-                            </span>
-                        </button>
-                        @if (isSelected(plan) && store.can_write()) {
-                            <button mat-icon-button type="button" data-action="plan-menu" [matMenuTriggerFor]="plan_menu" i18n-matTooltip
-                                    matTooltip="Actions sur la proposition">
-                                <mat-icon>more_vert</mat-icon>
-                            </button>
-                        }
-                    </span>
-                }
-                <button mat-stroked-button type="button" data-action="new-plan" [disabled]="!store.can_write() || store.is_past_day()" (click)="newPlan()">
-                    <span class="label">
-                        <mat-icon>add</mat-icon>
-                        <ng-container i18n>Proposition</ng-container>
-                    </span>
+            @if (store.can_write() && store.selected_plan() !== null) {
+                <button mat-icon-button type="button" data-action="day-menu" [matMenuTriggerFor]="day_menu" i18n-matTooltip matTooltip="Actions sur le jour">
+                    <mat-icon>more_vert</mat-icon>
                 </button>
-            </div>
+            }
 
             <span class="save-state" data-field="save-state" role="status">
             @if (store.save_state() === 'pending' || store.save_state() === 'saving') {
@@ -79,31 +57,10 @@
     }
 </div>
 
-<mat-menu #plan_menu="matMenu">
-    <button mat-menu-item type="button" data-action="rename" [disabled]="!store.can_edit()" (click)="rename()">
-        <mat-icon>edit</mat-icon>
-        <span i18n>Renommer</span>
-    </button>
-    <button mat-menu-item type="button" data-action="duplicate" [disabled]="store.is_past_day()" (click)="duplicate()">
-        <mat-icon>content_copy</mat-icon>
-        <span i18n>Dupliquer</span>
-    </button>
+<mat-menu #day_menu="matMenu">
     <button mat-menu-item type="button" data-action="copy-from-day" [disabled]="!store.can_edit()" (click)="copyFromDay()">
         <mat-icon>event_repeat</mat-icon>
         <span i18n>Copier depuis le jour…</span>
-    </button>
-    <button mat-menu-item type="button" data-action="copy-to-day" (click)="copyToDay()">
-        <mat-icon>event_repeat</mat-icon>
-        <span i18n>Copier vers le jour…</span>
-    </button>
-    <button mat-menu-item type="button" data-action="retain" [disabled]="store.is_past_day() || store.selected_plan()?.isRetained === true"
-            (click)="store.retainPlan()">
-        <mat-icon>star</mat-icon>
-        <span i18n>Retenir pour ce jour</span>
-    </button>
-    <button mat-menu-item type="button" data-action="delete" [disabled]="!store.can_edit() || !store.can_delete_plan()" (click)="remove()">
-        <mat-icon>delete</mat-icon>
-        <span i18n>Supprimer</span>
     </button>
 </mat-menu>
 

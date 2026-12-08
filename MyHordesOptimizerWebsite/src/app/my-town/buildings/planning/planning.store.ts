@@ -3,14 +3,16 @@ import { computed, DestroyRef, effect, inject, Injectable, Signal, signal, untra
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import moment from 'moment';
-import { filter, Observable } from 'rxjs';
+import { catchError, filter, Observable, of } from 'rxjs';
 
 import { ItemEmotesDTO } from '../../../_abstract_model/dto/item.dto';
+import { TownGazetteDayDTO } from '../../../_abstract_model/dto/town-gazette-day.dto';
 import { DailyActionEnum, planningDailyActions } from '../../../_abstract_model/enum/daily-action.enum';
 import { PlanLockDTO, RealtimeBuildingPlansService } from '../../../_abstract_model/realtime-services/realtime-building-plans.service';
 import { BuildingPlanService } from '../../../_abstract_model/services/building-plan.service';
-import { PlanningDataService, PlanningDay, PlanningStatic } from '../../../_abstract_model/services/planning-data.service';
+import { DayAttack, PlanningDataService, PlanningDay, PlanningStatic } from '../../../_abstract_model/services/planning-data.service';
 import { TownService } from '../../../_abstract_model/services/town.service';
+import { TownStatisticsService } from '../../../_abstract_model/services/town-statistics.service';
 import { TownTypeId } from '../../../_abstract_model/types/_types';
 import { Building } from '../../../_abstract_model/types/building.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
@@ -19,6 +21,7 @@ import { SnackbarService } from '../../../_core/services/snackbar.service';
 import { TownContextService } from '../../../_core/services/town-context.service';
 import { availabilityIn } from '../../../_core/utilities/building-tree.util';
 import { currentDeepLinkId, DEEP_LINK_PARAMS, replaceDeepLinkParams } from '../../../_core/utilities/deep-link.util';
+import { nightOfPlanDay, PastNight } from '../../../_core/utilities/gazette.util';
 import { getTown, getUserId } from '../../../_core/utilities/localstorage.util';
 import { plannableDays } from '../../../_shared/day-selector/plannable-days';
 import { bannedPoolForced, bannedPoolShown } from './budget.util';
@@ -48,6 +51,7 @@ import { evaluatePlanChain } from './plan-inputs.util';
 import { bankMap, buildingRefs, builtUidsOf, citizenRefs, hasSlaveryOf, homeLevelRefs, itemValueMap } from './planning-data.util';
 import { expandPoolTasks, freezePoolTasksForDay, PoolTaskContext } from './pool-tasks.util';
 import { sanitizeContent, ToggleContext } from './program-edit.util';
+import { brokenInBags, brokenInBank, BrokenItems, manufactureAfter, ManufactureRef, manufactureRefOf } from './repair-task.util';
 import { TaskCheckService } from './task-check.service';
 import { withTaskIds } from './task-id.util';
 import { taskLockKey } from './task-status.util';
@@ -123,6 +127,7 @@ export class PlanningStore {
     private readonly router: Router = inject(Router);
     private readonly plan_service: BuildingPlanService = inject(BuildingPlanService);
     private readonly town_context: TownContextService = inject(TownContextService);
+    private readonly statistics_service: TownStatisticsService = inject(TownStatisticsService);
 
     private readonly _loading: WritableSignal<boolean> = signal(false);
     private readonly _saving: WritableSignal<boolean> = signal(false);
@@ -132,6 +137,11 @@ export class PlanningStore {
     private readonly plans_dto: WritableSignal<BuildingPlansDTO | null> = signal(null);
     private readonly loaded_days: WritableSignal<ReadonlyMap<number, PlanningDay>> = signal(new Map<number, PlanningDay>());
     private readonly requested_days: Set<number> = new Set<number>();
+    /** Gazette de la ville, lue une fois ; vide si indisponible. */
+    private readonly gazette: WritableSignal<readonly TownGazetteDayDTO[]> = signal<readonly TownGazetteDayDTO[]>([]);
+    /** Prévision d'attaque des jours passés consultés. */
+    private readonly past_predictions: WritableSignal<ReadonlyMap<number, DayAttack>> = signal<ReadonlyMap<number, DayAttack>>(new Map<number, DayAttack>());
+    private readonly requested_predictions: Set<number> = new Set<number>();
     private readonly _selected_day: WritableSignal<number> = signal(getTown()?.day ?? 1);
     private readonly selected_plan_id: WritableSignal<number | null> = signal(null);
     private readonly _draft: WritableSignal<BuildingPlanContentDTO | null> = signal(null);
@@ -355,6 +365,12 @@ export class PlanningStore {
 
     public readonly items: Signal<readonly Item[]> = computed((): readonly Item[] => this.static_data()?.items ?? []);
 
+    /** Objets cassés en banque et dans les sacs, pour pré-remplir une consigne de réparation. */
+    public readonly broken_items: Signal<BrokenItems> = computed((): BrokenItems => ({
+        bank: brokenInBank(this.static_data()?.bank ?? []),
+        bags: brokenInBags(this.static_data()?.citizens ?? [])
+    }));
+
     /** Évolutions des chantiers (niveaux, textes, valeurs par niveau) ; vides si l'API ne les fournit pas. */
     public readonly upgrades: Signal<BuildingUpgradesDTO> = computed((): BuildingUpgradesDTO => this.static_data()?.upgrades ?? {});
     /** Balises forum des objets, par uid. */
@@ -371,12 +387,30 @@ export class PlanningStore {
         return forced || (day > this.current_day && content?.chaos === true);
     }
 
-    /** Contexte de répartition des consignes globales : citoyens, maisons et chaos du jour affiché. */
+    /** Manufacture d'après l'état synchronisé (début du jour courant). */
+    private readonly manufacture_synced: Signal<ManufactureRef | null> = computed((): ManufactureRef | null => {
+        const data: PlanningStatic | null = this.static_data();
+        return data === null ? null : manufactureRefOf(data.buildings, data.state.buildings);
+    });
+
+    /** Manufacture au début du jour affiché : construite aussi si un plan de base d'un jour précédent la termine. */
+    private readonly manufacture: Signal<ManufactureRef | null> = computed((): ManufactureRef | null => {
+        const plans: BuildingPlanDTO[] = this.plans_dto()?.plans ?? [];
+        const base_plans: Record<string, number | null> | null | undefined = this._draft()?.basePlans;
+        let manufacture: ManufactureRef | null = this.manufacture_synced();
+        for (let day: number = this.current_day; day < this._selected_day(); day++) {
+            manufacture = manufactureAfter(manufacture, basePlanOf(plans, day, base_plans)?.content ?? emptyPlanContent());
+        }
+        return manufacture;
+    });
+
+    /** Contexte de répartition des consignes globales : citoyens, maisons, chaos et Manufacture du jour affiché. */
     public readonly pool_task_context: Signal<PoolTaskContext> = computed((): PoolTaskContext => ({
         citizens: this.citizens(),
         homes: this.homes(),
         homeUpgrades: this.home_upgrades(),
-        chaos: this.chaos()
+        chaos: this.chaos(),
+        manufacture: this.manufacture()
     }));
 
     /** Copie de travail dont les consignes globales sont recopiées chez chaque citoyen de leur poche ; lecture seule des consommateurs. */
@@ -399,7 +433,7 @@ export class PlanningStore {
             this.current_day,
             day,
             draft,
-            this.pool_task_context(),
+            { ...this.pool_task_context(), manufacture: this.manufacture_synced() },
             getTown()?.is_chaos === true
         );
     });
@@ -445,6 +479,15 @@ export class PlanningStore {
         return baseline === null || baseline === undefined || evaluation === null ? null : budgetDiff(baseline, evaluation);
     });
 
+    /** Nuit du jour sélectionné s'il est passé (gazette) ; nulle sinon. */
+    public readonly past_night: Signal<PastNight | null> = computed((): PastNight | null => {
+        const day: number = this._selected_day();
+        return day < this.current_day ? nightOfPlanDay(this.gazette(), day) : null;
+    });
+
+    /** Prévision d'attaque du jour passé sélectionné ; nulle tant qu'elle n'est pas lue ou si la lecture échoue. */
+    public readonly past_prediction: Signal<DayAttack | null> = computed((): DayAttack | null => this.past_predictions().get(this._selected_day()) ?? null);
+
     /** Le budget peut être validé : droit d'édition et évaluation disponible. */
     public readonly can_validate_budget: Signal<boolean> = computed((): boolean => this.can_edit() && this.evaluation() !== null);
 
@@ -459,6 +502,7 @@ export class PlanningStore {
                 this._selected_day.set(this.current_day);
                 this.selectPlanForDay(this.current_day);
                 this.ensureDaysLoaded(this.current_day);
+                this.loadGazette();
                 this.openDeepLink();
                 this._loading.set(false);
                 // Le hub suit la ville du jeton reçu à l'ouverture de la connexion : la remettre à jour avant de relire les mains.
@@ -480,6 +524,7 @@ export class PlanningStore {
         this._selected_day.set(day);
         this.selectPlanForDay(day);
         this.ensureDaysLoaded(day);
+        this.ensurePredictionLoaded(day);
     }
 
     /**
@@ -770,6 +815,27 @@ export class PlanningStore {
         }
     }
 
+    /** Lit la gazette une fois ; un échec laisse les jours passés sans nuit. */
+    private loadGazette(): void {
+        this.statistics_service.getGazette(true).pipe(catchError((): Observable<TownGazetteDayDTO[]> => of([])), takeUntilDestroyed(this.destroy_ref))
+            .subscribe((days: TownGazetteDayDTO[]): void => this.gazette.set(days));
+    }
+
+    /**
+     * Lit une fois la prévision d'attaque d'un jour passé ; un échec la laisse absente.
+     * @param {number} day Jour sélectionné.
+     */
+    private ensurePredictionLoaded(day: number): void {
+        if (day >= this.current_day || this.requested_predictions.has(day)) {
+            return;
+        }
+        this.requested_predictions.add(day);
+        this.data_service.attackOf(day).pipe(takeUntilDestroyed(this.destroy_ref)).subscribe({
+            next: (attack: DayAttack): void => this.past_predictions.update((known: ReadonlyMap<number, DayAttack>): ReadonlyMap<number, DayAttack> => new Map<number, DayAttack>(known).set(day, attack)),
+            error: (): void => undefined
+        });
+    }
+
     /**
      * Charge les données des jours d'aujourd'hui jusqu'au lendemain du jour donné (attaque du lendemain).
      * @param {number} day Dernier jour affiché.
@@ -857,13 +923,32 @@ export class PlanningStore {
         });
     }
 
-    private replacePlan(saved: BuildingPlanDTO): void {
+    /**
+     * Remplace (ou ajoute) une proposition enregistrée ; ignorée si strictement plus ancienne que la connue (réponse ou diffusion tardive).
+     * @param {BuildingPlanDTO} saved Proposition reçue.
+     * @returns {boolean} Faux si la proposition reçue est périmée.
+     */
+    private replacePlan(saved: BuildingPlanDTO): boolean {
+        if (this.isOutdated(saved)) {
+            return false;
+        }
         this.updatePlans((dto: BuildingPlansDTO): BuildingPlansDTO => ({
             ...dto,
             plans: dto.plans.some((plan: BuildingPlanDTO): boolean => plan.id === saved.id)
                 ? dto.plans.map((plan: BuildingPlanDTO): BuildingPlanDTO => (plan.id === saved.id ? saved : plan))
                 : [...dto.plans, saved]
         }));
+        return true;
+    }
+
+    /**
+     * Proposition reçue strictement plus ancienne que la connue ; à version égale elle est adoptée (drapeaux changés sans incrément).
+     * @param {BuildingPlanDTO} received Proposition reçue.
+     * @returns {boolean} Vrai si une version plus récente est déjà connue.
+     */
+    private isOutdated(received: BuildingPlanDTO): boolean {
+        const known: BuildingPlanDTO | undefined = this.plans_dto()?.plans.find((plan: BuildingPlanDTO): boolean => plan.id === received.id);
+        return known !== undefined && received.version < known.version;
     }
 
     private updatePlans(update: (dto: BuildingPlansDTO) => BuildingPlansDTO): void {
@@ -1150,11 +1235,12 @@ export class PlanningStore {
 
     /**
      * Rend une proposition effective pour son jour, les autres du même jour cessent de l'être. Sous notre main, ou pour la
-     * sélection quand une modification attend, seule l'étoile change : adopter la version reçue ferait écraser sans 409.
+     * sélection quand une modification attend, seule l'étoile change : adopter la version reçue ferait écraser sans 409. Idem si
+     * la version reçue est plus ancienne que la connue.
      * @param {BuildingPlanDTO} updated Proposition devenue effective.
      */
     private markEffective(updated: BuildingPlanDTO): void {
-        const keep: boolean = this.lockOf(updated.id).kind === 'mine' || (updated.id === this.selected_plan_id() && this._dirty());
+        const keep: boolean = this.lockOf(updated.id).kind === 'mine' || (updated.id === this.selected_plan_id() && this._dirty()) || this.isOutdated(updated);
         this.updatePlans((dto: BuildingPlansDTO): BuildingPlansDTO => ({
             ...dto,
             plans: dto.plans.map((candidate: BuildingPlanDTO): BuildingPlanDTO => {
@@ -1399,8 +1485,7 @@ export class PlanningStore {
         if (selected && this._dirty()) {
             return;
         }
-        this.replacePlan(plan);
-        if (selected) {
+        if (this.replacePlan(plan) && selected) {
             this.resetDraft();
         }
     }

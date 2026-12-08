@@ -7,12 +7,14 @@ import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import type { Mock, MockInstance } from 'vitest';
 
 import { environment } from '../../../../environments/environment';
+import { TownGazetteDayDTO } from '../../../_abstract_model/dto/town-gazette-day.dto';
 import { dailyActionAp, DailyActionEnum } from '../../../_abstract_model/enum/daily-action.enum';
 import { PlanLockDTO, RealtimeBuildingPlansService } from '../../../_abstract_model/realtime-services/realtime-building-plans.service';
 import { AuthenticationService } from '../../../_abstract_model/services/authentication.service';
 import { BuildingPlanService } from '../../../_abstract_model/services/building-plan.service';
-import { PlanningDataService, PlanningDay, PlanningStatic } from '../../../_abstract_model/services/planning-data.service';
+import { DayAttack, PlanningDataService, PlanningDay, PlanningStatic } from '../../../_abstract_model/services/planning-data.service';
 import { TownService } from '../../../_abstract_model/services/town.service';
+import { TownStatisticsService } from '../../../_abstract_model/services/town-statistics.service';
 import { Building } from '../../../_abstract_model/types/building.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
 import { Item } from '../../../_abstract_model/types/item.class';
@@ -160,6 +162,8 @@ describe('PlanningStore', (): void => {
     const navigate_by_url: Mock = vi.fn();
     const load_static: Mock<() => Observable<PlanningStatic>> = vi.fn();
     const load_day: Mock<(day: number) => Observable<PlanningDay>> = vi.fn();
+    const attack_of: Mock<(day: number) => Observable<DayAttack>> = vi.fn();
+    const get_gazette: Mock<(quiet?: boolean) => Observable<TownGazetteDayDTO[]>> = vi.fn();
     const get_plans: Mock<(map_id?: number) => Observable<BuildingPlansDTO>> = vi.fn();
     const save_plan: Mock<(request: BuildingPlanRequestDTO, connection_id: string | null, map_id?: number) => Observable<BuildingPlanDTO>> = vi.fn();
     const delete_plan: Mock<(id: number, connection_id: string | null, map_id?: number) => Observable<void>> = vi.fn();
@@ -176,6 +180,7 @@ describe('PlanningStore', (): void => {
             { provide: RealtimeBuildingPlansService, useValue: realtime },
             { provide: SnackbarService, useValue: snackbar },
             { provide: TownService, useValue: { getCitizen: get_citizen } },
+            { provide: TownStatisticsService, useValue: { getGazette: get_gazette } },
             { provide: Router, useValue: { routerState: { snapshot: { root: { queryParamMap: convertToParamMap(query_params) } } }, url: '/', parseUrl: (url: string): UrlTree => new DefaultUrlSerializer().parse(url), navigateByUrl: navigate_by_url } }
         ];
     }
@@ -186,7 +191,7 @@ describe('PlanningStore', (): void => {
             providers: [
                 PlanningStore,
                 ...fakes(),
-                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                 { provide: BuildingPlanService, useValue: { getPlans: get_plans, savePlan: save_plan, deletePlan: delete_plan, setEffective: set_effective, saveSettings: save_settings } }
             ]
         });
@@ -205,6 +210,8 @@ describe('PlanningStore', (): void => {
         // Écritures sans réponse par défaut : la sortie du store (destruction du module) peut encore enregistrer.
         save_plan.mockReturnValue(NEVER);
         get_plans.mockReturnValue(NEVER);
+        attack_of.mockReturnValue(of({ attack: 400, kind: 'estimated' }));
+        get_gazette.mockReturnValue(of([]));
         realtime = fakeRealtime();
         snackbar = { warningSnackbar: vi.fn() };
     });
@@ -274,7 +281,7 @@ describe('PlanningStore', (): void => {
                 providers: [
                     PlanningStore,
                     ...fakes(),
-                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                     { provide: BuildingPlanService, useValue: { getPlans: get_plans, savePlan: save_plan, deletePlan: delete_plan, setEffective: set_effective, saveSettings: save_settings } }
                 ]
             });
@@ -317,7 +324,7 @@ describe('PlanningStore', (): void => {
                 providers: [
                     PlanningStore,
                     ...fakes(),
-                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                     { provide: BuildingPlanService, useValue: { getPlans: get_plans, savePlan: save_plan, deletePlan: delete_plan, setEffective: set_effective, saveSettings: save_settings } }
                 ]
             });
@@ -500,7 +507,7 @@ describe('PlanningStore', (): void => {
             providers: [
                 PlanningStore,
                 ...fakes(),
-                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                 { provide: BuildingPlanService, useValue: {} }
             ]
         });
@@ -530,7 +537,7 @@ describe('PlanningStore', (): void => {
                 providers: [
                     PlanningStore,
                     ...fakes(),
-                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                     { provide: BuildingPlanService, useValue: {} }
                 ]
             });
@@ -732,7 +739,7 @@ describe('PlanningStore', (): void => {
             providers: [
                 PlanningStore,
                 ...fakes(),
-                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                 { provide: BuildingPlanService, useValue: {} }
             ]
         });
@@ -894,7 +901,7 @@ describe('PlanningStore', (): void => {
             providers: [
                 PlanningStore,
                 ...fakes(),
-                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                 { provide: BuildingPlanService, useValue: {} }
             ]
         });
@@ -912,7 +919,7 @@ describe('PlanningStore', (): void => {
             providers: [
                 PlanningStore,
                 ...fakes(),
-                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                 { provide: BuildingPlanService, useValue: {} }
             ]
         });
@@ -992,7 +999,7 @@ describe('PlanningStore', (): void => {
                 ...fakes(),
                 provideHttpClient(withXhr(), withInterceptors([errorInterceptor])),
                 provideHttpClientTesting(),
-                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                 { provide: AuthenticationService, useValue: {} },
                 { provide: SnackbarService, useValue: { errorSnackbar: error_snackbar } }
             ]
@@ -1154,6 +1161,54 @@ describe('PlanningStore', (): void => {
         expect(save_settings).not.toHaveBeenCalled();
     });
 
+    describe('nuit d’un jour passé', (): void => {
+        it('lit la prévision une seule fois et la nuit dans la gazette', (): void => {
+            get_gazette.mockReturnValue(of([{ day: TODAY, attack: 412, defense: 455 } as TownGazetteDayDTO]));
+            store = create();
+            attack_of.mockClear();
+
+            store.selectDay(TODAY - 1);
+            store.selectDay(TODAY - 1);
+
+            expect(attack_of.mock.calls).toEqual([[TODAY - 1]]);
+            expect(store.past_prediction()).toEqual({ attack: 400, kind: 'estimated' });
+            expect(store.past_night()).toEqual({ attack: 412, defense: 455 });
+        });
+
+        it('lit la gazette en mode silencieux', (): void => {
+            store = create();
+
+            expect(get_gazette).toHaveBeenCalledWith(true);
+        });
+
+        it('reste utilisable quand la lecture de la gazette échoue', (): void => {
+            get_gazette.mockReturnValue(throwError((): Error => new Error('x')));
+            store = create();
+
+            store.selectDay(TODAY - 1);
+
+            expect(store.load_failed()).toBe(false);
+            expect(store.past_night()).toEqual({ attack: null, defense: null });
+        });
+
+        it('est nulle pour le jour courant', (): void => {
+            store = create();
+
+            expect(store.past_night()).toBeNull();
+            expect(store.past_prediction()).toBeNull();
+        });
+
+        it('laisse la prévision nulle si sa lecture échoue', (): void => {
+            attack_of.mockReturnValue(throwError((): Error => new Error('x')));
+            store = create();
+
+            store.selectDay(TODAY - 1);
+
+            expect(store.past_prediction()).toBeNull();
+            expect(store.past_night()).toEqual({ attack: null, defense: null });
+        });
+    });
+
     it('selectDay charge les jours manquants une seule fois et chaîne les jours intermédiaires jusqu\'au lendemain',(): void => {
         const next_day_plan: BuildingPlanDTO = plan({
             id: 8, day: TODAY + 1, version: 1,
@@ -1282,7 +1337,7 @@ describe('PlanningStore', (): void => {
                 providers: [
                     PlanningStore,
                     ...fakes(),
-                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                     { provide: BuildingPlanService, useValue: { getPlans: get_plans, savePlan: save_plan, deletePlan: delete_plan, setEffective: set_effective, saveSettings: save_settings } },
                     { provide: TaskCheckService, useValue: { setDone: set_done } }
                 ]
@@ -1321,7 +1376,7 @@ describe('PlanningStore', (): void => {
                 providers: [
                     PlanningStore,
                     ...fakes(),
-                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day } },
+                    { provide: PlanningDataService, useValue: { loadStatic: load_static, loadDay: load_day, attackOf: attack_of } },
                     { provide: BuildingPlanService, useValue: { getPlans: get_plans, savePlan: save_plan, deletePlan: delete_plan, setEffective: set_effective, saveSettings: save_settings } }
                 ]
             });
@@ -1644,6 +1699,49 @@ describe('PlanningStore', (): void => {
             expect(store.selected_plan()?.content.basePa).toBe(19);
             expect(store.draft()?.basePa).toBe(25);
             await destroyStore();
+        });
+
+        it('ignore la réponse tardive d\'un enregistrement plus ancienne que la version diffusée entre-temps', async (): Promise<void> => {
+            store = create();
+            const response: Subject<BuildingPlanDTO> = new Subject<BuildingPlanDTO>();
+            save_plan.mockReturnValueOnce(response);
+            store.renamePlan('Plan A2');
+            await settle();
+
+            realtime.plan_saved$.next(plan({ version: 9, name: 'Plan A3', content: { ...emptyPlanContent(), basePa: 40 } }));
+            response.next(plan({ version: 4, name: 'Plan A2' }));
+            response.complete();
+            await settle();
+
+            expect(store.selected_plan()?.version).toBe(9);
+            expect(store.selected_plan()?.name).toBe('Plan A3');
+            expect(store.draft()?.basePa).toBe(40);
+        });
+
+        it('ignore une diffusion plus ancienne que la réponse d\'enregistrement reçue', async (): Promise<void> => {
+            store = create();
+            acceptSaves();
+            edit(25);
+            await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS);
+            expect(store.selected_plan()?.version).toBe(4);
+
+            realtime.plan_saved$.next(plan({ version: 3, content: { ...emptyPlanContent(), basePa: 30 } }));
+
+            expect(store.selected_plan()?.version).toBe(4);
+            expect(store.selected_plan()?.content.basePa).toBe(25);
+            expect(store.draft()?.basePa).toBe(25);
+            expect(store.dirty()).toBe(false);
+        });
+
+        it('une proposition rendue effective plus ancienne que la connue ne change que l\'étoile', (): void => {
+            store = create(plans_dto([plan({ isEffective: false, version: 5 }), plan({ id: 9, name: 'Plan B', isEffective: true })]));
+            store.selectPlan(7);
+
+            realtime.plan_effective_changed$.next(plan({ version: 4, content: { ...emptyPlanContent(), basePa: 30 } }));
+
+            expect(store.selected_plan()?.isEffective).toBe(true);
+            expect(store.selected_plan()?.version).toBe(5);
+            expect(store.selected_plan()?.content.basePa).toBe(19);
         });
 
         it('prévient quand la proposition en cours de modification est supprimée par un autre', async (): Promise<void> => {

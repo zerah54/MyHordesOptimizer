@@ -5,11 +5,13 @@ import { ItemEmotesDTO } from '../../../_abstract_model/dto/item.dto';
 import { DailyActionEnum, planningDailyActions } from '../../../_abstract_model/enum/daily-action.enum';
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
 import { JobEnum } from '../../../_abstract_model/enum/job.enum';
+import { DayAttack } from '../../../_abstract_model/services/planning-data.service';
 import { Building } from '../../../_abstract_model/types/building.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
 import { DailyAction } from '../../../_abstract_model/types/daily-action.class';
 import { Home } from '../../../_abstract_model/types/home.class';
 import { Item } from '../../../_abstract_model/types/item.class';
+import { PastNight } from '../../../_core/utilities/gazette.util';
 import { bannedPoolForced, bannedPoolShown } from './budget.util';
 import { BudgetDiff } from './budget-diff.util';
 import { BuildingProgress } from './building-progress.util';
@@ -24,6 +26,7 @@ import { BuildingRef, CitizenRef, DayEvaluation, DayInput, evaluateDay, HomeLeve
 import { PlanConflict, PlanLockState, PlanningStore, PlanSaveState, PreviousDay } from './planning.store';
 import { expandPoolTasks, PoolTaskContext } from './pool-tasks.util';
 import { ToggleContext } from './program-edit.util';
+import { BrokenItems } from './repair-task.util';
 import { ResourceCount } from './resources.util';
 import { taskLockKey } from './task-status.util';
 
@@ -115,6 +118,7 @@ export function fakeEvaluation(content: BuildingPlanContentDTO, overrides: Parti
         baseDefense: 1000,
         temporaryDefense: 0,
         guardTowerDone: new Set<number>(),
+        greenKitItemId: null,
         homes: FAKE_HOMES,
         homeUpgrades: new Map<string, ReadonlyMap<number, ResourceCount[]>>(),
         hardMode: false,
@@ -131,10 +135,13 @@ export interface FakePlanningStore {
     store: PlanningStore;
     draft: WritableSignal<BuildingPlanContentDTO | null>;
     evaluation: WritableSignal<DayEvaluation | null>;
+    past_night: WritableSignal<PastNight | null>;
+    past_prediction: WritableSignal<DayAttack | null>;
     tomorrow: WritableSignal<TomorrowCoverage | null>;
     budget_diff: WritableSignal<BudgetDiff | null>;
     can_validate_budget: WritableSignal<boolean>;
     can_edit: WritableSignal<boolean>;
+    broken_items: WritableSignal<BrokenItems>;
     can_write: WritableSignal<boolean>;
     can_edit_settings: WritableSignal<boolean>;
     settings_version: WritableSignal<number | null>;
@@ -180,10 +187,13 @@ export function createFakeStore(content: BuildingPlanContentDTO = emptyPlanConte
     const fake: Omit<FakePlanningStore, 'store' | 'actions' | 'updateDraft'> = {
         draft,
         evaluation: signal<DayEvaluation | null>(fakeEvaluation(content)),
+        past_night: signal<PastNight | null>(null),
+        past_prediction: signal<DayAttack | null>(null),
         tomorrow: signal<TomorrowCoverage | null>(null),
         budget_diff: signal<BudgetDiff | null>(null),
         can_validate_budget: signal(true),
         can_edit: signal(true),
+        broken_items: signal<BrokenItems>({ bank: 0, bags: 0 }),
         can_write: signal(true),
         can_edit_settings: signal(true),
         settings_version: signal<number | null>(1),

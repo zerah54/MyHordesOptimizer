@@ -67,4 +67,21 @@
             }
         }
     }
+
+    /* Croix de survol : voile très léger sur la ligne et la colonne de la case survolée, lu par
+       mho-map-cell via `--mho-hover-veil`. En CSS pur pour ne pas relancer la détection de
+       changements des cases à chaque mouvement de souris. Même rang d'enfant = même colonne,
+       chaque ligne commençant par une règle. */
+    @media (hover: hover) {
+        .map-row:has(> mho-map-cell:hover) > mho-map-cell {
+            --mho-hover-veil: 0.1;
+        }
+
+        // ponytail: 60 colonnes couvertes, relever la borne si une carte dépasse.
+        @for $i from 2 through 61 {
+            &:has(.map-row > mho-map-cell:nth-child(#{$i}):hover) .map-row > mho-map-cell:nth-child(#{$i}) {
+                --mho-hover-veil: 0.1;
+            }
+        }
+    }
 }

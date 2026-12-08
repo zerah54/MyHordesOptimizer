@@ -16,8 +16,8 @@ import { MapComponent } from './map/map.component';
 import { NightwatchComponent } from './nightwatch/nightwatch.component';
 import { MyProgramComponent } from './program/my-program.component';
 import { EstimationsComponent } from './statistics/estimations/estimations.component';
+import { GazetteComponent } from './statistics/gazette/gazette.component';
 import { RegistryComponent } from './statistics/registry/registry.component';
-import { ScrutateurComponent } from './statistics/scrutateur/scrutateur.component';
 import { StatisticsComponent } from './statistics/statistics.component';
 import { WishlistComponent } from './wishlist/wishlist.component';
 
@@ -99,8 +99,12 @@ export const MY_TOWN_ROUTES: Route[] = [
                 component: EstimationsComponent,
             },
             {
+                path: 'gazette',
+                component: GazetteComponent,
+            },
+            {
                 path: 'scrutateur',
-                component: ScrutateurComponent,
+                redirectTo: 'gazette',
             },
             {
                 path: 'registry',

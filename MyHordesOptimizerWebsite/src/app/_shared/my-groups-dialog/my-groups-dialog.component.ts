@@ -1,48 +1,40 @@
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Signal, signal, WritableSignal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import moment from 'moment';
+import { filter, Observable, switchMap } from 'rxjs';
 
-import { HORDES_IMG_REPO } from '../../../_abstract_model/const';
-import { Action } from '../../../_abstract_model/enum/action.enum';
-import { Property } from '../../../_abstract_model/enum/property.enum';
-import { I18nLabels, Imports } from '../../../_abstract_model/types/_types';
-import { Item } from '../../../_abstract_model/types/item.class';
-import { ItemsGroupByCategoryPipe } from '../../../_core/pipes/items-group-by-category.pipe';
-import { LocalizedLabelPipe } from '../../../_core/pipes/localized-label.pipe';
-import { localizedLabel } from '../../../_core/utilities/string.utils';
-import { selectGroupItems, WishlistCriterion } from '../wishlist-criteria.util';
+import { HORDES_IMG_REPO } from '../../_abstract_model/const';
+import { UserWishlistGroupDTO } from '../../_abstract_model/dto/user-wishlist-group.dto';
+import { Action } from '../../_abstract_model/enum/action.enum';
+import { Property } from '../../_abstract_model/enum/property.enum';
+import { I18nLabels, Imports } from '../../_abstract_model/types/_types';
+import { Item } from '../../_abstract_model/types/item.class';
+import { ItemsGroupByCategoryPipe } from '../../_core/pipes/items-group-by-category.pipe';
+import { LocalizedLabelPipe } from '../../_core/pipes/localized-label.pipe';
+import { MyGroupsStore } from '../../_core/services/my-groups-store.service';
+import { localizedLabel } from '../../_core/utilities/string.utils';
+import { selectGroupItems, WishlistCriterion } from '../../my-town/wishlist/wishlist-criteria.util';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/confirm-dialog.component';
 
 const angular_common: Imports = [FormsModule, NgOptimizedImage];
 const pipes: Imports = [ItemsGroupByCategoryPipe, LocalizedLabelPipe];
-const material_modules: Imports = [MatButtonModule, MatCheckboxModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule];
+const material_modules: Imports = [MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule];
 
-/** Données d'ouverture : `edit` non nul = modification d'un groupe perso (nom et objets préremplis, stock et zone masqués). */
-export interface WishlistAdvancedAddData {
+export interface MyGroupsDialogData {
+    /** Catalogue des objets. */
     items: Item[];
-    /** Ids des objets déjà dans la liste pour la zone donnée. */
-    placedIdsInZone: (zone: number) => ReadonlySet<number>;
-    zone: number;
-    edit: { name: string; item_uids: string[] } | null;
 }
 
-/** Résultat : `item_ids` contient tous les objets retenus, placés compris ; `count` est le stock souhaité (-1 : infini). */
-export interface WishlistAdvancedAddResult {
-    name: string;
-    item_ids: number[];
-    count: number;
-    zone: number;
-    save_as_user_group: boolean;
-}
-
-export type WishlistCriterionKind = WishlistCriterion['kind'];
+export type GroupCriterionKind = WishlistCriterion['kind'];
 
 /** Option d'un critère à choix multiple. */
 interface CriterionOption<T> {
@@ -50,37 +42,44 @@ interface CriterionOption<T> {
     label: string;
 }
 
-const ALL_KINDS: readonly WishlistCriterionKind[] = ['action', 'property', 'category', 'heavy'];
-/** Actions hors du périmètre des critères (spec §4.6). */
+/** Groupe en cours d'édition : `id` nul pour une création. */
+interface EditedGroup {
+    id: number | null;
+}
+
+const ALL_KINDS: readonly GroupCriterionKind[] = ['action', 'property', 'category', 'heavy'];
+/** Actions hors du périmètre des critères. */
 const EXCLUDED_ACTION_KEYS: readonly string[] = ['special_guitar'];
 
+/** Mes groupes d'objets : liste, création, modification et suppression, sans quitter la page qui l'ouvre. */
 @Component({
-    selector: 'mho-wishlist-advanced-add',
-    templateUrl: './wishlist-advanced-add.component.html',
-    styleUrls: ['./wishlist-advanced-add.component.scss'],
+    selector: 'mho-my-groups-dialog',
+    templateUrl: './my-groups-dialog.component.html',
+    styleUrls: ['./my-groups-dialog.component.scss'],
     imports: [...angular_common, ...material_modules, ...pipes],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class WishlistAdvancedAddComponent {
+export class MyGroupsDialogComponent {
 
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
-    protected readonly data: WishlistAdvancedAddData = inject<WishlistAdvancedAddData>(MAT_DIALOG_DATA);
-    protected readonly edit_mode: boolean = this.data.edit !== null;
+    protected readonly data: MyGroupsDialogData = inject<MyGroupsDialogData>(MAT_DIALOG_DATA);
+    protected readonly store: MyGroupsStore = inject(MyGroupsStore);
     protected readonly add_title: string = $localize`Ajouter un objet précis`;
-    protected readonly name: WritableSignal<string> = signal(this.data.edit?.name ?? '');
-    protected readonly count: WritableSignal<number> = signal(-1);
-    protected readonly zone: WritableSignal<number> = signal(this.data.zone);
-    protected readonly save_as_user_group: WritableSignal<boolean> = signal(false);
+
+    /** Groupe ouvert dans l'éditeur ; `null` affiche la liste. */
+    protected readonly edited: WritableSignal<EditedGroup | null> = signal(null);
+    protected readonly saving: WritableSignal<boolean> = signal(false);
+    protected readonly name: WritableSignal<string> = signal('');
     /** Panneau de recherche d'un objet à ajouter à la main. */
     protected readonly picking: WritableSignal<boolean> = signal(false);
     protected readonly search: WritableSignal<string> = signal('');
     /** Types de critères utilisés, dans l'ordre d'ajout. */
-    protected readonly kinds: WritableSignal<WishlistCriterionKind[]> = signal([]);
+    protected readonly kinds: WritableSignal<GroupCriterionKind[]> = signal([]);
     protected readonly action_keys: WritableSignal<string[]> = signal([]);
     protected readonly property_keys: WritableSignal<string[]> = signal([]);
     protected readonly category_ids: WritableSignal<number[]> = signal([]);
     protected readonly heavy: WritableSignal<boolean | null> = signal(null);
-    protected readonly added_ids: WritableSignal<ReadonlySet<number>> = signal(this.initialAddedIds());
+    protected readonly added_ids: WritableSignal<ReadonlySet<number>> = signal(new Set());
     protected readonly excluded_ids: WritableSignal<ReadonlySet<number>> = signal(new Set());
 
     protected readonly action_options: readonly CriterionOption<string>[] = Action.getAllValues<Action>()
@@ -90,8 +89,8 @@ export class WishlistAdvancedAddComponent {
         .map((property: Property): CriterionOption<string> => ({ value: property.key, label: property.toValue<{ label: string }>().label }));
     protected readonly category_options: readonly { id: number; label: I18nLabels }[] = this.buildCategoryOptions();
 
-    protected readonly available_kinds: Signal<WishlistCriterionKind[]> = computed((): WishlistCriterionKind[] =>
-        ALL_KINDS.filter((kind: WishlistCriterionKind): boolean => !this.kinds().includes(kind)));
+    protected readonly available_kinds: Signal<GroupCriterionKind[]> = computed((): GroupCriterionKind[] =>
+        ALL_KINDS.filter((kind: GroupCriterionKind): boolean => !this.kinds().includes(kind)));
     /** Critères renseignés ; un type utilisé mais vide est ignoré. */
     protected readonly criteria: Signal<WishlistCriterion[]> = computed((): WishlistCriterion[] => {
         const criteria: WishlistCriterion[] = [];
@@ -107,16 +106,8 @@ export class WishlistAdvancedAddComponent {
         selectGroupItems(this.data.items, this.criteria(), this.added_ids(), new Set()));
     protected readonly selected: Signal<Item[]> = computed((): Item[] =>
         this.preview().filter((item: Item): boolean => !this.excluded_ids().has(item.id)));
-    protected readonly selected_count: Signal<number> = computed((): number => this.selected().length);
-    /** Objets réellement ajoutés : les retenus hors ceux déjà placés (sans objet placé en modification). */
-    protected readonly placed_ids: Signal<ReadonlySet<number>> = computed((): ReadonlySet<number> =>
-        this.edit_mode || !Number.isInteger(this.zone()) ? new Set<number>() : this.data.placedIdsInZone(this.zone()));
-    protected readonly to_add_count: Signal<number> = computed((): number =>
-        this.selected().filter((item: Item): boolean => !this.placed_ids().has(item.id)).length);
-    /** Stock et zone doivent être des entiers : un champ vidé donnerait `null` et un PUT refusé. */
-    protected readonly can_submit: Signal<boolean> = computed((): boolean => this.name().trim() !== ''
-        && (this.edit_mode || (Number.isInteger(this.count()) && Number.isInteger(this.zone())))
-        && (this.to_add_count() > 0 || this.save_as_user_group()));
+    protected readonly can_save: Signal<boolean> = computed((): boolean =>
+        !this.saving() && this.name().trim() !== '' && this.selected().length > 0);
     /** Objets proposables à la main : ceux qui ne sont pas déjà dans l'aperçu, filtrés par la recherche. */
     protected readonly pickable: Signal<Item[]> = computed((): Item[] => {
         const in_preview: Set<number> = new Set(this.preview().map((item: Item): number => item.id));
@@ -124,22 +115,85 @@ export class WishlistAdvancedAddComponent {
         return this.data.items.filter((item: Item): boolean => !in_preview.has(item.id) && (needle === '' || this.labelOf(item).toLowerCase().includes(needle)));
     });
 
-    private readonly dialog_ref: MatDialogRef<WishlistAdvancedAddComponent, WishlistAdvancedAddResult> = inject(MatDialogRef);
+    private readonly dialog: MatDialog = inject(MatDialog);
+    private readonly destroy_ref: DestroyRef = inject(DestroyRef);
     private readonly locale: string = moment.locale();
+
+    public constructor() {
+        this.store.load();
+    }
 
     /** Libellé d'un objet dans la langue du site. */
     protected labelOf(item: Item): string {
         return localizedLabel(item.label, this.locale);
     }
 
+    /** Objets d'un de mes groupes, dans l'ordre de la banque. */
+    protected itemsOf(group: UserWishlistGroupDTO): Item[] {
+        return this.data.items.filter((item: Item): boolean => group.itemUids.includes(item.uid));
+    }
+
+    /** Ouvre l'éditeur sur un nouveau groupe, ou sur le groupe donné (nom et objets préremplis). */
+    protected openEditor(group: UserWishlistGroupDTO | null): void {
+        this.name.set(group?.name ?? '');
+        this.kinds.set([]);
+        this.action_keys.set([]);
+        this.property_keys.set([]);
+        this.category_ids.set([]);
+        this.heavy.set(null);
+        this.excluded_ids.set(new Set());
+        this.added_ids.set(new Set(group ? this.itemsOf(group).map((item: Item): number => item.id) : []));
+        this.picking.set(false);
+        this.search.set('');
+        this.edited.set({ id: group?.id ?? null });
+    }
+
+    /** Revient à la liste sans enregistrer. */
+    protected closeEditor(): void {
+        this.edited.set(null);
+    }
+
+    /** Enregistre le groupe édité puis revient à la liste. */
+    protected save(): void {
+        const edited: EditedGroup | null = this.edited();
+        if (!edited || !this.can_save()) return;
+        const uids: string[] = this.selected().map((item: Item): string => item.uid);
+        const save$: Observable<UserWishlistGroupDTO> = edited.id === null
+            ? this.store.create(this.name().trim(), uids)
+            : this.store.update(edited.id, this.name().trim(), uids);
+        this.saving.set(true);
+        save$.pipe(takeUntilDestroyed(this.destroy_ref)).subscribe({
+            next: (): void => {
+                this.saving.set(false);
+                this.edited.set(null);
+            },
+            error: (): void => this.saving.set(false)
+        });
+    }
+
+    /** Supprime le groupe, après confirmation. */
+    protected remove(group: UserWishlistGroupDTO): void {
+        this.dialog
+            .open<ConfirmDialogComponent, ConfirmDialogData>(ConfirmDialogComponent, {
+                data: { title: $localize`Confirmer`, text: $localize`Supprimer ce groupe ?` }
+            })
+            .afterClosed()
+            .pipe(
+                filter((confirm: boolean): boolean => confirm),
+                switchMap((): Observable<void> => this.store.remove(group.id)),
+                takeUntilDestroyed(this.destroy_ref)
+            )
+            .subscribe();
+    }
+
     /** Ajoute une ligne de critère du type donné, s'il n'est pas déjà utilisé. */
-    protected addCriterion(kind: WishlistCriterionKind): void {
-        this.kinds.update((kinds: WishlistCriterionKind[]): WishlistCriterionKind[] => kinds.includes(kind) ? kinds : [...kinds, kind]);
+    protected addCriterion(kind: GroupCriterionKind): void {
+        this.kinds.update((kinds: GroupCriterionKind[]): GroupCriterionKind[] => kinds.includes(kind) ? kinds : [...kinds, kind]);
     }
 
     /** Retire la ligne de critère et vide ses seules valeurs. */
-    protected removeCriterion(kind: WishlistCriterionKind): void {
-        this.kinds.update((kinds: WishlistCriterionKind[]): WishlistCriterionKind[] => kinds.filter((used: WishlistCriterionKind): boolean => used !== kind));
+    protected removeCriterion(kind: GroupCriterionKind): void {
+        this.kinds.update((kinds: GroupCriterionKind[]): GroupCriterionKind[] => kinds.filter((used: GroupCriterionKind): boolean => used !== kind));
         switch (kind) {
             case 'action': this.action_keys.set([]); break;
             case 'property': this.property_keys.set([]); break;
@@ -180,29 +234,6 @@ export class WishlistAdvancedAddComponent {
     /** Ajoute à l'aperçu un objet choisi à la main. */
     protected pick(item: Item): void {
         this.added_ids.update((added: ReadonlySet<number>): ReadonlySet<number> => new Set(added).add(item.id));
-    }
-
-    /** Ferme la fenêtre avec le groupe composé, si le formulaire est valide. */
-    protected submit(): void {
-        if (!this.can_submit()) return;
-        this.dialog_ref.close({
-            name: this.name().trim(),
-            item_ids: this.selected().map((item: Item): number => item.id),
-            count: this.count(),
-            zone: this.zone(),
-            save_as_user_group: this.edit_mode || this.save_as_user_group()
-        });
-    }
-
-    /** Ferme la fenêtre sans résultat. */
-    protected cancel(): void {
-        this.dialog_ref.close();
-    }
-
-    /** Objets d'un groupe perso en modification, retrouvés par uid. */
-    private initialAddedIds(): Set<number> {
-        const uids: string[] = this.data.edit?.item_uids ?? [];
-        return new Set(this.data.items.filter((item: Item): boolean => uids.includes(item.uid)).map((item: Item): number => item.id));
     }
 
     /** Catégories des objets, sans doublon, dans l'ordre de la banque. */

@@ -1,0 +1,113 @@
+<div class="mho-gazette">
+    <table mat-table [dataSource]="rows()">
+        <ng-container matColumnDef="day">
+            <th mat-header-cell *matHeaderCellDef>
+                <ng-container i18n>Jour</ng-container>
+            </th>
+            <td mat-cell *matCellDef="let row" class="day">{{ row.day.day }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="attack">
+            <th mat-header-cell *matHeaderCellDef class="num">
+                <ng-container i18n>Attaque</ng-container>
+            </th>
+            <td mat-cell *matCellDef="let row" class="num attack">{{ row.day.attack ?? '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="defense">
+            <th mat-header-cell *matHeaderCellDef class="num">
+                <ng-container i18n>Défense</ng-container>
+            </th>
+            <td mat-cell *matCellDef="let row" class="num defense">{{ row.day.defense ?? '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="waterLost">
+            <th mat-header-cell *matHeaderCellDef class="num">
+                <ng-container i18n>Eau perdue</ng-container>
+            </th>
+            <td mat-cell *matCellDef="let row" class="num waterLost">{{ row.day.waterLost ?? '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="deaths">
+            <th mat-header-cell *matHeaderCellDef>
+                <ng-container i18n>Morts</ng-container>
+            </th>
+            <td mat-cell *matCellDef="let row" class="deaths">
+                @for (death of row.deaths; track $index) {
+                    <span class="dead">
+                        @if (death.cause?.icon) {
+                            <img [src]="HORDES_IMG_REPO + 'death/' + death.cause.icon + '.jpg'" [alt]="death.cause.getLabel()"
+                                 [title]="death.cause.getLabel()"/>
+                        }
+                        {{ death.name }}
+                    </span>
+                } @empty {
+                    <span class="muted">—</span>
+                }
+            </td>
+        </ng-container>
+
+        <ng-container matColumnDef="evolutions">
+            <th mat-header-cell *matHeaderCellDef>
+                <ng-container i18n>Votes</ng-container>
+            </th>
+            <td mat-cell *matCellDef="let row" class="evolutions">
+                @for (evolution of row.evolutions; track $index) {
+                    <div>{{ evolution }}</div>
+                } @empty {
+                    <span class="muted">—</span>
+                }
+                @if (row.evolutions_range) {
+                    <small class="muted">{{ row.evolutions_range }}</small>
+                }
+            </td>
+        </ng-container>
+
+        <ng-container matColumnDef="regen">
+            <th mat-header-cell *matHeaderCellDef>
+                <ng-container i18n>Régénération</ng-container>
+            </th>
+            <td mat-cell *matCellDef="let row" class="regen">
+                @if (row.day.regenRate !== null || row.regen) {
+                    <span class="rg">
+                        @if (row.regen) {
+                            <span class="rose" [matTooltip]="row.regen.label">
+                                <mho-compass-rose readonly withDiags [selectedScrutZone]="row.regen.zone" [size]="44"/>
+                            </span>
+                        } @else {
+                            <span class="muted no-rose">?</span>
+                        }
+                        @if (row.day.regenRate !== null) {
+                            <span>{{ row.day.regenRate }} %</span>
+                        }
+                    </span>
+                } @else {
+                    <span class="muted">—</span>
+                }
+            </td>
+        </ng-container>
+
+        <ng-container matColumnDef="links">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let row" class="links">
+                <a mat-icon-button routerLink="../../bank" [queryParams]="row.query_params"
+                   matTooltip="Banque" i18n-matTooltip aria-label="Banque" i18n-aria-label>
+                    <mat-icon>account_balance</mat-icon>
+                </a>
+                <a mat-icon-button routerLink="../../map" [queryParams]="row.query_params"
+                   matTooltip="Carte" i18n-matTooltip aria-label="Carte" i18n-aria-label>
+                    <mat-icon>map</mat-icon>
+                </a>
+            </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+
+    @if (loaded()) {
+        <aside class="stats">
+            <mho-gazette-regen-charts [days]="days_with_direction()"/>
+        </aside>
+    }
+</div>

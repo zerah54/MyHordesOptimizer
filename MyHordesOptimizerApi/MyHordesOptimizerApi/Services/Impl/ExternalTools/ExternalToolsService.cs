@@ -30,6 +30,7 @@ using MyHordesOptimizerApi.Configuration.Interfaces;
 using MyHordesOptimizerApi.Services.Impl.Bank;
 using MyHordesOptimizerApi.Services.Impl.Items;
 using MyHordesOptimizerApi.Services.Impl.Buildings;
+using MyHordesOptimizerApi.Services.Impl.Gazette;
 using MyHordesOptimizerApi.Services.Impl.Locking;
 using MyHordesOptimizerApi.Services.Impl.MapRoutes;
 using MyHordesOptimizerApi.Services.Impl.Maps;
@@ -343,6 +344,32 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             throw new MhoForbiddenException($"La ville envoyée ({townDetails.TownId}) n'est pas celle du joueur dans MyHordes ({me.MapId?.ToString() ?? "aucune"}).");
                         }
 
+                        // Gazette : 2e appel minimal, seulement si celle du jour n'est pas encore en base.
+                        // Hors verrou : un appel HTTP ne doit pas tenir le verrou de la ville.
+                        MyHordesNews? gazetteNews = null;
+                        if (me.Map?.Days > 1)
+                        {
+                            bool alreadyCaptured;
+                            using (var gazetteScope = ServiceScopeFactory.CreateScope())
+                            {
+                                var gazetteDb = gazetteScope.ServiceProvider.GetRequiredService<MhoContext>();
+                                alreadyCaptured = TownGazetteRecorder.IsCaptured(gazetteDb, gazetteDb.ResolveTownId(townDetails.TownId), me.Map.Days.Value);
+                            }
+                            if (!alreadyCaptured)
+                            {
+                                var gazetteMap = MyHordesApiRepository.GetGazette().Map;
+                                // fields= n'est pas un contrat : un jour absent ou différent (la nuit est passée) invalide la gazette.
+                                if (gazetteMap?.Days == me.Map.Days && me.Map.City != null)
+                                {
+                                    gazetteNews = gazetteMap?.City?.News;
+                                    if (gazetteNews != null)
+                                    {
+                                        me.Map.City.News = gazetteNews;
+                                    }
+                                }
+                            }
+                        }
+
                         // Même clé que le login (GetSimpleMeAsync) : le mapId, jamais le townId
                         // résolu. Sans cet alignement, ce chemin et le login verrouillent deux
                         // sémaphores différents pour la même ville et ne s'excluent pas mutuellement.
@@ -458,6 +485,11 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             }
                             TownBuildingSync.Replace(dbContext, townId, newLastUpdate!.IdLastUpdateInfo, me.Map.City, Logger);
                             TownBuildingSync.ReplaceDefense(dbContext, townId, newLastUpdate.IdLastUpdateInfo, me.Map.City?.Defense);
+                            // Sans liste de bâtiments dans la réponse, les niveaux en base seraient périmés.
+                            if (gazetteNews != null && me.Map.City?.Buildings != null)
+                            {
+                                TownGazetteRecorder.Record(dbContext, townId, me.Map.Days!.Value, gazetteNews, newLastUpdate.IdLastUpdateInfo);
+                            }
                         }
 
                         var allCell = dbContext.MapCells.Where(cell => cell.IdTown == townId)
@@ -892,6 +924,10 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             if (patchChestMho)
                             {
                                 ReplaceChestItems(dbContext, citizenDetail, chestItemsToApply!, newLastUpdate!.IdLastUpdateInfo);
+                            }
+                            if (patchStatusMho && updateRequestDto.Status!.Day is int statusDay)
+                            {
+                                SyncHomePoolFromStatus(dbContext, citizenDetail, statusDay, updateRequestDto.Status.Values.Contains(GoodSmellStatus), newLastUpdate!.IdLastUpdateInfo);
                             }
                             dbContext.Update(citizenDetail);
                             dbContext.SaveChanges();
@@ -1521,6 +1557,32 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             dbContext.SaveChanges();
             transaction.Commit();
             return lastUpdateInfoDto;
+        }
+
+        /// <summary>État donné uniquement par le bain (home_pool) et retiré à l'attaque.</summary>
+        private const string GoodSmellStatus = "good_smell";
+        private const string HomePoolActionKey = "home_pool";
+
+        /// <summary>Aligne l'action quotidienne home_pool du jour sur la présence de l'état good_smell.</summary>
+        private static void SyncHomePoolFromStatus(MhoContext dbContext, TownCitizen citizen, int day, bool bathTaken, int idLastUpdateInfo)
+        {
+            var existing = dbContext.TownCitizenDailyActions
+                .SingleOrDefault(a => a.IdTown == citizen.IdTown && a.IdUser == citizen.IdUser && a.Day == day && a.ActionKey == HomePoolActionKey);
+            if (bathTaken && existing == null)
+            {
+                dbContext.TownCitizenDailyActions.Add(new TownCitizenDailyAction
+                {
+                    IdTown = citizen.IdTown,
+                    IdUser = citizen.IdUser,
+                    Day = day,
+                    ActionKey = HomePoolActionKey,
+                    IdLastUpdateInfo = idLastUpdateInfo
+                });
+            }
+            else if (!bathTaken && existing != null)
+            {
+                dbContext.TownCitizenDailyActions.Remove(existing);
+            }
         }
 
         private TownCitizen GetTownCitizenStatusDetail(List<string> statusValues)

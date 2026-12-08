@@ -74,6 +74,7 @@ function input(content: Partial<BuildingPlanContentDTO>, overrides: Partial<DayI
         baseDefense: 1000,
         temporaryDefense: 0,
         guardTowerDone: new Set<number>(),
+        greenKitItemId: 21,
         homes: new Map<number, HomeLevelRef>(),
         homeUpgrades: new Map<string, ReadonlyMap<number, ResourceCount[]>>(),
         hardMode: false,
@@ -771,6 +772,15 @@ describe('plan-evaluation.util', (): void => {
 
             expect(evaluation.losses).toEqual([]);
             expect(evaluation.projectedDefense).toBe(1000);
+        });
+    });
+
+    describe('réparation d objets', (): void => {
+        it('les kits verts des consignes de réparation sont des ressources nécessaires', (): void => {
+            const evaluation: DayEvaluation = evaluateDay(input({ programs: { banned: [], regular: [{ kind: 'task', task: { kind: 'repair', count: 3, kit: 'green', pa: 0 } }] } }));
+
+            expect(evaluation.needs.get(21)).toBe(3);
+            expect(evaluation.missing).toContainEqual({ itemId: 21, count: 3 });
         });
     });
 

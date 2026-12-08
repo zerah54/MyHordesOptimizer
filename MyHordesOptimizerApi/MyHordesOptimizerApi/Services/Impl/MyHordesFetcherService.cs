@@ -12,6 +12,7 @@ using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Bag;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Buildings;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Citizens;
+using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Gazette;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Nightwatch;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Map;
 using MyHordesOptimizerApi.Exceptions;
@@ -22,6 +23,7 @@ using MyHordesOptimizerApi.Models;
 using MyHordesOptimizerApi.Providers.Interfaces;
 using MyHordesOptimizerApi.Repository.Interfaces;
 using MyHordesOptimizerApi.Services.Impl.Bank;
+using MyHordesOptimizerApi.Services.Impl.Gazette;
 using MyHordesOptimizerApi.Services.Impl.Locking;
 using MyHordesOptimizerApi.Services.Impl.Maps;
 using MyHordesOptimizerApi.Services.Impl.Maps.History;
@@ -35,6 +37,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -1865,13 +1868,48 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
         }
 
-        public IEnumerable<MyHordesOptimizerMapUpdateDto> GetMapUpdates(int townId)
+        public List<TownGazetteDayDto> GetGazette(int townId)
         {
             townId = DbContext.ResolveTownId(townId);
-            var models = DbContext.MapCellDigUpdates.Where(x => x.IdTown == townId)
+            var town = DbContext.Towns.Where(x => x.IdTown == townId).Select(x => new { x.Day, x.IsFinished }).FirstOrDefault();
+            if (town is null)
+            {
+                return new List<TownGazetteDayDto>();
+            }
+            var captures = DbContext.TownGazettes.AsNoTracking().Where(x => x.IdTown == townId).OrderBy(x => x.Day).ToList()
+                .Select(x => new GazetteCaptureRow(x.Day, x.Attack, x.Defense, x.WaterLost,
+                    ParseBuildingLevels(townId, x)))
                 .ToList();
-            var dtos = Mapper.Map<List<MyHordesOptimizerMapUpdateDto>>(models);
-            return dtos;
+            var regens = DbContext.MapCellDigUpdates.AsNoTracking().Where(x => x.IdTown == townId).ToList();
+            var deaths = DbContext.TownCadavers.AsNoTracking()
+                .Where(x => x.IdTown == townId && x.SurvivalDay != null)
+                .Select(x => new
+                {
+                    x.IdUser,
+                    NameInTown = DbContext.TownCitizens.Where(c => c.IdTown == x.IdTown && c.IdUser == x.IdUser).Select(c => c.NameInTown).FirstOrDefault(),
+                    UserName = x.IdUserNavigation.Name,
+                    SurvivalDay = x.SurvivalDay!.Value,
+                    x.CauseOfDeath,
+                    x.CauseOfDeathNavigation
+                }).ToList()
+                .Select(x => new GazetteDeathRow(x.IdUser, x.NameInTown ?? x.UserName ?? "", x.SurvivalDay, x.CauseOfDeath,
+                    x.CauseOfDeathNavigation is null ? null : Mapper.Map<CauseOfDeathDto>(x.CauseOfDeathNavigation)))
+                .ToList();
+            return GazetteTimeline.Build(town.Day, captures, regens, deaths, town.IsFinished);
+        }
+
+        /// <summary>Niveaux de bâtiments d'une capture ; JSON absent ou illisible : dictionnaire vide et avertissement.</summary>
+        private IReadOnlyDictionary<string, int> ParseBuildingLevels(int townId, TownGazette capture)
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<Dictionary<string, int>>(capture.BuildingLevels) ?? new Dictionary<string, int>();
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentNullException)
+            {
+                Logger.LogWarning(ex, "BuildingLevels illisible pour la gazette de la ville {TownId}, jour {Day}", townId, capture.Day);
+                return new Dictionary<string, int>();
+            }
         }
     }
 }

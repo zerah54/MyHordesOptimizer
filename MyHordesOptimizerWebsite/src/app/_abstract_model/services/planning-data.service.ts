@@ -48,10 +48,13 @@ export interface PlanningDay {
     attack_theoretical: boolean;
 }
 
-/** Attaque d'un jour et son origine théorique. */
+/** Provenance d'une prévision d'attaque : affinée, estimée (calcul ou TDG) ou max théorique du jeu. */
+export type AttackKind = 'refined' | 'estimated' | 'theoretical';
+
+/** Attaque d'un jour et sa provenance ; `kind` est nul si l'attaque est inconnue ou n'est pas une prévision (surcharge). */
 export interface DayAttack {
     attack: number | null;
-    theoretical: boolean;
+    kind: AttackKind | null;
 }
 
 /** Charge les données nécessaires à la planification des chantiers, en agrégeant les services existants. */
@@ -104,26 +107,26 @@ export class PlanningDataService {
             expeditions: this.expedition_service.getExpeditions(day).pipe(take(1)),
             attack: this.attackOf(day)
         }).pipe(map(({ expeditions, attack }: { expeditions: Expedition[]; attack: DayAttack }): PlanningDay =>
-            ({ expeditions, attack: attack.attack, attack_theoretical: attack.theoretical })));
+            ({ expeditions, attack: attack.attack, attack_theoretical: attack.kind === 'theoretical' })));
     }
 
     /**
      * Attaque du jour, de la source la plus sûre à la moins sûre : max affiné, max calculé, max de l'estimation TDG la plus précise, max théorique.
      * @param {number} day Jour attaqué.
-     * @returns {Observable<DayAttack>} Attaque et origine théorique.
+     * @returns {Observable<DayAttack>} Attaque et sa provenance (`kind`).
      */
-    private attackOf(day: number): Observable<DayAttack> {
-        return this.knownAttackOf(day).pipe(map((attack: number | null): DayAttack => attack !== null
-            ? { attack, theoretical: false }
-            : { attack: getMaxAttack(day, getTown()?.town_type ?? 'RE'), theoretical: true }));
+    public attackOf(day: number): Observable<DayAttack> {
+        return this.knownAttackOf(day).pipe(map((known: DayAttack): DayAttack => known.attack !== null
+            ? known
+            : { attack: getMaxAttack(day, getTown()?.town_type ?? 'RE'), kind: 'theoretical' }));
     }
 
     /**
      * Attaque connue du jour : max affiné, max calculé, max de l'estimation TDG la plus précise.
      * @param {number} day Jour attaqué.
-     * @returns {Observable<number | null>} Attaque, nulle sans aucune source.
+     * @returns {Observable<DayAttack>} Attaque et provenance, nulles sans aucune source.
      */
-    private knownAttackOf(day: number): Observable<number | null> {
+    private knownAttackOf(day: number): Observable<DayAttack> {
         const refined: Observable<number | null> = defer((): Observable<RefinementViewDTO> => this.statistics_service.getRefinement(day)).pipe(
             map((refinement: RefinementViewDTO): number | null => refinement.attackMax ?? refinement.attackMin ?? null)
         );
@@ -133,10 +136,13 @@ export class PlanningDataService {
         const estimated: Observable<number | null> = defer((): Observable<Estimations> => this.statistics_service.getEstimations(day, true)).pipe(
             map((estimations: Estimations): number | null => lastEstimationMax(estimations.estim))
         );
-        return [calculated, estimated].map(orNull).reduce(
-            (attack: Observable<number | null>, fallback: Observable<number | null>): Observable<number | null> =>
-                attack.pipe(switchMap((value: number | null): Observable<number | null> => value === null ? fallback : of(value))),
-            orNull(refined)
+        const tagged: (source: Observable<number | null>, kind: AttackKind) => Observable<DayAttack> =
+            (source: Observable<number | null>, kind: AttackKind): Observable<DayAttack> =>
+                orNull(source).pipe(map((attack: number | null): DayAttack => ({ attack, kind: attack === null ? null : kind })));
+        return [tagged(calculated, 'estimated'), tagged(estimated, 'estimated')].reduce(
+            (known: Observable<DayAttack>, fallback: Observable<DayAttack>): Observable<DayAttack> =>
+                known.pipe(switchMap((value: DayAttack): Observable<DayAttack> => value.attack === null ? fallback : of(value))),
+            tagged(refined, 'refined')
         );
     }
 }

@@ -30,7 +30,7 @@ import moment from 'moment';
 
 import { HORDES_IMG_REPO } from '../../_abstract_model/const';
 import { StatusEnum } from '../../_abstract_model/enum/status.enum';
-import { Imports, ListForAddRemove } from '../../_abstract_model/types/_types';
+import { AddMenuGroup, Imports, ListForAddRemove } from '../../_abstract_model/types/_types';
 import { Item } from '../../_abstract_model/types/item.class';
 import { IconApComponent } from '../icon-ap/icon-ap.component';
 import { CountAvailableApPipe } from './count-available-ap.pipe';
@@ -76,6 +76,12 @@ export class ListElementAddRemoveComponent {
 
     public addLabel: InputSignal<string> = input.required();
     public add: OutputEmitterRef<number | string> = output();
+    /** Groupes proposés par le menu d'ajout ; sans eux, il n'offre que les objets. */
+    public groups: InputSignal<AddMenuGroup[] | undefined> = input();
+    /** Clé du groupe choisi dans le menu d'ajout */
+    public addGroup: OutputEmitterRef<string> = output();
+    /** Ouverture de la gestion de mes groupes, depuis le menu d'ajout */
+    public manageGroups: OutputEmitterRef<void> = output();
 
     public removeLabel: InputSignal<string> = input.required();
     public remove: OutputEmitterRef<number | string> = output();

@@ -3,14 +3,10 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { Cell } from '../../../../../_abstract_model/types/cell.class';
 import { MapOptions } from '../../../map.component';
 
-/**
- * Une case porte un filet de scrutateur du côté où sa zone de régénération change, et seulement
- * si cette zone est demandée à l'affichage.
- */
+/** Une case porte un filet de scrutateur du côté où sa zone de régénération change, quand les zones sont affichées. */
 function crossesScrutZone(cell: Cell, neighbour: Cell | undefined, options: MapOptions): boolean {
-    if (!neighbour) return false;
-    if (neighbour.zone_regen?.key === cell.zone_regen?.key) return false;
-    return !!options.displayed_scrut_zone[<string>cell.zone_regen?.key];
+    if (!options.show_scrut_zones || !neighbour) return false;
+    return neighbour.zone_regen?.key !== cell.zone_regen?.key;
 }
 
 @Pipe({

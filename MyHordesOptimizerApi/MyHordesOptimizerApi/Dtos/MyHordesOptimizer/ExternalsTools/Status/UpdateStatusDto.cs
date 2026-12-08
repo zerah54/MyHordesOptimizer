@@ -10,6 +10,9 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Status
         public UpdateRequestToolsToUpdateDetailsDto ToolsToUpdate { get; set; } = null!;
         [JsonProperty("values")]
         public List<string> Values { get; set; } = null!;
+        /// <summary>Jour de la ville où les états ont été relevés ; absent (ancien addon) : le bain n'est pas déduit de good_smell.</summary>
+        [JsonProperty("day")]
+        public int? Day { get; set; }
     }
 
     public enum StatusValue

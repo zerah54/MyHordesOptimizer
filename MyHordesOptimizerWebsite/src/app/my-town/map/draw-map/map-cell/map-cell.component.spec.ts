@@ -63,13 +63,15 @@ const options: MapOptions = {
     map_type: 'digs',
     dig_mode: 'average',
     trash_mode: 'nb',
-    displayed_scrut_zone: {},
+    show_scrut_zones: false,
     distances: [],
     zoom: 30,
     corners: sanitizeCorners(undefined),
     corners_version: CORNERS_VERSION,
     routes: DEFAULT_ROUTES_DISPLAY,
     spotted_item_uids: [],
+    spotted_ruin_ids: [],
+    spotted_citizen_ids: [],
     items_sort: 'category',
     side_panel_width: 320
 };
@@ -743,6 +745,16 @@ describe('MapCellComponent', (): void => {
 
             expect(cellElement().classList).not.toContain('spotted');
             expect(fixture.nativeElement.querySelector('.spotted-ring')).toBeNull();
+            expect(fixture.nativeElement.querySelector('.spotted-item')).toBeNull();
+        });
+
+        it('met en valeur une case repérée pour elle-même (bâtiment, citoyen), sans icône d\'objet', (): void => {
+            setInputs(newCell({ cell_id: 5 }));
+            fixture.componentRef.setInput('spottedCells', new Set<number>([5]));
+            fixture.detectChanges();
+
+            expect(cellElement().classList).toContain('spotted');
+            expect(fixture.nativeElement.querySelector('.spotted-ring')).not.toBeNull();
             expect(fixture.nativeElement.querySelector('.spotted-item')).toBeNull();
         });
     });

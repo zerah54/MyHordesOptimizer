@@ -1,9 +1,11 @@
+import { UserWishlistGroupDTO } from '../../_abstract_model/dto/user-wishlist-group.dto';
 import { Action } from '../../_abstract_model/enum/action.enum';
 import { Property } from '../../_abstract_model/enum/property.enum';
+import { AddMenuGroup } from '../../_abstract_model/types/_types';
 import { Item } from '../../_abstract_model/types/item.class';
 import { ActionOutcome, ItemActionEffects } from '../../_abstract_model/types/item-action-effects.class';
 import { ItemSummary } from '../../_abstract_model/types/item-summary.class';
-import { GameWishlistGroup, gameWishlistGroups, matchesCriteria, selectGroupItems, WishlistCriterion } from './wishlist-criteria.util';
+import { addMenuGroups, GameWishlistGroup, gameWishlistGroups, matchesCriteria, selectGroupItems, WishlistCriterion } from './wishlist-criteria.util';
 
 function buildItem(id: number, overrides: Partial<Item>): Item {
     return Object.assign(new Item(), { id, actions: [], properties: [], is_heaver: false }, overrides);
@@ -115,5 +117,18 @@ describe('wishlist-criteria.util', (): void => {
 
         expect(keys.length).toBe(11);
         expect(new Set(keys).size).toBe(11);
+    });
+
+    it('addMenuGroups lists game groups then mine, with their placed items', (): void => {
+        const water: Item = buildItem(1, { uid: 'water', properties: [Property.IS_WATER] });
+        const plank: Item = buildItem(2, { uid: 'plank' });
+        const my_group: UserWishlistGroupDTO = { id: 7, name: 'Kit', itemUids: ['plank', 'water'], updatedAt: '' };
+
+        const groups: AddMenuGroup[] = addMenuGroups([water, plank], [my_group], new Set([1]));
+
+        const water_group: AddMenuGroup = groups.find((group: AddMenuGroup): boolean => group.key === 'game:water')!;
+        expect(water_group.items).toEqual([water]);
+        expect([...water_group.placed_item_ids]).toEqual([1]);
+        expect(groups[groups.length - 1]).toEqual(expect.objectContaining({ key: 'user:7', label: 'Kit', section: 'user', items: [water, plank] }));
     });
 });

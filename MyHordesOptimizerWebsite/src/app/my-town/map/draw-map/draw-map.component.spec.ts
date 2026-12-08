@@ -65,13 +65,15 @@ const options: MapOptions = {
     map_type: 'digs',
     dig_mode: 'average',
     trash_mode: 'nb',
-    displayed_scrut_zone: {},
+    show_scrut_zones: false,
     distances: [],
     zoom: 30,
     corners: sanitizeCorners(undefined),
     corners_version: CORNERS_VERSION,
     routes: DEFAULT_ROUTES_DISPLAY,
     spotted_item_uids: [],
+    spotted_ruin_ids: [],
+    spotted_citizen_ids: [],
     items_sort: 'category',
     side_panel_width: 320
 };
@@ -372,6 +374,18 @@ describe('DrawMapComponent', (): void => {
             .map((cell: DebugElement): MapCellComponent => cell.componentInstance);
         expect(cells.length).toBe(2);
         expect(cells.every((cell: MapCellComponent): boolean => cell.spottedItems() === spotted)).toBe(true);
+    });
+
+    it('marks the grid while cells are spotted for themselves, and passes them to every cell', (): void => {
+        fixture.componentRef.setInput('map', newTown({ map_width: 2, cells: [newCell(0, 0), newCell(1, 0)] }));
+        const spotted: ReadonlySet<number> = new Set<number>([1]);
+        fixture.componentRef.setInput('spottedCells', spotted);
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('.mho-draw-map').classList).toContain('items-spotting');
+        const cells: MapCellComponent[] = fixture.debugElement.queryAll(By.directive(MapCellComponent))
+            .map((cell: DebugElement): MapCellComponent => cell.componentInstance);
+        expect(cells.every((cell: MapCellComponent): boolean => cell.spottedCells() === spotted)).toBe(true);
     });
 
     it('in route mode, reports the clicked and hovered cells instead of opening the detail', (): void => {

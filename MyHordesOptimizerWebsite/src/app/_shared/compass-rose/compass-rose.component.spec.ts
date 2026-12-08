@@ -19,12 +19,13 @@ function pointer(fixture: ComponentFixture<CompassRoseComponent>, cssClass: stri
     return fixture.debugElement.query(By.css(`.${cssClass}`)).nativeElement;
 }
 
-function captureEmission(fixture: ComponentFixture<CompassRoseComponent>): {
+/** Dernière sélection émise par la rose. */
+interface Emission {
     value: Dictionary<boolean> | undefined;
-} {
-    const captured: {
-        value: Dictionary<boolean> | undefined;
-    } = { value: undefined };
+}
+
+function captureEmission(fixture: ComponentFixture<CompassRoseComponent>): Emission {
+    const captured: Emission = { value: undefined };
     fixture.componentInstance.selectedScrutZoneChange.subscribe((value: Dictionary<boolean>): void => { captured.value = value; });
     return captured;
 }
@@ -90,7 +91,7 @@ describe('CompassRoseComponent', (): void => {
     it('single-select mode: clicking a cardinal pointer emits only that direction as selected', (): void => {
         fixture.componentRef.setInput('selectedScrutZone', zone(['Süden']));
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         pointer(fixture, 'north-pointer').click();
 
@@ -101,7 +102,7 @@ describe('CompassRoseComponent', (): void => {
         fixture.componentRef.setInput('selectedScrutZone', zone(['Süden']));
         fixture.componentRef.setInput('multiple', true);
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         pointer(fixture, 'north-pointer').click();
 
@@ -113,7 +114,7 @@ describe('CompassRoseComponent', (): void => {
         fixture.componentRef.setInput('selectedScrutZone', zone(['Norden', 'Süden']));
         fixture.componentRef.setInput('multiple', true);
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         pointer(fixture, 'north-pointer').click();
 
@@ -125,7 +126,7 @@ describe('CompassRoseComponent', (): void => {
         fixture.componentRef.setInput('selectedScrutZone', zone([]));
         fixture.componentRef.setInput('readonly', true);
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         pointer(fixture, 'north-pointer').click();
 
@@ -136,7 +137,7 @@ describe('CompassRoseComponent', (): void => {
         fixture.componentRef.setInput('selectedScrutZone', zone([]));
         fixture.componentRef.setInput('multiple', true);
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         pointer(fixture, 'northeast-pointer').click();
 
@@ -147,7 +148,7 @@ describe('CompassRoseComponent', (): void => {
         fixture.componentRef.setInput('selectedScrutZone', zone([]));
         fixture.componentRef.setInput('withDiags', true);
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         pointer(fixture, 'northeast-pointer').click();
 
@@ -157,7 +158,7 @@ describe('CompassRoseComponent', (): void => {
     it('clicking the center button without multiple+withDiags emits nothing', (): void => {
         fixture.componentRef.setInput('selectedScrutZone', zone([]));
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         fixture.nativeElement.querySelector('.bt-center').click();
 
@@ -169,7 +170,7 @@ describe('CompassRoseComponent', (): void => {
         fixture.componentRef.setInput('multiple', true);
         fixture.componentRef.setInput('withDiags', true);
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         fixture.nativeElement.querySelector('.bt-center').click();
 
@@ -181,10 +182,31 @@ describe('CompassRoseComponent', (): void => {
         fixture.componentRef.setInput('multiple', true);
         fixture.componentRef.setInput('withDiags', true);
         fixture.detectChanges();
-        const captured = captureEmission(fixture);
+        const captured: Emission = captureEmission(fixture);
 
         fixture.nativeElement.querySelector('.bt-center').click();
 
         ALL_DIRECTIONS.forEach((direction: string): void => { expect(captured.value?.[direction]).toBe(false); });
+    });
+    it('keeps its full size by default', (): void => {
+        fixture.componentRef.setInput('selectedScrutZone', zone([]));
+        fixture.detectChanges();
+
+        const box: HTMLElement = fixture.nativeElement.querySelector('.mho-compass-rose');
+        expect(box.style.width).toBe('');
+        expect(box.classList.contains('scaled')).toBe(false);
+        expect((fixture.nativeElement.querySelector('.compass') as HTMLElement).style.transform).toBe('');
+    });
+
+    it('shrinks to the given size, in a box of that size', (): void => {
+        fixture.componentRef.setInput('selectedScrutZone', zone([]));
+        fixture.componentRef.setInput('size', 44);
+        fixture.detectChanges();
+
+        const box: HTMLElement = fixture.nativeElement.querySelector('.mho-compass-rose');
+        expect(box.style.width).toBe('44px');
+        expect(box.style.height).toBe('44px');
+        expect(box.classList.contains('scaled')).toBe(true);
+        expect((fixture.nativeElement.querySelector('.compass') as HTMLElement).style.transform).toBe('scale(0.22)');
     });
 });

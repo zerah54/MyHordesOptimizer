@@ -81,6 +81,16 @@ describe('myProgram', (): void => {
         expect(items.map((item: MyProgramItem): string => (item.kind === 'step' ? `#${item.result.step.buildingId}` : item.kind === 'instruction' ? item.text : ''))).toEqual(['#1', 'Attendre l\'expé', '#3']);
     });
 
+    it('réparation d objets globale : une consigne de la poche, sans copie ni case à cocher', (): void => {
+        const plan: BuildingPlanContentDTO = content({
+            programs: { regular: [{ kind: 'task', task: { id: 'r', kind: 'repair', count: 4, pa: 0 }, note: 'kits en banque' }], banned: [] }
+        });
+
+        const items: MyProgramItem[] = (program_of(1, plan) as MyProgram).items;
+
+        expect(items).toEqual([{ kind: 'instruction', text: 'Réparer des objets ×4 — kits en banque' }]);
+    });
+
     it('banni sans BDE : les consignes de sa poche restent avec les réparations', (): void => {
         const plan: BuildingPlanContentDTO = content({ programs: { regular: [], banned: [BUILD_WALL, { kind: 'instruction', text: 'x' }, REPAIR_GATE] } });
 

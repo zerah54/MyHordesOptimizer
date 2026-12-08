@@ -2,6 +2,7 @@
 using MyHordesOptimizerApi.Data.Buildings;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Citizens;
+using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Gazette;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Nightwatch;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Map;
 using System.Collections.Generic;
@@ -70,6 +71,6 @@ namespace MyHordesOptimizerApi.Services.Interfaces
         List<MapVersionDto> GetMapVersions(int townId);
         List<MyHordesOptimizerMapDigDto> CreateOrUpdateMapDigs(int townId, int userId, List<MyHordesOptimizerMapDigDto> requests);
         void DeleteMapDigs(int idCell, int diggerId, int day);
-        IEnumerable<MyHordesOptimizerMapUpdateDto> GetMapUpdates(int townId);
+        List<TownGazetteDayDto> GetGazette(int townId);
     }
 }

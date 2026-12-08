@@ -56,26 +56,21 @@ export class NightwatchPlanService extends GlobalService {
     }
 
     /**
-     * Supprime une proposition.
+     * Inscrit ou désinscrit un joueur à la veille d'une proposition ; 423 sans message (bannière du store).
      * @param {number} plan_id Identifiant de la proposition.
-     * @param {string | null} connection_id Connexion au hub de l'appelant.
+     * @param {number} user_id Joueur concerné.
+     * @param {boolean} enrolled `true` pour inscrire, `false` pour désinscrire.
+     * @param {string | null} connection_id Connexion au hub de l'appelant (verrou, exclusion de la diffusion).
      * @param {number} [map_id] Ville de la page appelante ; par défaut celle du contexte au moment de l'appel.
-     * @returns {Observable<void>} Complète une fois la proposition supprimée.
+     * @returns {Observable<NightwatchPlanDTO>} Proposition mise à jour.
      */
-    public deletePlan(plan_id: number, connection_id: string | null = null, map_id?: number): Observable<void> {
-        return this.delete<void>(`${this.baseUrl(map_id)}/plans/${plan_id}`, NightwatchPlanService.connectionHeaders(connection_id)).pipe(map((): void => undefined));
-    }
-
-    /**
-     * Retient une proposition pour son jour dans son scénario.
-     * @param {number} plan_id Identifiant de la proposition.
-     * @param {string | null} connection_id Connexion au hub de l'appelant (exclue de la diffusion).
-     * @param {number} [map_id] Ville de la page appelante ; par défaut celle du contexte au moment de l'appel.
-     * @returns {Observable<NightwatchPlanDTO>} Proposition retenue.
-     */
-    public retainPlan(plan_id: number, connection_id: string | null = null, map_id?: number): Observable<NightwatchPlanDTO> {
-        return this.put<NightwatchPlanDTO>(`${this.baseUrl(map_id)}/plans/${plan_id}/retained`, {}, undefined, false, null, NightwatchPlanService.connectionHeaders(connection_id))
-            .pipe(map(NightwatchPlanService.body));
+    public setPlanWatcher(plan_id: number, user_id: number, enrolled: boolean, connection_id: string | null = null, map_id?: number): Observable<NightwatchPlanDTO> {
+        const url: string = `${this.baseUrl(map_id)}/plans/${plan_id}/watchers/${user_id}`;
+        const headers: Record<string, string> = NightwatchPlanService.connectionHeaders(connection_id);
+        const response: Observable<HttpResponse<NightwatchPlanDTO>> = enrolled
+            ? this.put<NightwatchPlanDTO>(url, {}, undefined, false, [423], headers)
+            : this.delete<NightwatchPlanDTO>(url, headers, [423]);
+        return response.pipe(map(NightwatchPlanService.body));
     }
 
     /**

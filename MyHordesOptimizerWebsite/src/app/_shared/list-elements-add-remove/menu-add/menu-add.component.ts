@@ -64,12 +64,8 @@ export class MenuAddComponent {
     public add: OutputEmitterRef<number | string> = output();
     /** Clé du groupe à ajouter à la liste */
     public addGroup: OutputEmitterRef<string> = output();
-    /** Ouverture de l'ajout avancé */
-    public advanced: OutputEmitterRef<void> = output();
-    /** Clé du groupe personnel à modifier */
-    public editGroup: OutputEmitterRef<string> = output();
-    /** Clé du groupe personnel à supprimer */
-    public deleteGroup: OutputEmitterRef<string> = output();
+    /** Ouverture de la gestion de mes groupes */
+    public manageGroups: OutputEmitterRef<void> = output();
 
     /** Le dossier dans lequel sont stockées les images */
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;

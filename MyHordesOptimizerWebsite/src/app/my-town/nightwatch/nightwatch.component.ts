@@ -1,5 +1,5 @@
 import { Clipboard } from '@angular/cdk/clipboard';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, Signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, Signal, signal, WritableSignal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,13 +14,13 @@ import { TownContextService } from '../../_core/services/town-context.service';
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
 import { NightwatchEveningTabComponent } from './evening-tab/nightwatch-evening-tab.component';
 import { NightwatchHeaderComponent } from './header/nightwatch-header.component';
+import { NightwatchStore, NightwatchTotals } from './nightwatch.store';
+import { NightwatchPlanContentDTO } from './nightwatch.types';
 import { buildForumInput } from './nightwatch-forum-input.util';
 import { buildForumLabels } from './nightwatch-forum-labels';
 import { buildForumPost } from './nightwatch-forum-post.util';
 import { injectItemLabeler } from './nightwatch-item-labels';
 import { statusLabel } from './nightwatch-status-labels';
-import { NightwatchStore, NightwatchTotals } from './nightwatch.store';
-import { NightwatchPlanContentDTO } from './nightwatch.types';
 import { NightwatchPlanTabComponent } from './plan-tab/nightwatch-plan-tab.component';
 import { NightwatchSimulationsTabComponent } from './simulations-tab/nightwatch-simulations-tab.component';
 import { NightwatchStockTabComponent } from './stock-tab/nightwatch-stock-tab.component';
@@ -31,7 +31,10 @@ const components: Imports = [NightwatchEveningTabComponent, NightwatchHeaderComp
 const pipes: Imports = [];
 const material_modules: Imports = [MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatTabsModule, MatTooltipModule];
 
-/** Page des plans de veille : en-tête (jour, propositions), bannières de lecture seule, de main et de conflit, puis onglets. */
+/** Index de l'onglet Plan. */
+const PLAN_TAB: number = 1;
+
+/** Page des plans de veille : en-tête (scénarios, jour), bannières de lecture seule, de main et de conflit, puis onglets. */
 @Component({
     selector: 'mho-nightwatch',
     templateUrl: './nightwatch.component.html',
@@ -57,10 +60,24 @@ export class NightwatchComponent implements OnInit {
     /** Le brouillon compte au moins un veilleur : le message forum est utile. */
     protected readonly can_copy: Signal<boolean> = computed((): boolean => (this.store.draft()?.watchers.length ?? 0) > 0);
 
+    /** Onglet affiché (0 Simulation, 1 Plan, ...), Plan par défaut ; non conservé dans l'URL. */
+    protected readonly selected_tab: WritableSignal<number> = signal(PLAN_TAB);
+
     /** Ouvre la page : charge les plans et déclare la présence. */
     public ngOnInit(): void {
         this.store.load();
         this.declarePresence();
+    }
+
+    /**
+     * Ouvre le jour cliqué dans l'en-tête du tableau : le sélectionne puis affiche l'onglet Plan.
+     * @param {number} day Jour choisi.
+     */
+    protected openDay(day: number): void {
+        if (day !== this.store.selected_day()) {
+            this.store.selectDay(day);
+        }
+        this.selected_tab.set(PLAN_TAB);
     }
 
     /** Copie dans le presse-papiers le message forum de la proposition affichée. */

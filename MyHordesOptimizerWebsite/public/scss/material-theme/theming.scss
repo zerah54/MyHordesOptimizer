@@ -42,9 +42,10 @@
         tonal-container-shape: var(--mho-radius-m),
     ));
 
+    // Hauteur par la densité (36 px), commune à tous les boutons bascule.
+    @include mat.button-toggle-density(-3);
     @include mat.button-toggle-overrides((
         shape: var(--mho-radius-m),
-        height: 36px,
         divider-color: var(--mho-line-strong),
         background-color: transparent,
         selected-state-background-color: var(--mho-accent-soft),

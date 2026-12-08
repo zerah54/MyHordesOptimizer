@@ -137,4 +137,8 @@ describe('planPoolContext', (): void => {
         };
         expect(planPoolContext(context().data, content, 'fr').citizens[0].banned).toBe(true);
     });
+
+    it('sans Manufacture dans le référentiel : nulle', (): void => {
+        expect(planPoolContext(context().data, emptyPlanContent(), 'fr').manufacture).toBeNull();
+    });
 });

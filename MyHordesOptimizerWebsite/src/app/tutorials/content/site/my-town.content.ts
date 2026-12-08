@@ -36,11 +36,12 @@ export const SITE_MY_TOWN: TutorialPage = {
                 },
                 {
                     title: $localize`Types de carte`,
-                    content: $localize`<p>Le bouton « Affichage » ouvre les réglages. « Type de carte » choisit ce que représente la couleur des cases :</p>
+                    content: $localize`<p>Le type de carte, dans la barre d'outils sur grand écran ou dans « Affichage » sinon, choisit ce que représente la couleur des cases ; la légende de « Affichage » suit le type choisi :</p>
                         <ul>
                             <li><strong>Fouilles</strong> : les fouilles restantes estimées, en « Moyenne » ou au « Maximum ». La légende reprend les paliers du jeu : zone épuisée (0), presque épuisée (1 à 2), à moitié vide (3 à 6), abondante (7 et plus) ;</li>
                             <li><strong>Danger</strong> : le niveau de danger, seulement pour les cases visitées aujourd'hui ; les autres sont grisées. La légende reprend les termes du jeu : aucun zombie, zombies isolés (1 à 2), meute (3 à 5), horde (6 et plus) ;</li>
-                            <li><strong>Exploration</strong> : le niveau d'exploration relevé par un éclaireur (secteur peu connu, partiellement repéré, connu, totalement balisé), connu seulement pour les cases mises à jour par un éclaireur avec l'extension ; les autres sont grisées. Le coin bas droite montre les zombies, ou l'estimation d'un éclaireur quand elle est plus récente.</li>
+                            <li><strong>Balisage</strong> : le niveau de balisage relevé par un éclaireur (secteur peu connu, partiellement repéré, connu, totalement balisé), connu seulement pour les cases mises à jour par un éclaireur avec l'extension ; les autres sont grisées. Le coin bas droite montre les zombies, ou l'estimation d'un éclaireur quand elle est plus récente ;</li>
+                            <li><strong>Décharge</strong> : le nombre d'objets au sol ou la défense qu'ils apporteraient à la décharge, selon le mode d'affichage.</li>
                         </ul>`
                 },
                 {
@@ -71,7 +72,7 @@ export const SITE_MY_TOWN: TutorialPage = {
                 {
                     title: $localize`Zones du scrutateur et zones en distance`,
                     content: $localize`<ul>
-                            <li><strong>Afficher les zones du scrutateur</strong> : choisissez une ou plusieurs directions sur la rose des vents pour tracer la limite des zones de régénération correspondantes (une direction cochée est foncée, une direction décochée grise ; le point central coche ou décoche tout) ;</li>
+                            <li><strong>Afficher les zones du scrutateur</strong> : trace la limite entre les zones de régénération ;</li>
                             <li><strong>Afficher les zones en distance</strong> : « Ajouter une zone » trace la limite d'une distance en km ou en PA (en PA, « Aller / Retour » divise la distance par deux). Chaque zone ajoutée se retire avec sa corbeille.</li>
                         </ul>`
                 },
@@ -171,8 +172,8 @@ export const SITE_MY_TOWN: TutorialPage = {
                         <p>À droite, l'attaque calculée à partir de ces estimations (jour ou lendemain), la valeur la plus probable et la moyenne, les bornes théoriques du jour et la répartition de l'attaque.</p>`
                 },
                 {
-                    title: $localize`Scrutateur`,
-                    content: $localize`<p>Pour chaque jour, la direction de la régénération, le niveau du scrutateur et le taux de régénération, avec leur répartition en graphiques.</p>`
+                    title: $localize`Gazette`,
+                    content: $localize`<p>Une ligne par jour : l'attaque, la défense, l'eau perdue, les morts annoncés par la gazette, l'évolution des chantiers et la régénération (direction et taux), avec des liens vers la banque et la carte du jour. Les graphiques de régénération sont dans le panneau replié sous le tableau.</p>`
                 },
                 {
                     title: $localize`Registre`,

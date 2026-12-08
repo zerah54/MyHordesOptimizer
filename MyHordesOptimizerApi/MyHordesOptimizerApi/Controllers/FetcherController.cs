@@ -8,6 +8,7 @@ using MyHordesOptimizerApi.Data.Buildings;
 using MyHordesOptimizerApi.Dtos.MyHordes.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Citizens;
+using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Gazette;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Nightwatch;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Map;
 using MyHordesOptimizerApi.Providers.Interfaces;
@@ -313,16 +314,15 @@ namespace MyHordesOptimizerApi.Controllers
         }
 
         [HttpGet]
-        [Route("MapUpdates")]
-        public ActionResult<IEnumerable<MyHordesOptimizerMapUpdateDto>> GetMapUpdates(int? townId)
+        [Route("Gazette")]
+        [Authorize]
+        public ActionResult<List<TownGazetteDayDto>> GetGazette(int? townId)
         {
             if (!townId.HasValue)
             {
                 return BadRequest($"{nameof(townId)} cannot be empty");
             }
-
-            var updates = _myHordesFetcherService.GetMapUpdates(townId.Value).ToList();
-            return updates;
+            return _myHordesFetcherService.GetGazette(townId.Value);
         }
     }
 }

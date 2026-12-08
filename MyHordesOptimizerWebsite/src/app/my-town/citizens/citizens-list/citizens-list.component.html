@@ -254,7 +254,7 @@
                                         </td>
                                     </ng-container>
 
-                                    @for (action of daily_action_keys(); track action.key; let first = $first) {
+                                    @for (action of daily_action_columns(); track action.key; let first = $first) {
                                         <ng-container [matColumnDef]="'daily_' + action.key">
                                             <th *matHeaderCellDef [class.category-start]="first" class="field-col" mat-header-cell>
                                                 <img [alt]="action.getLabel()" [matTooltip]="action.getLabel()"
@@ -481,7 +481,7 @@
 
 <ng-template #dailyBand let-row>
     <div class="band">
-        @for (action of daily_action_keys(); track action.key) {
+        @for (action of daily_action_columns(); track action.key) {
             <ng-container [ngTemplateOutletContext]="{ $implicit: getDailyAction(row, action), citizenId: row.id }"
                           [ngTemplateOutlet]="dailyActionCell"></ng-container>
         }
@@ -512,7 +512,7 @@
             (add)="addStatus(row.id, $event + '')"
             (empty)="emptyStatus(row.id)"
             (remove)="removeStatus(row.id, $event + '')"
-            [currentList]="row.status?.icons || []" [lists]="status_lists"
+            [currentList]="statusIcons(row)" [lists]="status_lists()"
             [readonly]="is_readonly()" addLabel="Ajouter aux états"
             emptyLabel="Vider les états"
             i18n-addLabel i18n-emptyLabel

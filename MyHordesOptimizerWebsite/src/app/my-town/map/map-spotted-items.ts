@@ -5,6 +5,8 @@ import { ItemCountShort } from '../../_abstract_model/types/item-count-short.cla
 
 /** Aucun objet à repérer : une seule instance, partagée par toutes les cases. */
 export const NO_SPOTTED_ITEMS: ReadonlySet<number> = new Set<number>();
+/** Aucune case repérée pour elle-même : une seule instance, partagée par toutes les cases. */
+export const NO_SPOTTED_CELLS: ReadonlySet<number> = new Set<number>();
 
 /** Bilan du repérage : cases portant au moins un des objets, et quantité totale au sol. */
 export interface SpottedItemsSummary {

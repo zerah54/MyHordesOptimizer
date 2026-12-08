@@ -116,7 +116,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
-        public async Task NightwatchMerge_CopiesScenariosWithTheirPlans()
+        public async Task Merge_ScenarioWithTwoPlansSameDay_KeepsOnlyRetained()
         {
             var (db, from, to) = Seed();
             var sim = Scenario(from, "Plan A", true);
@@ -132,10 +132,21 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             (copy.Name, copy.LastDay, copy.Stock, copy.IdAuthor, copy.Version, copy.IsRetained).Should().Be(("Plan A", 7, "{}", 5, 0, true));
             copy.IdTownNightwatchSimulation.Should().NotBe(sim.IdTownNightwatchSimulation);
             var plans = await db.TownNightwatchPlans.AsNoTracking().Where(p => p.IdTown == to).ToListAsync();
-            plans.Should().HaveCount(2).And.OnlyContain(p => p.IdTownNightwatchSimulation == copy.IdTownNightwatchSimulation);
-            plans.Single(p => p.Name == "Retenue").Should().Match<TownNightwatchPlan>(p => p.IsEffective && p.IsRetainedInSimulation);
-            plans.Single(p => p.Name == "Autre").Should().Match<TownNightwatchPlan>(p => !p.IsEffective && !p.IsRetainedInSimulation);
+            plans.Should().ContainSingle().Which.Should().Match<TownNightwatchPlan>(p => p.Name == "Retenue" && p.Day == 3 && p.IdTownNightwatchSimulation == copy.IdTownNightwatchSimulation && p.IsEffective && p.IsRetainedInSimulation);
             report.AddedRowKeys.Should().BeEquivalentTo(plans.Select(p => p.IdTownNightwatchPlan.ToString()));
+        }
+
+        [Fact]
+        public async Task Merge_LegacyPlansSameDay_KeepsOnlyEffective()
+        {
+            var (db, from, to) = Seed();
+            db.TownNightwatchPlans.Add(Plan(from, 3, "Ancien", false));
+            db.TownNightwatchPlans.Add(Plan(from, 3, "Effectif", true));
+            await db.SaveChangesAsync();
+
+            await new NightwatchPlanMerger().MergeAsync(db, from, to);
+
+            (await db.TownNightwatchPlans.AsNoTracking().Where(p => p.IdTown == to).Select(p => p.Name).ToListAsync()).Should().Equal("Effectif");
         }
 
         [Fact]

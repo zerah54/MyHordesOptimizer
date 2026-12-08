@@ -56,6 +56,10 @@
             <span class="label"><mat-icon>{{ hide_built() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon><ng-container
                 i18n>Masquer construits</ng-container></span>
         </button>
+        <button mat-stroked-button type="button" data-action="repairs-only" [class.on]="repairs_only()" (click)="repairs_only.set(!repairs_only())">
+            <span class="label"><mat-icon>{{ repairs_only() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon><ng-container
+                i18n>Réparations</ng-container></span>
+        </button>
         <mat-button-toggle-group [value]="sort()" (change)="sort.set($event.value)" i18n-aria-label aria-label="Tri">
             <mat-button-toggle value="tree" data-action="sort-tree" (click)="sort.set('tree')" i18n>Arbre</mat-button-toggle>
             <mat-button-toggle value="ratio" data-action="sort-ratio" (click)="sort.set('ratio')" i18n>Déf / PA</mat-button-toggle>

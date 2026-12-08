@@ -6,11 +6,9 @@ import { getTown, getUserId, } from '../../_core/utilities/localstorage.util';
 import { EstimationsDTO } from '../dto/estimations.dto';
 import { EstimationsResultDTO } from '../dto/estimations-result.dto';
 import { AttackSettingsDTO, RefinementInputDTO, RefinementViewDTO } from '../dto/refinement.dto';
-import { RegenDTO } from '../dto/regen.dto';
-import { dtoToModelArray } from '../types/_common.class';
+import { TownGazetteDayDTO } from '../dto/town-gazette-day.dto';
 import { Estimations } from '../types/estimations.class';
 import { EstimationsResult } from '../types/estimations-result.class';
-import { Regen } from '../types/regen.class';
 import { GlobalService } from './_global.service';
 
 @Injectable({ providedIn: 'root' })
@@ -36,17 +34,14 @@ export class TownStatisticsService extends GlobalService {
         });
     }
 
-    public getScrutList(): Observable<Regen[]> {
-        return new Observable((sub: Subscriber<Regen[]>) => {
-            super.get<RegenDTO[]>(this.API_URL + `/Fetcher/MapUpdates?townid=${getTown()?.town_id}`)
-                .subscribe({
-                    next: (response: HttpResponse<RegenDTO[]>) => {
-                        sub.next(dtoToModelArray(Regen, response.body));
-                    },
-                    error: (error: HttpErrorResponse) => {
-                        sub.error(error);
-                    }
-                });
+    /**
+     * Gazette de la ville, jour par jour.
+     * @param quiet Sans message d'erreur (lecture tolérée).
+     */
+    public getGazette(quiet: boolean = false): Observable<TownGazetteDayDTO[]> {
+        return new Observable((sub: Subscriber<TownGazetteDayDTO[]>) => {
+            super.get<TownGazetteDayDTO[]>(this.API_URL + `/Fetcher/Gazette?townId=${getTown()?.town_id}`, quiet, undefined, quiet)
+                .subscribe({ next: (response: HttpResponse<TownGazetteDayDTO[]>): void => this.emit(sub, response.body ?? []), error: (error: HttpErrorResponse): void => sub.error(error) });
         });
     }
 
@@ -90,7 +85,7 @@ export class TownStatisticsService extends GlobalService {
     public getAttackSettings(day: number): Observable<AttackSettingsDTO> {
         return new Observable((sub: Subscriber<AttackSettingsDTO>) => {
             super.get<AttackSettingsDTO>(this.API_URL + `/AttaqueEstimation/AttackSettings/${day}?townId=${getTown()?.town_id}`)
-                .subscribe({ next: (response: HttpResponse<AttackSettingsDTO>): void => this.emit(sub, response.body!), error: (error: HttpErrorResponse): void => sub.error(error) });
+                .subscribe({ next: (response: HttpResponse<AttackSettingsDTO>): void => this.emit(sub, response.body ?? { souls: null, spaLevel: null, fireworks: false }), error: (error: HttpErrorResponse): void => sub.error(error) });
         });
     }
 
@@ -113,7 +108,7 @@ export class TownStatisticsService extends GlobalService {
     public getRefinement(day: number): Observable<RefinementViewDTO> {
         return new Observable((sub: Subscriber<RefinementViewDTO>) => {
             super.get<RefinementViewDTO>(this.API_URL + `/AttaqueEstimation/Refinement/${day}?townId=${getTown()?.town_id}`, true)
-                .subscribe({ next: (response: HttpResponse<RefinementViewDTO>): void => this.emit(sub, response.body!), error: (error: HttpErrorResponse): void => sub.error(error) });
+                .subscribe({ next: (response: HttpResponse<RefinementViewDTO>): void => this.emit(sub, response.body ?? { status: 'None', attackMin: null, attackMax: null, reductionMin: null, reductionMax: null, noCompatibleConfiguration: false, lastUpdateInfo: null }), error: (error: HttpErrorResponse): void => sub.error(error) });
         });
     }
 
@@ -124,7 +119,7 @@ export class TownStatisticsService extends GlobalService {
     public getRefinementInput(day: number): Observable<RefinementInputDTO> {
         return new Observable((sub: Subscriber<RefinementInputDTO>) => {
             super.get<RefinementInputDTO>(this.API_URL + `/AttaqueEstimation/Refinement/${day}/input?townId=${getTown()?.town_id}`, false, undefined, true)
-                .subscribe({ next: (response: HttpResponse<RefinementInputDTO>): void => this.emit(sub, response.body!), error: (error: HttpErrorResponse): void => sub.error(error) });
+                .subscribe({ next: (response: HttpResponse<RefinementInputDTO>): void => response.body === null ? sub.error(new Error('Entrées du scan absentes')) : this.emit(sub, response.body), error: (error: HttpErrorResponse): void => sub.error(error) });
         });
     }
 

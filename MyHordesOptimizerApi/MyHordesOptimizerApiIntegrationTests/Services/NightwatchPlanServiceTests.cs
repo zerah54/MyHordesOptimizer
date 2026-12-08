@@ -94,12 +94,33 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             context.SaveChanges();
         }
 
+        /// <summary>Insère directement un second plan du jour (donnée historique : l'API n'en crée plus).</summary>
+        private async Task<NightwatchPlanDto> AddLegacyDuplicateAsync(int townId, int userId, int simulationId, int day, string name, bool retained)
+        {
+            using var context = NewContext();
+            var template = context.TownNightwatchPlans.First(row => row.IdTownNightwatchSimulation == simulationId && row.Day == day);
+            var plan = new TownNightwatchPlan
+            {
+                IdTown = townId, Day = day, Name = name, Content = template.Content, IdAuthor = userId, IdTownNightwatchSimulation = simulationId,
+                IsRetainedInSimulation = retained, IdLastUpdateInfo = template.IdLastUpdateInfo
+            };
+            context.TownNightwatchPlans.Add(plan);
+            context.SaveChanges();
+            return (await SimulationPlansAsync(townId, userId, simulationId)).Single(row => row.Id == plan.IdTownNightwatchPlan);
+        }
+
+        /// <summary>Plan du jour créé avec le scénario (un seul par jour).</summary>
+        private async Task<NightwatchPlanDto> ExistingPlanAsync(int townId, int userId, int simulationId, int day = Day)
+        {
+            return (await SimulationPlansAsync(townId, userId, simulationId)).Single(plan => plan.Day == day);
+        }
+
         [Fact]
         public async Task Save_UpdateBumpsVersionAndStaleVersionIsConflict()
         {
             var town = Seed();
             var simulation = await ScenarioAsync(town.TownId, town.Alive);
-            var created = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id));
+            var created = await ExistingPlanAsync(town.TownId, town.Alive, simulation.Id);
 
             var updated = await NewService(town.Alive).SavePlanAsync(town.TownId,
                 new NightwatchPlanRequestDto { Id = created.Id, Version = created.Version, Day = Day, Name = "Renommé", Content = created.Content });
@@ -107,8 +128,6 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                 new NightwatchPlanRequestDto { Id = created.Id, Version = created.Version, Day = Day, Name = "Trop tard", Content = created.Content });
 
             created.Version.Should().Be(0);
-            created.Content.AttackOverride.Should().Be(1200);
-            created.AuthorId.Should().Be(town.Alive);
             updated.Version.Should().Be(created.Version + 1);
             updated.Name.Should().Be("Renommé");
             await stale.Should().ThrowAsync<MhoConflictException>();
@@ -119,7 +138,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         {
             var town = Seed();
             var simulation = await ScenarioAsync(town.TownId, town.Alive);
-            var created = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id));
+            var created = await ExistingPlanAsync(town.TownId, town.Alive, simulation.Id);
 
             var act = async () => await NewService(town.Alive).SavePlanAsync(town.TownId,
                 new NightwatchPlanRequestDto { Id = created.Id, Day = Day, Name = "x", Content = created.Content });
@@ -157,7 +176,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var mine = Seed();
             var other = Seed();
             var foreignSimulation = await ScenarioAsync(other.TownId, other.Alive);
-            var foreign = await NewService(other.Alive).SavePlanAsync(other.TownId, NewRequest(foreignSimulation.Id));
+            var foreign = await ExistingPlanAsync(other.TownId, other.Alive, foreignSimulation.Id);
 
             var act = async () => await NewService(mine.Alive).SavePlanAsync(mine.TownId,
                 new NightwatchPlanRequestDto { Id = foreign.Id, Version = foreign.Version, Day = Day, Name = "x", Content = foreign.Content });
@@ -170,7 +189,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         {
             var town = Seed();
             var simulation = await ScenarioAsync(town.TownId, town.Alive);
-            var created = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id));
+            var created = await AddLegacyDuplicateAsync(town.TownId, town.Alive, simulation.Id, Day, "Doublon", false);
 
             await NewService(town.Alive).DeletePlanAsync(town.TownId, created.Id);
 
@@ -183,7 +202,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var mine = Seed();
             var other = Seed();
             var foreignSimulation = await ScenarioAsync(other.TownId, other.Alive);
-            var foreign = await NewService(other.Alive).SavePlanAsync(other.TownId, NewRequest(foreignSimulation.Id));
+            var foreign = await ExistingPlanAsync(other.TownId, other.Alive, foreignSimulation.Id);
 
             var act = async () => await NewService(mine.Alive).DeletePlanAsync(mine.TownId, foreign.Id);
 
@@ -196,11 +215,10 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         {
             var town = Seed();
             var simulation = await ScenarioAsync(town.TownId, town.Alive);
-            var created = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id));
+            var created = await ExistingPlanAsync(town.TownId, town.Alive, simulation.Id);
 
             var read = await NewService(town.Outsider).GetPlansAsync(town.TownId);
             var write = async () => await NewService(town.Outsider).SavePlanAsync(town.TownId, NewRequest(simulation.Id));
-            var retainPlan = async () => await NewService(town.Outsider).RetainPlanAsync(town.TownId, created.Id);
             var retainSimulation = async () => await NewService(town.Outsider).RetainSimulationAsync(town.TownId, simulation.Id);
             var delete = async () => await NewService(town.Outsider).DeletePlanAsync(town.TownId, created.Id);
 
@@ -208,7 +226,6 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             read.Access.CanEdit.Should().BeFalse();
             read.Plans.Should().BeEmpty();
             await write.Should().ThrowAsync<MhoForbiddenException>();
-            await retainPlan.Should().ThrowAsync<MhoForbiddenException>();
             await retainSimulation.Should().ThrowAsync<MhoForbiddenException>();
             await delete.Should().ThrowAsync<MhoForbiddenException>();
         }
@@ -219,7 +236,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var town = Seed();
             var simulation = await ScenarioAsync(town.TownId, town.Dead);
 
-            var created = await NewService(town.Dead).SavePlanAsync(town.TownId, NewRequest(simulation.Id));
+            var created = await ExistingPlanAsync(town.TownId, town.Dead, simulation.Id);
 
             (await NewService(town.Dead).GetPlansAsync(town.TownId)).Plans.Should().ContainSingle(plan => plan.Id == created.Id);
         }
@@ -238,14 +255,12 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var town = SeedSimulationTown();
             var first = await ScenarioAsync(town.TownId, town.Alive, 11, "A");
             var second = await ScenarioAsync(town.TownId, town.Alive, 11, "B");
-            var bis = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(first.Id, 10, "Bis"));
 
             var result = await NewService(town.Alive).GetPlansAsync(town.TownId);
 
             result.Simulations.Single(row => row.Id == first.Id).IsRetained.Should().BeTrue();
             result.Simulations.Single(row => row.Id == second.Id).IsRetained.Should().BeFalse();
-            result.Plans.Single(plan => plan.Id == bis.Id).IsRetained.Should().BeFalse();
-            result.Plans.Where(plan => plan.SimulationId == first.Id && plan.Id != bis.Id).Should().HaveCount(2).And.OnlyContain(plan => plan.IsRetained);
+            result.Plans.Where(plan => plan.SimulationId == first.Id).Should().HaveCount(2).And.OnlyContain(plan => plan.IsRetained);
         }
 
         [Fact]
@@ -288,20 +303,38 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
-        public async Task SavePlan_SecondPlanSameDay_Accepted_NotRetained()
+        public async Task SavePlan_SecondPlanSameDay_Rejected()
         {
             var town = SeedSimulationTown();
             var simulation = await ScenarioAsync(town.TownId, town.Alive, 10);
             var original = (await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id)).Single();
 
-            var bis = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 10, "Bis"));
+            var act = async () => await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 10, "Bis"));
 
-            bis.SimulationId.Should().Be(simulation.Id);
-            bis.IsRetained.Should().BeFalse();
-            bis.IsEffective.Should().BeFalse();
-            var reloaded = (await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id)).Single(plan => plan.Id == original.Id);
+            await act.Should().ThrowAsync<MhoTechnicalException>();
+            var reloaded = (await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id)).Single();
+            reloaded.Id.Should().Be(original.Id);
             reloaded.IsRetained.Should().BeTrue();
             reloaded.IsEffective.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task SavePlan_CreationOnDayWithoutPlan_IsRetainedAndEffective()
+        {
+            var town = SeedSimulationTown();
+            var simulation = await ScenarioAsync(town.TownId, town.Alive, 10);
+            using (var context = NewContext())
+            {
+                context.TownNightwatchPlans.RemoveRange(context.TownNightwatchPlans.Where(row => row.IdTownNightwatchSimulation == simulation.Id && row.Day == 10));
+                context.SaveChanges();
+            }
+
+            var created = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 10));
+
+            created.Content.AttackOverride.Should().Be(1200);
+            created.AuthorId.Should().Be(town.Alive);
+            created.IsRetained.Should().BeTrue();
+            created.IsEffective.Should().BeTrue();
         }
 
         [Theory]
@@ -328,54 +361,6 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var act = async () => await NewService(mine.Alive).SavePlanAsync(mine.TownId, NewRequest(foreign.Id, 10, "x"));
 
             await act.Should().ThrowAsync<MhoForbiddenException>();
-        }
-
-        [Fact]
-        public async Task RetainPlan_MovesStarWithinScenarioDay_AndEffectiveFollowsIfScenarioRetained()
-        {
-            var town = SeedSimulationTown();
-            var simulation = await ScenarioAsync(town.TownId, town.Alive, 11);
-            var plans = await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id);
-            var bis = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 10, "Bis"));
-
-            var retained = await NewService(town.Alive).RetainPlanAsync(town.TownId, bis.Id);
-
-            var after = await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id);
-            retained.IsRetained.Should().BeTrue();
-            retained.IsEffective.Should().BeTrue();
-            after.Single(plan => plan.Id == plans[0].Id).Should().Match<NightwatchPlanDto>(plan => !plan.IsRetained && !plan.IsEffective);
-            after.Single(plan => plan.Id == plans[1].Id).Should().Match<NightwatchPlanDto>(plan => plan.IsRetained && plan.IsEffective);
-        }
-
-        [Fact]
-        public async Task RetainPlan_InNonRetainedScenario_NoEffectiveChange()
-        {
-            var town = SeedSimulationTown();
-            var first = await ScenarioAsync(town.TownId, town.Alive, 10, "A");
-            var second = await ScenarioAsync(town.TownId, town.Alive, 10, "B");
-            var bis = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(second.Id, 10, "Bis"));
-
-            var retained = await NewService(town.Alive).RetainPlanAsync(town.TownId, bis.Id);
-
-            retained.IsRetained.Should().BeTrue();
-            retained.IsEffective.Should().BeFalse();
-            (await SimulationPlansAsync(town.TownId, town.Alive, second.Id)).Should().OnlyContain(plan => !plan.IsEffective);
-            (await SimulationPlansAsync(town.TownId, town.Alive, first.Id)).Single().IsEffective.Should().BeTrue();
-        }
-
-        [Fact]
-        public async Task RetainPlan_DoesNotBumpVersion()
-        {
-            var town = SeedSimulationTown();
-            var simulation = await ScenarioAsync(town.TownId, town.Alive, 10);
-            var original = (await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id)).Single();
-            var bis = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 10, "Bis"));
-
-            await NewService(town.Alive).RetainPlanAsync(town.TownId, bis.Id);
-
-            var after = await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id);
-            after.Single(plan => plan.Id == original.Id).Version.Should().Be(original.Version);
-            after.Single(plan => plan.Id == bis.Id).Version.Should().Be(bis.Version);
         }
 
         [Fact]
@@ -432,8 +417,8 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var town = SeedSimulationTown();
             var simulation = await ScenarioAsync(town.TownId, town.Alive, 10);
             var original = (await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id)).Single();
-            var oldest = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 10, "Bis"));
-            var newest = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 10, "Ter"));
+            var oldest = await AddLegacyDuplicateAsync(town.TownId, town.Alive, simulation.Id, 10, "Bis", false);
+            var newest = await AddLegacyDuplicateAsync(town.TownId, town.Alive, simulation.Id, 10, "Ter", false);
 
             await NewService(town.Alive).DeletePlanAsync(town.TownId, original.Id);
 
@@ -449,22 +434,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var town = SeedSimulationTown(9);
             var simulation = await ScenarioAsync(town.TownId, town.Alive, 10);
             var p1 = (await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id)).Single(plan => plan.Day == 9);
-            var p2 = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 9, "P2"));
+            var p2 = await AddLegacyDuplicateAsync(town.TownId, town.Alive, simulation.Id, 9, "P2", false);
             SetTownDay(town.TownId, 10);
             return (town.TownId, town.Alive, p1, p2);
-        }
-
-        [Fact]
-        public async Task RetainPlan_PastDay_Rejected()
-        {
-            var (townId, alive, p1, p2) = await SeedPastDayAsync();
-
-            var act = async () => await NewService(alive).RetainPlanAsync(townId, p2.Id);
-
-            await act.Should().ThrowAsync<MhoTechnicalException>().WithMessage("*jour passé*");
-            var plans = (await NewService(alive).GetPlansAsync(townId)).Plans;
-            plans.Single(plan => plan.Id == p1.Id).Should().Match<NightwatchPlanDto>(plan => plan.IsRetained && plan.IsEffective);
-            plans.Single(plan => plan.Id == p2.Id).IsRetained.Should().BeFalse();
         }
 
         [Fact]
@@ -553,7 +525,6 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var town = SeedSimulationTown();
             var first = await ScenarioAsync(town.TownId, town.Alive, 11, "A");
             var second = await ScenarioAsync(town.TownId, town.Alive, 11, "B");
-            await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(second.Id, 10, "Bis"));
 
             await NewService(town.Alive).DeleteSimulationAsync(town.TownId, second.Id);
 
@@ -586,7 +557,6 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         {
             var town = SeedSimulationTown();
             var simulation = await ScenarioAsync(town.TownId, town.Alive, 13);
-            await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 13, "Bis"));
 
             var updated = await NewService(town.Alive).SaveSimulationAsync(town.TownId, Update(simulation, 11));
 
@@ -637,8 +607,6 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                 Id = day11.Id, Version = day11.Version, Day = 11, Name = day11.Name,
                 Content = new NightwatchPlanContentDto { GlobalItems = new Dictionary<int, int> { [5] = 2 } }
             });
-            var bis = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 10, "Bis"));
-            await NewService(town.Alive).RetainPlanAsync(town.TownId, bis.Id);
 
             var copy = await NewService(town.Alive).DuplicateSimulationAsync(town.TownId, simulation.Id, "Copie");
 
@@ -648,11 +616,10 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             copy.IsRetained.Should().BeFalse();
             copy.LastDay.Should().Be(11);
             copy.Stock.Should().Equal(simulation.Stock);
-            copies.Select(plan => plan.Day).Should().Equal(10, 10, 11);
+            copies.Select(plan => plan.Day).Should().Equal(10, 11);
             copies.Should().OnlyContain(plan => !plan.IsEffective);
-            copies.Single(plan => plan.Name == "Bis").IsRetained.Should().BeTrue();
-            copies.Single(plan => plan.Day == 10 && plan.Name != "Bis").IsRetained.Should().BeFalse();
-            copies.Single(plan => plan.Day == 11).Should().Match<NightwatchPlanDto>(plan => plan.IsRetained && plan.Content.GlobalItems![5] == 2);
+            copies.Should().OnlyContain(plan => plan.IsRetained);
+            copies.Single(plan => plan.Day == 11).Content.GlobalItems![5].Should().Be(2);
             (await NewService(town.Alive).GetPlansAsync(town.TownId)).Simulations.Single(row => row.Id == simulation.Id).IsRetained.Should().BeTrue();
         }
 
@@ -673,6 +640,101 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             plans.Select(plan => plan.Day).Should().Equal(10, 11, 12, 13);
             saved.Name.Should().Be("Modifiée");
             saved.SimulationId.Should().Be(simulation.Id);
+        }
+
+        private async Task<NightwatchPlanDto> DayPlanAsync(int townId, int userId, int day = SimulationDay)
+        {
+            var simulation = await ScenarioAsync(townId, userId, day);
+            return (await SimulationPlansAsync(townId, userId, simulation.Id)).First(plan => plan.Day == day);
+        }
+
+        [Fact]
+        public async Task SetWatcher_Enroll_AddsBlankWatcherAndBumpsVersion()
+        {
+            var town = SeedSimulationTown();
+            var plan = await DayPlanAsync(town.TownId, town.Alive);
+
+            var result = await NewService(town.Alive).SetWatcherAsync(town.TownId, plan.Id, town.Alive, true);
+
+            var watcher = result.Content.Watchers.Single();
+            watcher.UserId.Should().Be(town.Alive);
+            watcher.Items.Should().BeEmpty();
+            watcher.Statuses.Should().BeEmpty();
+            result.Version.Should().Be(plan.Version + 1);
+        }
+
+        [Fact]
+        public async Task SetWatcher_EnrollTwice_IsIdempotent()
+        {
+            var town = SeedSimulationTown();
+            var plan = await DayPlanAsync(town.TownId, town.Alive);
+
+            await NewService(town.Alive).SetWatcherAsync(town.TownId, plan.Id, town.Alive, true);
+            var second = await NewService(town.Alive).SetWatcherAsync(town.TownId, plan.Id, town.Alive, true);
+
+            second.Content.Watchers.Should().ContainSingle();
+            second.Version.Should().Be(plan.Version + 1);
+        }
+
+        [Fact]
+        public async Task SetWatcher_Remove_RemovesWatcherKeepsOthers()
+        {
+            var seeded = Seed();
+            var simulation = await ScenarioAsync(seeded.TownId, seeded.Alive, 10);
+            var plan = (await SimulationPlansAsync(seeded.TownId, seeded.Alive, simulation.Id)).Single(row => row.Day == Day);
+            await NewService(seeded.Alive).SetWatcherAsync(seeded.TownId, plan.Id, seeded.Alive, true);
+            await NewService(seeded.Alive).SetWatcherAsync(seeded.TownId, plan.Id, seeded.Dead, true);
+
+            var result = await NewService(seeded.Alive).SetWatcherAsync(seeded.TownId, plan.Id, seeded.Alive, false);
+
+            result.Content.Watchers.Select(watcher => watcher.UserId).Should().Equal(seeded.Dead);
+            result.Version.Should().Be(plan.Version + 3);
+        }
+
+        [Fact]
+        public async Task SetWatcher_PastDay_Rejected()
+        {
+            var town = SeedSimulationTown();
+            var plan = await DayPlanAsync(town.TownId, town.Alive);
+            SetTownDay(town.TownId, 11);
+
+            var act = async () => await NewService(town.Alive).SetWatcherAsync(town.TownId, plan.Id, town.Alive, true);
+
+            await act.Should().ThrowAsync<MhoTechnicalException>();
+        }
+
+        [Fact]
+        public async Task SetWatcher_PlanFromAnotherTown_NotFound()
+        {
+            var mine = SeedSimulationTown();
+            var other = SeedSimulationTown();
+            var foreign = await DayPlanAsync(other.TownId, other.Alive);
+
+            var act = async () => await NewService(mine.Alive).SetWatcherAsync(mine.TownId, foreign.Id, mine.Alive, true);
+
+            await act.Should().ThrowAsync<MhoNotFoundException>();
+        }
+
+        [Fact]
+        public async Task SetWatcher_MissingPlan_NotFound()
+        {
+            var town = SeedSimulationTown();
+
+            var act = async () => await NewService(town.Alive).SetWatcherAsync(town.TownId, int.MaxValue, town.Alive, true);
+
+            await act.Should().ThrowAsync<MhoNotFoundException>();
+        }
+
+        [Fact]
+        public async Task SetWatcher_Outsider_Forbidden()
+        {
+            var town = Seed();
+            var simulation = await ScenarioAsync(town.TownId, town.Alive, Day);
+            var plan = (await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id)).First();
+
+            var act = async () => await NewService(town.Outsider).SetWatcherAsync(town.TownId, plan.Id, town.Outsider, true);
+
+            await act.Should().ThrowAsync<MhoForbiddenException>();
         }
     }
 }

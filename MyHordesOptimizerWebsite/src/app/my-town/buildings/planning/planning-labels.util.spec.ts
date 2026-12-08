@@ -75,6 +75,12 @@ describe('taskLabel', (): void => {
     });
 });
 
+describe('taskLabel — réparation', (): void => {
+    it('nombre d objets', (): void => {
+        expect(taskLabel({ kind: 'repair', count: 3, pa: 0 }, new Map())).toBe('Réparer des objets ×3');
+    });
+});
+
 describe('taskIcon', (): void => {
     it('niveau de maison : icône de l\'habitation visée', (): void => {
         expect(taskIcon({ kind: 'home', level: 2, pa: 4 })).toBe('home/home_lv2.gif');

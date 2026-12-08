@@ -90,7 +90,7 @@ namespace MyHordesOptimizerApiUnitTests.Caching.Fakes
         public List<MapVersionDto> GetMapVersions(int townId) => throw new NotSupportedException();
         public List<MyHordesOptimizerMapDigDto> CreateOrUpdateMapDigs(int townId, int userId, List<MyHordesOptimizerMapDigDto> requests) => throw new NotSupportedException();
         public void DeleteMapDigs(int idCell, int diggerId, int day) => throw new NotSupportedException();
-        public IEnumerable<MyHordesOptimizerMapUpdateDto> GetMapUpdates(int townId) => throw new NotSupportedException();
+        public List<MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Gazette.TownGazetteDayDto> GetGazette(int townId) => throw new NotSupportedException();
     }
 
     /// <summary>Fake de IMyHordesOptimizerParametersService : compte les lectures et les écritures.</summary>

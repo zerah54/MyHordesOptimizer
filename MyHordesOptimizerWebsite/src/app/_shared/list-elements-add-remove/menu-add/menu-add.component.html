@@ -30,12 +30,6 @@
                                     @if (placed > 0) {
                                         <span class="warn" [title]="placedTitle(group)">⚠ {{ placed }}/{{ group.items.length }}</span>
                                     }
-                                    @if (group.manageable) {
-                                        <button class="manage" type="button" mat-icon-button [class.pushed]="placed === 0" [matMenuTriggerFor]="manage"
-                                                [matMenuTriggerData]="{key: group.key}" (click)="$event.stopPropagation()" aria-label="Actions" i18n-aria-label>
-                                            <mat-icon>more_vert</mat-icon>
-                                        </button>
-                                    }
                                 </div>
                                 <div class="item-grid">
                                     @for (item of group.items; track item.id) {
@@ -48,9 +42,10 @@
                         }
                     }
                 }
-                <div class="adv" (click)="advanced.emit()">
-                    <ng-container i18n>Ajout avancé…</ng-container>
-                </div>
+                <button mat-button type="button" class="manage-groups" (click)="manageGroups.emit()">
+                    <mat-icon>edit</mat-icon>
+                    <ng-container i18n>Gérer mes groupes</ng-container>
+                </button>
             } @else if (lists.length > 1) {
                 <!-- Plusieurs listes : un sélecteur segmenté plutôt que des onglets, qui débordaient de la largeur du menu. -->
                 @let selected_index = selected_list() < lists.length ? selected_list() : 0;
@@ -126,17 +121,5 @@
                 </span>
             }
         </ng-template>
-    </ng-template>
-</mat-menu>
-
-<!-- Actions d'un groupe personnel ; clé reçue via matMenuTriggerData. -->
-<mat-menu #manage="matMenu" class="mho-menu-add-manage">
-    <ng-template let-key="key" matMenuContent>
-        <button mat-menu-item type="button" (click)="editGroup.emit(key)">
-            <ng-container i18n>Modifier</ng-container>
-        </button>
-        <button mat-menu-item type="button" (click)="deleteGroup.emit(key)">
-            <ng-container i18n>Supprimer</ng-container>
-        </button>
     </ng-template>
 </mat-menu>

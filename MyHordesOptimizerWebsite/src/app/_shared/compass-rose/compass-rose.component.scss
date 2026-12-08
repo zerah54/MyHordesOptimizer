@@ -16,6 +16,17 @@
             overflow: hidden;
         }
 
+        /* Réduite : la boîte n'occupe que la taille finale, le dessin s'y réduit depuis son coin. */
+        &.scaled {
+            flex-shrink: 0;
+            overflow: hidden;
+
+            .compass {
+                margin: 0;
+                transform-origin: top left;
+            }
+        }
+
         .compass-main {
             width: 100%;
             height: 100%;

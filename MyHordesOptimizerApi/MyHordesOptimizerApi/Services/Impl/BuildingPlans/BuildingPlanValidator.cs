@@ -31,7 +31,8 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
         private static readonly string[] PaTiers = { "b6", "b7" };
         private static readonly string[] Modes = { "finish", "leave", "survive" };
         private static readonly string[] LossKinds = { "destroyed", "bonus" };
-        private static readonly string[] TaskKinds = { "home", "homeUpgrade", "action", "free" };
+        private static readonly string[] TaskKinds = { "home", "homeUpgrade", "action", "free", "repair" };
+        private static readonly string[] RepairKits = { "red", "green" };
         private static readonly Regex TaskIdPattern = new("^[A-Za-z0-9_-]{1,24}$", RegexOptions.Compiled);
         private static readonly Regex ActionKeyPattern = new("^[a-z_]{1,64}$", RegexOptions.Compiled);
 
@@ -122,7 +123,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             Check(values.Values.All(value => value >= 0 && value <= MaxItemValue), "Valeur d'objet invalide.");
         }
 
-        /// <summary>Une action porte sa clé ; une maison (nul admis : niveau suivant) ou une amélioration structurée (nul admis pour une consigne de poche : « chacun ») porte un niveau visé dans les bornes du référentiel.</summary>
+        /// <summary>Une réparation d'objets n'existe qu'en consigne de poche (<paramref name="allowOpenLevel"/>). Une action porte sa clé ; une maison (nul admis : niveau suivant) ou une amélioration structurée (nul admis pour une consigne de poche : « chacun ») porte un niveau visé dans les bornes du référentiel.</summary>
         private static void ValidateTask(PlanTaskDto task, HomeLimits limits, bool allowOpenLevel = false)
         {
             Check(TaskKinds.Contains(task.Kind), $"Type de tâche inconnu : {task.Kind}.");
@@ -138,7 +139,10 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             {
                 Check((allowOpenLevel && task.Level is null) || (task.Level >= 1 && task.Level <= limits.MaxUpgradeLevel(task.Ref)), "Niveau d'amélioration invalide.");
             }
-            Check(task.Count is null || (task.Kind == "action" && task.Count >= 1 && task.Count <= MaxActionUses), "Nombre d'utilisations invalide.");
+            Check(task.Count is null || (task.Kind == "action" && task.Count >= 1 && task.Count <= MaxActionUses) || (task.Kind == "repair" && task.Count >= 0 && task.Count <= MaxPa), "Nombre d'utilisations invalide.");
+            Check(task.Kind != "repair" || allowOpenLevel, "La réparation d'objets est une consigne de poche.");
+            Check(task.Kit is null || (task.Kind == "repair" && RepairKits.Contains(task.Kit)), "Kit de réparation invalide.");
+            Check(task.Saw is null || task.Kind == "repair", "Scie hors réparation.");
         }
 
         /// <summary>Une étape porte un chantier (build/repair), un texte (instruction) ou une tâche de poche (task), jamais plusieurs.</summary>
@@ -158,7 +162,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
                 Check(step.BudgetPa is null || (step.BudgetPa >= 0 && step.BudgetPa <= MaxPa), "Budget de consigne invalide.");
                 if (step.Frozen is { } frozen)
                 {
-                    Check(step.Task.Kind != "free", "Une consigne libre n'est pas figée.");
+                    Check(step.Task.Kind != "free" && step.Task.Kind != "repair", "Une consigne libre ou de réparation n'est pas figée.");
                     Check(frozen.Values.All(target => target is null || target.Count is null || (step.Task.Kind == "action" && target.Count >= 1 && target.Count <= MaxActionUses)), "Utilisations figées invalides.");
                     Check(frozen.Count <= MaxFrozenTargets, "Trop de niveaux figés.");
                     Check(frozen.Keys.All(key => int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0), "Citoyen de niveau figé invalide.");

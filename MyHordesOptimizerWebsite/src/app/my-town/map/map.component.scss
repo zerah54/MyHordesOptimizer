@@ -1,3 +1,4 @@
+@use '@angular/material' as mat;
 
 :host {
     display: contents;
@@ -22,6 +23,8 @@
        panneau d'affichage côte à côte. Sans ce cadre, la grille flottait sur le fond de page
        et l'espace resté libre sous elle ressemblait à un trou. */
     .mho-map {
+        /* La barre s'adapte à sa propre largeur (le menu latéral en prend une part variable). */
+        container-type: inline-size;
         display: flex;
         flex-direction: column;
         min-height: 0;
@@ -31,13 +34,31 @@
         border-radius: var(--mho-radius-l);
     }
 
+    /* Densité -1 pour les boutons, -3 pour les bascules : les deux font 36 px.
+       mat.theme et non button-density : ce dernier suit l'échelle M2 (-1 = 32 px). */
     .mho-map-toolbar {
+        @include mat.theme((density: -1));
+        @include mat.button-toggle-density(-3);
+
+        /* Gauche : se déplacer et choisir le type de carte ; droite : chercher et régler. */
         display: flex;
+        justify-content: space-between;
         align-items: center;
         gap: 10px;
         flex-shrink: 0;
         padding: 6px 10px;
         border-bottom: 1px solid var(--mho-line);
+
+        .mho-map-toolbar-start,
+        .mho-map-toolbar-end {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mho-map-toolbar-end {
+            min-width: 0;
+        }
 
         .mho-map-tools {
             display: flex;
@@ -53,9 +74,9 @@
             }
         }
 
-        /* Les trois gestes de la carte ne s'annoncent nulle part ailleurs. */
+        /* Rappel des gestes du mode tracé. */
         .mho-map-hint {
-            flex-grow: 1;
+            min-width: 0;
             font-size: 12px;
             color: var(--mho-text-muted);
         }
@@ -67,6 +88,95 @@
             &[aria-pressed='true'] {
                 background-color: var(--mho-accent-soft);
                 color: var(--mho-on-accent-soft);
+            }
+        }
+    }
+
+    /* Choix exclusifs en contrôle segmenté, comme la maquette. Le groupe Material est
+       une rangée : quatre segments ne tiennent pas dans 288 px, d'où la grille — chaque
+       segment garde son propre cadre, sinon les rayons d'angle du groupe ne valent plus
+       rien une fois les boutons répartis sur deux lignes. */
+    .mho-map-seg.mat-button-toggle-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        border: 0;
+        border-radius: 0;
+
+        /* Contour et non bordure : il ne s'ajoute pas à la hauteur que donne la densité. */
+        .mat-button-toggle {
+            outline: 1px solid var(--mho-line);
+            outline-offset: -1px;
+            border-radius: var(--mho-radius-s);
+            font-size: 12px;
+        }
+
+        .mat-button-toggle-checked {
+            outline-color: var(--mho-accent);
+            background-color: var(--mho-accent-soft);
+            color: var(--mho-on-accent-soft);
+            font-weight: 600;
+        }
+
+        .mat-button-toggle-label-content {
+            line-height: 32px;
+            padding: 0 10px;
+        }
+    }
+
+    /* Dans la barre d'outils : une seule rangée. */
+    .mho-map-toolbar .mho-map-type.mat-button-toggle-group {
+        grid-template-columns: repeat(4, auto);
+        gap: 4px;
+    }
+
+    /* Densité -5 : 36 px, comme les boutons de la barre ; sans libellé flottant, d'où le placeholder. */
+    .mho-map-search {
+        @include mat.form-field-density(-5);
+        flex: 0 1 240px;
+        min-width: 140px;
+    }
+
+    .mho-map-search-actions {
+        display: flex;
+    }
+
+    .mho-map-search-option img {
+        vertical-align: middle;
+        margin-right: 6px;
+    }
+
+    .spotted-label {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--mho-text-muted);
+        font-size: 0.85em;
+    }
+
+    .spotted-others {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    /* Barre étroite : Tracés et Affichage en icône seule, le libellé reste lu par les lecteurs d'écran. */
+    @container (max-width: 700px) {
+        .mho-map-toolbar .mho-map-settings-toggle {
+            min-width: 0;
+            padding: 0 8px;
+
+            .mat-icon {
+                margin: 0;
+            }
+
+            .toggle-label {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
             }
         }
     }
@@ -204,36 +314,6 @@
                 /* Éditeur de tracé : il gère son propre padding pour que son pied collant touche les bords. */
                 &.flush {
                     padding: 0;
-                }
-            }
-
-            /* Choix exclusifs en contrôle segmenté, comme la maquette. Le groupe Material est
-               une rangée : quatre segments ne tiennent pas dans 288 px, d'où la grille — chaque
-               segment garde son propre cadre, sinon les rayons d'angle du groupe ne valent plus
-               rien une fois les boutons répartis sur deux lignes. */
-            .mho-map-seg.mat-button-toggle-group {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 6px;
-                border: 0;
-                border-radius: 0;
-
-                .mat-button-toggle {
-                    border: 1px solid var(--mho-line);
-                    border-radius: var(--mho-radius-s);
-                    font-size: 12px;
-                }
-
-                .mat-button-toggle-checked {
-                    border-color: var(--mho-accent);
-                    background-color: var(--mho-accent-soft);
-                    color: var(--mho-on-accent-soft);
-                    font-weight: 600;
-                }
-
-                .mat-button-toggle-label-content {
-                    line-height: 32px;
-                    padding: 0 10px;
                 }
             }
 
@@ -396,8 +476,11 @@
             }
 
             .scrut-zones {
-                display: flex;
-                flex-direction: column;
+                gap: 8px;
+
+                h2 {
+                    flex: 1;
+                }
             }
 
             .dist-zones {
@@ -487,11 +570,23 @@
         font-variant-numeric: tabular-nums;
     }
 
-    /* Triangle d'ancienneté de la mise à jour, aux couleurs de la carte (angle bas gauche). */
+    /* Triangle d'ancienneté de la mise à jour, aux couleurs de la carte, collé dans l'angle du coin réglé. */
     &.age-flag {
         width: 14px;
         height: 14px;
         clip-path: polygon(0 0, 0 100%, 100% 100%);
+
+        &.at-top-left {
+            clip-path: polygon(0 0, 100% 0, 0 100%);
+        }
+
+        &.at-top-right {
+            clip-path: polygon(0 0, 100% 0, 100% 100%);
+        }
+
+        &.at-bottom-right {
+            clip-path: polygon(100% 0, 100% 100%, 0 100%);
+        }
 
         &.age-green {
             background-color: var(--mho-map-age-green);

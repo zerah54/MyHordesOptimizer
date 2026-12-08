@@ -3,7 +3,7 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { MapOptions } from '../../../map.component';
 
 /** Bornes hautes des paliers 1 et 2, par mode ; au-delà, palier 3. */
-const TIER_BOUNDS: Readonly<Record<MapOptions['trash_mode'], readonly [number, number]>> = {
+export const TRASH_TIER_BOUNDS: Readonly<Record<MapOptions['trash_mode'], readonly [number, number]>> = {
     nb: [4, 8],
     def: [8, 16]
 };
@@ -15,7 +15,7 @@ const TIER_BOUNDS: Readonly<Record<MapOptions['trash_mode'], readonly [number, n
  * @returns {number} Palier.
  */
 export function trashLevel(value: number, mode: MapOptions['trash_mode']): number {
-    const [first, second]: readonly [number, number] = TIER_BOUNDS[mode];
+    const [first, second]: readonly [number, number] = TRASH_TIER_BOUNDS[mode];
     if (value === 0) return 0;
     if (value <= first) return 1;
     if (value <= second) return 2;

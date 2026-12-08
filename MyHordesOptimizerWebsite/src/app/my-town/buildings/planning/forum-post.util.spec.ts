@@ -465,6 +465,18 @@ describe('forum-post.util', (): void => {
                 expect(joined(programPost(context(withTask({ id: 'g1', kind: 'action', ref: 'home_crows', pa: 0 }))))).not.toContain(':ap:)');
             });
 
+            it('réparation d objets : « Réparer avec <kit> × n » et ses PA', (): void => {
+                const repair = (kit: 'red' | 'green'): PostContext => ({
+                    ...context(withTask({ id: 'g1', kind: 'repair', count: 4, kit, pa: 0 })),
+                    item_ids_by_uid: new Map<string, number>([['repair_kit_#00', 20], ['repair_one_#00', 21]]),
+                    item_emote: (item_id: number): string | undefined => (item_id === 20 ? ':item_repair_kit:' : undefined),
+                    item_label: (item_id: number): string => (item_id === 21 ? 'Brico’Facile' : '?')
+                });
+
+                expect(joined(programPost(repair('red')))).toContain(':middot: Réparer avec :item_repair_kit: × 4 (12:ap:)');
+                expect(joined(programPost(repair('green')))).toContain(':middot: Réparer avec Brico’Facile × 4 (4:ap:)');
+            });
+
             it('habitation au niveau suivant de chacun : libellé explicite', (): void => {
                 expect(joined(programPost(context(withTask({ id: 'g1', kind: 'home', level: null, pa: 0 }))))).toContain(':home: Améliorer sa maison (niveau suivant)');
             });

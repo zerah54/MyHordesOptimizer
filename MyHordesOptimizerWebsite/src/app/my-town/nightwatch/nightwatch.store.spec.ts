@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { convertToParamMap, DefaultUrlSerializer, Params, Router, UrlTree } from '@angular/router';
 import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import type { Mock, MockInstance } from 'vitest';
 
+import { TownGazetteDayDTO } from '../../_abstract_model/dto/town-gazette-day.dto';
 import { PlanLockDTO } from '../../_abstract_model/realtime-services/realtime-building-plans.service';
 import { RealtimeNightwatchPlansService } from '../../_abstract_model/realtime-services/realtime-nightwatch-plans.service';
 import { ApiService } from '../../_abstract_model/services/api.service';
@@ -11,6 +13,7 @@ import { BuildingPlanService } from '../../_abstract_model/services/building-pla
 import { NightwatchPlanService } from '../../_abstract_model/services/nightwatch-plan.service';
 import { DayAttack } from '../../_abstract_model/services/planning-data.service';
 import { TownService } from '../../_abstract_model/services/town.service';
+import { TownStatisticsService } from '../../_abstract_model/services/town-statistics.service';
 import { Building } from '../../_abstract_model/types/building.class';
 import { Citizen } from '../../_abstract_model/types/citizen.class';
 import { CitizenInfo } from '../../_abstract_model/types/citizen-info.class';
@@ -43,6 +46,7 @@ import {
     NightwatchWatcherDTO
 } from './nightwatch.types';
 import { NightwatchAttackService } from './nightwatch-attack.service';
+import { BuildingNeeds, NightwatchBuildingNeedsService } from './stock-tab/building-needs.service';
 
 const TODAY: number = 10;
 /** Joueur connecté. */
@@ -147,9 +151,24 @@ function http_error(status: number): Observable<never> {
     return throwError((): HttpErrorResponse => new HttpErrorResponse({ status }));
 }
 
+/**
+ * Propositions de Chantiers portant chacune une surcharge d'attaque.
+ * @param {{ day: number; isEffective: boolean; attackOverride: number | null }[]} overrides Jour, effectivité et attaque saisie de chaque proposition.
+ * @returns {BuildingPlansDTO} Propositions.
+ */
+function attackOverridePlans(overrides: { day: number; isEffective: boolean; attackOverride: number | null }[]): BuildingPlansDTO {
+    return {
+        access: { isCitizen: true, canEdit: true }, itemValues: {}, settingsVersion: 1,
+        plans: overrides.map((override: { day: number; isEffective: boolean; attackOverride: number | null }, index: number): BuildingPlanDTO => ({
+            id: 90 + index, day: override.day, name: 'C', isEffective: override.isEffective, version: 1, lastUpdateInfo: null,
+            content: { ...emptyPlanContent(), attackOverride: override.attackOverride }
+        } as BuildingPlanDTO))
+    } as BuildingPlansDTO;
+}
+
 /** Attaque connue (non théorique). */
 function known(attack: number | null): DayAttack {
-    return { attack, theoretical: false };
+    return { attack, kind: attack === null ? null : 'estimated' };
 }
 
 describe('NightwatchStore', (): void => {
@@ -160,9 +179,8 @@ describe('NightwatchStore', (): void => {
     const get_referential: Mock<() => Observable<NightwatchReferentialDTO>> = vi.fn();
     const get_state: Mock<(day: number, map_id?: number) => Observable<NightwatchStateDTO>> = vi.fn();
     const save_plan: Mock<(request: NightwatchPlanRequestDTO, connection_id: string | null, map_id?: number) => Observable<NightwatchPlanDTO>> = vi.fn();
-    const delete_plan: Mock<(id: number, connection_id: string | null, map_id?: number) => Observable<void>> = vi.fn();
-    const retain_plan: Mock<(id: number, connection_id: string | null, map_id?: number) => Observable<NightwatchPlanDTO>> = vi.fn();
     const retain_simulation: Mock<(id: number, connection_id: string | null, map_id?: number) => Observable<NightwatchSimulationDTO>> = vi.fn();
+    const set_plan_watcher: Mock<(plan_id: number, user_id: number, enrolled: boolean, connection_id: string | null, map_id?: number) => Observable<NightwatchPlanDTO>> = vi.fn();
     let realtime: FakeRealtime;
     const attack_of_day: Mock<(day: number) => Observable<DayAttack>> = vi.fn();
     const get_building_plans: Mock<() => Observable<BuildingPlansDTO>> = vi.fn();
@@ -173,23 +191,34 @@ describe('NightwatchStore', (): void => {
     const get_buildings: Mock<() => Observable<Building[]>> = vi.fn();
     const get_items: Mock<() => Observable<Item[]>> = vi.fn();
     const get_citizens: Mock<() => Observable<CitizenInfo>> = vi.fn();
+    const get_gazette: Mock<(quiet?: boolean) => Observable<TownGazetteDayDTO[]>> = vi.fn();
+    const needs_of_day: Mock<(day: number, current_day: number) => Observable<BuildingNeeds>> = vi.fn();
     let snackbar: { warningSnackbar: Mock<(message: string) => void>; errorSnackbar: Mock<(message: string) => void> };
     let store: NightwatchStore;
+
+    /** Doublures communes des services du store. */
+    function fakes(): Provider[] {
+        return [
+            { provide: RealtimeNightwatchPlansService, useValue: realtime },
+            { provide: SnackbarService, useValue: snackbar },
+            { provide: NightwatchAttackService, useValue: { attackOfDay: attack_of_day } },
+            { provide: NightwatchBuildingNeedsService, useValue: { needsOfDay: needs_of_day } },
+            { provide: BuildingPlanService, useValue: { getPlans: get_building_plans, getState: get_building_state } },
+            { provide: ApiService, useValue: { getBuildings: get_buildings, getItems: get_items } },
+            { provide: TownService, useValue: { getCitizens: get_citizens } },
+            { provide: TownStatisticsService, useValue: { getGazette: get_gazette } },
+            { provide: Router, useValue: { routerState: { snapshot: { root: { queryParamMap: convertToParamMap(query_params) } } }, url: '/', parseUrl: (url: string): UrlTree => new DefaultUrlSerializer().parse(url), navigateByUrl: navigate_by_url } },
+            { provide: NightwatchPlanService, useValue: { getPlans: get_plans, getReferential: get_referential, getState: get_state, savePlan: save_plan, retainSimulation: retain_simulation,
+                                                          setPlanWatcher: set_plan_watcher, saveSimulation: save_simulation, duplicateSimulation: duplicate_simulation, deleteSimulation: delete_simulation } }
+        ];
+    }
 
     function create(dto: NightwatchPlansDTO = plans_dto([plan()])): NightwatchStore {
         get_plans.mockReturnValue(of(dto));
         TestBed.configureTestingModule({
             providers: [
                 NightwatchStore,
-                { provide: RealtimeNightwatchPlansService, useValue: realtime },
-                { provide: SnackbarService, useValue: snackbar },
-                { provide: NightwatchAttackService, useValue: { attackOfDay: attack_of_day } },
-                { provide: BuildingPlanService, useValue: { getPlans: get_building_plans, getState: get_building_state } },
-                { provide: ApiService, useValue: { getBuildings: get_buildings, getItems: get_items } },
-                { provide: TownService, useValue: { getCitizens: get_citizens } },
-                { provide: Router, useValue: { routerState: { snapshot: { root: { queryParamMap: convertToParamMap(query_params) } } }, url: '/', parseUrl: (url: string): UrlTree => new DefaultUrlSerializer().parse(url), navigateByUrl: navigate_by_url } },
-                { provide: NightwatchPlanService, useValue: { getPlans: get_plans, getReferential: get_referential, getState: get_state, savePlan: save_plan, deletePlan: delete_plan, retainPlan: retain_plan, retainSimulation: retain_simulation,
-                                                              saveSimulation: save_simulation, duplicateSimulation: duplicate_simulation, deleteSimulation: delete_simulation } }
+                ...fakes()
             ]
         });
         const created: NightwatchStore = TestBed.inject(NightwatchStore);
@@ -218,7 +247,9 @@ describe('NightwatchStore', (): void => {
         delete_simulation.mockReturnValue(NEVER);
         get_buildings.mockReturnValue(of([Object.assign(new Building(), { id: 1, uid: 'wall' })]));
         get_citizens.mockReturnValue(NEVER);
+        get_gazette.mockReturnValue(of([]));
         get_items.mockReturnValue(of([]));
+        needs_of_day.mockReturnValue(of({ status: 'ready', needs: [] }));
     });
 
     afterEach((): void => {
@@ -354,35 +385,15 @@ describe('NightwatchStore', (): void => {
             expect(save_plan.mock.calls[0][0]).toMatchObject({ id: 8, day: TODAY - 1 });
         });
 
-        it('jour passé : ni création, ni duplication, ni retenue, ni suppression de la proposition effective', async (): Promise<void> => {
+        it('jour passé : pas de création', async (): Promise<void> => {
             store = create(plans_dto([plan(), plan({ id: 8, day: TODAY - 1 }), plan({ id: 9, day: TODAY - 1, isEffective: false, isRetained: false })]));
             store.selectDay(TODAY - 1);
 
             expect(store.can_create()).toBe(false);
             store.createPlan('x');
-            store.duplicatePlan('y');
-            store.copyPlanBetweenDays(TODAY - 1, TODAY - 1, 'z');
-            store.retainPlan();
-            store.deletePlan();
             await settle();
 
             expect(save_plan).not.toHaveBeenCalled();
-            expect(retain_plan).not.toHaveBeenCalled();
-            expect(delete_plan).not.toHaveBeenCalled();
-            expect(store.can_delete_plan()).toBe(false);
-        });
-
-        it('jour passé : une proposition non effective se supprime', async (): Promise<void> => {
-            store = create(plans_dto([plan(), plan({ id: 8, day: TODAY - 1 }), plan({ id: 9, day: TODAY - 1, isEffective: false, isRetained: false })]));
-            store.selectDay(TODAY - 1);
-            store.selectPlan(9);
-
-            expect(store.can_delete_plan()).toBe(true);
-            store.deletePlan();
-            await settle();
-
-            expect(delete_plan).toHaveBeenCalledTimes(1);
-            expect(delete_plan.mock.calls[0][0]).toBe(9);
         });
 
         it('jour passé : la base enregistrée de chaque veilleur est renvoyée telle quelle, même après une copie depuis un autre jour', async (): Promise<void> => {
@@ -550,28 +561,6 @@ describe('NightwatchStore', (): void => {
             expect(get_plans).toHaveBeenCalledWith(PSEUDO_MAP_ID);
         });
 
-        it('suppression attendant une écriture : la requête part sur la ville de la page', async (): Promise<void> => {
-            const PSEUDO_MAP_ID: number = 1_000_000_007;
-            setObservedTown(Object.assign(new TownDetails(), { town_id: PSEUDO_MAP_ID, day: TODAY, town_type: 'RNE' }));
-            store = create();
-            const first: Subject<NightwatchPlanDTO> = new Subject<NightwatchPlanDTO>();
-            save_plan.mockReturnValueOnce(first);
-            delete_plan.mockReturnValue(NEVER);
-            store.setInstructions('a');
-            await vi.advanceTimersByTimeAsync(NIGHTWATCH_AUTOSAVE_DELAY_MS);
-            store.deletePlan();
-            await settle();
-
-            TestBed.resetTestingModule();
-            setObservedTown(null);
-            first.next(plan({ version: 4, content: { ...emptyNightwatchContent(), instructions: 'a' } }));
-            first.complete();
-            await settle();
-
-            expect(delete_plan).toHaveBeenCalledTimes(1);
-            expect(delete_plan).toHaveBeenCalledWith(7, 'conn-me', PSEUDO_MAP_ID);
-        });
-
         it('sans ville connue à l\'ouverture, les appels restent sur la ville du contexte à l\'appel', (): void => {
             setTown(null);
             store = create();
@@ -694,7 +683,7 @@ describe('NightwatchStore', (): void => {
             store = create(plans_dto([plan(), plan({ id: 8, name: 'B' })]));
             store.setInstructions('moi');
 
-            realtime.plan_saved$.next(plan({ id: 8, name: 'B2', version: 2 }));
+            realtime.plan_saved$.next(plan({ id: 8, name: 'B2', version: 4 }));
 
             expect(store.plans().find((p: NightwatchPlanDTO): boolean => p.id === 8)?.name).toBe('B2');
             expect(store.conflict()).toBeNull();
@@ -709,14 +698,7 @@ describe('NightwatchStore', (): void => {
             TestBed.configureTestingModule({
                 providers: [
                     NightwatchStore,
-                    { provide: RealtimeNightwatchPlansService, useValue: realtime },
-                    { provide: SnackbarService, useValue: snackbar },
-                    { provide: NightwatchAttackService, useValue: { attackOfDay: attack_of_day } },
-                    { provide: BuildingPlanService, useValue: { getPlans: get_building_plans, getState: get_building_state } },
-                    { provide: ApiService, useValue: { getBuildings: get_buildings, getItems: get_items } },
-                    { provide: TownService, useValue: { getCitizens: get_citizens } },
-                    { provide: Router, useValue: { routerState: { snapshot: { root: { queryParamMap: convertToParamMap(query_params) } } }, url: '/', parseUrl: (url: string): UrlTree => new DefaultUrlSerializer().parse(url), navigateByUrl: navigate_by_url } },
-                    { provide: NightwatchPlanService, useValue: { getPlans: get_plans, getReferential: get_referential, getState: get_state, savePlan: save_plan, deletePlan: delete_plan, retainPlan: retain_plan, retainSimulation: retain_simulation } }
+                    ...fakes()
                 ]
             });
             const context: TownContextService = TestBed.inject(TownContextService);
@@ -814,22 +796,6 @@ describe('NightwatchStore', (): void => {
             await settle();
         });
 
-        it('copie vers un jour : nouvelle proposition de ce jour avec veilleurs et consignes, jamais vers le passé', async (): Promise<void> => {
-            store = create();
-            store.setInstructions('Tenir');
-            store.copyPlanBetweenDays(TODAY, TODAY - 1, 'Passé');
-            expect(save_plan).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'Passé' }), expect.anything(), expect.anything());
-
-            store.copyPlanBetweenDays(TODAY, TODAY + 2, 'Copie');
-
-            expect(save_plan).toHaveBeenCalledWith(expect.objectContaining({
-                day: TODAY + 2, name: 'Copie',
-                content: expect.objectContaining({ instructions: 'Tenir', attackOverride: null, manualStock: {},
-                                                   watchers: [expect.objectContaining({ userId: 1, pastWatches: null })] })
-            }), expect.anything(), expect.anything());
-            await settle();
-        });
-
         it('copie le stuff d\'un veilleur et le colle à la place de celui d\'un autre', async (): Promise<void> => {
             store = create();
             store.addWatcher(2);
@@ -907,8 +873,30 @@ describe('NightwatchStore', (): void => {
             expect(attack_of_day.mock.calls.filter((call: [number]): boolean => call[0] === TODAY)).toHaveLength(1);
         });
 
+        it('attaque : la surcharge de la proposition de Chantiers effective du jour l’emporte sur l’attaque lue, même reçue après elle', (): void => {
+            const building_plans: Subject<BuildingPlansDTO> = new Subject<BuildingPlansDTO>();
+            get_building_plans.mockReturnValue(building_plans);
+            attack_of_day.mockReturnValue(of({ attack: 1464, kind: 'theoretical' }));
+            store = create();
+            expect(store.estimated_attack()).toBe(1464);
+
+            building_plans.next(attackOverridePlans([{ day: TODAY, isEffective: true, attackOverride: 700 }]));
+
+            expect(store.estimated_attack()).toBe(700);
+            expect(store.attack_theoretical()).toBe(false);
+        });
+
+        it('attaque : une surcharge de Chantiers non effective ou d’un autre jour est ignorée', (): void => {
+            get_building_plans.mockReturnValue(of(attackOverridePlans([{ day: TODAY, isEffective: false, attackOverride: 700 }, { day: TODAY + 1, isEffective: true, attackOverride: 800 }])));
+            attack_of_day.mockReturnValue(of(known(650)));
+
+            store = create();
+
+            expect(store.estimated_attack()).toBe(650);
+        });
+
         it('attaque du jour théorique : signalée', (): void => {
-            attack_of_day.mockReturnValue(of({ attack: 1464, theoretical: true }));
+            attack_of_day.mockReturnValue(of({ attack: 1464, kind: 'theoretical' }));
             store = create();
 
             expect(store.estimated_attack()).toBe(1464);
@@ -916,7 +904,7 @@ describe('NightwatchStore', (): void => {
         });
 
         it('attaque retenue théorique tant qu\'aucune attaque n\'est saisie', (): void => {
-            attack_of_day.mockReturnValue(of({ attack: 1464, theoretical: true }));
+            attack_of_day.mockReturnValue(of({ attack: 1464, kind: 'theoretical' }));
             store = create();
 
             expect(store.attack_theoretical()).toBe(true);
@@ -952,6 +940,45 @@ describe('NightwatchStore', (): void => {
             expect(attack_of_day).toHaveBeenLastCalledWith(TODAY + 1);
             expect(store.attack()).toBe(30);
         });
+
+        it('retour sur un jour déjà lu : son attaque reste affichée pendant la relecture, puis est remplacée', (): void => {
+            attack_of_day.mockReturnValue(of(known(20)));
+            store = create();
+            attack_of_day.mockReturnValue(of(known(30)));
+            store.selectDay(TODAY + 1);
+            const reread: Subject<DayAttack> = new Subject<DayAttack>();
+            attack_of_day.mockReturnValue(reread);
+
+            store.selectDay(TODAY);
+
+            expect(store.attack()).toBe(20);
+            reread.next(known(25));
+            expect(store.attack()).toBe(25);
+        });
+
+        it('surcharge : seule la première proposition de Chantiers effective du jour compte ; sans surcharge, attaque lue', (): void => {
+            get_building_plans.mockReturnValue(of(attackOverridePlans([{ day: TODAY, isEffective: true, attackOverride: null }, { day: TODAY, isEffective: true, attackOverride: 700 }])));
+            attack_of_day.mockReturnValue(of(known(650)));
+
+            store = create();
+
+            expect(store.estimated_attack()).toBe(650);
+        });
+    });
+
+    it('besoins des chantiers : lus une fois par jour, relus au changement de jour, pas à chaque ouverture du Bilan', (): void => {
+        store = create();
+        const read: BuildingNeeds[] = [];
+
+        store.buildingNeedsOfDay(TODAY).subscribe((needs: BuildingNeeds): void => void read.push(needs));
+        store.buildingNeedsOfDay(TODAY).subscribe((needs: BuildingNeeds): void => void read.push(needs));
+
+        expect(needs_of_day).toHaveBeenCalledTimes(1);
+        expect(needs_of_day).toHaveBeenCalledWith(TODAY, TODAY);
+        expect(read).toEqual([{ status: 'ready', needs: [] }, { status: 'ready', needs: [] }]);
+        store.buildingNeedsOfDay(TODAY + 1).subscribe();
+        store.buildingNeedsOfDay(TODAY).subscribe();
+        expect(needs_of_day).toHaveBeenCalledTimes(3);
     });
 
     it('selectDay : échec de lecture de l\'état du jour -> erreur signalée, état du jour précédent non présenté', (): void => {
@@ -1089,6 +1116,18 @@ describe('NightwatchStore', (): void => {
             expect(store.selected_plan()?.id).toBe(202);
         });
 
+        it('selectSimulation après showSimulationAttacks : lit les attaques des jours du nouveau scénario', (): void => {
+            store = create(two_scenarios());
+            store.selectSimulation(OTHER_ID);
+            store.showSimulationAttacks();
+            const days_called: () => number[] = (): number[] => attack_of_day.mock.calls.map((call: [number]): number => call[0]);
+            expect(days_called()).toEqual([TODAY, TODAY + 1]);
+
+            store.selectSimulation(SIM_ID);
+
+            expect(days_called()).toEqual([TODAY, TODAY + 1, TODAY + 2, TODAY + 3]);
+        });
+
         it('plans_of_day : seulement celles du scénario choisi', (): void => {
             store = create(two_scenarios());
 
@@ -1176,18 +1215,6 @@ describe('NightwatchStore', (): void => {
             expect(store.days()).toEqual([TODAY + 3, TODAY + 4, TODAY + 5]);
         });
 
-        it('retainPlan : appelle le service puis relit les propositions', (): void => {
-            store = create(two_scenarios());
-            store.selectPlan(201);
-            retain_plan.mockReturnValue(of(scenario_plan(201, OTHER_ID, TODAY)));
-            get_plans.mockClear();
-
-            store.retainPlan();
-
-            expect(retain_plan).toHaveBeenCalledWith(201, 'conn-me', 42);
-            expect(get_plans).toHaveBeenCalledTimes(1);
-        });
-
         it('retainSimulation : appelle le service puis relit les propositions', (): void => {
             store = create(two_scenarios());
             store.selectSimulation(SIM_ID);
@@ -1197,17 +1224,6 @@ describe('NightwatchStore', (): void => {
             store.retainSimulation();
 
             expect(retain_simulation).toHaveBeenCalledWith(SIM_ID, 'conn-me', 42);
-            expect(get_plans).toHaveBeenCalledTimes(1);
-        });
-
-        it('retainPlan refusé par le serveur : relecture', (): void => {
-            store = create(two_scenarios());
-            store.selectPlan(201);
-            retain_plan.mockReturnValue(throwError((): Error => new Error('refusé')));
-            get_plans.mockClear();
-
-            store.retainPlan();
-
             expect(get_plans).toHaveBeenCalledTimes(1);
         });
 
@@ -1252,27 +1268,14 @@ describe('NightwatchStore', (): void => {
             expect(days[1].plan_id).toBe(101);
         });
 
-        it('can_delete_plan faux avec une seule proposition ce jour', (): void => {
-            store = create(two_scenarios());
-            expect(store.can_delete_plan()).toBe(true);
-
-            store.selectSimulation(SIM_ID);
-
-            expect(store.can_delete_plan()).toBe(false);
-        });
-
-        it('createPlan, duplicatePlan et copie vers un jour envoient simulationId du scénario choisi', async (): Promise<void> => {
+        it('createPlan envoie simulationId du scénario choisi', async (): Promise<void> => {
             store = create(two_scenarios());
             save_plan.mockReturnValue(of(scenario_plan(300, OTHER_ID, TODAY)));
 
             store.createPlan('Plan C');
             await settle();
-            store.duplicatePlan('Copie');
-            await settle();
-            store.copyPlanBetweenDays(TODAY, TODAY + 1, 'Vers J+1');
-            await settle();
 
-            expect(save_plan.mock.calls.map((call: unknown[]): number | null | undefined => (call[0] as NightwatchPlanRequestDTO).simulationId)).toEqual([OTHER_ID, OTHER_ID, OTHER_ID]);
+            expect(save_plan.mock.calls.map((call: unknown[]): number | null | undefined => (call[0] as NightwatchPlanRequestDTO).simulationId)).toEqual([OTHER_ID]);
         });
     });
 
@@ -1332,6 +1335,7 @@ describe('NightwatchStore', (): void => {
             ]));
 
             store.selectSimulation(SIM_ID);
+            store.showSimulationAttacks();
             const days: SimulationDayView[] = store.simulation_days();
 
             expect(days.map((day: SimulationDayView): number => day.day)).toEqual([TODAY, TODAY + 1]);
@@ -1354,10 +1358,11 @@ describe('NightwatchStore', (): void => {
         });
 
         it('simulation_days : attaque théorique signalée, jamais quand la proposition la surcharge', (): void => {
-            attack_of_day.mockReturnValue(of({ attack: 1464, theoretical: true }));
+            attack_of_day.mockReturnValue(of({ attack: 1464, kind: 'theoretical' }));
             store = create(sim_dto([sim_plan(TODAY, { attackOverride: 100 }), sim_plan(TODAY + 1)]));
 
             store.selectSimulation(SIM_ID);
+            store.showSimulationAttacks();
 
             expect(store.simulation_days()[0].attack).toBe(100);
             expect(store.simulation_days()[0].attack_theoretical).toBe(false);
@@ -1397,6 +1402,7 @@ describe('NightwatchStore', (): void => {
             ]));
 
             store.selectSimulation(SIM_ID);
+            store.showSimulationAttacks();
             const days: SimulationDayView[] = store.simulation_days();
 
             expect(days[0].watchers[0].outcome.death).toBeCloseTo(0.08, 10);
@@ -1459,6 +1465,205 @@ describe('NightwatchStore', (): void => {
             store.selectDay(TODAY + 1);
 
             expect([...store.candidate_risks().entries()]).toEqual([[1, 0.09], [2, 0.09], [3, 0.08]]);
+        });
+
+        it('base_watch_defenses : défense d\'un veilleur sans objet pour chaque citoyen de l\'état', (): void => {
+            store = create(sim_dto([sim_plan(TODAY)]));
+            store.selectSimulation(SIM_ID);
+
+            expect([...store.base_watch_defenses().entries()]).toEqual([[1, 10], [2, 10], [3, 10]]);
+        });
+
+        describe('tableau du scénario', (): void => {
+            /** Scénario de trois jours, sans veilleur, sélectionné au jour courant. */
+            function three_days(plans: NightwatchPlanDTO[] = [sim_plan(TODAY), sim_plan(TODAY + 1), sim_plan(TODAY + 2)]): NightwatchStore {
+                const created: NightwatchStore = create(sim_dto(plans, simulation({ lastDay: TODAY + 2 })));
+                created.selectSimulation(SIM_ID);
+                return created;
+            }
+
+            /** Veilleurs d'un jour du tableau. */
+            function watchers_of(day: number): number[] {
+                return (store.simulation_days().find((view: SimulationDayView): boolean => view.day === day)?.watchers ?? [])
+                    .map((view: { user_id: number }): number => view.user_id);
+            }
+
+            /** Plan d'un jour tel que renvoyé par l'API après une coche (version suivante par défaut). */
+            function saved(day: number, watchers: NightwatchWatcherDTO[], version: number = 4): NightwatchPlanDTO {
+                return { ...sim_plan(day, { watchers }), version };
+            }
+
+            it('réponses dans le désordre : la version la plus récente reste', (): void => {
+                store = three_days();
+                const first: Subject<NightwatchPlanDTO> = new Subject<NightwatchPlanDTO>();
+                const second: Subject<NightwatchPlanDTO> = new Subject<NightwatchPlanDTO>();
+                set_plan_watcher.mockReturnValueOnce(first).mockReturnValueOnce(second);
+
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+                store.toggleSimulationWatcher(100 + TODAY + 1, 2, true);
+                second.next(saved(TODAY + 1, [watcher(3), watcher(2)], 5));
+                first.next(saved(TODAY + 1, [watcher(3)], 4));
+
+                expect(watchers_of(TODAY + 1)).toEqual([3, 2]);
+            });
+
+            it('diffusion périmée après une version plus récente : ignorée, brouillon et conflit intacts', async (): Promise<void> => {
+                store = three_days();
+                set_plan_watcher.mockReturnValue(of(saved(TODAY + 1, [watcher(3)], 5)));
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+                realtime.plan_saved$.next(saved(TODAY, [watcher(3)], 5));
+                store.toggleSimulationWatcher(100 + TODAY, 2, true);
+
+                realtime.plan_saved$.next(saved(TODAY + 1, [], 4));
+                realtime.plan_saved$.next(saved(TODAY, [watcher(1)], 4));
+
+                expect(watchers_of(TODAY + 1)).toEqual([3]);
+                expect(store.selected_plan()?.version).toBe(5);
+                expect(store.draft()?.watchers.map((candidate: NightwatchWatcherDTO): number => candidate.userId)).toEqual([3, 2]);
+                expect(store.conflict()).toBeNull();
+                await settle();
+            });
+
+            it('coche d\'un jour non sélectionné : brouillon de la proposition sélectionnée intact', async (): Promise<void> => {
+                store = three_days([sim_plan(TODAY, { watchers: [watcher(1)] }), sim_plan(TODAY + 1), sim_plan(TODAY + 2)]);
+                store.toggleSimulationWatcher(100 + TODAY, 2, true);
+                set_plan_watcher.mockReturnValue(of(saved(TODAY + 1, [watcher(3)])));
+
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+
+                expect(store.draft()?.watchers.map((candidate: NightwatchWatcherDTO): number => candidate.userId)).toEqual([1, 2]);
+                expect(store.dirty()).toBe(true);
+                await settle();
+            });
+
+            it('toggleSimulationWatcher sur un jour non sélectionné : appelle setPlanWatcher, remplace le plan, ne change ni le jour ni la proposition sélectionnés', (): void => {
+                store = three_days();
+                set_plan_watcher.mockReturnValue(of(saved(TODAY + 1, [watcher(3)])));
+
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+
+                expect(set_plan_watcher).toHaveBeenCalledWith(100 + TODAY + 1, 3, true, 'conn-me', 42);
+                expect(watchers_of(TODAY + 1)).toEqual([3]);
+                expect(store.selected_day()).toBe(TODAY);
+                expect(store.selected_plan()?.id).toBe(100 + TODAY);
+            });
+
+            it('coche d\'un jour devenu sélectionné avant la réponse : le brouillon reçoit le veilleur', async (): Promise<void> => {
+                store = three_days();
+                const response: Subject<NightwatchPlanDTO> = new Subject<NightwatchPlanDTO>();
+                set_plan_watcher.mockReturnValue(response);
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+                store.selectDay(TODAY + 1);
+
+                response.next(saved(TODAY + 1, [watcher(3)]));
+
+                expect(store.selected_plan()?.id).toBe(100 + TODAY + 1);
+                expect(store.draft()?.watchers.map((candidate: NightwatchWatcherDTO): number => candidate.userId)).toEqual([3]);
+                await settle();
+            });
+
+            it('coche d\'un jour devenu sélectionné puis modifié avant la réponse : conflit signalé, brouillon gardé', async (): Promise<void> => {
+                store = three_days();
+                const response: Subject<NightwatchPlanDTO> = new Subject<NightwatchPlanDTO>();
+                set_plan_watcher.mockReturnValue(response);
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+                store.selectDay(TODAY + 1);
+                store.addWatcher(2);
+
+                response.next(saved(TODAY + 1, [watcher(3)]));
+
+                expect(store.conflict()).toMatchObject({ plan_id: 100 + TODAY + 1, kept: true });
+                expect(store.draft()?.watchers.map((candidate: NightwatchWatcherDTO): number => candidate.userId)).toEqual([2]);
+                await settle();
+            });
+
+            it('coche d\'un jour quitté avec une modification en attente : l\'appel direct attend l\'enregistrement de sortie', async (): Promise<void> => {
+                store = three_days();
+                const leave_save: Subject<NightwatchPlanDTO> = new Subject<NightwatchPlanDTO>();
+                save_plan.mockReturnValueOnce(leave_save);
+                set_plan_watcher.mockReturnValue(of(saved(TODAY, [watcher(3)], 6)));
+                store.addWatcher(2);
+                await settle();
+                store.selectDay(TODAY + 1);
+
+                store.toggleSimulationWatcher(100 + TODAY, 3, true);
+
+                expect(save_plan).toHaveBeenCalledTimes(1);
+                expect(set_plan_watcher).not.toHaveBeenCalled();
+
+                leave_save.next(saved(TODAY, [watcher(2)], 5));
+                leave_save.complete();
+                await settle();
+
+                expect(set_plan_watcher).toHaveBeenCalledTimes(1);
+            });
+
+            it('enchaîner deux coches sur deux jours non sélectionnés : deux appels, les deux plans remplacés', (): void => {
+                store = three_days();
+                set_plan_watcher.mockImplementation((plan_id: number, user_id: number): Observable<NightwatchPlanDTO> =>
+                    of(saved(plan_id - 100, [watcher(user_id)])));
+
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+                store.toggleSimulationWatcher(100 + TODAY + 2, 2, true);
+
+                expect(set_plan_watcher).toHaveBeenCalledTimes(2);
+                expect(watchers_of(TODAY + 1)).toEqual([3]);
+                expect(watchers_of(TODAY + 2)).toEqual([2]);
+            });
+
+            it('toggleSimulationWatcher sur le jour sélectionné : passe par le brouillon (draft contient le veilleur), aucun appel HTTP', async (): Promise<void> => {
+                store = three_days();
+
+                store.toggleSimulationWatcher(100 + TODAY, 3, true);
+
+                expect(store.draft()?.watchers.map((candidate: NightwatchWatcherDTO): number => candidate.userId)).toEqual([3]);
+
+                store.toggleSimulationWatcher(100 + TODAY, 3, false);
+
+                expect(store.draft()?.watchers).toEqual([]);
+                expect(set_plan_watcher).not.toHaveBeenCalled();
+                await settle();
+            });
+
+            it('refus 423 : snackbar, plans inchangés', (): void => {
+                store = three_days();
+                set_plan_watcher.mockReturnValue(http_error(423));
+
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+
+                expect(snackbar.warningSnackbar).toHaveBeenCalledWith('Quelqu\'un modifie ce jour : réessayez dans un instant');
+                expect(watchers_of(TODAY + 1)).toEqual([]);
+            });
+
+            it('candidate_risks : un non-inscrit a un risque chaque jour ; l\'afficher n\'augmente pas ses veilles passées le lendemain', (): void => {
+                store = three_days([sim_plan(TODAY, { watchers: [watcher(1)] }), sim_plan(TODAY + 1), sim_plan(TODAY + 2)]);
+                const risks: ReadonlyMap<number, number>[] = store.simulation_days().map((view: SimulationDayView): ReadonlyMap<number, number> => view.candidate_risks);
+
+                expect(risks.map((risk: ReadonlyMap<number, number>): number | undefined => risk.get(3))).toEqual([0.08, 0.08, 0.08]);
+                expect(risks[0].has(1)).toBe(false);
+                expect(risks[1].get(1)).toBe(0.09);
+
+                set_plan_watcher.mockReturnValue(of(saved(TODAY + 1, [watcher(3)])));
+                store.toggleSimulationWatcher(100 + TODAY + 1, 3, true);
+
+                expect(store.simulation_days()[2].candidate_risks.get(3)).toBe(0.09);
+            });
+
+            it('simulation_citizen_ids : inclut un inscrit absent de l\'état', (): void => {
+                store = three_days([sim_plan(TODAY), sim_plan(TODAY + 1, { watchers: [watcher(99)] }), sim_plan(TODAY + 2)]);
+
+                expect(store.simulation_citizen_ids()).toEqual([1, 2, 3, 99]);
+                expect(store.simulation_days()[0].candidate_risks.has(99)).toBe(true);
+            });
+
+            it('planLock : main connue d\'une proposition', (): void => {
+                store = three_days();
+
+                realtime.plan_lock_changed$.next(bobLock(100 + TODAY + 1));
+
+                expect(store.planLock(100 + TODAY + 1).kind).toBe('other');
+                expect(store.planLock(100 + TODAY).kind).toBe('free');
+            });
         });
 
         it('fatigue : veilles réelles (propositions effectives antérieures) plus celles des jours précédents de la simulation', (): void => {
@@ -1585,29 +1790,6 @@ describe('NightwatchStore', (): void => {
                 expect(save_plan.mock.calls[0][0].content.watchers[0].baseStatuses).toEqual(['drunk', 'wounded']);
             });
 
-            it('copie vers un jour à venir : base de la chaîne à ce jour', async (): Promise<void> => {
-                state_with({ isDrunk: true });
-                store = create();
-
-                store.copyPlanBetweenDays(TODAY, TODAY + 1, 'Demain');
-
-                expect(save_plan.mock.calls[0][0].content.watchers[0].baseStatuses).toEqual(['hungover']);
-                await settle();
-            });
-
-            it('copie vers un autre jour : statuts du jour source non recopiés, chien et goule gardés', async (): Promise<void> => {
-                store = create(plans_dto([plan({ content: { ...emptyNightwatchContent(), watchers: [
-                    { userId: 1, statuses: ['drunk', 'dog', 'ghoul'], items: {}, hasDiscourse: false }
-                ] } })]));
-
-                store.copyPlanBetweenDays(TODAY, TODAY + 1, 'Demain');
-
-                const sent: NightwatchWatcherDTO = save_plan.mock.calls[0][0].content.watchers[0];
-                expect(sent.statuses).toEqual(['dog', 'ghoul']);
-                expect(sent.baseStatuses).toEqual(['hungover']);
-                await settle();
-            });
-
             it('copie depuis un autre jour : marques et ajouts du jour source écartés, la chaîne fait foi', async (): Promise<void> => {
                 state_with({ isWounded: true });
                 store = create(plans_dto([
@@ -1669,17 +1851,9 @@ describe('NightwatchStore', (): void => {
             expect(store.draft()?.globalItems).toEqual({ 8: 2 });
         });
 
-        it('setSurvivalItem : le stuff global suit l\'ajout et le retrait ; setItem (sacs du Plan) rend au global', async (): Promise<void> => {
+        it('setItem (sacs du Plan) rend au global', async (): Promise<void> => {
             store = create(sim_dto([sim_plan(TODAY, { globalItems: { 8: 1 }, watchers: [watcher(1)] }), sim_plan(TODAY + 1)]));
             store.selectSimulation(SIM_ID);
-
-            store.setSurvivalItem(1, 9, 2);
-            store.setSurvivalItem(1, 9, 1);
-            await settle();
-            expect(store.draft()?.globalItems).toEqual({ 8: 1, 9: 1 });
-            store.setSurvivalItem(1, 9, 0);
-            expect(store.draft()?.globalItems).toEqual({ 8: 1 });
-            expect(store.draft()?.watchers[0].items).toEqual({});
 
             store.setItem(1, 8, 1);
             store.setItem(1, 8, 0);
@@ -1805,6 +1979,16 @@ describe('NightwatchStore', (): void => {
             expect(store.simulation_days()[1].defense.upgrades).toBe(20);
         });
 
+        it('simulation : la surcharge de la proposition de Chantiers effective d’un jour remplace son attaque lue', (): void => {
+            get_building_plans.mockReturnValue(of(attackOverridePlans([{ day: TODAY + 1, isEffective: true, attackOverride: 900 }])));
+            attack_of_day.mockReturnValue(of(known(500)));
+            store = create(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1)]));
+
+            store.selectSimulation(SIM_ID);
+
+            expect(store.simulation_days().map((day: SimulationDayView): number | null => day.attack)).toEqual([500, 900]);
+        });
+
         it('conflit de version d\'une simulation : avertissement et relecture', (): void => {
             store = create(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1)]));
             store.selectSimulation(SIM_ID);
@@ -1837,6 +2021,119 @@ describe('NightwatchStore', (): void => {
             expect(get_plans).toHaveBeenCalledTimes(1);
             expect(store.selected_simulation_id()).toBe(60);
             expect(store.selected_plan()?.id).toBe(8);
+        });
+
+        describe('attaque réelle des jours passés et chargement différé', (): void => {
+            /** Nuit du jour 9 consignée dans la gazette du jour 10. */
+            const GAZETTE: TownGazetteDayDTO[] = [{ day: TODAY, attack: 412 } as TownGazetteDayDTO];
+            const days_called: () => number[] = (): number[] => attack_of_day.mock.calls.map((call: [number]): number => call[0]);
+
+            it('jour passé avec gazette : la réalité l\'emporte sur la surcharge, la prévision lue reste exposée', (): void => {
+                get_gazette.mockReturnValue(of(GAZETTE));
+                attack_of_day.mockReturnValue(of(known(380)));
+                store = create(sim_dto([sim_plan(TODAY - 1, { attackOverride: 500 }), sim_plan(TODAY)]));
+                store.showSimulationAttacks();
+
+                store.selectDay(TODAY - 1);
+
+                expect(store.attack()).toBe(412);
+                expect(store.past_real_attack()).toBe(412);
+                expect(store.read_attack()).toEqual(known(380));
+                expect(store.attack_theoretical()).toBe(false);
+            });
+
+            it('simulation_days : real_attack, prédiction lue, reste calculé avec la réalité', (): void => {
+                get_building_state.mockReturnValue(of({ buildings: [], defense: DEFENSE }));
+                get_gazette.mockReturnValue(of(GAZETTE));
+                attack_of_day.mockReturnValue(of(known(380)));
+                store = create(sim_dto([sim_plan(TODAY - 1, { attackOverride: 500, cityDefense: { wall: 40 } }), sim_plan(TODAY)]));
+                store.showSimulationAttacks();
+                const past: SimulationDayView = store.simulation_days()[0];
+
+                expect(past.day).toBe(TODAY - 1);
+                expect(past.real_attack).toBe(412);
+                expect(past.prediction).toEqual(known(380));
+                expect(past.attack).toBe(412);
+                expect(past.attack_theoretical).toBe(false);
+                expect(past.remaining).toBe(211);
+                expect(store.simulation_days()[1].real_attack).toBeNull();
+            });
+
+            it('jour passé sans gazette : surcharge puis attaque lue', (): void => {
+                attack_of_day.mockReturnValue(of(known(380)));
+                store = create(sim_dto([sim_plan(TODAY - 1, { attackOverride: 500 }), sim_plan(TODAY)]));
+                store.showSimulationAttacks();
+
+                store.selectDay(TODAY - 1);
+
+                expect(store.past_real_attack()).toBeNull();
+                expect(store.simulation_days()[0].real_attack).toBeNull();
+                expect(store.simulation_days()[0].attack).toBe(500);
+                expect(store.read_attack()).toEqual(known(380));
+            });
+
+            it('jour courant : la gazette est ignorée', (): void => {
+                get_gazette.mockReturnValue(of([{ day: TODAY + 1, attack: 999 } as TownGazetteDayDTO]));
+                attack_of_day.mockReturnValue(of(known(380)));
+                store = create(sim_dto([sim_plan(TODAY)]));
+
+                expect(store.past_real_attack()).toBeNull();
+                expect(store.attack()).toBe(380);
+            });
+
+            it('échec de getGazette : aucune attaque réelle, la page se charge', (): void => {
+                get_gazette.mockReturnValue(http_error(500));
+                attack_of_day.mockReturnValue(of(known(380)));
+                store = create(sim_dto([sim_plan(TODAY - 1), sim_plan(TODAY)]));
+
+                store.selectDay(TODAY - 1);
+
+                expect(store.load_failed()).toBe(false);
+                expect(store.past_real_attack()).toBeNull();
+            });
+
+            it('la gazette est lue en mode silencieux', (): void => {
+                store = create(sim_dto([sim_plan(TODAY)]));
+
+                expect(get_gazette).toHaveBeenCalledWith(true);
+            });
+
+            it('load : seule l\'attaque du jour courant est lue ; showSimulationAttacks lit les autres jours du scénario, une fois', (): void => {
+                store = create(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1), sim_plan(TODAY + 2)]));
+                expect(days_called()).toEqual([TODAY]);
+
+                store.showSimulationAttacks();
+                store.showSimulationAttacks();
+
+                expect(days_called()).toEqual([TODAY, TODAY + 1, TODAY + 2]);
+            });
+
+            it('reloadPlans avant showSimulationAttacks : aucune attaque lue', (): void => {
+                store = create(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1)]));
+                realtime.simulations_changed$.next();
+
+                expect(days_called()).toEqual([TODAY]);
+            });
+
+            it('showSimulationAttacks avant la fin de load : lues une fois le scénario arrivé, une seule fois chacune', (): void => {
+                const plans: Subject<NightwatchPlansDTO> = new Subject<NightwatchPlansDTO>();
+                get_plans.mockReturnValue(plans);
+                TestBed.configureTestingModule({
+                    providers: [
+                        NightwatchStore,
+                        ...fakes()
+                    ]
+                });
+                store = TestBed.inject(NightwatchStore);
+                store.load();
+                store.showSimulationAttacks();
+                expect(attack_of_day).not.toHaveBeenCalled();
+
+                plans.next(sim_dto([sim_plan(TODAY), sim_plan(TODAY + 1)]));
+                plans.complete();
+
+                expect(days_called()).toEqual([TODAY, TODAY + 1]);
+            });
         });
     });
 });

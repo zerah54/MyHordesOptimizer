@@ -1,0 +1,20 @@
+<span class="real" data-field="real-attack">{{ real() ?? '—' }}</span>
+@let predicted = prediction();
+@if (predicted !== null && predicted.attack !== null) {
+    <span class="prediction" data-field="prediction">
+        @switch (predicted.kind) {
+            @case ('refined') {
+                <ng-container i18n>affinée</ng-container>
+            }
+            @case ('estimated') {
+                <ng-container i18n>estimée</ng-container>
+            }
+            @case ('theoretical') {
+                <ng-container i18n>théorique</ng-container>
+            }
+        }
+        {{ predicted.attack }}@if (gap() !== null) {
+        ({{ gap() }})
+    }
+    </span>
+}

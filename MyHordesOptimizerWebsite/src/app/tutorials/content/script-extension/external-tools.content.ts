@@ -28,8 +28,8 @@ export const SCRIPT_EXTENSION_EXTERNAL_TOOLS: TutorialPage = {
                             <li><strong>Améliorations de la maison</strong> : depuis la page des améliorations uniquement (niveaux et clôture) ;</li>
                             <li><strong>Détail de mon sac et de ceux de mon escorte</strong> : votre sac depuis n'importe quelle page où le bouton est présent, ceux de vos escortés depuis le désert ;</li>
                             <li><strong>Contenu de mon coffre</strong> : depuis votre maison ;</li>
-                            <li><strong>États</strong> : tous vos états, sauf goule ;</li>
-                            <li><strong>Actions quotidiennes</strong> : depuis votre maison (bain, douche, ménage, sieste) ;</li>
+                            <li><strong>États</strong> : tous vos états, sauf goule ; « Agréable parfum » coche aussi le bain du jour ;</li>
+                            <li><strong>Actions quotidiennes</strong> : depuis votre maison (douche, ménage, sieste…) ;</li>
                             <li><strong>Enregistrer les fouilles réussies</strong> : depuis le désert (voir plus bas) ;</li>
                             <li><strong>Rafraîchir l'onglet après la mise à jour</strong> : recharge l'onglet MyHordes Optimizer ouvert dans la même fenêtre du navigateur quand vous y revenez ; une saisie non enregistrée sur cet onglet est perdue.</li>
                         </ul>`

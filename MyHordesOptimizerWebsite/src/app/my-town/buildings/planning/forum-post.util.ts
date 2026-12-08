@@ -10,11 +10,13 @@ import {
     PlanItemDTO,
     PlanPool,
     PlanTaskDTO,
+    PlanTaskItemDTO,
     PlanTownLineDTO
 } from './plan.types';
 import { BuildingRef, CitizenRef, DayEvaluation, HomeLevelRef, PlannedLoss } from './plan-evaluation.util';
 import { ratioLabel, signed, stepLabel, taskLabel } from './planning-labels.util';
 import { poolTaskBudgetLines } from './pool-tasks.util';
+import { manufactureBefore, ManufactureRef, REPAIR_KIT_UIDS, repairTaskPa } from './repair-task.util';
 import { ResourceCount } from './resources.util';
 
 /** Taille maximale d'un message généré : sous la limite du jeu (16 384 caractères) pour garder de la marge. */
@@ -43,6 +45,8 @@ export interface PostContext {
     website_url: string;
     /** Emote du métier de chaque joueur (`:scav:`…), placée devant chacun de ses pseudos ; un joueur absent n'en a pas. */
     job_emotes: ReadonlyMap<number, string>;
+    /** Manufacture de la ville (PA des réparations d'objets) ; absente ou nulle = non construite. */
+    manufacture?: ManufactureRef | null;
     /** Faux pour retirer les ressources nécessaires cumulées du post programme ; absent = affichées. */
     show_resources?: boolean;
 }
@@ -243,7 +247,7 @@ function budgetLines(context: PostContext): string[] {
             lines.push(`:middot: ${$localize`Rab d'expé`} : ${signed(rab)}:ap:`);
         }
         // Lignes « PA comptés » des consignes globales en fin, alignées sur linePa comme dans le contenu réparti.
-        [...context.content.townLines, ...poolTaskBudgetLines(context.content, context.homes)].forEach((line: PlanTownLineDTO, index: number): void => {
+        [...context.content.townLines, ...poolTaskBudgetLines(context.content, context.homes, context.manufacture ?? null)].forEach((line: PlanTownLineDTO, index: number): void => {
             if (line.pool === pool) {
                 lines.push(`:middot: ${line.label === '' ? '—' : line.label} : ${signed(context.evaluation.linePa[index])}:ap:`);
             }
@@ -404,6 +408,21 @@ const HOME_UPGRADE_EMOTES: Readonly<Record<string, string>> = {
     hasFence: ':item_chain:'
 };
 
+/**
+ * Ligne d'une réparation d'objets : « Réparer avec <kit> × n » et ses PA (« PA comptés », sinon calculés).
+ * @param {PostContext} context Contexte du post.
+ * @param {PlanPool} pool Poche.
+ * @param {number} index Rang de la consigne.
+ * @param {PlanTaskItemDTO} item Consigne.
+ * @returns {string} Ligne.
+ */
+function repairLine(context: PostContext, pool: PlanPool, index: number, item: PlanTaskItemDTO): string {
+    const kit_id: number = context.item_ids_by_uid.get(REPAIR_KIT_UIDS[item.task.kit ?? 'red']) ?? -1;
+    const pa: number = item.budgetPa ?? repairTaskPa(item.task, manufactureBefore(context.content, pool, index, context.manufacture ?? null));
+    const kit: string = context.item_emote(kit_id) ?? context.item_label(kit_id);
+    return `:middot: ${$localize`Réparer avec`} ${kit} × ${item.task.count ?? 0}${pa > 0 ? ` (${pa}:ap:)` : ''}`;
+}
+
 /** Libellé d'une tâche, avec son coût quand il n'est pas nul et pas masqué par `hide_cost` ; une tâche libre (écrite à la main) n'a pas d'icône. */
 function taskLine(context: PostContext, task: PlanTaskDTO, hide_cost: boolean = false): string {
     const cost: string = task.pa > 0 && !hide_cost ? ` (${task.pa}:ap:)` : '';
@@ -477,6 +496,11 @@ function programBlocks(context: PostContext): string[] {
 function poolProgram(context: PostContext, pool: PlanPool): string[] {
     const lines: string[] = [];
     context.content.programs[pool].forEach((item: PlanItemDTO, index: number): void => {
+        if (isPoolTask(item) && item.task.kind === 'repair') {
+            const note: string = (item.note ?? '').trim();
+            lines.push(`${repairLine(context, pool, index, item)}${note === '' ? '' : ` — ${note}`}`);
+            return;
+        }
         if (isPoolTask(item)) {
             const note: string = (item.note ?? '').trim();
             lines.push(`${taskLine(context, item.task, item.task.kind === 'home' || item.task.kind === 'homeUpgrade')}${note === '' ? '' : ` — ${note}`}`);

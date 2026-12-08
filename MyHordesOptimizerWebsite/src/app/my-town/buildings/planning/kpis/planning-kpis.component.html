@@ -153,4 +153,15 @@
             <button mat-menu-item type="button" data-action="alert" (click)="goTo(alert)">{{ alert.text }}</button>
         }
     </mat-menu>
+} @else if (store.past_night(); as night) {
+    <div class="kpis past-night">
+        <div class="kpi">
+            <span class="title" i18n>Attaque réelle</span>
+            <mho-past-attack [real]="night.attack" [prediction]="store.past_prediction()"/>
+        </div>
+        <div class="kpi">
+            <span class="title" i18n>Défense de la nuit</span>
+            <strong data-field="night-defense">{{ night.defense ?? '—' }}</strong>
+        </div>
+    </div>
 }

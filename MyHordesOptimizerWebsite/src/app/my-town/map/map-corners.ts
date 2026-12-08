@@ -65,14 +65,14 @@ export const CORNER_INFO_OPTIONS: readonly CornerInfoOption[] = [
     { value: 'distance_pa', label: $localize`Distance (PA)` },
     { value: 'update_age', label: $localize`Ancienneté de la mise à jour`, tone: 'green' },
     { value: 'trash', label: $localize`Valeur de la décharge`, sample: '15' },
-    { value: 'digs_level', label: $localize`Niveau de fouilles` },
-    { value: 'scout_level', label: $localize`Niveau d'éclaireur` }
+    { value: 'digs_level', label: $localize`Épuisement de la zone` },
+    { value: 'scout_level', label: $localize`Balisage` }
 ];
 
 /** Icônes du jeu du niveau de fouilles, de 0 (zone épuisée) à 3 (zone abondante), relatives à HORDES_IMG_REPO. */
 export const DIG_LEVEL_ICONS: readonly string[] = ['icons/Small_broken.gif', 'icons/collec_lv1.gif', 'icons/collec_lv2.gif', 'icons/collec_lv3.gif'];
 
-/** Icônes du jeu du niveau d'éclaireur, de 0 à 3, relatives à HORDES_IMG_REPO. */
+/** Icônes du jeu du niveau de balisage, de 0 à 3, relatives à HORDES_IMG_REPO. */
 export const SCOUT_LEVEL_ICONS: readonly string[] = ['icons/scout_lv0.gif', 'icons/scout_lv1.gif', 'icons/scout_lv2.gif', 'icons/scout_lv3.gif'];
 
 const DAY_MINUTES: number = 24 * 60;

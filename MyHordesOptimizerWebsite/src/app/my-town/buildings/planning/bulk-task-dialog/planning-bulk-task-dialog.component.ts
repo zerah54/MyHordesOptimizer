@@ -1,15 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, Signal, signal, untracked, WritableSignal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
+import moment from 'moment';
+import { forkJoin, take } from 'rxjs';
 
 import { DailyActionEnum, dailyActionMaxUses } from '../../../../_abstract_model/enum/daily-action.enum';
+import { NightwatchPlanService } from '../../../../_abstract_model/services/nightwatch-plan.service';
 import { Imports } from '../../../../_abstract_model/types/_types';
+import { Item } from '../../../../_abstract_model/types/item.class';
+import { NightwatchPlansDTO, NightwatchReferentialDTO } from '../../../nightwatch/nightwatch.types';
 import { bulkAddTask, BulkTaskTemplate } from '../bulk-task.util';
 import { HomeUpgradeRef } from '../home-upgrades.util';
-import { BuildingPlanContentDTO, isPoolTask, PlanCitizenDTO, PlanItemDTO, PlanPool, PlanTaskDTO, PlanTaskKind } from '../plan.types';
+import { BuildingPlanContentDTO, isPoolTask, PlanCitizenDTO, PlanItemDTO, PlanPool, PlanRepairKit, PlanTaskDTO, PlanTaskKind } from '../plan.types';
 import { CitizenRef, HomeLevelRef } from '../plan-evaluation.util';
 import { PlanningStore } from '../planning.store';
 import { toNonNegativeInt } from '../planning-input.util';
+import { itemLabel } from '../planning-labels.util';
 import {
     citizenPool,
     citizenUpgradesAllowed,
@@ -20,10 +31,14 @@ import {
     taskTargetLevel,
     taskUses
 } from '../pool-tasks.util';
+import { nightwatchRepairCount, REPAIR_KIT_UIDS } from '../repair-task.util';
 import { plannableActions } from '../task-edit.util';
 import { PlanningTaskFieldsComponent, TaskFieldsHomeLevel } from '../task-fields/planning-task-fields.component';
 
-const material_modules: Imports = [MatButtonModule, MatDialogModule];
+const material_modules: Imports = [MatButtonModule, MatCheckboxModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatMenuModule, MatSelectModule];
+
+/** Source du pré-remplissage du nombre d'objets à réparer. */
+export type RepairFillSource = 'bank' | 'bags' | 'nightwatch';
 
 /** Citoyens à qui donner la consigne (ceux cochés à l'ouverture), ou poche entière (la fenêtre se ferme alors sur la tâche décrite, à prérégler avec `task`). */
 export type PlanningBulkTaskDialogData = { user_ids: number[] } | { pool: PlanPool; task?: PlanTaskDTO };
@@ -40,6 +55,7 @@ export class PlanningBulkTaskDialogComponent {
 
     protected readonly store: PlanningStore = inject(PlanningStore);
     protected readonly data: PlanningBulkTaskDialogData = inject<PlanningBulkTaskDialogData>(MAT_DIALOG_DATA);
+    private readonly nightwatch_service: NightwatchPlanService = inject(NightwatchPlanService);
     private readonly dialog_ref: MatDialogRef<PlanningBulkTaskDialogComponent, number | PlanTaskDTO> = inject<MatDialogRef<PlanningBulkTaskDialogComponent, number | PlanTaskDTO>>(MatDialogRef);
 
     /** Poche visée en mode « consigne pour tous », absente pour des citoyens cochés. */
@@ -88,6 +104,25 @@ export class PlanningBulkTaskDialogComponent {
     /** PA imposés à tous ; nuls = calculés pour chacun (0 pour une consigne libre). */
     protected readonly pa: WritableSignal<number | null> = signal<number | null>(null);
 
+    /** Nombre d'objets à réparer. */
+    protected readonly repair_count: WritableSignal<number | null> = signal<number | null>(null);
+    protected readonly repair_kit: WritableSignal<PlanRepairKit> = signal<PlanRepairKit>('red');
+    /** Une scie est portée pour remettre les kits rouges en état. */
+    protected readonly repair_saw: WritableSignal<boolean> = signal(true);
+    /** Objets à réparer après la veille d'hier ; nul tant qu'ils ne sont pas chargés. */
+    protected readonly nightwatch_repairs: WritableSignal<number | null> = signal<number | null>(null);
+    private nightwatch_requested: boolean = false;
+
+    /** Libellés des kits, tirés du référentiel des objets. */
+    protected readonly kit_labels: Signal<Record<PlanRepairKit, string>> = computed((): Record<PlanRepairKit, string> => {
+        const items: readonly Item[] = this.store.items();
+        const label = (kit: PlanRepairKit): string => {
+            const item: Item | undefined = items.find((candidate: Item): boolean => candidate.uid === REPAIR_KIT_UIDS[kit]);
+            return item === undefined ? REPAIR_KIT_UIDS[kit] : itemLabel(items, item.id, moment.locale());
+        };
+        return { red: label('red'), green: label('green') };
+    });
+
     /** PA imposés proposés : consigne libre ou ajout à des citoyens cochés (en mode poche, les autres types sont toujours calculés). */
     protected readonly pa_shown: Signal<boolean> = computed((): boolean => this.pool === null || this.kind() === 'free');
 
@@ -119,12 +154,19 @@ export class PlanningBulkTaskDialogComponent {
                 return this.upgrade() !== undefined;
             case 'home':
                 return true;
+            case 'repair':
+                return (this.repair_count() ?? 0) > 0;
             default:
                 return this.label().trim() !== '';
         }
     });
 
     public constructor() {
+        effect((): void => {
+            if (this.kind() === 'repair') {
+                untracked((): void => this.loadNightwatchRepairs());
+            }
+        });
         const task: PlanTaskDTO | undefined = 'pool' in this.data ? this.data.task : undefined;
         if (task !== undefined) {
             this.kind.set(task.kind);
@@ -134,7 +176,50 @@ export class PlanningBulkTaskDialogComponent {
             this.uses.set(task.count ?? null);
             this.label.set(task.label ?? '');
             this.pa.set(task.kind === 'free' ? task.pa : null);
+            if (task.kind === 'repair') {
+                this.repair_count.set(task.count ?? null);
+                this.repair_kit.set(task.kit ?? 'red');
+                this.repair_saw.set(task.saw ?? true);
+            }
         }
+    }
+
+    /**
+     * Pré-remplit le nombre d'objets à réparer.
+     * @param {RepairFillSource} source Objets cassés en banque, en banque et dans les sacs, ou portés pendant la veille d'hier.
+     */
+    protected fillRepair(source: RepairFillSource): void {
+        const broken: { bank: number; bags: number } = this.store.broken_items();
+        switch (source) {
+            case 'bank':
+                this.repair_count.set(broken.bank);
+                break;
+            case 'bags':
+                this.repair_count.set(broken.bank + broken.bags);
+                break;
+            default:
+                this.repair_count.set(this.nightwatch_repairs());
+        }
+    }
+
+    /**
+     * Retient le nombre d'objets saisi.
+     * @param {unknown} value Valeur saisie.
+     */
+    protected onRepairCount(value: unknown): void {
+        this.repair_count.set(value === '' || value === null || value === undefined ? null : toNonNegativeInt(value));
+    }
+
+    /** Charge une fois les objets à réparer après la veille d'hier (proposition effective). */
+    private loadNightwatchRepairs(): void {
+        if (this.nightwatch_requested) {
+            return;
+        }
+        this.nightwatch_requested = true;
+        const day: number = this.store.selected_day() - 1;
+        forkJoin({ plans: this.nightwatch_service.getPlans(), referential: this.nightwatch_service.getReferential() }).pipe(take(1))
+            .subscribe(({ plans, referential }: { plans: NightwatchPlansDTO; referential: NightwatchReferentialDTO }): void =>
+                this.nightwatch_repairs.set(nightwatchRepairCount(plans.plans, day, referential.items)));
     }
 
     /**
@@ -143,6 +228,7 @@ export class PlanningBulkTaskDialogComponent {
      */
     protected setKind(kind: PlanTaskKind): void {
         this.kind.set(kind);
+
         this.level.set(null);
         this.uses.set(null);
     }
@@ -180,7 +266,9 @@ export class PlanningBulkTaskDialogComponent {
         }
         const template: BulkTaskTemplate = this.template();
         if (this.pool !== null) {
-            this.dialog_ref.close(this.poolTask(template));
+            this.dialog_ref.close(this.kind() === 'repair'
+                ? { kind: 'repair', count: this.repair_count(), kit: this.repair_kit(), saw: this.repair_saw(), pa: 0 }
+                : this.poolTask(template));
             return;
         }
         const pa_of: (user_id: number) => number = this.paOf();

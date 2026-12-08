@@ -45,9 +45,10 @@ export class GlobalService {
             });
     }
 
-    protected delete<T>(url: string, extra_headers: Record<string, string> = {}): Observable<HttpResponse<T>> {
+    protected delete<T>(url: string, extra_headers: Record<string, string> = {}, silent_status: number | readonly number[] | null = null): Observable<HttpResponse<T>> {
         return this.http.delete<T>(url, {
             headers: new HttpHeaders(extra_headers),
+            context: new HttpContext().set(SILENT_ERROR_STATUS, silent_status),
             responseType: 'json',
             observe: 'response',
         });

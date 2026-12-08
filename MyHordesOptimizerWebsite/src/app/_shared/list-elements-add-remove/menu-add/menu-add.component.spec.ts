@@ -17,7 +17,7 @@ import { MenuAddComponent } from './menu-add.component';
     template: `
         <div class="opener" [matMenuTriggerFor]="menuAdd.menu()" [matMenuTriggerData]="{lists: lists, menuLabel: menuLabel}"></div>
         <mho-menu-add #menuAdd="menuAdd" [keepOpen]="keepOpen()" [lists]="inputLists()" [(sortMode)]="sortMode" [groups]="groups()" (add)="added.push($event)"
-                      (addGroup)="addedGroups.push($event)" (advanced)="advancedCount = advancedCount + 1" (editGroup)="edited.push($event)" (deleteGroup)="deleted.push($event)"></mho-menu-add>
+                      (addGroup)="addedGroups.push($event)" (manageGroups)="manageCount = manageCount + 1"></mho-menu-add>
     `
 })
 class MenuAddHostComponent {
@@ -29,9 +29,7 @@ class MenuAddHostComponent {
     public added: (number | string)[] = [];
     public groups: WritableSignal<AddMenuGroup[] | undefined> = signal(undefined);
     public addedGroups: string[] = [];
-    public advancedCount: number = 0;
-    public edited: string[] = [];
-    public deleted: string[] = [];
+    public manageCount: number = 0;
 }
 
 describe('MenuAddComponent', (): void => {
@@ -321,8 +319,8 @@ describe('MenuAddComponent', (): void => {
     describe('segment Groupes', (): void => {
         const category: Category = createCategory(1, 0, 'Nourriture');
 
-        function group(key: string, label: string, ids: number[], placed: number[] = [], section: string = 'game', manageable: boolean = false): AddMenuGroup {
-            return { key, label, section, manageable, items: ids.map((id: number): Item => createItem(id, `Objet ${id}`, category)), placed_item_ids: new Set(placed) };
+        function group(key: string, label: string, ids: number[], placed: number[] = [], section: string = 'game'): AddMenuGroup {
+            return { key, label, section, items: ids.map((id: number): Item => createItem(id, `Objet ${id}`, category)), placed_item_ids: new Set(placed) };
         }
 
         function openGroups(groups: AddMenuGroup[]): void {
@@ -347,11 +345,6 @@ describe('MenuAddComponent', (): void => {
             input.value = text;
             input.dispatchEvent(new Event('input'));
             fixture.detectChanges();
-        }
-
-        /** Entrées actives du sous-menu ⋮ ouvert (le premier item, factice, est désactivé). */
-        function manageEntries(): HTMLElement[] {
-            return Array.from(document.querySelectorAll<HTMLElement>('.mho-menu-add-manage button[mat-menu-item]:not([disabled])'));
         }
 
         afterEach((): void => {
@@ -409,40 +402,13 @@ describe('MenuAddComponent', (): void => {
             expect(lineNames()).toEqual(['B6']);
         });
 
-        it('affiche le ⋮ uniquement pour les groupes manageable', (): void => {
-            openGroups([group('game:b6', 'B6', [1]), group('user:3', 'Kit', [2], [], 'user', true)]);
+        it('émet manageGroups au clic sur « Gérer mes groupes »', (): void => {
+            openGroups([group('game:b6', 'B6', [1]), group('user:3', 'Kit', [2], [], 'user')]);
 
-            expect(lines()[0].querySelector('.manage')).toBeNull();
-            expect(lines()[1].querySelector('.manage')).not.toBeNull();
-        });
+            document.querySelector<HTMLElement>('.mat-mdc-menu-panel .manage-groups')!.click();
 
-        it('émet editGroup depuis le ⋮, sans ajouter le groupe', (): void => {
-            openGroups([group('user:3', 'Kit', [2], [], 'user', true)]);
-
-            lines()[0].querySelector<HTMLElement>('.manage')!.click();
-            fixture.detectChanges();
-            manageEntries()[0].click();
-
-            expect(fixture.componentInstance.edited).toEqual(['user:3']);
+            expect(fixture.componentInstance.manageCount).toBe(1);
             expect(fixture.componentInstance.addedGroups).toEqual([]);
-        });
-
-        it('émet deleteGroup depuis le ⋮', (): void => {
-            openGroups([group('user:3', 'Kit', [2], [], 'user', true)]);
-
-            lines()[0].querySelector<HTMLElement>('.manage')!.click();
-            fixture.detectChanges();
-            manageEntries()[1].click();
-
-            expect(fixture.componentInstance.deleted).toEqual(['user:3']);
-        });
-
-        it('émet advanced au clic sur « Ajout avancé… »', (): void => {
-            openGroups([group('game:b6', 'B6', [1])]);
-
-            document.querySelector<HTMLElement>('.mat-mdc-menu-panel .adv')!.click();
-
-            expect(fixture.componentInstance.advancedCount).toBe(1);
         });
     });
 });

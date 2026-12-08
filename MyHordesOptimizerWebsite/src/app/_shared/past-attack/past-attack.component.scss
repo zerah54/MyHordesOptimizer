@@ -1,0 +1,16 @@
+:host {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.5em;
+    align-items: flex-start;
+}
+
+.real {
+    font-size: 1.25em;
+    font-weight: 600;
+}
+
+.prediction {
+    font-size: 0.85em;
+    opacity: 0.7;
+}

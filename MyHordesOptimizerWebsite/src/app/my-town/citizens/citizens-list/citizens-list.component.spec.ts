@@ -12,7 +12,7 @@ import { CITIZENS_LIST_DISPLAY_MODE_KEY } from '../../../_abstract_model/const';
 import { DailyActionEnum } from '../../../_abstract_model/enum/daily-action.enum';
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
 import { JobEnum } from '../../../_abstract_model/enum/job.enum';
-import { StatusEnum } from '../../../_abstract_model/enum/status.enum';
+import { GOOD_SMELL_STATUS, StatusEnum } from '../../../_abstract_model/enum/status.enum';
 import { BuiltBuildingsService } from '../../../_abstract_model/services/built-buildings.service';
 import { TownService } from '../../../_abstract_model/services/town.service';
 import { Bag } from '../../../_abstract_model/types/bag.class';
@@ -59,6 +59,9 @@ interface TestableComponent {
     removeChestItem(citizen_id: number, item_id: number): void;
     emptyChest(citizen_id: number): void;
     addStatus(citizen_id: number, status_key: string): void;
+    removeStatus(citizen_id: number, status_key: string): void;
+    emptyStatus(citizen_id: number): void;
+    statusIcons(citizen: Citizen): StatusEnum[];
     change_detector_ref: ChangeDetectorRef;
 }
 
@@ -228,6 +231,65 @@ describe('CitizensListComponent', (): void => {
         expect(refreshSpy).toHaveBeenCalled();
         // Réassignation immuable (pas de .push() en place) : cf. correction Task 11.
         expect(citizen.status.icons).toEqual([StatusEnum.CLEAN]);
+    });
+
+    describe('bain affiché dans les états (good_smell)', (): void => {
+        /** Citoyen d'id 42, avec des états vides, chargé dans la liste. */
+        function citizenWithStatus(bathed: boolean): Citizen {
+            const citizen: Citizen = bathed ? citizenWithBathToday() : new Citizen();
+            if (!bathed) citizen.daily_actions = [];
+            citizen.id = 42;
+            citizen.status = new Status();
+            citizen.status.icons = [StatusEnum.CLEAN];
+            citizen.status.update_info = new UpdateInfo();
+            testable.citizen_list = { data: [citizen] };
+            return citizen;
+        }
+
+        it('ajoute good_smell aux états du citoyen qui a pris son bain aujourd\'hui, seulement lui', (): void => {
+            expect(testable.statusIcons(citizenWithStatus(true))).toEqual([StatusEnum.CLEAN, GOOD_SMELL_STATUS]);
+            expect(testable.statusIcons(citizenWithStatus(false))).toEqual([StatusEnum.CLEAN]);
+        });
+
+        it('ajouter good_smell coche le bain du jour, sans toucher aux états enregistrés', (): void => {
+            const citizen: Citizen = citizenWithStatus(false);
+            const httpMock: HttpTestingController = TestBed.inject(HttpTestingController);
+
+            testable.addStatus(42, GOOD_SMELL_STATUS.key);
+            const request: TestRequest = httpMock.expectOne((r: HttpRequest<unknown>): boolean => r.url.includes('/dailyAction/home_pool'));
+            expect(request.request.method).toBe('POST');
+            request.flush({});
+            httpMock.expectNone((r: HttpRequest<unknown>): boolean => r.url.includes('/ExternalTools/Status'));
+
+            expect(citizen.status?.icons).toEqual([StatusEnum.CLEAN]);
+            expect(testable.statusIcons(citizen)).toEqual([StatusEnum.CLEAN, GOOD_SMELL_STATUS]);
+        });
+
+        it('retirer good_smell décoche le bain du jour', (): void => {
+            const citizen: Citizen = citizenWithStatus(true);
+            const httpMock: HttpTestingController = TestBed.inject(HttpTestingController);
+
+            testable.removeStatus(42, GOOD_SMELL_STATUS.key);
+            const request: TestRequest = httpMock.expectOne((r: HttpRequest<unknown>): boolean => r.url.includes('/dailyAction/home_pool'));
+            expect(request.request.method).toBe('DELETE');
+            request.flush({});
+            httpMock.expectNone((r: HttpRequest<unknown>): boolean => r.url.includes('/ExternalTools/Status'));
+
+            expect(testable.statusIcons(citizen)).toEqual([StatusEnum.CLEAN]);
+        });
+
+        it('vider les états décoche aussi le bain du jour', (): void => {
+            const citizen: Citizen = citizenWithStatus(true);
+            const httpMock: HttpTestingController = TestBed.inject(HttpTestingController);
+
+            testable.emptyStatus(42);
+            httpMock.expectOne((r: HttpRequest<unknown>): boolean => r.url.includes('/ExternalTools/Status')).flush({});
+            const request: TestRequest = httpMock.expectOne((r: HttpRequest<unknown>): boolean => r.url.includes('/dailyAction/home_pool'));
+            expect(request.request.method).toBe('DELETE');
+            request.flush({});
+
+            expect(testable.statusIcons(citizen)).toEqual([]);
+        });
     });
 
     // changePotions/changeImmune passent tous deux par saveChamanicDetails() (le correctif y est
@@ -720,5 +782,42 @@ describe('CitizensListComponent — actions selon les chantiers construits', ():
         with_rest.home = Object.assign(new Home(), { content: [{ element: HomeEnum.REST_LEVEL, value: 1 }] });
 
         expect(await displayedActions(null, [without_rest, with_rest])).toEqual(['home_clean', 'home_rest', 'item_dice', 'item_cards', 'item_soccer']);
+    });
+
+    describe('bain', (): void => {
+        type BathTestable = {
+            daily_action_keys: () => DailyActionEnum[];
+            daily_action_columns: () => DailyActionEnum[];
+            status_lists: () => { list: StatusEnum[] }[];
+        };
+
+        /**
+         * Crée le composant avec les chantiers construits donnés.
+         * @param {ReadonlySet<string> | null} built Uids construits (nul = inconnu).
+         * @returns {BathTestable} Composant.
+         */
+        async function create(built: ReadonlySet<string> | null): Promise<BathTestable> {
+            await TestBed.configureTestingModule({
+                imports: [CitizensListComponent],
+                providers: [
+                    provideHttpClient(withXhr()), provideHttpClientTesting(), provideRouter([]),
+                    { provide: BuiltBuildingsService, useValue: { builtUids: (): Observable<ReadonlySet<string> | null> => of(built) } }
+                ]
+            }).compileComponents();
+            return TestBed.createComponent(CitizensListComponent).componentInstance as unknown as BathTestable;
+        }
+
+        it('n\'a plus de colonne bain, mais garde le bain pour les filtres et le tri', async (): Promise<void> => {
+            const instance: BathTestable = await create(new Set<string>(['small_pool_#00']));
+
+            expect(instance.daily_action_keys()).toContain(DailyActionEnum.HOME_POOL);
+            expect(instance.daily_action_columns()).not.toContain(DailyActionEnum.HOME_POOL);
+        });
+
+        it('propose good_smell dans les états seulement si le bassin est construit', async (): Promise<void> => {
+            expect((await create(new Set<string>(['small_pool_#00']))).status_lists()[0].list).toContain(GOOD_SMELL_STATUS);
+            TestBed.resetTestingModule();
+            expect((await create(null)).status_lists()[0].list).not.toContain(GOOD_SMELL_STATUS);
+        });
     });
 });

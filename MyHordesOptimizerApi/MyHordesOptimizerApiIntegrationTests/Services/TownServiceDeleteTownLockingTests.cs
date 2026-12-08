@@ -142,5 +142,17 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
             context.MapSoulZones.AsNoTracking().Any(z => z.IdTown == townId).Should().BeFalse();
         }
+
+        [Fact]
+        public void DeleteTown_SupprimeLaGazette()
+        {
+            var (context, service, _, townId, _) = NewFixture(_factory);
+            context.TownGazettes.Add(new TownGazette { IdTown = townId, Day = 5, BuildingLevels = "{}" });
+            context.SaveChanges();
+
+            service.DeleteTown(townId);
+
+            context.TownGazettes.AsNoTracking().Any(g => g.IdTown == townId).Should().BeFalse();
+        }
     }
 }

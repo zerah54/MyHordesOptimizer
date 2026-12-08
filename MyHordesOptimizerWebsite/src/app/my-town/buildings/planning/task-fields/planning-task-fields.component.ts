@@ -38,6 +38,8 @@ export class PlanningTaskFieldsComponent {
     /** Libellé du choix « utilisations par défaut » (valeur nulle) ; absent = pas de tel choix. */
     public readonly usesDefaultLabel: InputSignal<string | null> = input<string | null>(null);
     public readonly upgradeAllowed: InputSignal<boolean> = input<boolean>(true);
+    /** « Réparer des objets » proposé (consigne globale seulement), ses champs restant chez l'appelant. */
+    public readonly repairAllowed: InputSignal<boolean> = input<boolean>(false);
     public readonly upgrades: InputSignal<HomeUpgradeRef[]> = input<HomeUpgradeRef[]>([]);
     public readonly upgradeRef: InputSignal<string | null> = input<string | null>(null);
     public readonly upgradeLevel: InputSignal<number | null> = input<number | null>(null);

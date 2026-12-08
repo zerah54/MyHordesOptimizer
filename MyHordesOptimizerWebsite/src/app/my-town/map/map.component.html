@@ -15,42 +15,87 @@
 <mat-card-content class="mho-map">
 
     <div class="mho-map-toolbar">
-        <div class="mho-map-tools" role="group" aria-label="Zoom et repérage" i18n-aria-label>
-            <button mat-icon-button type="button" (click)="zoomBy(-1)" [disabled]="options().zoom <= zoom_min"
-                    matTooltip="Dézoomer (Ctrl + molette)" i18n-matTooltip aria-label="Dézoomer" i18n-aria-label>
-                <mat-icon>zoom_out</mat-icon>
-            </button>
-            <span class="zoom-value">{{ zoom_percent() }}&nbsp;%</span>
-            <button mat-icon-button type="button" (click)="zoomBy(1)" [disabled]="options().zoom >= zoom_max"
-                    matTooltip="Zoomer (Ctrl + molette)" i18n-matTooltip aria-label="Zoomer" i18n-aria-label>
-                <mat-icon>zoom_in</mat-icon>
-            </button>
-            <button mat-icon-button type="button" (click)="fitZoom()"
-                    matTooltip="Ajuster à l'écran" i18n-matTooltip aria-label="Ajuster à l'écran" i18n-aria-label>
-                <mat-icon>fit_screen</mat-icon>
-            </button>
-            <button mat-icon-button type="button" (click)="goToMyPosition()"
-                    matTooltip="Ma position" i18n-matTooltip aria-label="Ma position" i18n-aria-label>
-                <mat-icon>my_location</mat-icon>
+        <div class="mho-map-toolbar-start">
+            <div class="mho-map-tools" role="group" aria-label="Zoom et repérage" i18n-aria-label>
+                <button mat-icon-button type="button" (click)="zoomBy(-1)" [disabled]="options().zoom <= zoom_min"
+                        matTooltip="Dézoomer (Ctrl + molette)" i18n-matTooltip aria-label="Dézoomer" i18n-aria-label>
+                    <mat-icon>zoom_out</mat-icon>
+                </button>
+                <span class="zoom-value">{{ zoom_percent() }}&nbsp;%</span>
+                <button mat-icon-button type="button" (click)="zoomBy(1)" [disabled]="options().zoom >= zoom_max"
+                        matTooltip="Zoomer (Ctrl + molette)" i18n-matTooltip aria-label="Zoomer" i18n-aria-label>
+                    <mat-icon>zoom_in</mat-icon>
+                </button>
+                <button mat-icon-button type="button" (click)="fitZoom()"
+                        matTooltip="Ajuster à l'écran" i18n-matTooltip aria-label="Ajuster à l'écran" i18n-aria-label>
+                    <mat-icon>fit_screen</mat-icon>
+                </button>
+                <button mat-icon-button type="button" (click)="goToMyPosition()"
+                        matTooltip="Ma position" i18n-matTooltip aria-label="Ma position" i18n-aria-label>
+                    <mat-icon>my_location</mat-icon>
+                </button>
+            </div>
+            @if (is_gt_md()) {
+                <ng-container *ngTemplateOutlet="mapTypeSelector"></ng-container>
+            }
+            @if (route_editing()) {
+                <span class="mho-map-hint" i18n>Mode tracé&nbsp;: clic = destination · clic droit sur le tracé = couper · Échap&nbsp;: annuler · glisser&nbsp;: se déplacer</span>
+            }
+        </div>
+        <div class="mho-map-toolbar-end">
+            @if (is_gt_xs()) {
+                <mat-form-field class="mho-map-search" subscriptSizing="dynamic">
+                    <mat-icon matIconPrefix>search</mat-icon>
+                    <input #searchInput matInput type="text" autocomplete="off" spellcheck="false"
+                           placeholder="Chercher sur la carte…" i18n-placeholder
+                           aria-label="Chercher un objet, un bâtiment ou un citoyen sur la carte" i18n-aria-label
+                           [value]="search_query()" [matAutocomplete]="searchPanel"
+                           (input)="onSearchInput(searchInput.value)" (keydown.escape)="clearSearch()">
+                    <span matIconSuffix class="mho-map-search-actions">
+                        @if (search_addable()) {
+                            <button mat-icon-button type="button" class="add-spotting" (click)="addSearchToSpotting()"
+                                    matTooltip="Ajouter au repérage" i18n-matTooltip aria-label="Ajouter au repérage" i18n-aria-label>
+                                <mat-icon>add</mat-icon>
+                            </button>
+                        }
+                        @if (search_query() !== '') {
+                            <button mat-icon-button type="button" class="clear-search" (click)="clearSearch()"
+                                    aria-label="Effacer la recherche" i18n-aria-label>
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        }
+                    </span>
+                    <mat-autocomplete #searchPanel [displayWith]="searchLabel" (optionSelected)="chooseSearch($event.option.value)">
+                        @for (group of search_groups(); track group.id) {
+                            <mat-optgroup [label]="search_group_labels[group.id] ?? ''">
+                                @for (entry of group.entries; track entry.key) {
+                                    <mat-option [value]="entry" class="mho-map-search-option">
+                                        @if (entry.img) {
+                                            <img [src]="HORDES_IMG_REPO + entry.img" alt="">
+                                        } @else {
+                                            <mat-icon>{{ entry.symbol }}</mat-icon>
+                                        }
+                                        {{ entry.label }}
+                                    </mat-option>
+                                }
+                            </mat-optgroup>
+                        }
+                    </mat-autocomplete>
+                </mat-form-field>
+            }
+            @if (routes_available() && !viewing_past()) {
+                <button mat-button type="button" class="mho-map-settings-toggle" (click)="toggleSidePanel(sidenav, 'routes')"
+                        [attr.aria-pressed]="side_panel_opened() && side_panel() === 'routes'">
+                    <mat-icon>route</mat-icon>
+                    <span class="toggle-label" i18n>Tracés</span>
+                </button>
+            }
+            <button mat-button type="button" class="mho-map-settings-toggle" (click)="toggleSidePanel(sidenav, 'display')"
+                    [attr.aria-pressed]="side_panel_opened() && side_panel() === 'display'">
+                <mat-icon>tune</mat-icon>
+                <span class="toggle-label" i18n>Affichage</span>
             </button>
         </div>
-        @if (route_editing()) {
-            <span class="mho-map-hint" i18n>Mode tracé&nbsp;: clic = destination · clic droit sur le tracé = couper · Échap&nbsp;: annuler · glisser&nbsp;: se déplacer</span>
-        } @else {
-            <span class="mho-map-hint" i18n>Clic&nbsp;: détail de la zone · Ctrl + molette&nbsp;: zoom · glisser&nbsp;: se déplacer</span>
-        }
-        @if (routes_available() && !viewing_past()) {
-            <button mat-button type="button" class="mho-map-settings-toggle" (click)="toggleSidePanel(sidenav, 'routes')"
-                    [attr.aria-pressed]="side_panel_opened() && side_panel() === 'routes'">
-                <mat-icon>route</mat-icon>
-                <span class="toggle-label" i18n>Tracés</span>
-            </button>
-        }
-        <button mat-button type="button" class="mho-map-settings-toggle" (click)="toggleSidePanel(sidenav, 'display')"
-                [attr.aria-pressed]="side_panel_opened() && side_panel() === 'display'">
-            <mat-icon>tune</mat-icon>
-            <span class="toggle-label" i18n>Affichage</span>
-        </button>
     </div>
 
     @if (route_editing()) {
@@ -81,7 +126,7 @@
                           [zoom]="options().zoom" [allCitizens]="all_citizens()!" [routes]="route_drawings()" [orderBadges]="order_badges()"
                           [soulZones]="map()?.soul_zones ?? null"
                           [routeEditing]="route_editing()" [readOnly]="viewing_past()" [editedCells]="route_editor.cell_keys()"
-                          [spottedItems]="spotted_item_ids()" [dump]="dump()"
+                          [spottedItems]="map_spotted_items()" [spottedCells]="map_spotted_cells()" [dump]="dump()"
                           (cellPicked)="onCellPicked($event)" (cellHovered)="onCellHovered($event)" (cellCut)="route_editor.cutAt($event)"
                           (cellUpdated)="onCellUpdated($event)" (soulZoneAdded)="onSoulZoneAdded($event)"
                           (soulZoneRemoved)="onSoulZoneRemoved($event)"></mho-draw-map>
@@ -154,15 +199,10 @@
                                               (duplicateRequested)="duplicateRoute($event)"></mho-map-routes-panel>
                     }
                 } @else {
-                    <h2 i18n>Type de carte</h2>
-                    <mat-button-toggle-group class="mho-map-seg" [value]="options().map_type"
-                                             (change)="changeOptions('map_type', $event.value)" hideSingleSelectionIndicator
-                                             aria-label="Type de carte" i18n-aria-label>
-                        <mat-button-toggle value="digs" i18n>Fouilles</mat-button-toggle>
-                        <mat-button-toggle value="danger" i18n>Danger</mat-button-toggle>
-                        <mat-button-toggle value="scout" i18n>Exploration</mat-button-toggle>
-                        <mat-button-toggle value="trash" i18n>Décharge</mat-button-toggle>
-                    </mat-button-toggle-group>
+                    @if (!is_gt_md()) {
+                        <h2 i18n>Type de carte</h2>
+                        <ng-container *ngTemplateOutlet="mapTypeSelector"></ng-container>
+                    }
                     @if (options().map_type === 'digs') {
                         <div>
                             <h2 i18n>Fouilles restantes</h2>
@@ -171,6 +211,17 @@
                                                      aria-label="Fouilles restantes" i18n-aria-label>
                                 <mat-button-toggle value="max" i18n>Maximum</mat-button-toggle>
                                 <mat-button-toggle value="average" i18n>Moyenne</mat-button-toggle>
+                            </mat-button-toggle-group>
+                        </div>
+                    }
+                    @if (options().map_type === 'trash') {
+                        <div>
+                            <h2 i18n>Mode d'affichage</h2>
+                            <mat-button-toggle-group class="mho-map-seg" [value]="options().trash_mode"
+                                                     (change)="changeOptions('trash_mode', $event.value)" hideSingleSelectionIndicator
+                                                     aria-label="Mode d'affichage de la décharge" i18n-aria-label>
+                                <mat-button-toggle value="nb" i18n>Nombre d'objets</mat-button-toggle>
+                                <mat-button-toggle value="def" i18n>Défense apportée</mat-button-toggle>
                             </mat-button-toggle-group>
                         </div>
                     }
@@ -187,23 +238,6 @@
                                 </li>
                             }
                         </ul>
-                        @if (options().map_type === 'scout') {
-                            <p class="settings-hint" i18n>Niveau relevé par un éclaireur lors d'une mise à jour faite avec l'extension. Plus le secteur est
-                                connu,
-                                moins
-                                on risque d'être repéré en y entrant.</p>
-                        }
-                    }
-                    @if (options().map_type === 'trash') {
-                        <div>
-                            <h2 i18n>Mode d'affichage</h2>
-                            <mat-button-toggle-group class="mho-map-seg" [value]="options().trash_mode"
-                                                     (change)="changeOptions('trash_mode', $event.value)" hideSingleSelectionIndicator
-                                                     aria-label="Mode d'affichage de la décharge" i18n-aria-label>
-                                <mat-button-toggle value="nb" i18n>Nombre d'objets</mat-button-toggle>
-                                <mat-button-toggle value="def" i18n>Défense apportée</mat-button-toggle>
-                            </mat-button-toggle-group>
-                        </div>
                     }
                     <div>
                         <div class="section-head">
@@ -222,7 +256,7 @@
                                     @if (view.icon) {
                                         <img class="corner-glyph" [src]="HORDES_IMG_REPO + view.icon" alt="">
                                     } @else if (view.tone) {
-                                        <span class="corner-glyph age-flag age-{{ view.tone }}" aria-hidden="true"></span>
+                                        <span class="corner-glyph age-flag age-{{ view.tone }} at-{{ field.css_class }}" aria-hidden="true"></span>
                                     } @else if (view.sample) {
                                         <span class="corner-glyph sample" aria-hidden="true">{{ view.sample }}</span>
                                     }
@@ -240,7 +274,8 @@
                                             @if (view.icon) {
                                                 <img class="corner-glyph" [src]="HORDES_IMG_REPO + view.icon" alt="">
                                             } @else if (view.tone) {
-                                                <span class="corner-glyph age-flag age-{{ view.tone }}" aria-hidden="true"></span>
+                                                <span class="corner-glyph age-flag age-{{ view.tone }} at-{{ editing_corner().replace('_', '-') }}"
+                                                      aria-hidden="true"></span>
                                             } @else if (view.sample) {
                                                 <span class="corner-glyph sample" aria-hidden="true">{{ view.sample }}</span>
                                             } @else {
@@ -256,17 +291,19 @@
                     </div>
                     <div>
                         <div class="section-head">
-                            <h2 i18n>Repérer des objets</h2>
-                            @if (spotted_item_uids().length) {
-                                <button mat-button type="button" (click)="clearSpottedItems()" i18n>Effacer</button>
+                            <h2 i18n>Repérer</h2>
+                            @if (spotted_item_uids().length || options().spotted_ruin_ids.length || options().spotted_citizen_ids.length) {
+                                <button mat-button type="button" (click)="clearSpotting()" i18n>Effacer</button>
                             }
                         </div>
+                        <span class="spotted-label" i18n>Objets</span>
                         <div class="spotted-items">
                             <mho-list-element-add-remove label="" keepOpen [currentList]="spotted_items()" [lists]="spotted_item_lists()"
                                                          [sortMode]="options().items_sort" (sortModeChange)="changeOptions('items_sort', $event)"
                                                          addLabel="Ajouter aux objets à repérer" i18n-addLabel
                                                          removeLabel="Retirer des objets à repérer" i18n-removeLabel
                                                          emptyLabel="Retirer tous les objets" i18n-emptyLabel
+                                                         [groups]="spotted_item_groups()" (addGroup)="addSpottedGroup($event)" (manageGroups)="openMyGroups()"
                                                          (add)="addSpottedItem(+$event)" (remove)="removeSpottedItem(+$event)"
                                                          (empty)="clearSpottedItems()"></mho-list-element-add-remove>
                         </div>
@@ -281,13 +318,31 @@
                                 }
                             </p>
                         }
-                    </div>
-                    <div>
-                        <h2 i18n>Afficher les zones du scrutateur</h2>
-                        <div class="scrut-zones">
-                            <mho-compass-rose [selectedScrutZone]="options().displayed_scrut_zone"
-                                              (selectedScrutZoneChange)="changeOptions('displayed_scrut_zone', $event)" multiple withDiags></mho-compass-rose>
+                        <div class="spotted-others">
+                            <mat-form-field class="spotted-ruins" subscriptSizing="dynamic">
+                                <mat-label i18n>Bâtiments</mat-label>
+                                <mat-select multiple [value]="options().spotted_ruin_ids" (valueChange)="changeOptions('spotted_ruin_ids', $event)">
+                                    @for (ruin of ruins_on_map(); track ruin.id) {
+                                        <mat-option [value]="ruin.id">{{ ruin.label | localizedLabel }}</mat-option>
+                                    }
+                                </mat-select>
+                            </mat-form-field>
+                            <mat-form-field class="spotted-citizens" subscriptSizing="dynamic">
+                                <mat-label i18n>Citoyens</mat-label>
+                                <mat-select multiple [value]="options().spotted_citizen_ids" (valueChange)="changeOptions('spotted_citizen_ids', $event)">
+                                    @for (citizen of living_citizens(); track citizen.id) {
+                                        <mat-option [value]="citizen.id">{{ citizen.name }}</mat-option>
+                                    }
+                                </mat-select>
+                            </mat-form-field>
                         </div>
+                    </div>
+                    <div class="section-head scrut-zones">
+                        <h2 i18n>Afficher les zones du scrutateur</h2>
+                        <mho-compass-rose readonly withDiags [size]="32" aria-hidden="true"
+                                          [selectedScrutZone]="options().show_scrut_zones ? ALL_SCRUT_ZONES : NO_SCRUT_ZONES"></mho-compass-rose>
+                        <mat-slide-toggle [checked]="options().show_scrut_zones" (change)="changeOptions('show_scrut_zones', $event.checked)"
+                                          aria-label="Afficher les zones du scrutateur" i18n-aria-label></mat-slide-toggle>
                     </div>
                     <div>
                         <h2 i18n>Afficher les zones en distance</h2>
@@ -419,5 +474,15 @@
         </mat-sidenav>
     </mat-sidenav-container>
 
-
 </mat-card-content>
+
+<ng-template #mapTypeSelector>
+    <mat-button-toggle-group class="mho-map-seg mho-map-type" [value]="options().map_type"
+                             (change)="changeOptions('map_type', $event.value)" hideSingleSelectionIndicator
+                             aria-label="Type de carte" i18n-aria-label>
+        <mat-button-toggle value="digs" i18n>Fouilles</mat-button-toggle>
+        <mat-button-toggle value="danger" i18n>Danger</mat-button-toggle>
+        <mat-button-toggle value="scout" i18n>Balisage</mat-button-toggle>
+        <mat-button-toggle value="trash" i18n>Décharge</mat-button-toggle>
+    </mat-button-toggle-group>
+</ng-template>

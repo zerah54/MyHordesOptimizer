@@ -15,7 +15,7 @@ import { itemIcon, itemLabel } from '../../buildings/planning/planning-labels.ut
 import { ResourceCount } from '../../buildings/planning/resources.util';
 import { NightwatchStore } from '../nightwatch.store';
 import { StockLine } from '../nightwatch-stock.util';
-import { BuildingNeeds, NightwatchBuildingNeedsService } from './building-needs.service';
+import { BuildingNeeds } from './building-needs.service';
 
 const components: Imports = [IconApComponent];
 const material_modules: Imports = [MatChipsModule, MatFormFieldModule, MatInputModule, MatTableModule];
@@ -55,12 +55,11 @@ export class NightwatchStockTabComponent {
 
     private readonly items: Signal<readonly Item[]> = toSignal(inject(ApiService).getItems().pipe(catchError((): Observable<Item[]> => of([]))), { initialValue: [] as Item[] });
     private readonly locale: string = moment.locale();
-    private readonly needs_service: NightwatchBuildingNeedsService = inject(NightwatchBuildingNeedsService);
 
-    /** Besoins des chantiers du plan effectif du jour affiché ; recalculés à chaque changement de jour. */
+    /** Besoins des chantiers du plan effectif du jour affiché ; relus par le store à chaque changement de jour. */
     protected readonly building_needs: Signal<BuildingNeeds> = toSignal(
         toObservable(this.store.selected_day).pipe(
-            switchMap((day: number): Observable<BuildingNeeds> => this.needs_service.needsOfDay(day, this.store.current_day))
+            switchMap((day: number): Observable<BuildingNeeds> => this.store.buildingNeedsOfDay(day))
         ),
         { initialValue: { status: 'loading', needs: [] } as BuildingNeeds }
     );

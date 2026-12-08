@@ -26,7 +26,7 @@ describe('StatisticsComponent', (): void => {
 
         expect(links.length).toBe(3);
         expect(links[0].textContent?.trim()).toBe('Estimations');
-        expect(links[1].textContent?.trim()).toBe('Scrutateur');
+        expect(links[1].textContent?.trim()).toBe('Gazette');
         expect(links[2].textContent?.trim()).toBe('Registre');
     });
 

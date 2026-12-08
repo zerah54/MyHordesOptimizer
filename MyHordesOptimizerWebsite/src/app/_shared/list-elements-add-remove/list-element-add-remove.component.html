@@ -55,7 +55,9 @@
     }
 </ng-template>
 
-<mho-menu-add #menuAdd="menuAdd" (add)="add.emit($event);" [class]="class()" [keepOpen]="keepOpen()" [lists]="lists()" [(sortMode)]="sortMode"></mho-menu-add>
+<mho-menu-add #menuAdd="menuAdd" (add)="add.emit($event);" (addGroup)="addGroup.emit($event)" (manageGroups)="manageGroups.emit()" [class]="class()"
+              [keepOpen]="keepOpen()"
+              [lists]="lists()" [groups]="groups()" [(sortMode)]="sortMode"></mho-menu-add>
 <mho-menu-remove #menuRemove="menuRemove" (remove)="remove.emit($event)" (empty)="empty.emit($event)" [class]="class()"></mho-menu-remove>
 
 <!-- Sélecteur de quantité, ouvert dans un overlay mais créé dans la vue du composant (voir quantity_outlet). -->

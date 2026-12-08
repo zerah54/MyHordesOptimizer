@@ -70,7 +70,18 @@ namespace MyHordesOptimizerApi.Repository.Impl
         /// </para>
         /// </summary>
         /// <summary>Champs demandés par la mise à jour des outils externes (cf. <see cref="GetMapForToolsUpdate"/>).</summary>
-        public const string ToolsUpdateFields = "id,name,mapId,map.fields(id,wid,hei,days,zones.fields(x,y,nvt,exc,tag,danger,details.fields(z,h,dried),items.fields(uid,id,count,broken),building.fields(type,dig,camped,dried)),citizens.fields(id,name,avatar,homeMessage,baseDef,ban,job.fields(uid,name),dead,x,y),city.fields(name,type,water,x,y,door,chaos,devast,chantiers.fields(id,paCurrent,difficulty,maxLife,def,resourcesCurrent.fields(amount,rsc.fields(id)),actions,hasLevels),buildings.fields(id,life,maxLife,def,paCurrent,difficulty,resourcesCurrent.fields(amount,rsc.fields(id)),actions,hasLevels),news.fields(z,def,content,regenDir,water),defense.fields(total,base,buildings,upgrades,items,itemsMul,citizenHomes,citizenGuardians,watchmen,souls,temp,cadavers,guardiansInfos.fields(gardians,def),bonus),upgrades.fields(total,list.fields(name,level,update,buildingId)),bank.fields(uid,id,count,broken)),cadavers.fields(id,name,avatar,survival,dtype,comment,msg,sp),expeditions.fields(name,author.fields(id),length,points.fields(x,y)),season,phase,language,shaman,guide,cata),avatar,job.fields(uid,name,id,desc)";
+        public const string ToolsUpdateFields = "id,name,mapId,map.fields(id,wid,hei,days,zones.fields(x,y,nvt,exc,tag,danger,details.fields(z,h,dried),items.fields(uid,id,count,broken),building.fields(type,dig,camped,dried)),citizens.fields(id,name,avatar,homeMessage,baseDef,ban,job.fields(uid,name),dead,x,y),city.fields(name,type,water,x,y,door,chaos,devast,chantiers.fields(id,paCurrent,difficulty,maxLife,def,resourcesCurrent.fields(amount,rsc.fields(id)),actions,hasLevels),buildings.fields(id,life,maxLife,def,paCurrent,difficulty,resourcesCurrent.fields(amount,rsc.fields(id)),actions,hasLevels),defense.fields(total,base,buildings,upgrades,items,itemsMul,citizenHomes,citizenGuardians,watchmen,souls,temp,cadavers,guardiansInfos.fields(gardians,def),bonus),upgrades.fields(total,list.fields(name,level,update,buildingId)),bank.fields(uid,id,count,broken)),cadavers.fields(id,name,avatar,survival,dtype,comment,msg,sp),expeditions.fields(name,author.fields(id),length,points.fields(x,y)),season,phase,language,shaman,guide,cata),avatar,job.fields(uid,name,id,desc)";
+
+        /// <summary>Champs de la gazette du jour (cf. <see cref="GetGazette"/>).</summary>
+        public const string GazetteFields = "map.fields(days,city.fields(news.fields(z,def,regenDir,water)))";
+
+        /// <summary>Appel minimal réservé à la capture de la gazette, faite une fois par jour et par ville.</summary>
+        public MyHordesUserDetailsDto GetGazette()
+        {
+            var url = GenerateUrl(EndpointMe);
+            url = AddParameterToQuery(url, _parameterFields, GazetteFields);
+            return base.Get<MyHordesUserDetailsDto>(url);
+        }
 
         public MyHordesUserDetailsDto GetMapForToolsUpdate()
         {

@@ -1,0 +1,58 @@
+:host {
+    display: contents;
+
+    .mho-gazette {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: 10px;
+
+        /* Grand écran : les graphiques passent à droite du tableau. */
+        @media (min-width: 90rem) {
+            grid-template-columns: minmax(0, 1fr) 22rem;
+        }
+
+        table {
+            width: 100%;
+
+            th, td {
+                text-align: center;
+            }
+        }
+
+        .num {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .muted {
+            opacity: 0.6;
+        }
+
+        .dead {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            margin: 0 4px;
+            white-space: nowrap;
+        }
+
+        .rg {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+
+            .rose {
+                display: inline-flex;
+            }
+
+            /* Même place que la rose : le taux reste aligné d'une ligne à l'autre. */
+            .no-rose {
+                width: 44px;
+            }
+        }
+
+        .links {
+            white-space: nowrap;
+        }
+    }
+}

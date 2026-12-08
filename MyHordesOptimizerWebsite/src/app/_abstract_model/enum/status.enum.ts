@@ -75,3 +75,6 @@ export class StatusEnum extends CommonEnum {
     }
 
 }
+
+/** Odeur agréable, donnée uniquement par le bain : hors des valeurs de l'énumération (jamais envoyée comme état), affichée depuis l'action quotidienne `home_pool` du jour. */
+export const GOOD_SMELL_STATUS: StatusEnum = new StatusEnum('good_smell', {}, $localize`Agréable parfum`, 'status/status_good_smell.gif', 'good_smell');

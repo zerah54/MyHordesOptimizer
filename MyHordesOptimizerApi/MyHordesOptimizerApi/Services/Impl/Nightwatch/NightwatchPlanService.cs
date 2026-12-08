@@ -199,10 +199,14 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 {
                     throw new MhoTechnicalException($"Le jour {request.Day} est hors du scénario {simulationId} (jour {town.Day} à {simulation.LastDay}).");
                 }
+                if (await DbContext.TownNightwatchPlans.AnyAsync(row => row.IdTownNightwatchSimulation == simulationId && row.Day == request.Day))
+                {
+                    throw new MhoTechnicalException($"Le jour {request.Day} du scénario a déjà sa veille.");
+                }
                 plan = new TownNightwatchPlan
                 {
                     IdTown = town.IdTown, Day = request.Day, IdAuthor = UserInfoProvider.UserId, IdTownNightwatchSimulation = simulationId,
-                    IsRetainedInSimulation = !await DbContext.TownNightwatchPlans.AnyAsync(row => row.IdTownNightwatchSimulation == simulationId && row.Day == request.Day)
+                    IsRetainedInSimulation = true
                 };
                 DbContext.TownNightwatchPlans.Add(plan);
             }
@@ -214,6 +218,41 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             await transaction.CommitAsync();
 
             return await LoadPlanDtoAsync(plan.IdTownNightwatchPlan);
+        }
+
+        public async Task<NightwatchPlanDto> SetWatcherAsync(int mapId, int planId, int userId, bool enrolled)
+        {
+            await using var townLock = await TownSyncLock.AcquireTownAsync(-mapId);
+            var town = await LoadTownOrThrowAsync(mapId);
+            await EnsureCanEditAsync(town, mapId);
+            await using var transaction = await DbContext.Database.BeginTransactionAsync();
+            var plan = await DbContext.TownNightwatchPlans.SingleOrDefaultAsync(row => row.IdTownNightwatchPlan == planId && row.IdTown == town.IdTown)
+                ?? throw new MhoNotFoundException($"La proposition {planId} n'appartient pas à la ville {mapId}.");
+            if (plan.Day < town.Day)
+            {
+                throw new MhoTechnicalException($"Un jour passé ne se modifie plus : la veille du jour {plan.Day} est figée.");
+            }
+            var content = plan.Content.FromJson<NightwatchPlanContentDto>() ?? new NightwatchPlanContentDto();
+            var isEnrolled = content.Watchers.Any(watcher => watcher.UserId == userId);
+            if (isEnrolled == enrolled)
+            {
+                return await LoadPlanDtoAsync(planId);
+            }
+            if (enrolled)
+            {
+                content.Watchers.Add(new NightwatchWatcherDto { UserId = userId });
+            }
+            else
+            {
+                content.Watchers.RemoveAll(watcher => watcher.UserId == userId);
+            }
+            var newLastUpdate = await NewLastUpdateAsync();
+            plan.Content = NightwatchPlanValidator.SerializeContent(content);
+            plan.Version++;
+            plan.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
+            await SaveOrConflictAsync($"La proposition {planId} a été modifiée entre-temps.");
+            await transaction.CommitAsync();
+            return await LoadPlanDtoAsync(planId);
         }
 
         public async Task DeletePlanAsync(int mapId, int planId)
@@ -246,33 +285,6 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             await SaveOrConflictAsync($"Les propositions du jour {plan.Day} ont été modifiées entre-temps.");
             await RecomputeEffectiveAsync(town, newLastUpdate);
             await transaction.CommitAsync();
-        }
-
-        public async Task<NightwatchPlanDto> RetainPlanAsync(int mapId, int planId)
-        {
-            await using var townLock = await TownSyncLock.AcquireTownAsync(-mapId);
-            var town = await LoadTownOrThrowAsync(mapId);
-            await EnsureCanEditAsync(town, mapId);
-            await using var transaction = await DbContext.Database.BeginTransactionAsync();
-            var target = await DbContext.TownNightwatchPlans.SingleOrDefaultAsync(row => row.IdTownNightwatchPlan == planId && row.IdTown == town.IdTown)
-                ?? throw new MhoForbiddenException($"La proposition {planId} n'appartient pas à la ville {mapId}.");
-            if (target.Day < town.Day)
-            {
-                throw new MhoTechnicalException($"Un jour passé ne se modifie plus : la proposition retenue du jour {target.Day} reste celle qui a été effective.");
-            }
-            var simulationId = NightwatchPlanValidator.RequireSimulation(target.IdTownNightwatchSimulation);
-            var sameDay = await DbContext.TownNightwatchPlans.Where(row => row.IdTownNightwatchSimulation == simulationId && row.Day == target.Day).ToListAsync();
-            var newLastUpdate = await NewLastUpdateAsync();
-            // Version inchangée : seul le contenu est versionné, l'étoile ne doit pas mettre un éditeur en conflit.
-            foreach (var plan in sameDay.Where(plan => plan.IsRetainedInSimulation != (plan.IdTownNightwatchPlan == planId)))
-            {
-                plan.IsRetainedInSimulation = plan.IdTownNightwatchPlan == planId;
-                plan.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
-            }
-            await SaveOrConflictAsync($"Les propositions du jour {target.Day} ont été modifiées entre-temps.");
-            await RecomputeEffectiveAsync(town, newLastUpdate);
-            await transaction.CommitAsync();
-            return await LoadPlanDtoAsync(planId);
         }
 
         public async Task<NightwatchSimulationDto> RetainSimulationAsync(int mapId, int simulationId)

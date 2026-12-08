@@ -195,6 +195,14 @@ describe('PlanningTreeDrawerComponent', (): void => {
         expect(names()).toEqual(['Mur']);
     });
 
+    it('n affiche que les chantiers construits endommagés avec « Réparations »', async (): Promise<void> => {
+        await render();
+
+        click('repairs-only');
+
+        expect(names()).toEqual(['Porte']);
+    });
+
     it('filtre par nom', async (): Promise<void> => {
         await render();
         const search: HTMLInputElement = root().querySelector<HTMLInputElement>('input[data-field="search"]') as HTMLInputElement;

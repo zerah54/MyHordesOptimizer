@@ -1,4 +1,6 @@
 import { DIG_LEVELS, DigLevelInfo } from './draw-map/map-cell/pipes/dig-level.pipe';
+import { TRASH_TIER_BOUNDS } from './draw-map/map-cell/pipes/trash-level.pipe';
+import { MapOptions } from './map.component';
 import { MapType } from './map-corners';
 
 /** Couleur d'une entrée : un palier de l'échelle de la carte (`--mho-map-l0` à `l3`) ou le fond « inconnu ». */
@@ -15,11 +17,11 @@ export interface MapLegendEntry {
 /**
  * Légende du panneau Affichage, par type de carte : mêmes couleurs que les cases
  * (map-cell.component.scss). Le sens de l'échelle dépend du type : pour les fouilles et
- * l'exploration, le palier 0 est défavorable ; pour le danger, c'est l'inverse.
+ * le balisage, le palier 0 est défavorable ; pour le danger, c'est l'inverse.
  * - Danger : seuils du champ `danger` de l'API de MyHordes (`JSONv1Controller`, 1–2, 3–5, plus de
  *   5 zombies), libellés de sa carte (`MapController`) ; une zone pas vue aujourd'hui est inconnue.
- * - Exploration : niveau relevé par un éclaireur, libellés du jeu (`beyond.html.twig`).
- * - Décharge : pas de légende.
+ * - Balisage : niveau relevé par un éclaireur, libellés du jeu (`beyond.html.twig`).
+ * - Décharge : dépend du mode d'affichage, voir `mapLegend`.
  */
 export const MAP_LEGENDS: Readonly<Record<MapType, readonly MapLegendEntry[] | null>> = {
     digs: DIG_LEVELS.map((level: DigLevelInfo): MapLegendEntry => ({ swatch: `level-${level.level}`, label: level.label, range: level.range })),
@@ -39,3 +41,21 @@ export const MAP_LEGENDS: Readonly<Record<MapType, readonly MapLegendEntry[] | n
     ],
     trash: null
 };
+
+/**
+ * Légende du type de carte affiché ; celle de la décharge suit son mode (paliers de `trashLevel`).
+ * @param {MapType} map_type Type de carte.
+ * @param {MapOptions['trash_mode']} trash_mode Mode d'affichage de la décharge.
+ * @returns {readonly MapLegendEntry[] | null} Entrées de la légende.
+ */
+export function mapLegend(map_type: MapType, trash_mode: MapOptions['trash_mode']): readonly MapLegendEntry[] | null {
+    if (map_type !== 'trash') return MAP_LEGENDS[map_type];
+    const [first, second]: readonly [number, number] = TRASH_TIER_BOUNDS[trash_mode];
+    const label: string = trash_mode === 'nb' ? $localize`Objets` : $localize`Défense`;
+    return [
+        { swatch: 'level-3', label, range: '0' },
+        { swatch: 'level-2', label, range: `1–${first}` },
+        { swatch: 'level-1', label, range: `${first + 1}–${second}` },
+        { swatch: 'level-0', label, range: `${second + 1}+` }
+    ];
+}

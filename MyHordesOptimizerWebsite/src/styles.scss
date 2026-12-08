@@ -168,6 +168,14 @@ a {
     --mat-dialog-container-max-width: 100vw;
 }
 
+/* Entrées compactes partout (menus, selects, autocompletes) : Material M3 n'a pas de densité pour elles, leur 48 px est fixé en CSS.
+   Préfixées par leur conteneur : les styles de Material, injectés après ce fichier, l'emportent à spécificité égale. */
+.cdk-overlay-pane .mat-mdc-option,
+.cdk-overlay-pane .mat-mdc-optgroup-label,
+.mat-mdc-menu-panel .mat-mdc-menu-item {
+    min-height: 32px;
+}
+
 // Menu des jours de mho-day-selector : grille compacte (panneau d'overlay hors du composant, ciblé par sa classe).
 /* Listes de jours et de versions : lignes serrées, défilement avant de couvrir l'écran. */
 .mat-mdc-menu-panel.mho-days-menu,
@@ -176,10 +184,6 @@ a {
 
     .mat-mdc-menu-content {
         padding: 4px 0;
-    }
-
-    .mat-mdc-menu-item {
-        min-height: 32px;
     }
 }
 

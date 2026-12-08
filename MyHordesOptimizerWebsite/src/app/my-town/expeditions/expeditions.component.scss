@@ -128,22 +128,8 @@
                                 align-items: center;
                                 gap: 0.5em;
 
-                                /* La rose des vents est dessinée en 200 px fixes (ses pointeurs sont
-                                   des bordures en px) : on la réduit par `transform`, mais dans une
-                                   boîte qui n'occupe que la taille finale. Sans ça elle gardait la
-                                   place de ses 200 px et se retrouvait posée au-dessus de l'en-tête
-                                   du tableau, détachée de sa ligne. */
                                 > .expedition-compass {
                                     flex-shrink: 0;
-                                    width: 44px;
-                                    height: 44px;
-                                    overflow: hidden;
-
-                                    ::ng-deep .compass {
-                                        margin: 0;
-                                        transform: scale(0.22);
-                                        transform-origin: top left;
-                                    }
                                 }
                             }
 

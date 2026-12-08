@@ -19,7 +19,7 @@ import { Item } from '../types/item.class';
 import { ApiService } from './api.service';
 import { BuildingPlanService } from './building-plan.service';
 import { ExpeditionService } from './expedition.service';
-import { PlanningDataService, PlanningDay, PlanningStatic } from './planning-data.service';
+import { DayAttack, PlanningDataService, PlanningDay, PlanningStatic } from './planning-data.service';
 import { TownService } from './town.service';
 import { TownStatisticsService } from './town-statistics.service';
 
@@ -149,6 +149,28 @@ describe('PlanningDataService', (): void => {
         expect(result?.attack_theoretical).toBe(false);
     });
 
+    it('attackOf : affinage connu → refined', (): void => {
+        get_refinement.mockReturnValue(of(<RefinementViewDTO>{ attackMin: 1400, attackMax: 1450 }));
+        let result: DayAttack | undefined;
+        service.attackOf(10).subscribe((loaded: DayAttack): void => {
+            result = loaded;
+        });
+
+        expect(result).toEqual({ attack: 1450, kind: 'refined' });
+    });
+
+    it('attackOf : toutes les sources échouent → theoretical', (): void => {
+        get_refinement.mockReturnValue(throwError((): Error => new Error('400')));
+        get_attack_calculation.mockReturnValue(throwError((): Error => new Error('400')));
+        get_estimations.mockReturnValue(throwError((): Error => new Error('404')));
+        let result: DayAttack | undefined;
+        service.attackOf(10).subscribe((loaded: DayAttack): void => {
+            result = loaded;
+        });
+
+        expect(result).toEqual({ attack: 1464, kind: 'theoretical' });
+    });
+
     it('loadDay retombe sur l\'attaque minimale quand le maximum est inconnu', (): void => {
         get_refinement.mockReturnValue(of(<RefinementViewDTO>{ attackMin: 1400, attackMax: null }));
         let result: PlanningDay | undefined;
@@ -197,6 +219,11 @@ describe('PlanningDataService', (): void => {
             const result: PlanningDay | undefined = dayOf();
             expect(result?.attack).toBe(1300);
             expect(result?.attack_theoretical).toBe(false);
+            let attack: DayAttack | undefined;
+            service.attackOf(10).subscribe((loaded: DayAttack): void => {
+                attack = loaded;
+            });
+            expect(attack).toEqual({ attack: 1300, kind: 'estimated' });
             expect(get_attack_calculation).toHaveBeenCalledWith(10, false, true);
             expect(get_estimations).not.toHaveBeenCalled();
         });
@@ -211,6 +238,11 @@ describe('PlanningDataService', (): void => {
             const result: PlanningDay | undefined = dayOf();
             expect(result?.attack).toBe(1400);
             expect(result?.attack_theoretical).toBe(false);
+            let attack: DayAttack | undefined;
+            service.attackOf(10).subscribe((loaded: DayAttack): void => {
+                attack = loaded;
+            });
+            expect(attack).toEqual({ attack: 1400, kind: 'estimated' });
             expect(get_estimations).toHaveBeenCalledWith(10, true);
         });
 

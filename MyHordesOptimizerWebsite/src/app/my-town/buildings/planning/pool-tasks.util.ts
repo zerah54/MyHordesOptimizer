@@ -15,6 +15,7 @@ import {
 } from './plan.types';
 import { CitizenRef, currentHomeLevel, HomeLevelRef } from './plan-evaluation.util';
 import { taskLabel } from './planning-labels.util';
+import { manufactureBefore, ManufactureRef, repairTaskPa } from './repair-task.util';
 import { actionAllowedFor, upgradeAp } from './task-edit.util';
 
 /** Ce qu'il faut pour répartir les consignes de poche sur les citoyens. */
@@ -23,6 +24,8 @@ export interface PoolTaskContext {
     homes: ReadonlyMap<number, HomeLevelRef>;
     homeUpgrades: readonly HomeUpgradeRef[];
     chaos: boolean;
+    /** Manufacture de la ville (PA des réparations au kit rouge) ; absente ou nulle = non construite. */
+    manufacture?: ManufactureRef | null;
 }
 
 /**
@@ -139,6 +142,9 @@ export function poolTaskFor(
     if (task.kind === 'free') {
         return copy;
     }
+    if (task.kind === 'repair') {
+        return null;
+    }
     const action: DailyActionEnum | undefined = task.kind === 'action' ? taskAction(task.ref) : undefined;
     if (!taskActionAllowed(action, citizen, context.chaos)) {
         return null;
@@ -252,6 +258,9 @@ function poolCitizens(content: BuildingPlanContentDTO, pool: PlanPool, context: 
  * @returns {number} PA.
  */
 export function poolTaskAutoPa(content: BuildingPlanContentDTO, pool: PlanPool, item: PlanTaskItemDTO, context: PoolTaskContext): number {
+    if (item.task.kind === 'repair') {
+        return repairTaskPa(item.task, manufactureBefore(content, pool, content.programs[pool].indexOf(item), context.manufacture ?? null));
+    }
     const items: PlanTaskItemDTO[] = content.programs[pool].filter(isPoolTask);
     return poolCitizens(content, pool, context).reduce((sum: number, citizen: CitizenRef): number => {
         const own: readonly PlanTaskDTO[] = ownTasks(content, citizen);
@@ -273,7 +282,7 @@ export function poolTaskAutoPa(content: BuildingPlanContentDTO, pool: PlanPool, 
  * @returns {Record<string, PlanFrozenTargetDTO> | null} Copies par userId, nulles pour une consigne libre.
  */
 export function freezePoolTask(content: BuildingPlanContentDTO, pool: PlanPool, task: PlanTaskDTO, context: PoolTaskContext, index?: number): Record<string, PlanFrozenTargetDTO> | null {
-    if (task.kind === 'free') {
+    if (task.kind === 'free' || task.kind === 'repair') {
         return null;
     }
     const allowed: PoolTaskContext = { ...context, chaos: true };
@@ -379,20 +388,26 @@ function keepHighestHomeWork(tasks: readonly PlanTaskDTO[]): PlanTaskDTO[] {
 }
 
 /**
- * Lignes de budget négatives des consignes de poche à « PA comptés » non nuls, poche des bannis puis non-bannis ; ajoutées en fin
- * des lignes de la ville par {@link expandPoolTasks}.
+ * Lignes de budget négatives des consignes de poche à « PA comptés » non nuls et des réparations d'objets (PA calculés à défaut),
+ * poche des bannis puis non-bannis ; ajoutées en fin des lignes de la ville par {@link expandPoolTasks}.
  * @param {BuildingPlanContentDTO} content Contenu du plan.
  * @param {ReadonlyMap<number, HomeLevelRef>} homes Niveaux de maison du référentiel (libellés).
+ * @param {ManufactureRef | null} [manufacture] Manufacture de la ville, nulle ou absente si inconnue.
  * @returns {PlanTownLineDTO[]} Lignes.
  */
-export function poolTaskBudgetLines(content: BuildingPlanContentDTO, homes: ReadonlyMap<number, HomeLevelRef>): PlanTownLineDTO[] {
+export function poolTaskBudgetLines(content: BuildingPlanContentDTO, homes: ReadonlyMap<number, HomeLevelRef>, manufacture: ManufactureRef | null = null): PlanTownLineDTO[] {
     const lines: PlanTownLineDTO[] = [];
     for (const pool of ['banned', 'regular'] as PlanPool[]) {
-        for (const item of content.programs[pool].filter(isPoolTask)) {
-            if (typeof item.budgetPa === 'number' && item.budgetPa !== 0) {
-                lines.push({ label: taskLabel(item.task, homes), pool, pa: -item.budgetPa });
+        content.programs[pool].forEach((item: PlanItemDTO, index: number): void => {
+            if (!isPoolTask(item)) {
+                return;
             }
-        }
+            const auto: number = item.task.kind === 'repair' ? repairTaskPa(item.task, manufactureBefore(content, pool, index, manufacture)) : 0;
+            const pa: number = typeof item.budgetPa === 'number' ? item.budgetPa : auto;
+            if (pa !== 0) {
+                lines.push({ label: taskLabel(item.task, homes), pool, pa: -pa });
+            }
+        });
     }
     return lines;
 }
@@ -423,5 +438,5 @@ export function expandPoolTasks(content: BuildingPlanContentDTO, context: PoolTa
             citizens.push({ userId: citizen.userId, tasks });
         }
     }
-    return { ...content, citizens, townLines: [...content.townLines, ...poolTaskBudgetLines(content, context.homes)] };
+    return { ...content, citizens, townLines: [...content.townLines, ...poolTaskBudgetLines(content, context.homes, context.manufacture ?? null)] };
 }

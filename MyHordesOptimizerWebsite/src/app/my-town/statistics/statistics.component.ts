@@ -27,8 +27,8 @@ export class StatisticsComponent {
             link: 'estimations'
         },
         {
-            label: $localize`Scrutateur`,
-            link: 'scrutateur'
+            label: $localize`Gazette`,
+            link: 'gazette'
         },
         {
             label: $localize`Registre`,

@@ -17,37 +17,83 @@
 }
 
 @if (selected() !== null && store.simulation_days().length > 0) {
-    <div class="days" role="group" i18n-aria-label aria-label="Jours du scénario">
-        @for (day of store.simulation_days(); track day.day) {
-            <button type="button" class="day" data-action="select-day" [class.selected]="day.day === store.selected_day()"
-                    [class.covered]="day.verdict?.covered === true" [class.missing]="day.verdict?.covered === false"
-                    [attr.aria-pressed]="day.day === store.selected_day()" (click)="selectDay(day.day)">
-                <strong class="number">
-                    <ng-container i18n>J</ng-container>
-                    {{ day.day }}</strong>
-                <span class="verdict">
-                    @if (day.verdict; as verdict) {
-                        @if (verdict.covered) {
-                            <ng-container i18n>Couvert</ng-container>
-                        } @else if (verdict.missing_watchers !== null) {
-                            <ng-container i18n>Manque</ng-container> {{ verdict.missing_watchers }}
-                            <ng-container i18n>{verdict.missing_watchers, plural, =1 {veilleur} other {veilleurs}}</ng-container>
-                        } @else {
-                            <ng-container i18n>Non couvert</ng-container>
+    <div class="grid">
+        <div class="table-scroll">
+            <table mat-table [dataSource]="rows()" [trackBy]="trackRow" class="simulation-grid">
+                <ng-container matColumnDef="citizen" sticky>
+                    <th mat-header-cell *matHeaderCellDef class="citizen" i18n>Citoyen</th>
+                    <td mat-cell *matCellDef="let row" class="citizen">
+                        @if (row.job; as job) {
+                            <img class="job" [src]="HORDES_IMG_REPO + job.value.img" [alt]="job.value.label">
                         }
-                    } @else {
-                        ?
-                    }
-                    @if (day.attack_theoretical) {
-                        <ng-container i18n>(théorique)</ng-container>
-                    }
-                </span>
-                <span class="count">
-                    {{ day.watchers.length }}
-                    <ng-container i18n>{day.watchers.length, plural, =1 {veilleur} other {veilleurs}}</ng-container>
-                </span>
-            </button>
-        }
+                        {{ row.name }}
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="defense" sticky>
+                    <th mat-header-cell *matHeaderCellDef class="defense" i18n>Défense</th>
+                    <td mat-cell *matCellDef="let row" class="defense">{{ row.defense }}</td>
+                </ng-container>
+                <ng-container matColumnDef="watch_count" sticky>
+                    <th mat-header-cell *matHeaderCellDef class="watch_count" i18n>Veilles</th>
+                    <td mat-cell *matCellDef="let row" class="watch_count">{{ row.watch_count }}</td>
+                </ng-container>
+
+                @for (column of day_columns(); track column.id) {
+                    <ng-container [matColumnDef]="column.id">
+                        <th mat-header-cell *matHeaderCellDef class="day" [attr.data-day-header]="column.day">
+                            <button type="button" class="day-head" [class.covered]="column.view.verdict?.covered === true"
+                                    [class.missing]="column.view.verdict?.covered === false" (click)="openDay.emit(column.day)">
+                                <strong class="number">
+                                    <ng-container i18n>J</ng-container>
+                                    {{ column.day }}</strong>
+                                @if (column.lock_name !== null) {
+                                    <span class="lock-info">
+                                        <mat-icon class="lock" aria-hidden="true">lock</mat-icon>
+                                        {{ column.lock_name }}
+                                    </span>
+                                }
+                                <span class="remaining">
+                                    <ng-container i18n>Reste à couvrir</ng-container>
+                                    {{ column.view.remaining ?? '?' }}</span>
+                                <span class="watch-defense">
+                                    <ng-container i18n>Défense de la veille</ng-container>
+                                    {{ column.view.watch_defense }}</span>
+                                <span class="count">{{ column.enrolled }} / {{ column.required ?? '?' }}</span>
+                                <span class="verdict">
+                                    @if (column.view.verdict; as verdict) {
+                                        @if (verdict.covered) {
+                                            <ng-container i18n>Couvert</ng-container>
+                                        } @else if (verdict.missing_watchers !== null) {
+                                            <ng-container i18n>Manque</ng-container> {{ verdict.missing_watchers }}
+                                            <ng-container i18n>{verdict.missing_watchers, plural, =1 {veilleur} other {veilleurs}}</ng-container>
+                                        } @else {
+                                            <ng-container i18n>Non couvert</ng-container>
+                                        }
+                                    } @else {
+                                        ?
+                                    }
+                                    @if (column.view.attack_theoretical) {
+                                        <ng-container i18n>(théorique)</ng-container>
+                                    }
+                                </span>
+                            </button>
+                        </th>
+                        <td mat-cell *matCellDef="let row" class="day" [attr.data-day]="column.day">
+                            @if (row.cells.get(column.day); as cell) {
+                                <mat-checkbox [checked]="cell.enrolled" [disabled]="column.disabled" [aria-label]="checkboxLabel(row, column)"
+                                              (change)="toggle($event, column, row)"/>
+                                @if (cell.risk !== null) {
+                                    <span class="risk" [class.candidate]="!cell.enrolled">{{ percent(cell.risk) }} %</span>
+                                }
+                            }
+                        </td>
+                    </ng-container>
+                }
+
+                <tr mat-header-row *matHeaderRowDef="displayed_columns(); sticky: true"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayed_columns()" [attr.data-user]="row.user_id"></tr>
+            </table>
+        </div>
         @if (store.can_edit_simulations() && next_day(); as day) {
             <button type="button" class="day add" data-action="add-day" i18n-matTooltip matTooltip="Ajouter un jour au scénario"
                     (click)="store.setSimulationLastDay(day)">
@@ -58,45 +104,4 @@
             </button>
         }
     </div>
-
-    @if (selected_day_view(); as day) {
-        <mho-nightwatch-simulation-day [day]="day"/>
-    }
-
-    @if (rows().length > 0) {
-        <mat-expansion-panel data-panel="by-day">
-            <mat-expansion-panel-header>
-                <mat-panel-title i18n>Veilleurs par jour</mat-panel-title>
-            </mat-expansion-panel-header>
-            <div class="table-scroll">
-                <table class="by-day">
-                    <thead>
-                    <tr>
-                        <th scope="col"></th>
-                        @for (day of store.simulation_days(); track day.day) {
-                            <th scope="col" [class.selected]="day.day === store.selected_day()">
-                                <ng-container i18n>J</ng-container>
-                                {{ day.day }}
-                            </th>
-                        }
-                    </tr>
-                    </thead>
-                    <tbody>
-                        @for (row of rows(); track row.user_id) {
-                            <tr>
-                                <th scope="row">{{ row.name }}</th>
-                                @for (risk of row.risks; track $index) {
-                                    <td>
-                                        @if (risk !== null) {
-                                            {{ percent(risk) }} %
-                                        }
-                                    </td>
-                                }
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </mat-expansion-panel>
-    }
 }

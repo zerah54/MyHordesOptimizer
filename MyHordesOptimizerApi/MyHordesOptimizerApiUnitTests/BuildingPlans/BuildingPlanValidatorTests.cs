@@ -341,6 +341,34 @@ namespace MyHordesOptimizerApiUnitTests.BuildingPlans
             Serialize(WithRegular(GlobalTask(new PlanTaskDto { Id = "g2", Kind = "homeUpgrade", Ref = "laboLevel", Level = null, Count = null, Pa = 0 })));
         }
 
+        [Fact]
+        public void SerializeContent_AcceptsGlobalRepairTask()
+        {
+            var json = Serialize(WithRegular(
+                GlobalTask(new PlanTaskDto { Id = "r1", Kind = "repair", Count = 12, Kit = "green", Saw = false, Pa = 0 }),
+                GlobalTask(new PlanTaskDto { Id = "r2", Kind = "repair", Count = 0, Pa = 0 })));
+            json.Should().Contain("\"Kit\":\"green\"");
+        }
+
+        public static IEnumerable<object[]> InvalidRepairTasks()
+        {
+            yield return new object[] { WithRegular(GlobalTask(new PlanTaskDto { Id = "r", Kind = "repair", Kit = "blue", Pa = 0 })) };
+            yield return new object[] { WithRegular(GlobalTask(new PlanTaskDto { Id = "r", Kind = "repair", Count = -1, Pa = 0 })) };
+            yield return new object[] { WithRegular(GlobalTask(new PlanTaskDto { Id = "r", Kind = "repair", Count = 1001, Pa = 0 })) };
+            yield return new object[] { WithRegular(GlobalTask(new PlanTaskDto { Id = "r", Kind = "free", Label = "x", Kit = "red", Pa = 0 })) };
+            yield return new object[] { WithRegular(GlobalTask(new PlanTaskDto { Id = "r", Kind = "free", Label = "x", Saw = true, Pa = 0 })) };
+            yield return new object[] { WithRegular(FrozenHomeTask(new() { { "12", new PlanFrozenTargetDto { Level = 0, Pa = 1 } } }, "repair")) };
+            yield return new object[] { WithTasks(new PlanTaskDto { Id = "r", Kind = "repair", Count = 2, Pa = 1 }) };
+        }
+
+        [Theory]
+        [MemberData(nameof(InvalidRepairTasks))]
+        public void SerializeContent_RejectsInvalidRepairTask(BuildingPlanContentDto content)
+        {
+            var act = () => Serialize(content);
+            act.Should().Throw<MhoTechnicalException>();
+        }
+
         private static PlanStepDto FrozenHomeTask(Dictionary<string, PlanFrozenTargetDto> frozen, string kind = "home", string? reference = null) => new()
         {
             Kind = "task",

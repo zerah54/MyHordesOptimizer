@@ -1,4 +1,4 @@
-import { ANIMATION_MODULE_TYPE } from '@angular/core';
+import { ANIMATION_MODULE_TYPE, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -12,7 +12,7 @@ import { Item } from '../../../_abstract_model/types/item.class';
 import { SnackbarService } from '../../../_core/services/snackbar.service';
 import { ListElementAddRemoveComponent } from '../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { BuildingPlanDTO } from '../../buildings/planning/plan.types';
-import { NightwatchStore } from '../nightwatch.store';
+import { NightwatchStore, SimulationDayView } from '../nightwatch.store';
 import { createFakeNightwatchStore, FakeNightwatchStore, NO_WATCH_OUTCOME } from '../nightwatch.store.fake';
 import {
     NightwatchCitizenStateDTO,
@@ -22,6 +22,7 @@ import {
     NightwatchStateDTO,
     NightwatchWatcherDTO
 } from '../nightwatch.types';
+import { NightwatchSimulationDayComponent } from '../simulations-tab/day/nightwatch-simulation-day.component';
 import { NightwatchPlanTabComponent } from './nightwatch-plan-tab.component';
 
 describe('NightwatchPlanTabComponent', (): void => {
@@ -405,6 +406,18 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(root().querySelector('.attack mat-label')?.textContent).not.toContain('(théorique)');
     });
 
+    it('jour passé avec attaque réelle : mho-past-attack à la place du champ de surcharge', async (): Promise<void> => {
+        await render((store: FakeNightwatchStore): void => {
+            store.past_real_attack.set(412);
+            store.read_attack.set({ attack: 398, kind: 'refined' });
+        });
+
+        expect(root().querySelector('mho-past-attack [data-field="real-attack"]')?.textContent).toContain('412');
+        expect(root().querySelector('mho-past-attack [data-field="prediction"]')?.textContent).toContain('398');
+        expect(root().querySelector('.attack .title')?.textContent).toContain('Attaque réelle');
+        expect(root().querySelector('input[data-field="attack-override"]')).toBeNull();
+    });
+
     it('attaque retenue théorique : signalée dans le libellé', async (): Promise<void> => {
         await render((store: FakeNightwatchStore): void => {
             store.estimated_attack.set(1464);
@@ -547,6 +560,38 @@ describe('NightwatchPlanTabComponent', (): void => {
 
         expect(root().querySelector('button[data-action="create-plan"]')).toBeNull();
     });
+    describe('panneaux du jour (plan de scénario)', (): void => {
+        const day_view: SimulationDayView = {
+            day: 10, plan_id: 7, attack: 500, real_attack: null, prediction: null, attack_theoretical: false, goal: 500,
+            defense: { buildings: 1, upgrades: 0, wall: 0, bankDefenseItems: 0, homes: 0, guardians: 0, guardTowerPa: 0, souls: 0, cemetery: 0, eveningVote: 0, dumpContribution: 0, fddCoefficient: 1, adLevel: -1 },
+            remaining: 10, watch_defense: 5, offered: { slots: 4, slots_known: true, heavy: 1 }, stock: {},
+            verdict: null, watchers: [], candidate_risks: new Map<number, number>(), outcome: NO_WATCH_OUTCOME
+        };
+
+        it('rend le détail du jour sélectionné quand la proposition a un simulationId', async (): Promise<void> => {
+            await render((f: FakeNightwatchStore): void => {
+                f.selected_plan.set({ ...(f.selected_plan() as NightwatchPlanDTO), simulationId: 3 });
+                f.simulation_days.set([{ ...day_view, day: 9, plan_id: 6 }, day_view]);
+            });
+
+            const day: DebugElement = fixture.debugElement.query(By.directive(NightwatchSimulationDayComponent));
+            expect((day.componentInstance as NightwatchSimulationDayComponent).day().day).toBe(10);
+        });
+
+        it('ne rend rien sans simulationId ou sans vue du jour', async (): Promise<void> => {
+            await render((f: FakeNightwatchStore): void => {
+                f.selected_plan.set({ ...(f.selected_plan() as NightwatchPlanDTO), simulationId: null });
+                f.simulation_days.set([day_view]);
+            });
+            expect(root().querySelector('mho-nightwatch-simulation-day')).toBeNull();
+
+            fake.selected_plan.set({ ...(fake.selected_plan() as NightwatchPlanDTO), simulationId: 3 });
+            fake.simulation_days.set([{ ...day_view, day: 11 }]);
+            fixture.detectChanges();
+            expect(root().querySelector('mho-nightwatch-simulation-day')).toBeNull();
+        });
+    });
+
     describe('stuff à répartir', (): void => {
         const withGlobals: (simulation_id: number | null) => (f: FakeNightwatchStore) => void = (simulation_id: number | null): ((f: FakeNightwatchStore) => void) => (f: FakeNightwatchStore): void => {
             f.selected_plan.set({ ...(f.selected_plan() as NightwatchPlanDTO), simulationId: simulation_id });

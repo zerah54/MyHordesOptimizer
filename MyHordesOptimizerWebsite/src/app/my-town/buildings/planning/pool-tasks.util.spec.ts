@@ -1,6 +1,6 @@
 import { HomeUpgradeRef } from './home-upgrades.util';
-import { BuildingPlanContentDTO, emptyPlanContent, PlanCitizenDTO, PlanFrozenTargetDTO, PlanItemDTO, PlanTaskDTO, PlanTaskItemDTO } from './plan.types';
 import { CitizenRef, HomeLevelRef } from './plan-evaluation.util';
+import { BuildingPlanContentDTO, emptyPlanContent, PlanCitizenDTO, PlanFrozenTargetDTO, PlanItemDTO, PlanTaskDTO, PlanTaskItemDTO } from './plan.types';
 import { expandPoolTasks, freezePoolTask, freezePoolTasksForDay, poolTaskAutoPa, poolTaskBudgetLines, PoolTaskContext } from './pool-tasks.util';
 
 function home(level: number, ap: number): HomeLevelRef {
@@ -311,5 +311,30 @@ describe('poolTaskBudgetLines', (): void => {
             { label: 'Cartographier le désert', pool: 'banned', pa: -4 },
             { label: 'Cartographier le désert', pool: 'regular', pa: -12 }
         ]);
+    });
+});
+
+describe('consigne « Réparer les objets »', (): void => {
+    const repair: Partial<PlanTaskDTO> = { kind: 'repair', ref: undefined, count: 4 };
+    const factory = (built: boolean): PoolTaskContext => context({ manufacture: { id: 7, built } });
+
+    it('aucune copie chez les citoyens, une ligne de budget pour la poche (kit rouge, scie)', (): void => {
+        const result: BuildingPlanContentDTO = expandPoolTasks(content([item(repair)]), factory(false));
+
+        expect(tasksOf(result, 1)).toEqual([]);
+        expect(result.townLines).toEqual([{ label: expect.any(String) as unknown as string, pool: 'regular', pa: -12 }]);
+    });
+
+    it('Manufacture terminée avant la consigne : −1 PA par réparation ; « PA comptés » l emporte', (): void => {
+        const before: BuildingPlanContentDTO = content([{ buildingId: 7, kind: 'build', targetRemaining: 0 }, item(repair)]);
+        const counted: BuildingPlanContentDTO = content([item(repair, { budgetPa: 5 })]);
+
+        expect(poolTaskBudgetLines(before, context().homes, { id: 7, built: false }).map((line) => line.pa)).toEqual([-8]);
+        expect(poolTaskAutoPa(before, 'regular', before.programs.regular[1] as PlanTaskItemDTO, factory(false))).toBe(8);
+        expect(poolTaskBudgetLines(counted, context().homes, null).map((line) => line.pa)).toEqual([-5]);
+    });
+
+    it('jamais figée', (): void => {
+        expect(freezePoolTask(content([item(repair)]), 'regular', { id: 'g1', kind: 'repair', count: 4, pa: 0 }, factory(true))).toBeNull();
     });
 });

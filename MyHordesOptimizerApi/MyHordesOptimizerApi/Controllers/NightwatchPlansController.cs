@@ -102,13 +102,26 @@ namespace MyHordesOptimizerApi.Controllers
             return NoContent();
         }
 
-        [HttpPut("{mapId}/plans/{planId:int}/retained")]
-        public async Task<ActionResult<NightwatchPlanDto>> RetainPlan([FromRoute] int mapId, [FromRoute] int planId, [FromHeader(Name = HubConnectionHeader)] string? connectionId)
+        [HttpPut("{mapId}/plans/{planId:int}/watchers/{userId:int}")]
+        public Task<ActionResult<NightwatchPlanDto>> EnrollWatcher([FromRoute] int mapId, [FromRoute] int planId, [FromRoute] int userId, [FromHeader(Name = HubConnectionHeader)] string? connectionId)
         {
-            var result = await BadRequestOnInvalid(() => NightwatchPlanService.RetainPlanAsync(mapId, planId));
-            if (result.Result is OkObjectResult)
+            return SetWatcher(mapId, planId, userId, true, connectionId);
+        }
+
+        [HttpDelete("{mapId}/plans/{planId:int}/watchers/{userId:int}")]
+        public Task<ActionResult<NightwatchPlanDto>> UnenrollWatcher([FromRoute] int mapId, [FromRoute] int planId, [FromRoute] int userId, [FromHeader(Name = HubConnectionHeader)] string? connectionId)
+        {
+            return SetWatcher(mapId, planId, userId, false, connectionId);
+        }
+
+        /// <summary>Inscrit ou retire un veilleur sans prendre la main : refuse seulement si une autre connexion la détient.</summary>
+        private async Task<ActionResult<NightwatchPlanDto>> SetWatcher(int mapId, int planId, int userId, bool enrolled, string? connectionId)
+        {
+            await EnsureNotLockedByAnotherAsync(mapId, planId, connectionId, requireHolder: false);
+            var result = await BadRequestOnInvalid(() => NightwatchPlanService.SetWatcherAsync(mapId, planId, userId, enrolled));
+            if (result.Result is OkObjectResult { Value: NightwatchPlanDto plan })
             {
-                await Broadcaster.SimulationsChangedAsync(mapId, connectionId);
+                await Broadcaster.PlanSavedAsync(mapId, plan, connectionId);
             }
             return result;
         }

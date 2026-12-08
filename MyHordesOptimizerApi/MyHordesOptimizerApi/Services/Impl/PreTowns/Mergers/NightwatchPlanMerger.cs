@@ -43,14 +43,18 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns.Mergers
             }
             await db.SaveChangesAsync();
 
-            // Une proposition par jour est retenue dans « Veilles » : l'effective, sinon la plus ancienne.
-            var legacyRetainedIds = legacyPlans.GroupBy(p => p.Day).Select(g => (g.FirstOrDefault(p => p.IsEffective) ?? g.First()).IdTownNightwatchPlan).ToHashSet();
+            // Un seul plan par jour et par scénario est copié : le retenu (l'effectif, sinon le plus ancien, pour « Veilles »), à défaut le plus ancien.
+            var legacyKept = legacyPlans.GroupBy(p => p.Day).Select(g => (g.FirstOrDefault(p => p.IsEffective) ?? g.First()).IdTownNightwatchPlan).ToHashSet();
+            var scenarioKept = sourcePlans.Except(legacyPlans).GroupBy(p => (p.IdTownNightwatchSimulation, p.Day)).Select(g => (g.FirstOrDefault(p => p.IsRetainedInSimulation) ?? g.First()).IdTownNightwatchPlan).ToHashSet();
             var copies = new List<TownNightwatchPlan>();
             foreach (var source in sourcePlans)
             {
                 var isLegacy = legacyScenario is not null && legacyPlans.Contains(source);
+                if (!(isLegacy ? legacyKept : scenarioKept).Contains(source.IdTownNightwatchPlan))
+                {
+                    continue;
+                }
                 var scenario = isLegacy ? legacyScenario! : scenarioCopies[source.IdTownNightwatchSimulation!.Value];
-                var retainedInScenario = isLegacy ? legacyRetainedIds.Contains(source.IdTownNightwatchPlan) : source.IsRetainedInSimulation;
                 var copy = new TownNightwatchPlan
                 {
                     IdTown = toIdTown,
@@ -59,8 +63,8 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns.Mergers
                     Content = PreTownMergers.ContentFor(source.Content, toIdTown, "Watchers")!,
                     IdAuthor = source.IdAuthor,
                     IdTownNightwatchSimulation = scenario.IdTownNightwatchSimulation,
-                    IsRetainedInSimulation = retainedInScenario,
-                    IsEffective = retainedInScenario && scenario.IsRetained && effectiveDays.Add(source.Day)
+                    IsRetainedInSimulation = true,
+                    IsEffective = scenario.IsRetained && effectiveDays.Add(source.Day)
                 };
                 copies.Add(copy);
                 db.TownNightwatchPlans.Add(copy);

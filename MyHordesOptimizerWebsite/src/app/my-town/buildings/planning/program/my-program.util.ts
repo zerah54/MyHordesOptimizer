@@ -2,6 +2,7 @@ import { CitizenCapacity } from '../budget.util';
 import { StepResult } from '../building-progress.util';
 import { budgetModeOf, BuildingPlanContentDTO, isBuildingStep, isPoolTask, PlanCitizenDTO, PlanItemDTO, PlanPool, PlanTaskDTO } from '../plan.types';
 import { CitizenRef, DayEvaluation } from '../plan-evaluation.util';
+import { taskLabel } from '../planning-labels.util';
 
 /** Avertissement affiché sur « Mon programme ». */
 export type MyProgramNotice = 'pairs' | 'banned-forbidden' | 'over-committed';
@@ -80,6 +81,12 @@ export function myProgram(user_id: number | null, content: BuildingPlanContentDT
 function poolItems(content: BuildingPlanContentDTO, evaluation: DayEvaluation, pool: PlanPool, build_forbidden: boolean, own_tasks: PlanTaskDTO[]): MyProgramItem[] {
     const items: MyProgramItem[] = [];
     content.programs[pool].forEach((item: PlanItemDTO, index: number): void => {
+        if (isPoolTask(item) && item.task.kind === 'repair') {
+            const note: string = (item.note ?? '').trim();
+            const label: string = taskLabel(item.task, new Map());
+            items.push({ kind: 'instruction', text: note === '' ? label : `${label} — ${note}` });
+            return;
+        }
         if (isPoolTask(item)) {
             const copy: PlanTaskDTO | undefined = item.task.id === null || item.task.id === undefined ? undefined : own_tasks.find((task: PlanTaskDTO): boolean => task.id === item.task.id);
             if (copy !== undefined) {

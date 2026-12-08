@@ -63,19 +63,27 @@
             }
         }
 
-        <!-- Plan ouvert par défaut, Simulation le précède. -->
-        <mat-tab-group [mat-stretch-tabs]="false" mat-align-tabs="start" [selectedIndex]="1">
+        <!-- Plan ouvert par défaut, Simulation le précède ; chaque onglet n'est construit qu'affiché. -->
+        <mat-tab-group [mat-stretch-tabs]="false" mat-align-tabs="start" [selectedIndex]="selected_tab()" (selectedIndexChange)="selected_tab.set($event)">
             <mat-tab label="Simulation" i18n-label>
-                <mho-nightwatch-simulations-tab/>
+                <ng-template matTabContent>
+                    <mho-nightwatch-simulations-tab (openDay)="openDay($event)"/>
+                </ng-template>
             </mat-tab>
             <mat-tab label="Plan" i18n-label>
-                <mho-nightwatch-plan-tab/>
+                <ng-template matTabContent>
+                    <mho-nightwatch-plan-tab/>
+                </ng-template>
             </mat-tab>
             <mat-tab label="Bilan" i18n-label>
-                <mho-nightwatch-stock-tab/>
+                <ng-template matTabContent>
+                    <mho-nightwatch-stock-tab/>
+                </ng-template>
             </mat-tab>
             <mat-tab label="Soir de veille" i18n-label>
-                <mho-nightwatch-evening-tab/>
+                <ng-template matTabContent>
+                    <mho-nightwatch-evening-tab/>
+                </ng-template>
             </mat-tab>
         </mat-tab-group>
     }

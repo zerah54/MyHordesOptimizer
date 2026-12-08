@@ -18,14 +18,14 @@ namespace MyHordesOptimizerApi.Services.Interfaces
         /// </summary>
         Task<NightwatchPlanDto> SavePlanAsync(int mapId, NightwatchPlanRequestDto request);
 
+        /// <summary>Inscrit (vierge) ou retire un veilleur d'une proposition ; sans changement, rien n'est écrit. Refusé pour un jour passé.</summary>
+        Task<NightwatchPlanDto> SetWatcherAsync(int mapId, int planId, int userId, bool enrolled);
+
         /// <summary>État réel de la ville (lecture BDD seule) pour planifier la veille du jour <paramref name="day"/> ; vide pour un non-citoyen.</summary>
         Task<NightwatchStateDto> GetStateAsync(int mapId, int day);
 
         /// <summary>Supprime une proposition, sauf la dernière de son jour dans son scénario ou une effective d'un jour passé ; si elle était retenue, la plus ancienne restante le devient.</summary>
         Task DeletePlanAsync(int mapId, int planId);
-
-        /// <summary>Retient une proposition pour son jour dans son scénario (la version ne bouge pas) ; refusé pour un jour passé.</summary>
-        Task<NightwatchPlanDto> RetainPlanAsync(int mapId, int planId);
 
         /// <summary>Retient un scénario pour la ville : ses propositions retenues deviennent effectives à partir du jour courant.</summary>
         Task<NightwatchSimulationDto> RetainSimulationAsync(int mapId, int simulationId);

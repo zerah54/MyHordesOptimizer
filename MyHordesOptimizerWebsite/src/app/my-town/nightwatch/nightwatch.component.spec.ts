@@ -1,6 +1,7 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ANIMATION_MODULE_TYPE } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { NEVER, Subject } from 'rxjs';
 import type { Mock } from 'vitest';
@@ -9,14 +10,15 @@ import { RealtimeNightwatchPlansService } from '../../_abstract_model/realtime-s
 import { ApiService } from '../../_abstract_model/services/api.service';
 import { SnackbarService } from '../../_core/services/snackbar.service';
 import { TownContextService } from '../../_core/services/town-context.service';
-import { buildForumInput } from './nightwatch-forum-input.util';
-import { buildForumLabels } from './nightwatch-forum-labels';
-import { buildForumPost } from './nightwatch-forum-post.util';
-import { statusLabel } from './nightwatch-status-labels';
 import { NightwatchComponent } from './nightwatch.component';
 import { NightwatchStore } from './nightwatch.store';
 import { createFakeNightwatchStore, FAKE_NIGHTWATCH_STATE, FakeNightwatchStore, NO_WATCH_OUTCOME } from './nightwatch.store.fake';
 import { NightwatchPlanContentDTO } from './nightwatch.types';
+import { buildForumInput } from './nightwatch-forum-input.util';
+import { buildForumLabels } from './nightwatch-forum-labels';
+import { buildForumPost } from './nightwatch-forum-post.util';
+import { statusLabel } from './nightwatch-status-labels';
+import { NightwatchSimulationsTabComponent } from './simulations-tab/nightwatch-simulations-tab.component';
 import { NightwatchBuildingNeedsService } from './stock-tab/building-needs.service';
 
 describe('NightwatchComponent', (): void => {
@@ -65,6 +67,21 @@ describe('NightwatchComponent', (): void => {
         TestBed.resetTestingModule();
     });
 
+    it('onglets : seul le Plan est construit à l’ouverture ; le Bilan ne lit ses besoins qu’une fois ouvert', async (): Promise<void> => {
+        await render();
+
+        expect(root().querySelector('mho-nightwatch-plan-tab')).not.toBeNull();
+        expect(fake.actions.buildingNeedsOfDay).not.toHaveBeenCalled();
+
+        (root().querySelectorAll<HTMLElement>('[role="tab"]')[2]).click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(root().querySelector('mho-nightwatch-stock-tab')).not.toBeNull();
+        expect(fake.actions.buildingNeedsOfDay).toHaveBeenCalled();
+    });
+
     it('affiche le titre « Veilles », charge le store et déclare la présence à l\'ouverture', async (): Promise<void> => {
         await render();
 
@@ -101,6 +118,46 @@ describe('NightwatchComponent', (): void => {
 
         const selected: Element | null = root().querySelector('[role="tab"][aria-selected="true"]');
         expect(selected?.textContent?.trim()).toBe('Plan');
+    });
+
+    /** Ouvre l'onglet Simulation (construit à la demande) et renvoie son composant. */
+    async function openSimulationTab(): Promise<NightwatchSimulationsTabComponent> {
+        root().querySelectorAll<HTMLElement>('[role="tab"]')[0].click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        return fixture.debugElement.query(By.directive(NightwatchSimulationsTabComponent)).componentInstance as NightwatchSimulationsTabComponent;
+    }
+
+    function selectedTab(): string {
+        return root().querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim() ?? '';
+    }
+
+    it('clic sur un en-tête de jour : sélectionne ce jour puis bascule sur l’onglet Plan', async (): Promise<void> => {
+        await render();
+        const tab: NightwatchSimulationsTabComponent = await openSimulationTab();
+        expect(selectedTab()).toBe('Simulation');
+
+        tab.openDay.emit(13);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fake.actions.selectDay).toHaveBeenCalledWith(13);
+        expect(selectedTab()).toBe('Plan');
+    });
+
+    it('clic sur le jour déjà sélectionné : pas de nouvelle sélection, bascule sur l’onglet Plan', async (): Promise<void> => {
+        await render();
+        const tab: NightwatchSimulationsTabComponent = await openSimulationTab();
+
+        tab.openDay.emit(fake.selected_day());
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fake.actions.selectDay).not.toHaveBeenCalled();
+        expect(selectedTab()).toBe('Plan');
     });
 
     it('ville observée : message de lecture seule', async (): Promise<void> => {

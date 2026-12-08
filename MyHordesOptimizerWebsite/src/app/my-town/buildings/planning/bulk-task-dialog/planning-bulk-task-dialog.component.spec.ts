@@ -1,7 +1,10 @@
 import { ANIMATION_MODULE_TYPE, Signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
 
+import { NightwatchPlanService } from '../../../../_abstract_model/services/nightwatch-plan.service';
+import { NightwatchPlanDTO } from '../../../nightwatch/nightwatch.types';
 import { emptyPlanContent, PlanCitizenDTO, PlanTaskDTO, PlanTaskKind } from '../plan.types';
 import { CitizenRef } from '../plan-evaluation.util';
 import { PlanningStore } from '../planning.store';
@@ -23,6 +26,11 @@ describe('PlanningBulkTaskDialogComponent', (): void => {
     let fake: FakePlanningStore;
     let fixture: ComponentFixture<PlanningBulkTaskDialogComponent>;
     let close: ReturnType<typeof vi.fn>;
+    const watch_plan: NightwatchPlanDTO = { day: 9, isEffective: true, content: { watchers: [{ userId: 1, statuses: [], items: { 10: 2, 11: 1 }, hasDiscourse: false }], manualStock: {} } } as unknown as NightwatchPlanDTO;
+    const nightwatch: Pick<NightwatchPlanService, 'getPlans' | 'getReferential'> = {
+        getPlans: vi.fn(() => of({ access: { isCitizen: true, canEdit: true }, plans: [watch_plan] })) as unknown as NightwatchPlanService['getPlans'],
+        getReferential: vi.fn(() => of({ items: { 10: { usage: 'repair' }, 11: { usage: 'single' } } })) as unknown as NightwatchPlanService['getReferential']
+    };
 
     /**
      * Ouvre la fenêtre pour des citoyens donnés.
@@ -37,7 +45,8 @@ describe('PlanningBulkTaskDialogComponent', (): void => {
                 { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
                 { provide: PlanningStore, useValue: fake.store },
                 { provide: MatDialogRef, useValue: { close } },
-                { provide: MAT_DIALOG_DATA, useValue: data }
+                { provide: MAT_DIALOG_DATA, useValue: data },
+                { provide: NightwatchPlanService, useValue: nightwatch }
             ]
         }).compileComponents();
         fixture = TestBed.createComponent(PlanningBulkTaskDialogComponent);
@@ -372,6 +381,71 @@ describe('PlanningBulkTaskDialogComponent', (): void => {
             confirm();
 
             expect(close).toHaveBeenCalledWith(expect.objectContaining({ kind: 'free', label: 'Puits', pa: 4 }));
+        });
+
+        describe('réparer des objets', (): void => {
+            /** Signaux propres à la réparation. */
+            interface RepairInternals {
+                repair_count: WritableSignal<number | null>;
+                repair_kit: WritableSignal<'red' | 'green'>;
+                repair_saw: WritableSignal<boolean>;
+                fillRepair: (source: 'bank' | 'bags' | 'nightwatch') => void;
+            }
+
+            /**
+             * Accès aux signaux de réparation.
+             * @returns {RepairInternals} Signaux.
+             */
+            function repair(): RepairInternals {
+                return fixture.componentInstance as unknown as RepairInternals;
+            }
+
+            it('se ferme sur la consigne décrite (nombre, kit, scie)', async (): Promise<void> => {
+                await render([], { pool: 'regular' });
+                form().kind.set('repair');
+                repair().repair_count.set(5);
+                repair().repair_kit.set('green');
+                confirm();
+
+                expect(close).toHaveBeenCalledWith({ kind: 'repair', count: 5, kit: 'green', saw: true, pa: 0 });
+            });
+
+            it('nombre nul : validation impossible', async (): Promise<void> => {
+                await render([], { pool: 'regular' });
+                form().kind.set('repair');
+                fixture.detectChanges();
+
+                expect((fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[data-action="bulk-confirm"]')?.disabled).toBe(true);
+            });
+
+            it('modification : préremplit nombre, kit et scie', async (): Promise<void> => {
+                await render([], { pool: 'regular', task: { kind: 'repair', count: 3, kit: 'green', saw: false, pa: 0 } });
+
+                expect(form().kind()).toBe('repair');
+                expect(repair().repair_count()).toBe(3);
+                expect(repair().repair_kit()).toBe('green');
+                expect(repair().repair_saw()).toBe(false);
+            });
+
+            it('pré-remplissage : banque, banque + sacs, veille d hier', async (): Promise<void> => {
+                await render([], { pool: 'regular' });
+                fake.broken_items.set({ bank: 4, bags: 2 });
+                form().kind.set('repair');
+                fixture.detectChanges();
+
+                repair().fillRepair('bank');
+                expect(repair().repair_count()).toBe(4);
+                repair().fillRepair('bags');
+                expect(repair().repair_count()).toBe(6);
+                repair().fillRepair('nightwatch');
+                expect(repair().repair_count()).toBe(2);
+            });
+
+            it('hors mode poche : non proposée', async (): Promise<void> => {
+                await render();
+
+                expect(levelOptions('task-kind').some((label: string): boolean => label.includes('Réparer'))).toBe(false);
+            });
         });
     });
 });

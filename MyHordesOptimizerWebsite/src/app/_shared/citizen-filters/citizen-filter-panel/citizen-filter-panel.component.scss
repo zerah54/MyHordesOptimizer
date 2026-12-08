@@ -1,12 +1,7 @@
-@use '@angular/material' as mat;
-
 :host {
     display: block;
 
-    // Toggles de filtre plus compacts que le 42px global (theming.scss), via l'API officielle Material.
     .filters-panel {
-        @include mat.button-toggle-overrides((height: 32px));
-
         display: flex;
         flex-direction: column;
         padding: 0.25em 0.75em 1em;

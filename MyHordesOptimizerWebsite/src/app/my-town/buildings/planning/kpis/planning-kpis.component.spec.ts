@@ -42,6 +42,47 @@ describe('PlanningKpisComponent', (): void => {
         document.querySelectorAll('[id^="plan-item-"]').forEach((element: Element): void => element.remove());
     });
 
+    describe('jour passé', (): void => {
+        it('montre l’attaque réelle et la défense de la nuit', async (): Promise<void> => {
+            await render();
+            fake.evaluation.set(null);
+            fake.past_night.set({ attack: 412, defense: 455 });
+            fixture.detectChanges();
+
+            expect(root().querySelector('mho-past-attack')).not.toBeNull();
+            expect(root().querySelector('[data-field="night-defense"]')?.textContent?.trim()).toBe('455');
+        });
+
+        it('montre un tiret sans gazette', async (): Promise<void> => {
+            await render();
+            fake.evaluation.set(null);
+            fake.past_night.set({ attack: null, defense: null });
+            fixture.detectChanges();
+
+            expect(root().querySelector('[data-field="night-defense"]')?.textContent?.trim()).toBe('—');
+        });
+
+        it('montre la prévision lue à côté de l’attaque réelle', async (): Promise<void> => {
+            await render();
+            fake.evaluation.set(null);
+            fake.past_night.set({ attack: 412, defense: 455 });
+            fake.past_prediction.set({ attack: 398, kind: 'refined' });
+            fixture.detectChanges();
+
+            expect(root().querySelector('[data-field="prediction"]')?.textContent).toContain('398');
+        });
+
+        it('est absent un jour courant', async (): Promise<void> => {
+            await render();
+            fake.evaluation.set(null);
+            fake.past_night.set(null);
+            fixture.detectChanges();
+
+            expect(root().querySelector('mho-past-attack')).toBeNull();
+            expect(root().querySelector('.past-night')).toBeNull();
+        });
+    });
+
     it('affiche la défense projetée, la cible et le reste à couvrir', async (): Promise<void> => {
         await render();
 

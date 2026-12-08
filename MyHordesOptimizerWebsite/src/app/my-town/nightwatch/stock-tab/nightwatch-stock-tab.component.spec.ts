@@ -1,14 +1,13 @@
 import { ANIMATION_MODULE_TYPE } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
-import type { Mock } from 'vitest';
 
 import { ApiService } from '../../../_abstract_model/services/api.service';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { StockLine } from '../nightwatch-stock.util';
 import { NightwatchStore } from '../nightwatch.store';
 import { createFakeNightwatchStore, FakeNightwatchStore } from '../nightwatch.store.fake';
-import { BuildingNeeds, NightwatchBuildingNeedsService } from './building-needs.service';
+import { BuildingNeeds } from './building-needs.service';
 import { NightwatchStockTabComponent } from './nightwatch-stock-tab.component';
 
 function line(overrides: Partial<StockLine> = {}): StockLine {
@@ -21,7 +20,6 @@ function line(overrides: Partial<StockLine> = {}): StockLine {
 describe('NightwatchStockTabComponent', (): void => {
     let fake: FakeNightwatchStore;
     let fixture: ComponentFixture<NightwatchStockTabComponent>;
-    let needs_of_day: Mock;
 
     async function render(lines: StockLine[], building_needs: BuildingNeeds = { status: 'unavailable', needs: [] }, items$: Observable<Item[]> | null = null): Promise<void> {
         fake = createFakeNightwatchStore();
@@ -29,14 +27,13 @@ describe('NightwatchStockTabComponent', (): void => {
         fake.totals.set({ defense: 0, real_defense: 0, planned_margin: null, real_margin: null, cost: { repair_pa: 12, batteries: 3, water: 2 }, watcher_count: 1, cap: 4 });
         const wood: Item = Object.assign(new Item(), { id: 5, uid: 'wood', label: { fr: 'Bois', en: 'Bois', de: 'Bois', es: 'Bois' }, img: 'item/item_wood.gif' });
         const metal: Item = Object.assign(new Item(), { id: 6, uid: 'metal', label: { fr: 'Ferraille', en: 'Ferraille', de: 'Ferraille', es: 'Ferraille' }, img: 'item/item_metal.gif' });
-        needs_of_day = vi.fn((): unknown => of(building_needs));
+        fake.actions.buildingNeedsOfDay.mockReturnValue(of(building_needs));
         await TestBed.configureTestingModule({
             imports: [NightwatchStockTabComponent],
             providers: [
                 { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
                 { provide: NightwatchStore, useValue: fake.store },
-                { provide: ApiService, useValue: { getItems: vi.fn((): unknown => items$ ?? of([wood, metal])) } },
-                { provide: NightwatchBuildingNeedsService, useValue: { needsOfDay: needs_of_day } }
+                { provide: ApiService, useValue: { getItems: vi.fn((): unknown => items$ ?? of([wood, metal])) } }
             ]
         }).compileComponents();
         fixture = TestBed.createComponent(NightwatchStockTabComponent);
@@ -154,7 +151,7 @@ describe('NightwatchStockTabComponent', (): void => {
     it('consommation des chantiers : lignes distinctes du bilan quand un plan effectif existe', async (): Promise<void> => {
         await render([line()], { status: 'ready', needs: [{ itemId: 6, count: 4 }] });
 
-        expect(needs_of_day).toHaveBeenCalledWith(10, 10);
+        expect(fake.actions.buildingNeedsOfDay).toHaveBeenCalledWith(10);
         expect(root().querySelectorAll('tr[data-item]').length).toBe(1);
         const consumption: HTMLElement = root().querySelector('[data-block="buildings"]') as HTMLElement;
         expect(consumption.querySelectorAll('tr[data-building-item]').length).toBe(1);
@@ -219,6 +216,6 @@ describe('NightwatchStockTabComponent', (): void => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(needs_of_day).toHaveBeenLastCalledWith(11, 10);
+        expect(fake.actions.buildingNeedsOfDay).toHaveBeenLastCalledWith(11);
     });
 });

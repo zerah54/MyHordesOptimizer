@@ -90,12 +90,16 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.BuildingPlans
     {
         /// <summary>Identifiant stable de la consigne (clé des coches « fait »), unique pour un citoyen.</summary>
         public string? Id { get; set; }
-        /// <summary><c>home</c>, <c>homeUpgrade</c>, <c>action</c> ou <c>free</c>.</summary>
+        /// <summary><c>home</c>, <c>homeUpgrade</c>, <c>action</c>, <c>free</c> ou <c>repair</c> (consigne de poche seulement).</summary>
         public string Kind { get; set; } = "free";
         public string? Ref { get; set; }
         public int? Level { get; set; }
-        /// <summary>Action utilisable plusieurs fois par jour (fouilles des galeries du Fouineur) : utilisations prévues ; null = une.</summary>
+        /// <summary>Utilisations prévues d'une action (null = une), ou nombre d'objets à réparer.</summary>
         public int? Count { get; set; }
+        /// <summary>Réparation : <c>red</c> (Kit de bricolage, défaut) ou <c>green</c> (Brico'Facile).</summary>
+        public string? Kit { get; set; }
+        /// <summary>Réparation au kit rouge : une scie est portée à l'atelier (null = oui).</summary>
+        public bool? Saw { get; set; }
         public string? Label { get; set; }
         public int Pa { get; set; }
     }

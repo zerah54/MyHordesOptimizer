@@ -31,17 +31,25 @@
                     </div>
                 </div>
             }
-            <mat-form-field class="attack" appearance="outline" subscriptSizing="dynamic">
-                <mat-label>
-                    <ng-container i18n>Attaque (vide = estimée)</ng-container>
-                    @if (store.attack_theoretical()) {
-                        <ng-container i18n>(théorique)</ng-container>
-                    }
-                </mat-label>
-                <input matInput type="number" min="0" step="1" data-field="attack-override" [value]="draft.attackOverride ?? ''" [disabled]="!store.can_edit()"
-                       #attack
-                       [placeholder]="store.estimated_attack() === null ? '' : '' + store.estimated_attack()" (change)="setAttack(attack.value)">
-            </mat-form-field>
+            @if (store.past_real_attack() !== null) {
+                <div class="kpi attack">
+                    <span class="title" i18n>Attaque réelle</span>
+                    <mho-past-attack [real]="store.past_real_attack()" [prediction]="store.read_attack()"/>
+                </div>
+            } @else {
+                <mat-form-field class="attack" appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>
+                        <ng-container i18n>Attaque (vide = estimée)</ng-container>
+                        @if (store.attack_theoretical()) {
+                            <ng-container i18n>(théorique)</ng-container>
+                        }
+                    </mat-label>
+                    <input matInput type="number" min="0" step="1" data-field="attack-override" [value]="draft.attackOverride ?? ''"
+                           [disabled]="!store.can_edit()"
+                           #attack
+                           [placeholder]="store.estimated_attack() === null ? '' : '' + store.estimated_attack()" (change)="setAttack(attack.value)">
+                </mat-form-field>
+            }
             @if (store.building_plans_of_day().length > 0) {
                 <mat-form-field class="building-plan" appearance="outline" subscriptSizing="dynamic">
                     <mat-label i18n>Proposition de chantiers retenue</mat-label>
@@ -115,6 +123,10 @@
                 }
             </mat-select>
         </mat-form-field>
+
+        @if (day_view(); as view) {
+            <mho-nightwatch-simulation-day [day]="view"/>
+        }
 
         <mat-form-field class="instructions" appearance="outline" subscriptSizing="dynamic">
             <mat-label i18n>Consignes</mat-label>

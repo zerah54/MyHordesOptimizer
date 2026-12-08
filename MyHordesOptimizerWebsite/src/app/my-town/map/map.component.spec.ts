@@ -82,6 +82,7 @@ class DrawMapStubComponent {
     public readonly soulZoneAdded: OutputEmitterRef<MapRoutePoint> = output();
     public readonly soulZoneRemoved: OutputEmitterRef<MapRoutePoint> = output();
     public readonly spottedItems: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(new Set<number>());
+    public readonly spottedCells: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(new Set<number>());
     public readonly dump: InputSignal<DumpUpgrades | undefined> = input();
 }
 
@@ -512,11 +513,14 @@ describe('MapComponent', (): void => {
 
         expect(labels()).toEqual(['Zone épuisée', 'Zone presque épuisée', 'Zone à moitié vide', 'Zone abondante']);
 
-        clickMapType('Exploration');
+        clickMapType('Balisage');
         expect(labels()).toEqual(['Secteur peu connu', 'Secteur partiellement repéré', 'Secteur connu', 'Secteur totalement balisé', 'Niveau inconnu']);
 
         clickMapType('Danger');
         expect(labels()).toEqual(['Aucun zombie', 'Zombies isolés', 'Meute de zombies', 'Horde de zombies', 'Pas vue aujourd\'hui']);
+
+        clickMapType('Décharge');
+        expect(labels()).toEqual(['Objets', 'Objets', 'Objets', 'Objets']);
     });
 
     it('shows each corner setting in its quarter of the cell, and changes it from the quarter menu', (): void => {
@@ -1144,6 +1148,112 @@ describe('MapComponent', (): void => {
 
             expect(summary()).toBe('1 case · 5 objets au sol');
         });
+
+        describe('recherche dans la barre', (): void => {
+            function withId(cell: Cell, cell_id: number, ruin_id: number = 0): Cell {
+                return Object.assign(cell, { cell_id, ruin_id });
+            }
+
+            async function createSearchable(): Promise<void> {
+                create();
+                const town: Town = newTown();
+                town.cells = [withId(cellWith(1, [1, 2]), 11, 9), withId(cellWith(2, [2, 1]), 12)];
+                (townService.getMap as Mock).mockReturnValue(of(town));
+                (apiService.getItems as Mock).mockReturnValue(of([newItem(1, 'water_#00', 'Water ration'), newItem(2, 'wood2_#00', 'Wood'), newItem(3, 'axe_#00', 'Axe')]));
+                (apiService.getRuins as Mock).mockReturnValue(of([Object.assign(new Ruin(), { id: 9, label: { en: 'Bunker', fr: 'Bunker' } })]));
+                await settle();
+            }
+
+            async function search(text: string, option: string): Promise<void> {
+                const input: HTMLInputElement = fixture.nativeElement.querySelector('.mho-map-search input');
+                input.focus();
+                input.value = text;
+                input.dispatchEvent(new Event('input'));
+                await settle();
+                const found: HTMLElement | undefined = Array.from(document.querySelectorAll('mat-option') as NodeListOf<HTMLElement>)
+                    .find((element: HTMLElement): boolean => !!element.textContent?.includes(option));
+                found!.click();
+                await settle();
+            }
+
+            function searchButton(css_class: string): HTMLButtonElement | null {
+                return fixture.nativeElement.querySelector(`.mho-map-search button.${css_class}`);
+            }
+
+            it('montre l\'objet cherché à la place du repérage, qui revient une fois la recherche effacée', async (): Promise<void> => {
+                localStorage.setItem('MAP_OPTIONS', JSON.stringify({ spotted_item_uids: ['water_#00'] }));
+                await createSearchable();
+
+                await search('woo', 'Wood');
+
+                expect([...drawMapStub().spottedItems()]).toEqual([2]);
+                expect(drawMapStub().spottedCells().size).toBe(0);
+                expect(summary()).toBe('1 case · 2 objets au sol');
+
+                searchButton('clear-search')!.click();
+                await settle();
+
+                expect([...drawMapStub().spottedItems()]).toEqual([1]);
+            });
+
+            it('montre la case du bâtiment cherché, sans objet', async (): Promise<void> => {
+                await createSearchable();
+
+                await search('bunk', 'Bunker');
+
+                expect(drawMapStub().spottedItems().size).toBe(0);
+                expect([...drawMapStub().spottedCells()]).toEqual([11]);
+            });
+
+            it('« + » ajoute l\'élément cherché au repérage et efface la recherche', async (): Promise<void> => {
+                await createSearchable();
+                await search('bunk', 'Bunker');
+
+                searchButton('add-spotting')!.click();
+                await settle();
+
+                expect(searchButton('clear-search')).toBeNull();
+                expect([...drawMapStub().spottedCells()]).toEqual([11]);
+                expect((<MapOptions>JSON.parse(localStorage.getItem('MAP_OPTIONS') as string)).spotted_ruin_ids).toEqual([9]);
+            });
+
+            it('retaper dans le champ efface l’élément affiché et rend le repérage', async (): Promise<void> => {
+                localStorage.setItem('MAP_OPTIONS', JSON.stringify({ spotted_item_uids: ['water_#00'] }));
+                await createSearchable();
+                await search('woo', 'Wood');
+
+                const input: HTMLInputElement = fixture.nativeElement.querySelector('.mho-map-search input');
+                input.value = 'Woo';
+                input.dispatchEvent(new Event('input'));
+                await settle();
+
+                expect([...drawMapStub().spottedItems()]).toEqual([1]);
+                expect(searchButton('add-spotting')).toBeNull();
+            });
+
+            it('ne propose que les objets présents au sol', async (): Promise<void> => {
+                await createSearchable();
+                const input: HTMLInputElement = fixture.nativeElement.querySelector('.mho-map-search input');
+                input.focus();
+                input.value = 'a';
+                input.dispatchEvent(new Event('input'));
+                await settle();
+
+                const labels: string[] = Array.from(document.querySelectorAll('mat-option') as NodeListOf<HTMLElement>)
+                    .map((element: HTMLElement): string => element.textContent?.trim() ?? '');
+                expect(labels).toContain('Water ration');
+                expect(labels).not.toContain('Axe');
+            });
+
+            it('n\'offre pas « + » pour un élément déjà repéré', async (): Promise<void> => {
+                localStorage.setItem('MAP_OPTIONS', JSON.stringify({ spotted_item_uids: ['wood2_#00'] }));
+                await createSearchable();
+
+                await search('woo', 'Wood');
+
+                expect(searchButton('add-spotting')).toBeNull();
+            });
+        });
     });
 
     /** Bouton de la barre d'outils, repéré par son libellé. */
@@ -1151,6 +1261,32 @@ describe('MapComponent', (): void => {
         const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.mho-map-settings-toggle'));
         return buttons.find((button: HTMLButtonElement): boolean => !!button.textContent?.includes(label)) as HTMLButtonElement;
     }
+
+    describe('zones du scrutateur', (): void => {
+        function scrutSwitch(): HTMLButtonElement {
+            return fixture.nativeElement.querySelector('.scrut-zones button[role="switch"]');
+        }
+
+        it('affiche les zones par défaut, y compris après l\'ancien choix zone par zone', (): void => {
+            localStorage.setItem('MAP_OPTIONS', JSON.stringify({ displayed_scrut_zone: {} }));
+            create();
+            fixture.detectChanges();
+
+            expect(scrutSwitch().getAttribute('aria-checked')).toBe('true');
+            expect(drawMapStub().options()?.show_scrut_zones).toBe(true);
+        });
+
+        it('l\'interrupteur masque toutes les zones, et ce choix est enregistré', (): void => {
+            create();
+            fixture.detectChanges();
+
+            scrutSwitch().click();
+            fixture.detectChanges();
+
+            expect(drawMapStub().options()?.show_scrut_zones).toBe(false);
+            expect((<MapOptions>JSON.parse(localStorage.getItem('MAP_OPTIONS') as string)).show_scrut_zones).toBe(false);
+        });
+    });
 
     it('loads the routes of the displayed town', (): void => {
         const town: TownDetails = new TownDetails();
@@ -1778,6 +1914,7 @@ describe('MapComponent', (): void => {
             selectDay(day: number): void;
             viewing_past(): boolean;
             selected_version_id(): number;
+            selected_day(): number;
         }
 
         let latest: Town;
@@ -1899,6 +2036,35 @@ describe('MapComponent', (): void => {
 
             expect(townService.getMapVersion).toHaveBeenCalledWith(7, 11);
             expect(internals().viewing_past()).toBe(true);
+        });
+
+        it('?day= : ouvre la dernière version de ce jour passé', async (): Promise<void> => {
+            await TestBed.inject(Router).navigateByUrl('/?day=2');
+            open([version(10, 2), version(11, 2), version(12, 3), version(13, 3)]);
+
+            expect(townService.getMapVersion).toHaveBeenCalledWith(7, 11);
+            expect(internals().viewing_past()).toBe(true);
+            expect(internals().selected_day()).toBe(2);
+        });
+
+        for (const [label, url] of [['dernier jour', '/?day=3'], ['absent', '/'], ['sans version', '/?day=9']]) {
+            it(`?day= : ${label}, aucune version passée chargée et le dernier jour reste sélectionné`, async (): Promise<void> => {
+                await TestBed.inject(Router).navigateByUrl(url);
+                open([version(10, 2), version(12, 3), version(13, 3)]);
+
+                expect(townService.getMapVersion).not.toHaveBeenCalled();
+                expect(internals().viewing_past()).toBe(false);
+                expect(internals().selected_day()).toBe(3);
+            });
+        }
+
+        it('selectDay reporte le jour dans l\'URL', async (): Promise<void> => {
+            open([version(10, 2), version(12, 3), version(13, 3)]);
+
+            internals().selectDay(2);
+            await fixture.whenStable();
+
+            expect(TestBed.inject(Router).url).toContain('day=2');
         });
 
         it('sans ville connue, une version demandée restaure la sélection sur la version affichée', (): void => {

@@ -14,16 +14,18 @@ import { ApiService } from '../../../_abstract_model/services/api.service';
 import { Imports } from '../../../_abstract_model/types/_types';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { DEEP_LINK_PARAMS } from '../../../_core/utilities/deep-link.util';
+import { PastAttackComponent } from '../../../_shared/past-attack/past-attack.component';
 import { itemIcon, itemLabel } from '../../buildings/planning/planning-labels.util';
-import { NightwatchStore } from '../nightwatch.store';
+import { NightwatchStore, SimulationDayView } from '../nightwatch.store';
 import { NightwatchPlanContentDTO } from '../nightwatch.types';
 import { AddableCitizen, addableCitizens } from '../nightwatch-addable-citizens.util';
 import { toPercent } from '../nightwatch-model.util';
 import { defaultPlanName } from '../nightwatch-plan-name';
 import { StockLine } from '../nightwatch-stock.util';
+import { NightwatchSimulationDayComponent } from '../simulations-tab/day/nightwatch-simulation-day.component';
 import { NightwatchWatcherComponent } from './watcher/nightwatch-watcher.component';
 
-const components: Imports = [NightwatchWatcherComponent];
+const components: Imports = [NightwatchSimulationDayComponent, NightwatchWatcherComponent, PastAttackComponent];
 const angular_common: Imports = [RouterLink];
 const material_modules: Imports = [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule];
 
@@ -42,7 +44,7 @@ interface UnassignedItem {
     quantity: number;
 }
 
-/** Onglet Plan : veilleurs de la proposition affichée, valeurs calculées en direct, totaux et consignes. Lit le store de la page. */
+/** Onglet Plan : veilleurs de la proposition affichée, valeurs calculées en direct, totaux, consignes et détail du jour d'un scénario. Lit le store de la page. */
 @Component({
     selector: 'mho-nightwatch-plan-tab',
     templateUrl: './nightwatch-plan-tab.component.html',
@@ -91,6 +93,14 @@ export class NightwatchPlanTabComponent {
                 quantity: quantity - (assigned.get(Number(item_id)) ?? 0)
             }))
             .filter((item: UnassignedItem): boolean => item.quantity > 0);
+    });
+
+    /** Détail du jour affiché, seulement pour un plan de scénario. */
+    protected readonly day_view: Signal<SimulationDayView | null> = computed((): SimulationDayView | null => {
+        if ((this.store.selected_plan()?.simulationId ?? null) === null) {
+            return null;
+        }
+        return this.store.simulation_days().find((view: SimulationDayView): boolean => view.day === this.store.selected_day()) ?? null;
     });
 
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;

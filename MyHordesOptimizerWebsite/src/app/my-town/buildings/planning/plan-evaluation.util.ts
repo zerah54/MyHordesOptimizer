@@ -26,6 +26,7 @@ import { GUARD_TOWER_UID, GuardTowerUsage, guardTowerUsage } from './guard-tower
 import { cascadeLevels } from './home-upgrades.util';
 import { nightLifeLoss, ownNightLoss } from './night-survival.util';
 import { budgetModeOf, BuildingPlanContentDTO, PlanCitizenDTO, PlanLossDTO, PlanLossKind, PlanPool, PlanTaskDTO, PlanTownLineDTO } from './plan.types';
+import { repairKitNeeds } from './repair-task.util';
 import { missingResources, ResourceCount, sumResources } from './resources.util';
 import { resolveTownLinePa } from './town-line-source.util';
 import { freeThreshold } from './workshop.util';
@@ -106,6 +107,8 @@ export interface DayInput {
     temporaryDefense: number;
     /** Citoyens qui sont déjà passés à la Tour des gardiens ce jour (vide pour un jour à venir). */
     guardTowerDone: ReadonlySet<number>;
+    /** Identifiant du kit de réparation à usage unique, nul s'il est inconnu. */
+    greenKitItemId: number | null;
     homes: ReadonlyMap<number, HomeLevelRef>;
     /** Ressources de chaque niveau des améliorations de maison, par clé `HomeEnum`. */
     homeUpgrades: ReadonlyMap<string, ReadonlyMap<number, ResourceCount[]>>;
@@ -264,7 +267,8 @@ export function evaluateDay(input: DayInput): DayEvaluation {
     const home_resources: ResourceCount[] = homeWorkResources(content, input, gain_context.builtBefore.has(URBANISM_UID)).flat();
     const needs: Map<number, number> = sumResources([
         ...completed_ids.map((id: number): ResourceCount[] => input.buildings.get(id)?.resources ?? []),
-        home_resources
+        home_resources,
+        repairKitNeeds(content, input.greenKitItemId)
     ]);
 
     const completed_refs: BuildingRef[] = completed_ids

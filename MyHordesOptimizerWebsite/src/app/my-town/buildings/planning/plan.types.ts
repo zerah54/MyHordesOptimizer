@@ -10,8 +10,11 @@ export type BasePaTier = 'b6' | 'b7';
 /** Nature d'une étape : construire un chantier ou le réparer. */
 export type PlanStepKind = 'build' | 'repair';
 
-/** Nature d'une tâche personnelle. */
-export type PlanTaskKind = 'home' | 'homeUpgrade' | 'action' | 'free';
+/** Nature d'une tâche personnelle ; `repair` = réparer des objets (consigne de poche, une ligne pour toute la poche). */
+export type PlanTaskKind = 'home' | 'homeUpgrade' | 'action' | 'free' | 'repair';
+
+/** Kit d'une réparation d'objets : rouge réutilisable (remis en état à l'atelier) ou vert à usage unique. */
+export type PlanRepairKit = 'red' | 'green';
 
 /** Façon de traiter un chantier : terminer (ou réparer entièrement), laisser à une cible, réparer pour passer la nuit. */
 export type PlanStepMode = 'finish' | 'leave' | 'survive';
@@ -68,6 +71,10 @@ export interface PlanTaskDTO {
     count?: number | null;
     label?: string | null;
     pa: number;
+    /** Réparation : kit utilisé, absent = rouge. */
+    kit?: PlanRepairKit | null;
+    /** Réparation au kit rouge : une scie est portée à l'atelier, absent = oui. */
+    saw?: boolean | null;
 }
 
 /** Saisies propres à un citoyen dans une proposition. */

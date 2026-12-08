@@ -138,7 +138,7 @@
                                                                    [canCreate]="!!routes_store.access()?.can_create"
                                                                    (routeChange)="changePartRoute(expedition, expedition_part, $event)"></mho-expedition-part-route>
                                         <div class="expedition-compass">
-                                            <mho-compass-rose [(selectedScrutZone)]="expedition_part.direction"
+                                            <mho-compass-rose [(selectedScrutZone)]="expedition_part.direction" [size]="44"
                                                               (selectedScrutZoneChange)="saveExpeditionPart(expedition, expedition_part)"
                                                               [readonly]="!edition_mode() || !editable() || isDirectionLocked(expedition_part)"></mho-compass-rose>
                                         </div>

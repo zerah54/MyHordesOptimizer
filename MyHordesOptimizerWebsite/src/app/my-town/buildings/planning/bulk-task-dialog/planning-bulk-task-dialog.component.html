@@ -14,10 +14,52 @@
                               [usesDefaultLabel]="uses_default_label"
                               [upgradeAllowed]="upgrade_allowed()" [upgrades]="store.home_upgrades()" [upgradeRef]="upgrade_key()" [upgradeLevel]="level()"
                               [homeLevels]="home_levels()" [homeLevel]="level()" [levelDefaultLabel]="level_default_label" [label]="label()" [pa]="pa()"
-                              [showPa]="pa_shown()"
+                              [showPa]="pa_shown()" [repairAllowed]="pool !== null"
                               (kindChange)="setKind($event)" (actionChange)="setAction($event)" (usesChange)="uses.set($event)"
                               (upgradeChange)="setUpgrade($event)" (upgradeLevelChange)="level.set($event)" (homeLevelChange)="level.set($event)"
                               (labelChange)="label.set($event)" (paChange)="onPa($event)"/>
+    @if (kind() === 'repair') {
+        <div class="repair">
+            <div class="row">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label i18n>Objets</mat-label>
+                    <input matInput type="number" min="0" data-field="repair-count" [value]="repair_count() ?? ''" [disabled]="!store.can_edit()"
+                           (input)="onRepairCount($any($event.target).value)">
+                </mat-form-field>
+                <button mat-stroked-button type="button" data-action="repair-fill" [disabled]="!store.can_edit()" [matMenuTriggerFor]="fill_menu">
+                    <ng-container i18n>Pré-remplir</ng-container>
+                </button>
+                <mat-menu #fill_menu="matMenu">
+                    <button mat-menu-item type="button" (click)="fillRepair('bank')">
+                        <ng-container i18n>Cassés en banque</ng-container>
+                        ({{ store.broken_items().bank }})
+                    </button>
+                    <button mat-menu-item type="button" (click)="fillRepair('bags')">
+                        <ng-container i18n>Cassés en banque et dans les sacs</ng-container>
+                        ({{ store.broken_items().bank + store.broken_items().bags }})
+                    </button>
+                    <button mat-menu-item type="button" [disabled]="nightwatch_repairs() === null" (click)="fillRepair('nightwatch')">
+                        <ng-container i18n>Veille d'hier</ng-container>
+                        @if (nightwatch_repairs() !== null) {
+                            ({{ nightwatch_repairs() }})
+                        }
+                    </button>
+                </mat-menu>
+            </div>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label i18n>Réparer avec</mat-label>
+                <mat-select data-field="repair-kit" [value]="repair_kit()" [disabled]="!store.can_edit()" (selectionChange)="repair_kit.set($event.value)">
+                    <mat-option value="red">{{ kit_labels().red }}</mat-option>
+                    <mat-option value="green">{{ kit_labels().green }}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            @if (repair_kit() === 'red') {
+                <mat-checkbox data-field="repair-saw" [checked]="repair_saw()" [disabled]="!store.can_edit()" (change)="repair_saw.set($event.checked)">
+                    <ng-container i18n>Avec une scie</ng-container>
+                </mat-checkbox>
+            }
+        </div>
+    }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close i18n>Annuler</button>

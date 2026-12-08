@@ -98,6 +98,7 @@ export class PlanningShareComponent {
             buildings: this.store.buildings(),
             citizens: this.store.citizens(),
             homes: this.store.homes(),
+            manufacture: this.store.pool_task_context().manufacture ?? null,
             item_label: (item_id: number): string => itemLabel(this.store.items(), item_id, this.locale),
             item_emote: (item_id: number): string | undefined => {
                 const uid: string | undefined = this.store.items().find((item: Item): boolean => item.id === item_id)?.uid;

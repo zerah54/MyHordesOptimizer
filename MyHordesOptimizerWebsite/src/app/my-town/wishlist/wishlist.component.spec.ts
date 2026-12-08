@@ -25,9 +25,10 @@ import { WishlistGroup } from '../../_abstract_model/types/wishlist-group.class'
 import { WishlistInfo } from '../../_abstract_model/types/wishlist-info.class';
 import { WishlistItem } from '../../_abstract_model/types/wishlist-item.class';
 import { ClipboardService } from '../../_core/services/clipboard.service';
+import { MyGroupsStore } from '../../_core/services/my-groups-store.service';
 import { DeferredCellComponent } from '../../_shared/deferred-cell/deferred-cell.component';
 import { ItemMapComponent } from '../../_shared/item-map/item-map.component';
-import { WishlistAdvancedAddData, WishlistAdvancedAddResult } from './advanced-add/wishlist-advanced-add.component';
+import { MyGroupsDialogComponent, MyGroupsDialogData } from '../../_shared/my-groups-dialog/my-groups-dialog.component';
 import { WishlistComponent } from './wishlist.component';
 import { WishlistRow } from './wishlist-rows.util';
 
@@ -39,11 +40,8 @@ interface TestableComponent {
     current_zone_xp_pa_add_item: WritableSignal<number>;
     add_lists(): ListForAddRemove[];
     add_groups(): AddMenuGroup[];
-    my_groups: WritableSignal<UserWishlistGroupDTO[]>;
     addGroup(key: string): void;
-    deleteGroup(key: string): void;
-    openAdvancedAdd(): void;
-    editGroup(key: string): void;
+    openMyGroups(): void;
     selected(): Set<string>;
     wishlist_filters_change: EventEmitter<void>;
     addItemToWishlist(item_id: number): void;
@@ -603,18 +601,18 @@ describe('WishlistComponent', (): void => {
             const b6: AddMenuGroup = group('game:b6');
 
             expect(b6.section).toBe('game');
-            expect(b6.manageable).toBe(false);
             expect(b6.items.map((item: Item): number => item.id)).toEqual([1, 2, 3]);
             expect([...b6.placed_item_ids]).toEqual([1]);
         });
 
-        it('liste mes groupes, modifiables, par uid d\'objet', (): void => {
-            testable.my_groups.set([{ id: 3, name: 'Kit', itemUids: ['uid_2', 'uid_4'], updatedAt: '' }]);
+        it('liste mes groupes par uid d\'objet, et suit leurs changements', (): void => {
+            const kit_dto: UserWishlistGroupDTO = { id: 3, name: 'Kit', itemUids: ['uid_2', 'uid_4'], updatedAt: '' };
+            vi.spyOn(wishlist_service, 'createMyGroup').mockReturnValue(of(kit_dto));
+            TestBed.inject(MyGroupsStore).create('Kit', kit_dto.itemUids).subscribe();
 
             const kit: AddMenuGroup = group('user:3');
 
             expect(kit.section).toBe('user');
-            expect(kit.manageable).toBe(true);
             expect(kit.label).toBe('Kit');
             expect(kit.items.map((item: Item): number => item.id)).toEqual([2, 4]);
             expect([...kit.placed_item_ids]).toEqual([4]);
@@ -630,99 +628,13 @@ describe('WishlistComponent', (): void => {
             expect(testable.wishlist_info()).toBe(refreshed);
         });
 
-        it('supprime mon groupe confirmé', (): void => {
-            testable.my_groups.set([{ id: 3, name: 'Kit', itemUids: [], updatedAt: '' }]);
-            vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(true) } as ReturnType<MatDialog['open']>);
-            const delete_spy: MockInstance<WishlistService['deleteMyGroup']> = vi.spyOn(wishlist_service, 'deleteMyGroup').mockReturnValue(of(undefined));
+        it('ouvre la gestion de mes groupes avec les objets', (): void => {
+            const open_spy: MockInstance<MatDialog['open']> = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({} as ReturnType<MatDialog['open']>);
 
-            testable.deleteGroup('user:3');
+            testable.openMyGroups();
 
-            expect(delete_spy).toHaveBeenCalledWith(3);
-            expect(testable.my_groups()).toEqual([]);
-        });
-
-        describe('ajout avancé', (): void => {
-            function mockDialog(result: WishlistAdvancedAddResult | undefined): MockInstance<MatDialog['open']> {
-                return vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(result) } as ReturnType<MatDialog['open']>);
-            }
-
-            it('ouvre la fenêtre avec les objets, les placés de la zone et la zone', (): void => {
-                const open_spy: MockInstance<MatDialog['open']> = mockDialog(undefined);
-
-                testable.openAdvancedAdd();
-
-                const data: WishlistAdvancedAddData = open_spy.mock.calls[0][1]!.data as WishlistAdvancedAddData;
-                expect(data.zone).toBe(8);
-                expect(data.edit).toBeNull();
-                expect(data.items.length).toBe(4);
-                expect([...data.placedIdsInZone(8)]).toEqual([1, 4]);
-            });
-
-            it('enregistre le groupe perso puis l\'ajoute à la liste, sans les objets déjà placés', (): void => {
-                mockDialog({ name: 'Kit', item_ids: [1, 2, 3], count: 5, zone: 8, save_as_user_group: true });
-                const created: UserWishlistGroupDTO = { id: 9, name: 'Kit', itemUids: ['uid_1', 'uid_2', 'uid_3'], updatedAt: '' };
-                const create_spy: MockInstance<WishlistService['createMyGroup']> = vi.spyOn(wishlist_service, 'createMyGroup').mockReturnValue(of(created));
-                const refreshed: WishlistInfo = new WishlistInfo({ wishList: [buildRowDto(2, 8, 5)], lastUpdateInfo: null });
-                const add_spy: MockInstance<WishlistService['addGroupToWishlist']> = vi.spyOn(wishlist_service, 'addGroupToWishlist').mockReturnValue(of(refreshed));
-
-                testable.openAdvancedAdd();
-
-                expect(create_spy).toHaveBeenCalledWith('Kit', ['uid_1', 'uid_2', 'uid_3']);
-                expect(add_spy).toHaveBeenCalledWith('Kit', [2, 3], 8, 5);
-                expect(testable.my_groups()).toEqual([created]);
-                expect(testable.wishlist_info()).toBe(refreshed);
-            });
-
-            it('n\'enregistre pas de groupe perso sans la case', (): void => {
-                mockDialog({ name: 'Kit', item_ids: [2], count: -1, zone: 8, save_as_user_group: false });
-                const create_spy: MockInstance<WishlistService['createMyGroup']> = vi.spyOn(wishlist_service, 'createMyGroup');
-                const add_spy: MockInstance<WishlistService['addGroupToWishlist']> = vi.spyOn(wishlist_service, 'addGroupToWishlist')
-                    .mockReturnValue(of(new WishlistInfo({ wishList: [], lastUpdateInfo: null })));
-
-                testable.openAdvancedAdd();
-
-                expect(create_spy).not.toHaveBeenCalled();
-                expect(add_spy).toHaveBeenCalledWith('Kit', [2], 8, -1);
-            });
-
-            it('garde le groupe de la ville dans la liste même si l\'enregistrement de mon groupe échoue', (): void => {
-                mockDialog({ name: 'Kit', item_ids: [2, 3], count: 5, zone: 8, save_as_user_group: true });
-                vi.spyOn(wishlist_service, 'createMyGroup').mockReturnValue(throwError((): Error => new Error('409')));
-                const refreshed: WishlistInfo = new WishlistInfo({ wishList: [buildRowDto(2, 8, 5)], lastUpdateInfo: null });
-                const add_spy: MockInstance<WishlistService['addGroupToWishlist']> = vi.spyOn(wishlist_service, 'addGroupToWishlist').mockReturnValue(of(refreshed));
-
-                testable.openAdvancedAdd();
-
-                expect(add_spy).toHaveBeenCalledWith('Kit', [2, 3], 8, 5);
-                expect(testable.wishlist_info()).toBe(refreshed);
-            });
-
-            it('en modification, ouvre la fenêtre préremplie et ne fait que mettre à jour le groupe perso', (): void => {
-                testable.my_groups.set([{ id: 3, name: 'Kit', itemUids: ['uid_2'], updatedAt: '' }]);
-                const open_spy: MockInstance<MatDialog['open']> = mockDialog({ name: 'Kit 2', item_ids: [2, 3], count: -1, zone: 8, save_as_user_group: true });
-                const updated: UserWishlistGroupDTO = { id: 3, name: 'Kit 2', itemUids: ['uid_2', 'uid_3'], updatedAt: '' };
-                const update_spy: MockInstance<WishlistService['updateMyGroup']> = vi.spyOn(wishlist_service, 'updateMyGroup').mockReturnValue(of(updated));
-                const create_spy: MockInstance<WishlistService['createMyGroup']> = vi.spyOn(wishlist_service, 'createMyGroup');
-                const add_spy: MockInstance<WishlistService['addGroupToWishlist']> = vi.spyOn(wishlist_service, 'addGroupToWishlist');
-
-                testable.editGroup('user:3');
-
-                expect((open_spy.mock.calls[0][1]!.data as WishlistAdvancedAddData).edit).toEqual({ name: 'Kit', item_uids: ['uid_2'] });
-                expect(update_spy).toHaveBeenCalledWith(3, 'Kit 2', ['uid_2', 'uid_3']);
-                expect(create_spy).not.toHaveBeenCalled();
-                expect(add_spy).not.toHaveBeenCalled();
-                expect(testable.my_groups()).toEqual([updated]);
-            });
-        });
-
-        it('ne supprime pas mon groupe si la confirmation est refusée', (): void => {
-            testable.my_groups.set([{ id: 3, name: 'Kit', itemUids: [], updatedAt: '' }]);
-            vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(false) } as ReturnType<MatDialog['open']>);
-            const delete_spy: MockInstance<WishlistService['deleteMyGroup']> = vi.spyOn(wishlist_service, 'deleteMyGroup');
-
-            testable.deleteGroup('user:3');
-
-            expect(delete_spy).not.toHaveBeenCalled();
+            expect(open_spy.mock.calls[0][0]).toBe(MyGroupsDialogComponent);
+            expect((open_spy.mock.calls[0][1]!.data as MyGroupsDialogData).items.length).toBe(4);
         });
     });
 

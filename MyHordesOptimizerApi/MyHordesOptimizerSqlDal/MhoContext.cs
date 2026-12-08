@@ -96,6 +96,8 @@ public partial class MhoContext : DbContext
 
     public virtual DbSet<TownBankSnapshot> TownBankSnapshots { get; set; }
 
+    public virtual DbSet<TownGazette> TownGazettes { get; set; }
+
     public virtual DbSet<MapHistoryVersion> MapHistoryVersions { get; set; }
 
     public virtual DbSet<MapSoulZone> MapSoulZones { get; set; }

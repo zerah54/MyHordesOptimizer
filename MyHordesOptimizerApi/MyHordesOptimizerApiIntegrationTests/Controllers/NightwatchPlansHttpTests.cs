@@ -78,13 +78,14 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             var (townId, aliveUserId, _, outsiderUserId) = AttackTestSupport.SeedTown(context, Day);
             var citizen = CreateClient(factory, aliveUserId);
             var outsider = CreateClient(factory, outsiderUserId);
-            var simulation = await CreateSimulationAsync(citizen, townId);
-            var request = new NightwatchPlanRequestDto { Day = Day, Name = "Plan A", SimulationId = simulation.Id, Content = new NightwatchPlanContentDto() };
+            var existing = await CreatePlanAsync(citizen, townId);
+            factory.Services.GetRequiredService<NightwatchPlanLockRegistry>().TryAcquire(new NightwatchPlanLockKey(townId, existing.Id), new LockHolder("mine", aliveUserId));
+            var request = Edit(existing, "Plan A");
 
-            var saved = await citizen.PutAsJsonAsync($"/NightwatchPlans/{townId}/plans", request);
+            var saved = await PutPlanAsync(citizen, townId, request, "mine");
             var listed = await citizen.GetFromJsonAsync<NightwatchPlansDto>($"/NightwatchPlans/{townId}");
             var outsiderList = await outsider.GetFromJsonAsync<NightwatchPlansDto>($"/NightwatchPlans/{townId}");
-            var outsiderWrite = await outsider.PutAsJsonAsync($"/NightwatchPlans/{townId}/plans", request);
+            var outsiderWrite = await outsider.PutAsJsonAsync($"/NightwatchPlans/{townId}/plans", new NightwatchPlanRequestDto { Day = Day, Name = "Plan A", SimulationId = existing.SimulationId, Content = new NightwatchPlanContentDto() });
 
             saved.StatusCode.Should().Be(HttpStatusCode.OK);
             listed!.Plans.Should().ContainSingle(plan => plan.Name == "Plan A");
@@ -100,9 +101,8 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
             var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
             var citizen = CreateClient(factory, aliveUserId);
-            var simulation = await CreateSimulationAsync(citizen, townId);
-            var created = (await (await PutPlanAsync(citizen, townId,
-                new NightwatchPlanRequestDto { Day = Day, Name = "A", SimulationId = simulation.Id, Content = new NightwatchPlanContentDto() }, "mine")).Content.ReadFromJsonAsync<NightwatchPlanDto>())!;
+            var created = await CreatePlanAsync(citizen, townId);
+            factory.Services.GetRequiredService<NightwatchPlanLockRegistry>().TryAcquire(new NightwatchPlanLockKey(townId, created.Id), new LockHolder("mine", aliveUserId));
 
             var first = await PutPlanAsync(citizen, townId, Edit(created, "B"), "mine");
             var stale = await PutPlanAsync(citizen, townId, Edit(created, "C"), "mine");
@@ -192,13 +192,111 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
         private static async Task<NightwatchPlanDto> CreatePlanAsync(HttpClient client, int townId)
         {
             var simulation = await CreateSimulationAsync(client, townId);
-            var response = await PutPlanAsync(client, townId, new NightwatchPlanRequestDto { Day = Day, Name = "A", SimulationId = simulation.Id, Content = new NightwatchPlanContentDto() }, null);
-            return (await response.Content.ReadFromJsonAsync<NightwatchPlanDto>())!;
+            return (await client.GetFromJsonAsync<NightwatchPlansDto>($"/NightwatchPlans/{townId}"))!.Plans.Single(plan => plan.SimulationId == simulation.Id && plan.Day == Day);
         }
 
         private static NightwatchPlanRequestDto Edit(NightwatchPlanDto plan, string name)
         {
             return new NightwatchPlanRequestDto { Id = plan.Id, Version = plan.Version, Day = Day, Name = name, Content = plan.Content };
+        }
+
+        private static async Task<HttpResponseMessage> SendWatcherAsync(HttpClient client, HttpMethod method, int townId, int planId, int userId, string? connectionId)
+        {
+            var message = new HttpRequestMessage(method, $"/NightwatchPlans/{townId}/plans/{planId}/watchers/{userId}");
+            if (connectionId is not null)
+            {
+                message.Headers.Add(Header, connectionId);
+            }
+            return await client.SendAsync(message);
+        }
+
+        [Fact]
+        public async Task PutWatcher_Returns200WithWatcher()
+        {
+            using var factory = _factory.WithWebHostBuilder(UseRealTownAccess);
+            var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
+            var citizen = CreateClient(factory, aliveUserId);
+            var plan = await CreatePlanAsync(citizen, townId);
+
+            var response = await SendWatcherAsync(citizen, HttpMethod.Put, townId, plan.Id, aliveUserId, null);
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await response.Content.ReadFromJsonAsync<NightwatchPlanDto>())!.Content.Watchers.Select(watcher => watcher.UserId).Should().Equal(aliveUserId);
+        }
+
+        [Fact]
+        public async Task DeleteWatcher_Returns200WithoutWatcher()
+        {
+            using var factory = _factory.WithWebHostBuilder(UseRealTownAccess);
+            var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
+            var citizen = CreateClient(factory, aliveUserId);
+            var plan = await CreatePlanAsync(citizen, townId);
+            var setup = await SendWatcherAsync(citizen, HttpMethod.Put, townId, plan.Id, aliveUserId, null);
+            setup.StatusCode.Should().Be(HttpStatusCode.OK);
+
+            var response = await SendWatcherAsync(citizen, HttpMethod.Delete, townId, plan.Id, aliveUserId, null);
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await response.Content.ReadFromJsonAsync<NightwatchPlanDto>())!.Content.Watchers.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task PutWatcher_TenueParUneAutreConnexion_Renvoie423()
+        {
+            using var factory = _factory.WithWebHostBuilder(UseRealTownAccess);
+            var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
+            var citizen = CreateClient(factory, aliveUserId);
+            var plan = await CreatePlanAsync(citizen, townId);
+            factory.Services.GetRequiredService<NightwatchPlanLockRegistry>().TryAcquire(new NightwatchPlanLockKey(townId, plan.Id), new LockHolder("other", 99));
+
+            var response = await SendWatcherAsync(citizen, HttpMethod.Put, townId, plan.Id, aliveUserId, "mine");
+
+            response.StatusCode.Should().Be((HttpStatusCode)423);
+            var listed = await citizen.GetFromJsonAsync<NightwatchPlansDto>($"/NightwatchPlans/{townId}");
+            listed!.Plans.Single(row => row.Id == plan.Id).Content.Watchers.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task PutWatcher_MainLibre_NeLaPrendPas()
+        {
+            using var factory = _factory.WithWebHostBuilder(UseRealTownAccess);
+            var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
+            var citizen = CreateClient(factory, aliveUserId);
+            var plan = await CreatePlanAsync(citizen, townId);
+
+            var response = await SendWatcherAsync(citizen, HttpMethod.Put, townId, plan.Id, aliveUserId, "mine");
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            factory.Services.GetRequiredService<NightwatchPlanLockRegistry>().HolderOf(new NightwatchPlanLockKey(townId, plan.Id)).Should().BeNull();
+        }
+
+        [Fact]
+        public async Task PutWatcher_NonCitoyen_Renvoie403()
+        {
+            using var factory = _factory.WithWebHostBuilder(UseRealTownAccess);
+            var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, aliveUserId, _, outsiderUserId) = AttackTestSupport.SeedTown(context, Day);
+            var plan = await CreatePlanAsync(CreateClient(factory, aliveUserId), townId);
+
+            var response = await SendWatcherAsync(CreateClient(factory, outsiderUserId), HttpMethod.Put, townId, plan.Id, outsiderUserId, null);
+
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+
+        [Fact]
+        public async Task PutWatcher_PropositionInconnue_Renvoie404()
+        {
+            using var factory = _factory.WithWebHostBuilder(UseRealTownAccess);
+            var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
+
+            var response = await SendWatcherAsync(CreateClient(factory, aliveUserId), HttpMethod.Put, townId, int.MaxValue, aliveUserId, null);
+
+            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
         [Fact]
@@ -324,6 +422,8 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
             var citizen = CreateClient(factory, aliveUserId);
             var simulation = await CreateSimulationAsync(citizen, townId);
+            context.TownNightwatchPlans.RemoveRange(context.TownNightwatchPlans.Where(plan => plan.IdTownNightwatchSimulation == simulation.Id));
+            context.SaveChanges();
 
             var response = await PutPlanAsync(citizen, townId, new NightwatchPlanRequestDto { Day = Day, Name = "A", SimulationId = simulation.Id, Content = new NightwatchPlanContentDto() }, "mine");
             var plan = await response.Content.ReadFromJsonAsync<NightwatchPlanDto>();
@@ -347,23 +447,6 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             var response = await citizen.SendAsync(message);
 
             response.StatusCode.Should().Be((HttpStatusCode)423);
-        }
-
-        [Fact]
-        public async Task RetainPlan_IgnoreLeVerrou()
-        {
-            using var factory = _factory.WithWebHostBuilder(UseRealTownAccess);
-            var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
-            var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
-            var citizen = CreateClient(factory, aliveUserId);
-            var plan = await CreatePlanAsync(citizen, townId);
-            factory.Services.GetRequiredService<NightwatchPlanLockRegistry>().TryAcquire(new NightwatchPlanLockKey(townId, plan.Id), new LockHolder("other", 99));
-
-            var response = await citizen.PutAsync($"/NightwatchPlans/{townId}/plans/{plan.Id}/retained", null);
-            var dto = await response.Content.ReadFromJsonAsync<NightwatchPlanDto>();
-
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-            dto!.IsRetained.Should().BeTrue();
         }
 
         [Fact]
@@ -393,6 +476,20 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             var plan = await CreatePlanAsync(citizen, townId);
 
             var response = await citizen.PutAsync($"/NightwatchPlans/{townId}/plans/{plan.Id}/effective", null);
+
+            response.StatusCode.Should().BeOneOf(HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed);
+        }
+
+        [Fact]
+        public async Task RetainPlanRoute_IsGone()
+        {
+            using var factory = _factory.WithWebHostBuilder(UseRealTownAccess);
+            var context = factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, aliveUserId, _, _) = AttackTestSupport.SeedTown(context, Day);
+            var citizen = CreateClient(factory, aliveUserId);
+            var plan = await CreatePlanAsync(citizen, townId);
+
+            var response = await citizen.PutAsync($"/NightwatchPlans/{townId}/plans/{plan.Id}/retained", null);
 
             response.StatusCode.Should().BeOneOf(HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed);
         }

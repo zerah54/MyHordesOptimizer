@@ -2,7 +2,8 @@
     display: block;
 }
 
-.advanced-add {
+.group-editor,
+.group-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -64,10 +65,6 @@
         display: block;
     }
 
-    &.placed {
-        opacity: .35;
-    }
-
     &.excluded {
         opacity: .5;
 
@@ -81,12 +78,6 @@
             transform: rotate(-35deg);
         }
     }
-}
-
-.legend {
-    margin-top: 6px;
-    font-size: 11px;
-    color: var(--mho-text-muted);
 }
 
 .picker {
@@ -104,9 +95,21 @@
     color: var(--mho-text-muted);
 }
 
-.fields {
+.group-row {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--mho-line);
+}
+
+.group-head {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
+    align-items: center;
+
+    .group-name {
+        flex-grow: 1;
+        font-weight: 600;
+    }
+}
+
+.empty {
+    color: var(--mho-text-muted);
 }

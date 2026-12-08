@@ -1,43 +1,3 @@
-<section class="kpis">
-    <div class="kpi" data-field="remaining">
-        <span class="title" i18n>Reste à couvrir</span>
-        <strong class="value">{{ day().remaining ?? '?' }}</strong>
-    </div>
-    <div class="kpi" data-field="watch-defense">
-        <span class="title" i18n>Défense de la veille</span>
-        <strong class="value">{{ day().watch_defense }}</strong>
-    </div>
-    <div class="kpi" data-field="verdict" [class.negative]="day().verdict?.covered === false">
-        <span class="title" i18n>Verdict</span>
-        <strong class="value">
-            @if (day().verdict; as verdict) {
-                @if (verdict.covered) {
-                    <ng-container i18n>Couvert</ng-container>
-                } @else if (verdict.missing_watchers !== null) {
-                    <ng-container i18n>Manque</ng-container> {{ verdict.missing_watchers }}
-                    <ng-container i18n>{verdict.missing_watchers, plural, =1 {veilleur} other {veilleurs}}</ng-container>
-                } @else {
-                    <ng-container i18n>Non couvert</ng-container>
-                }
-            } @else {
-                ?
-            }
-        </strong>
-    </div>
-    <div class="kpi" data-field="night-death">
-        <span class="title" i18n>Au moins un mort</span>
-        <strong class="value">{{ percent(day().outcome.death) }} %</strong>
-    </div>
-    <div class="kpi" data-field="night-wound">
-        <span class="title" i18n>Au moins un blessé</span>
-        <strong class="value">{{ percent(day().outcome.wound) }} %</strong>
-    </div>
-    <div class="kpi" data-field="night-terror">
-        <span class="title" i18n>Au moins un terrorisé</span>
-        <strong class="value">{{ percent(day().outcome.terror) }} %</strong>
-    </div>
-</section>
-
 @if (slots_overflow()) {
     <p class="alert" data-alert="slots">
         <mat-icon aria-hidden="true">warning</mat-icon>
@@ -67,18 +27,24 @@
             </mat-panel-description>
         </mat-expansion-panel-header>
         <div class="lines">
-            <div class="line" [class.edited]="store.draft()?.attackOverride !== null && store.draft()?.attackOverride !== undefined">
-                <label for="sim-attack">
-                    <ng-container i18n>Attaque estimée</ng-container>
-                    @if (day().attack_theoretical) {
-                        <ng-container i18n>(théorique)</ng-container>
-                    }
-                </label>
-                <mat-form-field class="number" appearance="outline" subscriptSizing="dynamic">
-                    <input id="sim-attack" matInput type="number" min="0" step="1" data-field="attack" [value]="day().attack ?? ''" [disabled]="!editable()"
-                           #attack (change)="store.setAttackOverride(toNumber(attack.value))">
-                </mat-form-field>
-                @if (store.draft()?.attackOverride !== null && store.draft()?.attackOverride !== undefined && editable()) {
+            <div class="line"
+                 [class.edited]="day().real_attack === null && store.draft()?.attackOverride !== null && store.draft()?.attackOverride !== undefined">
+                @if (day().real_attack !== null) {
+                    <span class="label" i18n>Attaque réelle</span>
+                    <mho-past-attack [real]="day().real_attack" [prediction]="day().prediction"/>
+                } @else {
+                    <label for="sim-attack">
+                        <ng-container i18n>Attaque estimée</ng-container>
+                        @if (day().attack_theoretical) {
+                            <ng-container i18n>(théorique)</ng-container>
+                        }
+                    </label>
+                    <mat-form-field class="number" appearance="outline" subscriptSizing="dynamic">
+                        <input id="sim-attack" matInput type="number" min="0" step="1" data-field="attack" [value]="day().attack ?? ''" [disabled]="!editable()"
+                               #attack (change)="store.setAttackOverride(toNumber(attack.value))">
+                    </mat-form-field>
+                }
+                @if (day().real_attack === null && store.draft()?.attackOverride !== null && store.draft()?.attackOverride !== undefined && editable()) {
                     <button mat-icon-button type="button" data-action="reset-attack" i18n-matTooltip matTooltip="Rétablir la valeur calculée"
                             i18n-aria-label aria-label="Rétablir la valeur calculée" (click)="store.setAttackOverride(null)">
                         <mat-icon>undo</mat-icon>
@@ -149,56 +115,6 @@
                 </div>
             }
         </div>
-    </mat-expansion-panel>
-
-    <mat-expansion-panel expanded>
-        <mat-expansion-panel-header>
-            <mat-panel-title i18n>Veilleurs</mat-panel-title>
-            <mat-panel-description>{{ watcher_cards().length }}</mat-panel-description>
-        </mat-expansion-panel-header>
-        <div class="watchers">
-            @for (card of watcher_cards(); track card.user_id) {
-                <mat-card class="watcher" appearance="outlined" [attr.data-watcher]="card.user_id">
-                    <div class="head">
-                        @if (card.job; as job) {
-                            <img class="job" [src]="HORDES_IMG_REPO + job.value.img" [alt]="job.value.label">
-                        }
-                        <strong class="name">{{ card.name }}</strong>
-                        <span class="stat" data-field="defense"><ng-container i18n>Défense</ng-container> <strong>{{ card.defense }}</strong></span>
-                        <span class="stat" data-field="risk"><ng-container i18n>Risque</ng-container> <strong>{{ percent(card.risk) }} %</strong></span>
-                        <span class="stat" data-field="wound"><ng-container i18n>Blessure</ng-container> <strong>{{ percent(card.wound) }} %</strong></span>
-                        <span class="stat" data-field="terror"><ng-container i18n>Terreur</ng-container> <strong>{{ percent(card.terror) }} %</strong></span>
-                        <button mat-icon-button type="button" data-action="remove-watcher" [disabled]="!editable()" i18n-aria-label
-                                aria-label="Retirer le veilleur"
-                                (click)="store.removeWatcher(card.user_id)">
-                            <mat-icon>close</mat-icon>
-                        </button>
-                    </div>
-                    <mho-nightwatch-statuses [userId]="card.user_id" [disabled]="!editable()"/>
-                    <mho-list-element-add-remove withQuantity [attr.data-bag]="'survival-' + card.user_id" label="Objets de survie" i18n-label
-                                                 [currentList]="survival_bags().get(card.user_id) ?? []" [lists]="survival_lists()"
-                                                 addLabel="Ajouter" i18n-addLabel (add)="changeSurvival(card.user_id, +$event, 1)"
-                                                 removeLabel="Retirer" i18n-removeLabel (remove)="changeSurvival(card.user_id, +$event, -1)"
-                                                 emptyLabel="Vider" i18n-emptyLabel (empty)="emptySurvival(card.user_id)" [readonly]="!editable()"/>
-                </mat-card>
-            }
-        </div>
-        <mat-form-field class="add-watcher" appearance="outline" subscriptSizing="dynamic">
-            <mat-select data-field="add-watcher" [disabled]="!editable()" i18n-aria-label aria-label="Ajouter un veilleur" #picked
-                        i18n-placeholder placeholder="Ajouter un veilleur…" (selectionChange)="addWatcher(picked, $event.value)">
-                @for (citizen of addable_citizens(); track citizen.user_id) {
-                    <mat-option [value]="citizen.user_id">
-                        @if (citizen.job; as job) {
-                            <img class="job" [src]="HORDES_IMG_REPO + job.value.img" [alt]="job.value.label">
-                        }
-                        {{ citizen.name }}
-                        @if (citizen.risk !== null) {
-                            <span class="risk">{{ percent(citizen.risk) }} %</span>
-                        }
-                    </mat-option>
-                }
-            </mat-select>
-        </mat-form-field>
     </mat-expansion-panel>
 
     <mat-expansion-panel>

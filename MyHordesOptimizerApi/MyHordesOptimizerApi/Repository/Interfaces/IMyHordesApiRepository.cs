@@ -12,6 +12,8 @@ namespace MyHordesOptimizerApi.Repository.Interfaces
         Dictionary<string, MyHordesItem> GetItems();
         MyHordesUserDetailsDto GetMe();
         MyHordesUserDetailsDto GetMapForToolsUpdate();
+        /// <summary>Gazette du jour seule (2e appel minimal de la MAJ outils).</summary>
+        MyHordesUserDetailsDto GetGazette() => new();
         MyHordesUserDetailsDto GetMeIdentity();
         MyHordesUserDetailsDto GetUserPictos(int userId);
         List<MyHordesUserDto> GetUsersIdentity(List<int> ids);

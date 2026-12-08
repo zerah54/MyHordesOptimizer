@@ -1,0 +1,19 @@
+:host {
+    display: block;
+
+    .charts {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+
+        > div {
+            flex: 1 1 18rem;
+            max-width: 28rem;
+
+            canvas {
+                margin: auto;
+                aspect-ratio: 1;
+            }
+        }
+    }
+}

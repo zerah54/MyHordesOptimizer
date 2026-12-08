@@ -33,13 +33,12 @@ import { MatTable, MatTableDataSource, MatTableModule } from '@angular/material/
 import { MatTooltipModule } from '@angular/material/tooltip';
 import moment from 'moment';
 import { catchError, EMPTY, Observable, of, Subject } from 'rxjs';
-import { debounceTime, filter, switchMap } from 'rxjs/operators';
+import { debounceTime, switchMap } from 'rxjs/operators';
 import { read, utils, WorkBook, WorkSheet, write } from 'xlsx';
 
 import { environment } from '../../../environments/environment';
 import { HORDES_IMG_REPO, WISHLIST_EDITION_MODE_KEY, WISHLIST_EXPANDED_GROUPS_KEY } from '../../_abstract_model/const';
 import { ItemEmotesDTO } from '../../_abstract_model/dto/item.dto';
-import { UserWishlistGroupDTO } from '../../_abstract_model/dto/user-wishlist-group.dto';
 import { WishlistDepot } from '../../_abstract_model/enum/wishlist-depot.enum';
 import { StandardColumn } from '../../_abstract_model/interfaces';
 import { ApiService } from '../../_abstract_model/services/api.service';
@@ -54,6 +53,7 @@ import { WishlistItem } from '../../_abstract_model/types/wishlist-item.class';
 import { TypedCellDefDirective } from '../../_core/directives/typed-cell-def.directive';
 import { ColumnIdPipe } from '../../_core/pipes/column-id.pipe';
 import { ClipboardService } from '../../_core/services/clipboard.service';
+import { MyGroupsStore } from '../../_core/services/my-groups-store.service';
 import { TownContextService } from '../../_core/services/town-context.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../_shared/confirm-dialog/confirm-dialog.component';
 import { DeferredCellComponent } from '../../_shared/deferred-cell/deferred-cell.component';
@@ -61,10 +61,10 @@ import { ItemMapComponent } from '../../_shared/item-map/item-map.component';
 import { LastUpdateComponent } from '../../_shared/last-update/last-update.component';
 import { MenuAddComponent } from '../../_shared/list-elements-add-remove/menu-add/menu-add.component';
 import { HeaderWithStringFilterComponent } from '../../_shared/lists/header-with-string-filter/header-with-string-filter.component';
+import { MyGroupsDialogComponent, MyGroupsDialogData } from '../../_shared/my-groups-dialog/my-groups-dialog.component';
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
-import { WishlistAdvancedAddComponent, WishlistAdvancedAddData, WishlistAdvancedAddResult } from './advanced-add/wishlist-advanced-add.component';
 import { ItemAlreadyInListPipe } from './item-already-in-list.pipe';
-import { GameWishlistGroup, gameWishlistGroups, itemCatalog, matchesCriteria } from './wishlist-criteria.util';
+import { addMenuGroups } from './wishlist-criteria.util';
 import { blocksOf, buildWishlistRows, resetBlockPriorities, WishlistBlock, wishlistItemKey, WishlistRow } from './wishlist-rows.util';
 
 const angular_common: Imports = [CommonModule, FormsModule, NgOptimizedImage];
@@ -114,8 +114,7 @@ export class WishlistComponent implements OnInit {
     protected wishlist_filters: WritableSignal<WishlistFilters> = signal({ items: '', depot: [] });
     protected current_zone_xp_pa_add_item: WritableSignal<number> = signal(0);
     protected readonly add_label: string = $localize`Ajouter à la liste de courses`;
-    /** Groupes personnels de l'utilisateur, chargés à l'ouverture de la page. */
-    protected readonly my_groups: WritableSignal<UserWishlistGroupDTO[]> = signal([]);
+    private readonly my_groups_store: MyGroupsStore = inject(MyGroupsStore);
     /** Objets déjà présents, sur une ligne ou dans un groupe, dans la zone choisie pour l'ajout */
     private readonly ids_in_zone: Signal<Set<number>> = computed((): Set<number> => this.placedIdsInZone(this.current_zone_xp_pa_add_item()));
     /** Objets proposés par le menu d'ajout : ceux absents de la zone choisie et sans ajout en cours */
@@ -129,22 +128,8 @@ export class WishlistComponent implements OnInit {
         }];
     });
     /** Groupes du menu d'ajout : ceux du jeu (clé `game:<clé>`) puis les miens (`user:<id>`), avec leurs objets déjà placés dans la zone. */
-    protected readonly add_groups: Signal<AddMenuGroup[]> = computed((): AddMenuGroup[] => {
-        const items: Item[] = this.items();
-        const catalog: ReadonlyMap<string, Item> = itemCatalog(items);
-        const in_zone: Set<number> = this.ids_in_zone();
-        const build: (key: string, label: string, section: string, group_items: Item[], manageable: boolean) => AddMenuGroup =
-            (key: string, label: string, section: string, group_items: Item[], manageable: boolean): AddMenuGroup => ({
-                key, label, section, items: group_items, manageable,
-                placed_item_ids: new Set(group_items.filter((item: Item): boolean => in_zone.has(item.id)).map((item: Item): number => item.id))
-            });
-        return [
-            ...gameWishlistGroups().map((group: GameWishlistGroup): AddMenuGroup => build(`game:${group.key}`, group.label, 'game',
-                                                                                          items.filter((item: Item): boolean => matchesCriteria(item, group.criteria, catalog)), false)),
-            ...this.my_groups().map((group: UserWishlistGroupDTO): AddMenuGroup => build(`user:${group.id}`, group.name, 'user',
-                                                                                         items.filter((item: Item): boolean => group.itemUids.includes(item.uid)), true))
-        ];
-    });
+    protected readonly add_groups: Signal<AddMenuGroup[]> = computed((): AddMenuGroup[] =>
+        addMenuGroups(this.items(), this.my_groups_store.groups(), this.ids_in_zone()));
     /** Lignes cochées, par clé {@link wishlistItemKey} */
     protected readonly selected: WritableSignal<Set<string>> = signal(new Set());
     /** Nombre de blocs cochés (lignes seules et groupes) encore présents dans la liste */
@@ -250,9 +235,7 @@ export class WishlistComponent implements OnInit {
                 this.items.set(items);
             });
 
-        this.wishlist_services.getMyGroups()
-            .pipe(catchError((): Observable<UserWishlistGroupDTO[]> => of([])), takeUntilDestroyed(this.destroy_ref))
-            .subscribe((groups: UserWishlistGroupDTO[]): void => this.my_groups.set(groups));
+        this.my_groups_store.load();
 
         this.api.getItemEmotes()
             .pipe(takeUntilDestroyed(this.destroy_ref))
@@ -453,90 +436,9 @@ export class WishlistComponent implements OnInit {
             .map((wishlist_item: WishlistItem): number => wishlist_item.item.id));
     }
 
-    /** Ouvre la fenêtre d'ajout avancé ; le résultat crée le groupe dans la liste, et dans mes groupes si demandé. */
-    protected openAdvancedAdd(): void {
-        this.openAdvancedDialog(null)
-            .pipe(
-                filter((result: WishlistAdvancedAddResult | undefined): result is WishlistAdvancedAddResult => result !== undefined),
-                switchMap((result: WishlistAdvancedAddResult): Observable<unknown> => this.saveAdvancedGroup(result)),
-                takeUntilDestroyed(this.destroy_ref)
-            )
-            .subscribe();
-    }
-
-    /** Rouvre l'ajout avancé sur mon groupe (clé `user:<id>`) ; seul le groupe perso est mis à jour. */
-    protected editGroup(key: string): void {
-        const id: number = Number(key.replace('user:', ''));
-        const group: UserWishlistGroupDTO | undefined = this.my_groups().find((candidate: UserWishlistGroupDTO): boolean => candidate.id === id);
-        if (!group) return;
-
-        this.openAdvancedDialog({ name: group.name, item_uids: group.itemUids })
-            .pipe(
-                filter((result: WishlistAdvancedAddResult | undefined): result is WishlistAdvancedAddResult => result !== undefined),
-                switchMap((result: WishlistAdvancedAddResult): Observable<UserWishlistGroupDTO> =>
-                    this.wishlist_services.updateMyGroup(id, result.name, this.uidsOf(result.item_ids))),
-                takeUntilDestroyed(this.destroy_ref)
-            )
-            .subscribe((updated: UserWishlistGroupDTO): void => this.my_groups.update((groups: UserWishlistGroupDTO[]): UserWishlistGroupDTO[] =>
-                groups.map((candidate: UserWishlistGroupDTO): UserWishlistGroupDTO => candidate.id === id ? updated : candidate)));
-    }
-
-    /** Ouvre la fenêtre d'ajout avancé, en création (`edit` nul) ou en modification. */
-    private openAdvancedDialog(edit: WishlistAdvancedAddData['edit']): Observable<WishlistAdvancedAddResult | undefined> {
-        const zone: number = this.current_zone_xp_pa_add_item();
-        return this.dialog
-            .open<WishlistAdvancedAddComponent, WishlistAdvancedAddData, WishlistAdvancedAddResult>(WishlistAdvancedAddComponent, {
-                data: { items: this.items(), placedIdsInZone: (target_zone: number): ReadonlySet<number> => this.placedIdsInZone(target_zone), zone, edit }
-            })
-            .afterClosed();
-    }
-
-    /** Crée mon groupe si demandé, et ajoute à la liste les objets non encore placés dans la zone choisie. */
-    private saveAdvancedGroup(result: WishlistAdvancedAddResult): Observable<unknown> {
-        const placed: Set<number> = this.placedIdsInZone(result.zone);
-        const ids: number[] = result.item_ids.filter((id: number): boolean => !placed.has(id));
-        const save$: Observable<unknown> = result.save_as_user_group
-            ? this.wishlist_services.createMyGroup(result.name, this.uidsOf(result.item_ids))
-                .pipe(
-                    switchMap((created: UserWishlistGroupDTO): Observable<UserWishlistGroupDTO> => {
-                        this.my_groups.update((groups: UserWishlistGroupDTO[]): UserWishlistGroupDTO[] => [...groups, created]);
-                        return of(created);
-                    }),
-                    catchError((): Observable<null> => of(null))
-                )
-            : of(null);
-        const add$: Observable<unknown> = ids.length > 0
-            ? this.wishlist_services.addGroupToWishlist(result.name, ids, result.zone, result.count)
-                .pipe(switchMap((wishlist_info: WishlistInfo): Observable<WishlistInfo> => {
-                    this.wishlist_info.set(wishlist_info);
-                    return of(wishlist_info);
-                }))
-            : of(null);
-        return add$.pipe(switchMap((): Observable<unknown> => save$));
-    }
-
-    /** uid des objets donnés par id, dans l'ordre de la banque. */
-    private uidsOf(item_ids: readonly number[]): string[] {
-        return this.items().filter((item: Item): boolean => item_ids.includes(item.id)).map((item: Item): string => item.uid);
-    }
-    /** Supprime mon groupe (clé `user:<id>`), après confirmation. */
-    protected deleteGroup(key: string): void {
-        const id: number = Number(key.replace('user:', ''));
-        this.dialog
-            .open<ConfirmDialogComponent, ConfirmDialogData>(ConfirmDialogComponent, {
-                data: {
-                    title: $localize`Confirmer`,
-                    text: $localize`Supprimer ce groupe ?`
-                }
-            })
-            .afterClosed()
-            .pipe(
-                filter((confirm: boolean): boolean => confirm),
-                switchMap((): Observable<void> => this.wishlist_services.deleteMyGroup(id)),
-                takeUntilDestroyed(this.destroy_ref)
-            )
-            .subscribe((): void => this.my_groups.update((groups: UserWishlistGroupDTO[]): UserWishlistGroupDTO[] =>
-                groups.filter((group: UserWishlistGroupDTO): boolean => group.id !== id)));
+    /** Ouvre la gestion de mes groupes ; le menu d'ajout suit ses changements. */
+    protected openMyGroups(): void {
+        this.dialog.open<MyGroupsDialogComponent, MyGroupsDialogData>(MyGroupsDialogComponent, { data: { items: this.items() } });
     }
 
     /**

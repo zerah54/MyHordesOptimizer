@@ -41,8 +41,7 @@
                         <ng-container i18n>Ajouter à la liste de courses</ng-container>
                     </button>
                     <mho-menu-add #addMenu="menuAdd" keepOpen [lists]="add_lists()" [groups]="add_groups()" (add)="addItemToWishlist(+$event)"
-                                  (addGroup)="addGroup($event)" (deleteGroup)="deleteGroup($event)" (advanced)="openAdvancedAdd()"
-                                  (editGroup)="editGroup($event)"></mho-menu-add>
+                                  (addGroup)="addGroup($event)" (manageGroups)="openMyGroups()"></mho-menu-add>
                     @if (current_zone_xp_pa_add_item() > 0) {
                         <mat-form-field subscriptSizing="dynamic" appearance="outline">
                             <mat-label i18n>Zone à appliquer pour l'ajout</mat-label>

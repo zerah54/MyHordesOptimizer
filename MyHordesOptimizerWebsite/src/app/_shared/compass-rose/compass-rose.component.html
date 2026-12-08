@@ -1,5 +1,5 @@
-<div class="mho-compass-rose">
-    <div class="compass">
+<div class="mho-compass-rose" [class.scaled]="size() !== null" [style.width.px]="size()" [style.height.px]="size()">
+    <div class="compass" [style.transform]="scale()">
         <div class="compass-main">
             @if (withLegend()) {
                 <span class="north-label" i18n>N</span>

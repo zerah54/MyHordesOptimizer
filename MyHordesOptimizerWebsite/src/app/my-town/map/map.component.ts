@@ -23,6 +23,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
@@ -36,6 +37,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSidenav, MatSidenavContainer, MatSidenavModule } from '@angular/material/sidenav';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import moment from 'moment';
@@ -43,11 +45,12 @@ import { catchError, EMPTY, first, map as rxMap, Observable, of, Subject, switch
 
 import { BREAKPOINTS, HORDES_IMG_REPO } from '../../_abstract_model/const';
 import { MapThemeDTO } from '../../_abstract_model/dto/map-theme.dto';
+import { Direction } from '../../_abstract_model/enum/direction.enum';
 import { isHubConflictError } from '../../_abstract_model/realtime-services/realtime-expeditions.service';
 import { ApiService } from '../../_abstract_model/services/api.service';
 import { BuiltBuildingsService } from '../../_abstract_model/services/built-buildings.service';
 import { TownService } from '../../_abstract_model/services/town.service';
-import { Dictionary, Imports, ListForAddRemove } from '../../_abstract_model/types/_types';
+import { AddMenuGroup, Dictionary, Imports, ListForAddRemove } from '../../_abstract_model/types/_types';
 import { Cell } from '../../_abstract_model/types/cell.class';
 import { Citizen } from '../../_abstract_model/types/citizen.class';
 import { CitizenInfo } from '../../_abstract_model/types/citizen-info.class';
@@ -59,8 +62,10 @@ import { Town } from '../../_abstract_model/types/town.class';
 import { ScrollAuraDirective } from '../../_core/directives/scroll-aura.directive';
 import { LocalizedLabelPipe } from '../../_core/pipes/localized-label.pipe';
 import { MapThemeStateService } from '../../_core/services/map-theme-state.service';
+import { MyGroupsStore } from '../../_core/services/my-groups-store.service';
 import { SnackbarService } from '../../_core/services/snackbar.service';
 import { TownContextService } from '../../_core/services/town-context.service';
+import { DEEP_LINK_PARAMS, linkedDay, replaceDeepLinkParams } from '../../_core/utilities/deep-link.util';
 import { getTown, getUserId } from '../../_core/utilities/localstorage.util';
 import { CompassRoseComponent } from '../../_shared/compass-rose/compass-rose.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../_shared/confirm-dialog/confirm-dialog.component';
@@ -68,9 +73,18 @@ import { DaySelectorComponent } from '../../_shared/day-selector/day-selector.co
 import { IconApComponent } from '../../_shared/icon-ap/icon-ap.component';
 import { DEFAULT_ITEMS_SORT_MODE, ItemsSortMode, sanitizeItemsSortMode } from '../../_shared/list-elements-add-remove/items-sort-mode';
 import { ListElementAddRemoveComponent } from '../../_shared/list-elements-add-remove/list-element-add-remove.component';
+import { MyGroupsDialogComponent, MyGroupsDialogData } from '../../_shared/my-groups-dialog/my-groups-dialog.component';
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
 import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
 import { VersionSelectorComponent } from '../../_shared/version-selector/version-selector.component';
+import {
+    GlobalSearchEntry,
+    GlobalSearchGroup,
+    GlobalSearchGroupId,
+    GlobalSearchIndex,
+    searchIndex
+} from '../../structure/header/global-search/global-search.util';
+import { addMenuGroups } from '../wishlist/wishlist-criteria.util';
 import {
     DISTANCE_BORDER_STYLES,
     DISTANCE_COLORS,
@@ -99,7 +113,7 @@ import {
     MapType,
     sanitizeCorners
 } from './map-corners';
-import { MAP_LEGENDS, MapLegendEntry } from './map-legends';
+import { mapLegend, MapLegendEntry } from './map-legends';
 import { DayExpeditionsStore } from './map-orders/day-expeditions.store';
 import { RouteOrderCount, routeOrderCounts } from './map-orders/map-cell-orders';
 import { buildOrderBadges, MapOrderBadge } from './map-orders/map-order-badges';
@@ -123,13 +137,14 @@ import {
     toggleShown
 } from './map-routes/map-routes-display';
 import { MapRouteCommonColor, MapRoutePersonalColor, MapRoutesPanelComponent } from './map-routes-panel/map-routes-panel.component';
-import { itemCountsOnMap, NO_SPOTTED_ITEMS, sanitizeSpottedItemUids, SpottedItemsSummary, spottedItemsSummary } from './map-spotted-items';
+import { citizenCellIds, mapSearchIndex, ruinCellIds, sanitizeSpottedIds } from './map-search';
+import { itemCountsOnMap, NO_SPOTTED_CELLS, NO_SPOTTED_ITEMS, sanitizeSpottedItemUids, SpottedItemsSummary, spottedItemsSummary } from './map-spotted-items';
 
 const angular_common: Imports = [CdkConnectedOverlay, CdkOverlayOrigin, CommonModule, FormsModule, RouterLink];
 const components: Imports = [CompassRoseComponent, DaySelectorComponent, DrawMapComponent, ListElementAddRemoveComponent, MapRouteEditorComponent, MapRoutesPanelComponent, PageTitleComponent, VersionSelectorComponent];
 const directives: Imports = [ScrollAuraDirective];
 const pipes: Imports = [DistanceBorderPipe, LocalizedLabelPipe, ZoneItemCountPipe, ZoneItemsPipe];
-const material_modules: Imports = [MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckboxModule, MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatOptionModule, MatSelectModule, MatSidenavModule, MatTooltipModule];
+const material_modules: Imports = [MatAutocompleteModule, MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckboxModule, MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatOptionModule, MatSelectModule, MatSidenavModule, MatSlideToggleModule, MatTooltipModule];
 
 @Component({
     selector: 'mho-map',
@@ -240,6 +255,10 @@ export class MapComponent implements OnInit, AfterViewInit {
         const uids: Set<string> = new Set<string>(this.spotted_item_uids());
         return [{ label: '', list: (this.all_items() ?? []).filter((item: Item): boolean => !uids.has(item.uid)), counts: this.item_counts_on_map() }];
     });
+    private readonly my_groups_store: MyGroupsStore = inject(MyGroupsStore);
+    /** Groupes du menu d'ajout du repérage, avec leurs objets déjà repérés. */
+    protected readonly spotted_item_groups: Signal<AddMenuGroup[]> = computed((): AddMenuGroup[] =>
+        addMenuGroups(this.all_items() ?? [], this.my_groups_store.groups(), this.spotted_item_ids()));
     /** Ids des objets repérés, tels que les cases les portent. */
     protected readonly spotted_item_ids: Signal<ReadonlySet<number>> = computed((): ReadonlySet<number> => {
         const items: Item[] = this.spotted_items();
@@ -253,26 +272,95 @@ export class MapComponent implements OnInit, AfterViewInit {
     protected readonly spotted_summary: Signal<SpottedItemsSummary> = computed((): SpottedItemsSummary => {
         return spottedItemsSummary(this.zone_cells(), this.spotted_item_ids());
     });
+    /** Bâtiments présents sur la carte, proposés au repérage. */
+    protected readonly ruins_on_map: Signal<Ruin[]> = computed((): Ruin[] => {
+        const ids: Set<number> = new Set<number>((this.zone_cells() ?? []).map((cell: Cell): number => cell.ruin_id));
+        return (this.all_ruins() ?? []).filter((ruin: Ruin): boolean => ids.has(ruin.id));
+    });
+    /** Citoyens vivants, proposés au repérage. */
+    protected readonly living_citizens: Signal<Citizen[]> = computed((): Citizen[] =>
+        (this.all_citizens() ?? []).filter((citizen: Citizen): boolean => !citizen.is_dead));
+    /** Cases repérées pour leur bâtiment ou leurs citoyens. */
+    private readonly spotted_cell_ids: Signal<ReadonlySet<number>> = computed((): ReadonlySet<number> => {
+        const ids: Set<number> = ruinCellIds(this.zone_cells(), new Set<number>(this.options().spotted_ruin_ids));
+        citizenCellIds(this.zone_cells(), new Set<number>(this.options().spotted_citizen_ids), this.all_citizens())
+            .forEach((id: number): void => void ids.add(id));
+        return ids.size === 0 ? NO_SPOTTED_CELLS : ids;
+    });
+
+    /** Saisie du champ de recherche de la barre d'outils. */
+    protected readonly search_query: WritableSignal<string> = signal('');
+    /** Élément cherché : il masque le repérage sur la carte tant qu'il est affiché. */
+    protected readonly search_entry: WritableSignal<GlobalSearchEntry | null> = signal(null);
+    /** Index de la recherche : un coup d'œil ne cherche que ce qui est sur la carte (objets au sol, bâtiments présents). */
+    private readonly search_index: Signal<GlobalSearchIndex> = computed((): GlobalSearchIndex => {
+        const counts: ReadonlyMap<number, number> = this.item_counts_on_map();
+        const items_on_map: Item[] = (this.all_items() ?? []).filter((item: Item): boolean => (counts.get(item.id) ?? 0) > 0);
+        return mapSearchIndex(items_on_map, this.ruins_on_map(), this.all_citizens() ?? [], moment.locale());
+    });
+    protected readonly search_groups: Signal<GlobalSearchGroup[]> = computed((): GlobalSearchGroup[] =>
+        searchIndex(this.search_index(), this.search_query()));
+    protected readonly search_group_labels: Readonly<Partial<Record<GlobalSearchGroupId, string>>> = {
+        items: $localize`Objets`,
+        ruins: $localize`Bâtiments`,
+        citizens: $localize`Citoyens`
+    };
+    /** L'élément cherché n'est pas encore repéré : « + » peut l'ajouter. */
+    protected readonly search_addable: Signal<boolean> = computed((): boolean => {
+        const entry: GlobalSearchEntry | null = this.search_entry();
+        if (!entry) return false;
+        const id: number = +entry.key;
+        switch (entry.group) {
+            case 'items': return !this.spotted_item_ids().has(id);
+            case 'ruins': return !this.options().spotted_ruin_ids.includes(id);
+            default: return !this.options().spotted_citizen_ids.includes(id);
+        }
+    });
+    /** Objets mis en valeur sur la carte : l'élément cherché, sinon le repérage. */
+    protected readonly map_spotted_items: Signal<ReadonlySet<number>> = computed((): ReadonlySet<number> => {
+        const entry: GlobalSearchEntry | null = this.search_entry();
+        if (!entry) return this.spotted_item_ids();
+        return entry.group === 'items' ? new Set<number>([+entry.key]) : NO_SPOTTED_ITEMS;
+    });
+    /** Cases mises en valeur pour elles-mêmes : celles de l'élément cherché, sinon celles du repérage. */
+    protected readonly map_spotted_cells: Signal<ReadonlySet<number>> = computed((): ReadonlySet<number> => {
+        const entry: GlobalSearchEntry | null = this.search_entry();
+        if (!entry) return this.spotted_cell_ids();
+        const ids: ReadonlySet<number> = new Set<number>([+entry.key]);
+        switch (entry.group) {
+            case 'ruins': return ruinCellIds(this.zone_cells(), ids);
+            case 'citizens': return citizenCellIds(this.zone_cells(), ids, this.all_citizens());
+            default: return NO_SPOTTED_CELLS;
+        }
+    });
 
     /** Signal : réassigné depuis onResize() (HostListener migré), lu par le propre template. */
     protected readonly is_gt_xs: WritableSignal<boolean> = signal(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-xs']));
+    /** Assez large pour mettre le type de carte dans la barre d'outils plutôt que dans le panneau. */
+    protected readonly is_gt_md: WritableSignal<boolean> = signal(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-md']));
 
     private readonly default_options: MapOptions = {
         map_type: 'digs',
         dig_mode: 'average',
         trash_mode: 'nb',
-        displayed_scrut_zone: {},
+        show_scrut_zones: true,
         distances: [],
         zoom: MapComponent.ZOOM_DEFAULT,
         corners: sanitizeCorners(undefined),
         corners_version: CORNERS_VERSION,
         routes: DEFAULT_ROUTES_DISPLAY,
         spotted_item_uids: [],
+        spotted_ruin_ids: [],
+        spotted_citizen_ids: [],
         items_sort: DEFAULT_ITEMS_SORT_MODE,
         side_panel_width: MapComponent.PANEL_WIDTH_DEFAULT
     };
 
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
+    /** Rose du scrutateur, simple repère de l'interrupteur : pleine ou vide. */
+    protected readonly ALL_SCRUT_ZONES: Dictionary<boolean> = Object.fromEntries(
+        Direction.getAllValues<Direction>().map((direction: Direction): [string, boolean] => [direction.key, true]));
+    protected readonly NO_SCRUT_ZONES: Dictionary<boolean> = {};
     /** Choix des coins, indexés par information : libellé, icône du jeu ou exemple de valeur. */
     protected readonly corner_views: Readonly<Record<CornerInfo, CornerInfoView>> = cornerInfoViews(moment.locale());
     /** Les mêmes, dans l'ordre du menu. */
@@ -299,7 +387,7 @@ export class MapComponent implements OnInit, AfterViewInit {
             return previous.map_type === next.map_type
                 && previous.dig_mode === next.dig_mode
                 && previous.trash_mode === next.trash_mode
-                && previous.displayed_scrut_zone === next.displayed_scrut_zone
+                && previous.show_scrut_zones === next.show_scrut_zones
                 && previous.distances === next.distances
                 && previous.corners === next.corners;
         }
@@ -317,7 +405,7 @@ export class MapComponent implements OnInit, AfterViewInit {
     );
 
     /** Légende du type de carte affiché : paliers et libellés du jeu, `null` sans légende. */
-    protected readonly legend: Signal<readonly MapLegendEntry[] | null> = computed((): readonly MapLegendEntry[] | null => MAP_LEGENDS[this.options().map_type]);
+    protected readonly legend: Signal<readonly MapLegendEntry[] | null> = computed((): readonly MapLegendEntry[] | null => mapLegend(this.options().map_type, this.options().trash_mode));
 
     /** Disposition des coins pour le type de carte affiché, celle que le panneau modifie. */
     protected readonly current_corners: Signal<CornerLayout> = computed((): CornerLayout => this.options().corners[this.options().map_type]);
@@ -551,6 +639,7 @@ export class MapComponent implements OnInit, AfterViewInit {
     /** Migré depuis `@HostListener('window:resize')` vers `host: {}` (voir décorateur ci-dessus). */
     protected onResize(): void {
         this.is_gt_xs.set(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-xs']));
+        this.is_gt_md.set(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-md']));
     }
 
     /** Échap en saisie de tracé : retire la dernière destination. Sauf si un menu, une fenêtre ou un champ
@@ -563,6 +652,7 @@ export class MapComponent implements OnInit, AfterViewInit {
     }
 
     public ngOnInit(): void {
+        this.my_groups_store.load();
         this.options.set(this.readStoredOptions());
 
         const requested: string | null = this.activated_route.snapshot.queryParamMap.get('route');
@@ -642,6 +732,7 @@ export class MapComponent implements OnInit, AfterViewInit {
         const of_day: HistoryVersion[] = this.versions().filter((version: HistoryVersion): boolean => version.day === day);
         if (of_day.length === 0) return;
         this.selected_day.set(day);
+        replaceDeepLinkParams(this.router, { [DEEP_LINK_PARAMS.day]: day });
         this.selectVersion(of_day[of_day.length - 1].id);
     }
 
@@ -718,6 +809,22 @@ export class MapComponent implements OnInit, AfterViewInit {
         }
     }
 
+    /** Ouvre la gestion de mes groupes ; le menu du repérage suit ses changements. */
+    protected openMyGroups(): void {
+        this.dialog.open<MyGroupsDialogComponent, MyGroupsDialogData>(MyGroupsDialogComponent, { data: { items: this.all_items() ?? [] } });
+    }
+
+    /** Repère tous les objets du groupe qui ne le sont pas encore. */
+    protected addSpottedGroup(key: string): void {
+        const group: AddMenuGroup | undefined = this.spotted_item_groups().find((candidate: AddMenuGroup): boolean => candidate.key === key);
+        if (!group) return;
+        const uids: Set<string> = new Set<string>(this.spotted_item_uids());
+        const added: string[] = group.items.map((item: Item): string => item.uid).filter((uid: string): boolean => !uids.has(uid));
+        if (added.length > 0) {
+            this.changeOptions('spotted_item_uids', [...this.spotted_item_uids(), ...added]);
+        }
+    }
+
     protected removeSpottedItem(item_id: number): void {
         const uid: string | undefined = this.itemUid(item_id);
         this.changeOptions('spotted_item_uids', this.spotted_item_uids().filter((spotted_uid: string): boolean => spotted_uid !== uid));
@@ -725,6 +832,52 @@ export class MapComponent implements OnInit, AfterViewInit {
 
     protected clearSpottedItems(): void {
         this.changeOptions('spotted_item_uids', []);
+    }
+
+    /** Efface tout le repérage : objets, bâtiments et citoyens. */
+    protected clearSpotting(): void {
+        this.changeOptions('spotted_item_uids', []);
+        this.changeOptions('spotted_ruin_ids', []);
+        this.changeOptions('spotted_citizen_ids', []);
+    }
+
+    /** Saisie du champ de recherche : un texte qui n'est plus celui de l'élément affiché l'efface. */
+    protected onSearchInput(value: string): void {
+        this.search_query.set(value);
+        if (value !== this.search_entry()?.label) this.search_entry.set(null);
+    }
+
+    protected clearSearch(): void {
+        this.search_query.set('');
+        this.search_entry.set(null);
+    }
+
+    /** Choix d'une suggestion : elle remplace le repérage sur la carte. */
+    protected chooseSearch(entry: GlobalSearchEntry): void {
+        this.search_query.set(entry.label);
+        this.search_entry.set(entry);
+    }
+
+    /** Libellé affiché dans le champ pour l'élément choisi. */
+    protected readonly searchLabel: (entry: GlobalSearchEntry | string | null) => string =
+        (entry: GlobalSearchEntry | string | null): string => typeof entry === 'string' ? entry : entry?.label ?? '';
+
+    /** Ajoute l'élément cherché au repérage, puis efface la recherche pour montrer le repérage complet. */
+    protected addSearchToSpotting(): void {
+        const entry: GlobalSearchEntry | null = this.search_entry();
+        if (!entry) return;
+        const id: number = +entry.key;
+        switch (entry.group) {
+            case 'items':
+                this.addSpottedItem(id);
+                break;
+            case 'ruins':
+                this.changeOptions('spotted_ruin_ids', [...this.options().spotted_ruin_ids, id]);
+                break;
+            default:
+                this.changeOptions('spotted_citizen_ids', [...this.options().spotted_citizen_ids, id]);
+        }
+        this.clearSearch();
     }
 
     /** Ouvre le formulaire de zone vierge. */
@@ -818,7 +971,8 @@ export class MapComponent implements OnInit, AfterViewInit {
         if (request === 'open') {
             return this.town_service.getMap().pipe(
                 tap((map: Town): void => this.showLatest(map)),
-                switchMap((): Observable<HistoryVersion[]> => this.fetchVersions())
+                switchMap((): Observable<HistoryVersion[]> => this.fetchVersions()),
+                switchMap((): Observable<unknown> => this.linkedDayVersion())
             );
         }
         if (request === 'latest') {
@@ -847,6 +1001,19 @@ export class MapComponent implements OnInit, AfterViewInit {
                 return of(undefined);
             })
         );
+    }
+
+    /** Dernière version du jour passé demandé par le lien de la page (`?day=`), s'il a des versions. */
+    private linkedDayVersion(): Observable<unknown> {
+        const day: number | null = linkedDay(this.router);
+        const of_day: HistoryVersion[] = this.versions().filter((version: HistoryVersion): boolean => version.day === day);
+        if (day === null || day === this.selected_day() || of_day.length === 0) {
+            return EMPTY;
+        }
+        const version_id: number = of_day[of_day.length - 1].id;
+        this.selected_day.set(day);
+        this.selected_version_id.set(version_id);
+        return this.loadVersion(version_id);
     }
 
     private showLatest(map: Town): void {
@@ -1181,6 +1348,11 @@ export class MapComponent implements OnInit, AfterViewInit {
         merged.corners_version = CORNERS_VERSION;
         merged.routes = sanitizeRoutesDisplay(stored.routes);
         merged.spotted_item_uids = sanitizeSpottedItemUids(stored.spotted_item_uids);
+        merged.spotted_ruin_ids = sanitizeSpottedIds(stored.spotted_ruin_ids);
+        merged.show_scrut_zones = typeof stored.show_scrut_zones === 'boolean' ? stored.show_scrut_zones : true;
+        // Ancien choix zone par zone, remplacé par l'interrupteur.
+        delete (<{ displayed_scrut_zone?: unknown }>merged).displayed_scrut_zone;
+        merged.spotted_citizen_ids = sanitizeSpottedIds(stored.spotted_citizen_ids);
         merged.items_sort = sanitizeItemsSortMode(stored.items_sort);
         merged.side_panel_width = MapComponent.sanitizePanelWidth(merged.side_panel_width, MapComponent.PANEL_WIDTH_DEFAULT);
         return merged;
@@ -1243,7 +1415,8 @@ export interface MapOptions {
     map_type: MapType;
     dig_mode: 'max' | 'average';
     trash_mode: 'nb' | 'def';
-    displayed_scrut_zone: Dictionary<boolean>;
+    /** Filets entre les zones du scrutateur, toutes à la fois. */
+    show_scrut_zones: boolean;
     distances: Distance[];
     /** Côté d'une case, en pixels. */
     zoom: number;
@@ -1255,6 +1428,10 @@ export interface MapOptions {
     routes: MapRoutesDisplay;
     /** Objets repérés sur la carte, par uid. Hors de `cell_options` : les cases les reçoivent par leur propre entrée. */
     spotted_item_uids: string[];
+    /** Bâtiments repérés, par id (les bâtiments n'ont pas d'uid côté site). */
+    spotted_ruin_ids: number[];
+    /** Citoyens repérés, par id : ceux d'une autre ville ne correspondent à aucune case. */
+    spotted_citizen_ids: number[];
     /** Tri des menus d'ajout d'objets de la carte (repérage, zones) : par catégorie ou par quantité sur la carte. */
     items_sort: ItemsSortMode;
     /** Largeur du volet de droite, en pixels. */

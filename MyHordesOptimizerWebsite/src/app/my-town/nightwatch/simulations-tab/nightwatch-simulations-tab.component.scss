@@ -21,34 +21,58 @@
         justify-content: flex-end;
     }
 
-    // Frise des jours : une carte par jour, défilement horizontal.
-    .days {
+    .grid {
         display: flex;
+        align-items: flex-start;
         gap: 0.5em;
-        overflow-x: auto;
-        padding-bottom: 0.25em;
     }
 
-    .day {
-        display: flex;
-        flex: 0 0 auto;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.15em;
-        min-width: 7rem;
-        padding: 0.4em 0.6em;
-        border: 1px solid var(--mho-line-strong);
-        border-radius: var(--mho-radius-m);
+    .table-scroll {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-x: auto;
+    }
+
+    .simulation-grid {
         background: var(--mho-surface);
+
+        th,
+        td {
+            white-space: nowrap;
+        }
+
+        // Colonnes fixes collantes : le fond évite que les jours défilent sous le texte.
+        .mat-column-citizen,
+        .mat-column-defense,
+        .mat-column-watch_count {
+            background: var(--mho-surface);
+        }
+
+        .citizen img.job {
+            vertical-align: middle;
+        }
+
+        .day {
+            text-align: center;
+        }
+
+        .risk.candidate {
+            opacity: 0.5;
+        }
+    }
+
+    .day-head {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.15em;
+        width: 100%;
+        padding: 0.3em 0.5em;
+        border: 0;
+        background: transparent;
         color: inherit;
         font: inherit;
-        text-align: left;
         cursor: pointer;
-
-        &.selected {
-            border-color: var(--mho-accent);
-            background: var(--mho-accent-soft);
-        }
 
         &.covered .verdict {
             color: var(--mho-accent);
@@ -59,40 +83,23 @@
             font-weight: 600;
         }
 
-        .count {
-            font-size: 0.85em;
-            opacity: 0.75;
-        }
-
-        &.add {
-            flex-direction: row;
+        .lock-info {
+            display: inline-flex;
             align-items: center;
-            min-width: auto;
-            border-style: dashed;
+            gap: 0.2em;
         }
     }
 
-    .table-scroll {
-        overflow-x: auto;
-    }
-
-    .by-day {
-        border-collapse: collapse;
-
-        th,
-        td {
-            padding: 0.25em 0.6em;
-            border-bottom: 1px solid var(--mho-line-strong);
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        th[scope="row"] {
-            text-align: left;
-        }
-
-        th.selected {
-            background: var(--mho-accent-soft);
-        }
+    .day.add {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        padding: 0.4em 0.6em;
+        border: 1px dashed var(--mho-line-strong);
+        border-radius: var(--mho-radius-m);
+        background: var(--mho-surface);
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
     }
 }
