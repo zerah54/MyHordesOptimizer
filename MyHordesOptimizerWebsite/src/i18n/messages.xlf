@@ -35,6 +35,9 @@
             <trans-unit id="4341114697095661700" datatype="html">
                 <source>Restaure l&apos;ensemble des points d&apos;actions sans donner l&apos;effet gueule de bois</source>
             </trans-unit>
+            <trans-unit id="4345678520266201528" datatype="html">
+                <source>Terreur</source>
+            </trans-unit>
             <trans-unit id="7379497535385101020" datatype="html">
                 <source> ni à</source>
             </trans-unit>
@@ -388,6 +391,9 @@
             </trans-unit>
             <trans-unit id="1260504455353929494" datatype="html">
                 <source>À faire</source>
+            </trans-unit>
+            <trans-unit id="1261326409152212315" datatype="html">
+                <source>Une chance sur deux de mourir avant l&apos;attaque</source>
             </trans-unit>
             <trans-unit id="1269215144979610420" datatype="html">
                 <source>Aucun programme effectif pour ce jour.</source>
@@ -1394,6 +1400,9 @@
             <trans-unit id="9176216220713845133" datatype="html">
                 <source>Quatre calculateurs, utilisables sans compte. Avec une ville active, certains se pré-remplissent. Rien n&apos;est sauvegardé : les saisies sont perdues au rechargement (le camping se partage par un lien).</source>
             </trans-unit>
+            <trans-unit id="9178058930784709276" datatype="html">
+                <source>Couper le tracé</source>
+            </trans-unit>
             <trans-unit id="6870675063504416810" datatype="html">
                 <source>Les modifications sont enregistrées automatiquement. Une couleur non définie garde la valeur du site.</source>
             </trans-unit>
@@ -1529,6 +1538,9 @@
             <trans-unit id="1090153617705734184" datatype="html">
                 <source>Copier le lien de cette configuration</source>
             </trans-unit>
+            <trans-unit id="1099740573560261731" datatype="html">
+                <source>Ajouter une zone d&apos;âme</source>
+            </trans-unit>
             <trans-unit id="4352081593458536812" datatype="html">
                 <source>&lt;p&gt;Rédige des consignes mises en forme et les publie dans le salon, au nom du bot. Un éditeur visible de vous seul permet d&apos;ajouter un titre, une description et des sections, puis « Publier les consignes ». Réservée par défaut aux administrateurs du serveur (réglable dans Paramètres du serveur &amp;gt; Intégrations) ; le bot doit être présent sur le serveur.&lt;/p&gt;</source>
             </trans-unit>
@@ -1625,8 +1637,8 @@
             <trans-unit id="7244876284182662703" datatype="html">
                 <source>Sélection</source>
             </trans-unit>
-            <trans-unit id="9024256298703039456" datatype="html">
-                <source>Ajoute les améliorations de maison du programme chantiers effectif du jour. Écrase les défenses saisies à la main.</source>
+            <trans-unit id="4071185863912225100" datatype="html">
+                <source>Ajoute les améliorations de maison du programme chantiers choisi. Écrase les défenses saisies à la main.</source>
             </trans-unit>
             <trans-unit id="9024315521358031554" datatype="html">
                 <source>Valeur de la décharge</source>
@@ -1892,6 +1904,9 @@
             <trans-unit id="1344361154085687741" datatype="html">
                 <source>Temps :</source>
             </trans-unit>
+            <trans-unit id="1345551572868715142" datatype="html">
+                <source>Barricades à clouer</source>
+            </trans-unit>
             <trans-unit id="1346958904798542767" datatype="html">
                 <source>Changer le dernier jour</source>
             </trans-unit>
@@ -2098,6 +2113,9 @@
             </trans-unit>
             <trans-unit id="4359053901144852078" datatype="html">
                 <source>Réinitialiser</source>
+            </trans-unit>
+            <trans-unit id="8273164193444198771" datatype="html">
+                <source><x id="job" equiv-text="job"/> <x id="place" equiv-text="rank"/></source>
             </trans-unit>
             <trans-unit id="8276159670708083309" datatype="html">
                 <source>Couvert</source>
@@ -2654,9 +2672,6 @@
             <trans-unit id="4129029123609442128" datatype="html">
                 <source>+1 objet de défense</source>
             </trans-unit>
-            <trans-unit id="4132230770112488436" datatype="html">
-                <source>Place <x id="place" equiv-text="index + 1"/> (<x id="job" equiv-text="job"/>)</source>
-            </trans-unit>
             <trans-unit id="4138795500458027363" datatype="html">
                 <source>Modification refusée : en cours de modification par <x id="pseudo" equiv-text="holderName(state, citizens) ?? &apos;?&apos;"/></source>
             </trans-unit>
@@ -2671,6 +2686,9 @@
             </trans-unit>
             <trans-unit id="5151896715637532132" datatype="html">
                 <source>Dupliquer l&apos;expédition</source>
+            </trans-unit>
+            <trans-unit id="6662060321785719055" datatype="html">
+                <source>Retirer la zone d&apos;âme</source>
             </trans-unit>
             <trans-unit id="666260076563360835" datatype="html">
                 <source>consignes individuelles</source>
@@ -2771,6 +2789,9 @@
             <trans-unit id="8387602136843548693" datatype="html">
                 <source>Pas de consigne.</source>
             </trans-unit>
+            <trans-unit id="1730615539073349583" datatype="html">
+                <source>La zone d&apos;âme n&apos;a pas pu être retirée.</source>
+            </trans-unit>
             <trans-unit id="1731498196085048589" datatype="html">
                 <source>Rappels</source>
             </trans-unit>
@@ -2806,6 +2827,9 @@
             </trans-unit>
             <trans-unit id="4562667602252736363" datatype="html">
                 <source>&lt;p&gt;Tous les objets, par catégorie. « Filtrer » cherche par nom (sans tenir compte des majuscules ni des accents) ; « Chercher des objets par propriétés » garde les objets qui ont au moins une des propriétés ou actions choisies.&lt;/p&gt; &lt;p&gt;Un clic sur un objet ouvre sa fiche : description, fréquence en fouille, recettes, objets qui l&apos;ouvrent et qu&apos;il ouvre, effet à la catapulte, décoration, arme de veille, encombrant, propriétés et actions.&lt;/p&gt; &lt;p&gt;La &lt;strong&gt;fréquence en fouille&lt;/strong&gt; est la chance d&apos;obtenir l&apos;objet lors d&apos;une fouille réussie, sur une zone non épuisée (ou épuisée, pour les deux objets qu&apos;on n&apos;y trouve que là) : un palier (de très courant à très rare), « ≈ 1 fouille réussie sur N » (« ≈ 5 fouilles réussies sur 8 » au-delà de 25 %) et le pourcentage exact.&lt;/p&gt; &lt;p&gt;Avec une ville active, le bouton caddie ajoute l&apos;objet à la liste de courses.&lt;/p&gt;</source>
+            </trans-unit>
+            <trans-unit id="5863160269896838568" datatype="html">
+                <source>Blessure</source>
             </trans-unit>
             <trans-unit id="5872739682756299764" datatype="html">
                 <source>Utilisations</source>
@@ -3233,6 +3257,9 @@
             <trans-unit id="4597855385036057201" datatype="html">
                 <source>Auteur</source>
             </trans-unit>
+            <trans-unit id="8102926234468189163" datatype="html">
+                <source>La zone d&apos;âme n&apos;a pas pu être ajoutée.</source>
+            </trans-unit>
             <trans-unit id="8104421162933956065" datatype="html">
                 <source>Notes</source>
             </trans-unit>
@@ -3361,6 +3388,9 @@
             </trans-unit>
             <trans-unit id="9128561600499527021" datatype="html">
                 <source>Agrandissements</source>
+            </trans-unit>
+            <trans-unit id="9132295984835858943" datatype="html">
+                <source>Au moins un terrorisé</source>
             </trans-unit>
             <trans-unit id="2046490270137592735" datatype="html">
                 <source>Afficher les zones en distance</source>
@@ -3593,6 +3623,9 @@
             <trans-unit id="5928971148307390010" datatype="html">
                 <source>Réduction feux d&apos;artifice estimée</source>
             </trans-unit>
+            <trans-unit id="5929072518899514530" datatype="html">
+                <source>Mort avant l&apos;attaque</source>
+            </trans-unit>
             <trans-unit id="6880130371070591431" datatype="html">
                 <source>Total ville : <x id="PH" equiv-text="picto.town_total_count ?? 0"/></source>
             </trans-unit>
@@ -3781,6 +3814,9 @@
             </trans-unit>
             <trans-unit id="7544149270654743875" datatype="html">
                 <source>Liste numerotee</source>
+            </trans-unit>
+            <trans-unit id="7545997349757208548" datatype="html">
+                <source>Redimensionner le panneau</source>
             </trans-unit>
             <trans-unit id="7546052101299540869" datatype="html">
                 <source>Afficher uniquement la différence</source>
@@ -5315,6 +5351,9 @@
             <trans-unit id="1390554533035153631" datatype="html">
                 <source>dès demain</source>
             </trans-unit>
+            <trans-unit id="1397512334982372726" datatype="html">
+                <source>Places</source>
+            </trans-unit>
             <trans-unit id="1399288874439090263" datatype="html">
                 <source>PE au départ</source>
             </trans-unit>
@@ -5519,11 +5558,14 @@
             <trans-unit id="5670260346776362636" datatype="html">
                 <source>Débordement</source>
             </trans-unit>
+            <trans-unit id="871000960581276180" datatype="html">
+                <source>Blessé(e)</source>
+            </trans-unit>
             <trans-unit id="8717039946133094101" datatype="html">
                 <source>Retirer le campeur</source>
             </trans-unit>
             <trans-unit id="8717435952155155126" datatype="html">
-                <source>Place <x id="place" equiv-text="index + 1"/></source>
+                <source>Place <x id="place" equiv-text="rank"/></source>
             </trans-unit>
             <trans-unit id="8718305312804238326" datatype="html">
                 <source>Enregistré</source>
@@ -5548,6 +5590,9 @@
             </trans-unit>
             <trans-unit id="4600150865988679417" datatype="html">
                 <source>Citoyens ciblés</source>
+            </trans-unit>
+            <trans-unit id="4607770218142706324" datatype="html">
+                <source>Au moins un blessé</source>
             </trans-unit>
             <trans-unit id="3984811377363261575" datatype="html">
                 <source>Non-bannis : budget dépassé de <x id="overrun" equiv-text="overrun"/> PA</source>
@@ -5815,6 +5860,9 @@
             </trans-unit>
             <trans-unit id="8869100643990966351" datatype="html">
                 <source>PA de la Tour des Gardiens</source>
+            </trans-unit>
+            <trans-unit id="4944068895012096244" datatype="html">
+                <source>Source de la défense</source>
             </trans-unit>
             <trans-unit id="4945794230367496950" datatype="html">
                 <source>Avertissement en cas d&apos;inactivité</source>
@@ -6346,6 +6394,9 @@
             </trans-unit>
             <trans-unit id="6751441754948847748" datatype="html">
                 <source>Autre</source>
+            </trans-unit>
+            <trans-unit id="675696145971872878" datatype="html">
+                <source>Ancien citoyen</source>
             </trans-unit>
             <trans-unit id="6759786872532843195" datatype="html">
                 <source>Chances de survie en veille</source>
