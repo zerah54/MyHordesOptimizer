@@ -16,7 +16,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Gazette
                 || db.TownGazettes.Local.Any(row => row.IdTown == townId && row.Day == day);
         }
 
-        /// <summary>Ajoute la gazette si absente ; les niveaux viennent des bâtiments suivis dans le contexte (après <c>TownBuildingSync.Replace</c>).</summary>
+        /// <summary>Ajoute la gazette si absente ; niveaux et chantiers construits viennent des bâtiments suivis dans le contexte (après <c>TownBuildingSync.Replace</c>).</summary>
         /// <returns>Vrai si une ligne est ajoutée.</returns>
         public static bool Record(MhoContext db, int townId, int day, MyHordesNews news, int? idLastUpdateInfo)
         {
@@ -29,6 +29,11 @@ namespace MyHordesOptimizerApi.Services.Impl.Gazette
                 .ToDictionary(row => row.IdBuilding, row => row.Level!.Value);
             var uidById = db.Buildings.Select(building => new { building.IdBuilding, building.Uid }).ToList()
                 .ToDictionary(building => building.IdBuilding, building => building.Uid);
+            var built = db.TownBuildings.Local
+                .Where(row => row.IdTown == townId && row.IsBuilt && uidById.ContainsKey(row.IdBuilding))
+                .Select(row => uidById[row.IdBuilding])
+                .Distinct()
+                .ToList();
             var byUid = new Dictionary<string, int>();
             foreach (var (idBuilding, level) in levels)
             {
@@ -45,6 +50,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Gazette
                 Defense = news.Def,
                 WaterLost = news.Water,
                 BuildingLevels = JsonSerializer.Serialize(byUid),
+                BuiltBuildingUids = JsonSerializer.Serialize(built),
                 IdLastUpdateInfo = idLastUpdateInfo
             });
             return true;

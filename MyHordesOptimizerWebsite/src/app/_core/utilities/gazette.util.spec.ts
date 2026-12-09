@@ -2,7 +2,7 @@ import { TownGazetteDayDTO } from '../../_abstract_model/dto/town-gazette-day.dt
 import { nightOfPlanDay, PastNight } from './gazette.util';
 
 function gazetteDay(day: number, attack: number | null, defense: number | null): TownGazetteDayDTO {
-    return { day, attack, defense, waterLost: null, captured: false, evolutions: [], evolutionsSinceDay: null, regenDirection: null, regenLevel: null, regenRate: null, deaths: [] };
+    return { day, attack, defense, waterLost: null, captured: false, evolutions: [], evolutionsSinceDay: null, built: null, destroyed: null, regenDirection: null, regenLevel: null, regenRate: null, deaths: [] };
 }
 
 describe('nightOfPlanDay', (): void => {

@@ -8,8 +8,9 @@ using System.Linq;
 
 namespace MyHordesOptimizerApi.Services.Impl.Gazette
 {
-    /// <summary>Capture quotidienne d'une ville ; BuildingLevels : uid du bâtiment, niveau.</summary>
-    public sealed record GazetteCaptureRow(int Day, int? Attack, int? Defense, int? WaterLost, IReadOnlyDictionary<string, int> BuildingLevels);
+    /// <summary>Capture quotidienne d'une ville ; BuildingLevels : uid du bâtiment, niveau ; BuiltUids : construits hors temporaires, null si non enregistrés.</summary>
+    public sealed record GazetteCaptureRow(int Day, int? Attack, int? Defense, int? WaterLost, IReadOnlyDictionary<string, int> BuildingLevels,
+        IReadOnlyList<string>? BuiltUids = null);
 
     /// <summary>Citoyen mort, avec son jour de survie et sa cause.</summary>
     public sealed record GazetteDeathRow(int UserId, string Name, int SurvivalDay, int? CauseOfDeath, CauseOfDeathDto? Cause);
@@ -54,6 +55,11 @@ namespace MyHordesOptimizerApi.Services.Impl.Gazette
                             .OrderBy(b => b.Key, System.StringComparer.Ordinal)
                             .Select(b => new GazetteEvolutionDto { BuildingUid = b.Key, Level = b.Value })
                             .ToList();
+                        if (capture.BuiltUids is not null && previous.BuiltUids is not null)
+                        {
+                            dto.Built = capture.BuiltUids.Except(previous.BuiltUids).OrderBy(uid => uid, System.StringComparer.Ordinal).ToList();
+                            dto.Destroyed = previous.BuiltUids.Except(capture.BuiltUids).OrderBy(uid => uid, System.StringComparer.Ordinal).ToList();
+                        }
                         if (previous.Day < day - 1)
                         {
                             dto.EvolutionsSinceDay = previous.Day;

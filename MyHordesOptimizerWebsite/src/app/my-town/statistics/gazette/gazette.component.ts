@@ -43,6 +43,10 @@ interface GazetteRow {
     deaths: GazetteDeathRow[];
     evolutions: string[];
     evolutions_range: string | null;
+    /** Chantiers construits depuis la capture précédente (libellés) ; vide si aucun ou inconnu. */
+    built: string[];
+    /** Chantiers détruits depuis la capture précédente (libellés) ; vide si aucun ou inconnu. */
+    destroyed: string[];
     regen: GazetteRegen | null;
     query_params: Params;
 }
@@ -64,6 +68,8 @@ export class GazetteComponent implements OnInit {
     private readonly destroy_ref: DestroyRef = inject(DestroyRef);
 
     private readonly days: WritableSignal<TownGazetteDayDTO[]> = signal([]);
+    /** Jours dépliés : chantiers construits et détruits affichés sous la ligne. */
+    protected readonly expanded: WritableSignal<ReadonlySet<number>> = signal(new Set<number>());
     /** Vrai une fois la gazette reçue : les graphiques ne sont construits qu'avec leurs données. */
     protected readonly loaded: WritableSignal<boolean> = signal(false);
     private readonly buildings: Signal<Building[]> = toSignal(this.api.getBuildings().pipe(catchError((): Observable<Building[]> => of([]))), { initialValue: [] });
@@ -88,6 +94,8 @@ export class GazetteComponent implements OnInit {
                 }),
                 evolutions_range: day.evolutionsSinceDay !== null && day.evolutions.length > 0
                     ? $localize`entre le jour ${day.evolutionsSinceDay}:since: et le jour ${day.day}:day:` : null,
+                built: (day.built ?? []).map((uid: string): string => labels[uid] ?? uid),
+                destroyed: (day.destroyed ?? []).map((uid: string): string => labels[uid] ?? uid),
                 regen: GazetteComponent.regen(day.regenDirection),
                 query_params: { [DEEP_LINK_PARAMS.day]: day.day }
             }));
@@ -100,6 +108,20 @@ export class GazetteComponent implements OnInit {
                 this.days.set(days);
                 this.loaded.set(true);
             });
+    }
+
+    /**
+     * Déplie ou replie les chantiers d'un jour.
+     * @param {number} day Jour de la gazette.
+     */
+    protected toggle(day: number): void {
+        this.expanded.update((expanded: ReadonlySet<number>): ReadonlySet<number> => {
+            const next: Set<number> = new Set<number>(expanded);
+            if (!next.delete(day)) {
+                next.add(day);
+            }
+            return next;
+        });
     }
 
     /** Rose des vents du jour (les huit directions, seule celle du jour à vrai) et nom de la direction. */

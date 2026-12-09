@@ -19,6 +19,10 @@ export interface TownGazetteDayDTO {
     captured: boolean;
     evolutions: GazetteEvolutionDTO[];
     evolutionsSinceDay: number | null;
+    /** Chantiers apparus depuis la capture précédente, hors temporaires ; null si inconnu. */
+    built: string[] | null;
+    /** Chantiers disparus depuis la capture précédente, hors temporaires ; null si inconnu. */
+    destroyed: string[] | null;
     regenDirection: string | null;
     regenLevel: number | null;
     regenRate: number | null;

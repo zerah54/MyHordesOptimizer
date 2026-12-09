@@ -54,5 +54,17 @@
         .links {
             white-space: nowrap;
         }
+
+        .buildings-detail {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 6px 0;
+            text-align: left;
+
+            strong {
+                margin-right: 6px;
+            }
+        }
     }
 }

@@ -118,12 +118,21 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 .Select(row => new { row.IdItem, row.Count, row.IsBroken }).ToListAsync();
             (state.Desert, state.DesertBroken) = Aggregate(desertRows.Select(row => (row.IdItem, row.Count, row.IsBroken)));
 
-            var built = await DbContext.TownBuildings.AsNoTracking()
-                .Where(row => row.IdTown == town.IdTown && row.IsBuilt)
-                .Join(DbContext.Buildings, row => row.IdBuilding, building => building.IdBuilding, (row, building) => new { building.Uid, row.Level })
-                .ToListAsync();
-            state.BuiltBuildingUids = built.Select(row => row.Uid).Distinct().ToList();
-            state.RoundPathLevel = built.FirstOrDefault(row => row.Uid == RoundPathUid)?.Level ?? 0;
+            var past = day < town.Day ? await LoadPastBuildingsAsync(town.IdTown, day) : null;
+            if (past is not null)
+            {
+                state.BuiltBuildingUids = past.BuiltUids.ToList();
+                state.RoundPathLevel = past.RoundPathLevel;
+            }
+            else
+            {
+                var built = await DbContext.TownBuildings.AsNoTracking()
+                    .Where(row => row.IdTown == town.IdTown && row.IsBuilt)
+                    .Join(DbContext.Buildings, row => row.IdBuilding, building => building.IdBuilding, (row, building) => new { building.Uid, row.Level })
+                    .ToListAsync();
+                state.BuiltBuildingUids = built.Select(row => row.Uid).Distinct().ToList();
+                state.RoundPathLevel = built.FirstOrDefault(row => row.Uid == RoundPathUid)?.Level ?? 0;
+            }
             state.HasGuardRoom = state.BuiltBuildingUids.Contains(GuardRoomUid);
             state.HasSprinkler = state.BuiltBuildingUids.Contains(SprinklerUid);
 
@@ -500,6 +509,16 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             return DbContext.TownNightwatchPlans.AsNoTracking()
                 .Include(plan => plan.IdLastUpdateInfoNavigation)
                     .ThenInclude(lastUpdateInfo => lastUpdateInfo!.IdUserNavigation);
+        }
+
+        /// <summary>Chantiers au soir d'un jour passé : gazette du lendemain ; null si elle manque ou précède leur enregistrement (repli sur l'état actuel).</summary>
+        private async Task<NightwatchPastBuildings?> LoadPastBuildingsAsync(int idTown, int day)
+        {
+            var gazette = await DbContext.TownGazettes.AsNoTracking()
+                .Where(row => row.IdTown == idTown && row.Day == day + 1)
+                .Select(row => new { row.BuiltBuildingUids, row.BuildingLevels })
+                .SingleOrDefaultAsync();
+            return gazette is null ? null : NightwatchPastBuildings.FromGazette(gazette.BuiltBuildingUids, gazette.BuildingLevels);
         }
 
         private async Task<TownInfo?> LoadTownAsync(int mapId)

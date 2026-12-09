@@ -1,5 +1,5 @@
 <div class="mho-gazette">
-    <table mat-table [dataSource]="rows()">
+    <table mat-table [dataSource]="rows()" multiTemplateDataRows>
         <ng-container matColumnDef="day">
             <th mat-header-cell *matHeaderCellDef>
                 <ng-container i18n>Jour</ng-container>
@@ -90,6 +90,14 @@
         <ng-container matColumnDef="links">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let row" class="links">
+                @if (row.built.length > 0 || row.destroyed.length > 0) {
+                    <button mat-icon-button type="button" data-action="toggle-buildings" (click)="toggle(row.day.day)"
+                            [attr.aria-expanded]="expanded().has(row.day.day)"
+                            matTooltip="Chantiers construits et détruits" i18n-matTooltip
+                            aria-label="Chantiers construits et détruits" i18n-aria-label>
+                        <mat-icon>{{ expanded().has(row.day.day) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                    </button>
+                }
                 <a mat-icon-button routerLink="../../bank" [queryParams]="row.query_params"
                    matTooltip="Banque" i18n-matTooltip aria-label="Banque" i18n-aria-label>
                     <mat-icon>account_balance</mat-icon>
@@ -101,8 +109,34 @@
             </td>
         </ng-container>
 
+        <ng-container matColumnDef="detail">
+            <td mat-cell *matCellDef="let row" [attr.colspan]="columns.length">
+                @if (expanded().has(row.day.day)) {
+                    <div class="buildings-detail">
+                        @if (row.built.length > 0) {
+                            <div class="built">
+                                <strong>
+                                    <ng-container i18n>Construits</ng-container>
+                                </strong>
+                                <span>{{ row.built.join(', ') }}</span>
+                            </div>
+                        }
+                        @if (row.destroyed.length > 0) {
+                            <div class="destroyed">
+                                <strong>
+                                    <ng-container i18n>Détruits</ng-container>
+                                </strong>
+                                <span>{{ row.destroyed.join(', ') }}</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </td>
+        </ng-container>
+
         <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: ['detail']" class="detail-row" [hidden]="!expanded().has(row.day.day)"></tr>
     </table>
 
     @if (loaded()) {

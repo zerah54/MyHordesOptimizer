@@ -30,7 +30,7 @@ describe('TownStatisticsService', (): void => {
     });
 
     it('reads the gazette of the town and emits its body', (): void => {
-        const day: TownGazetteDayDTO = { day: 6, attack: 412, defense: 455, waterLost: null, captured: false, evolutions: [], evolutionsSinceDay: null, regenDirection: null, regenLevel: null, regenRate: null, deaths: [] };
+        const day: TownGazetteDayDTO = { day: 6, attack: 412, defense: 455, waterLost: null, captured: false, evolutions: [], evolutionsSinceDay: null, built: null, destroyed: null, regenDirection: null, regenLevel: null, regenRate: null, deaths: [] };
         let received: TownGazetteDayDTO[] | undefined;
         service.getGazette().subscribe((days: TownGazetteDayDTO[]): void => {
             received = days;

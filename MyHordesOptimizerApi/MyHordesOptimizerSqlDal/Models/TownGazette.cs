@@ -27,6 +27,10 @@ public partial class TownGazette
     [Column("buildingLevels", TypeName = "longtext")]
     public string BuildingLevels { get; set; } = null!;
 
+    /// <summary>JSON [ uid ], bâtiments construits ; null pour une capture antérieure à son enregistrement.</summary>
+    [Column("builtBuildingUids", TypeName = "longtext")]
+    public string? BuiltBuildingUids { get; set; }
+
     [Column("idLastUpdateInfo", TypeName = "int(11)")]
     public int? IdLastUpdateInfo { get; set; }
 }

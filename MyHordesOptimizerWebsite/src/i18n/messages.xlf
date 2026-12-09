@@ -440,6 +440,9 @@
             <trans-unit id="7359182511958867754" datatype="html">
                 <source>Ouvrir</source>
             </trans-unit>
+            <trans-unit id="7687163923993277811" datatype="html">
+                <source>Chantiers construits et détruits</source>
+            </trans-unit>
             <trans-unit id="7688265553248864164" datatype="html">
                 <source>Clôture</source>
             </trans-unit>
@@ -2143,6 +2146,9 @@
             </trans-unit>
             <trans-unit id="8277726543076335173" datatype="html">
                 <source>Général</source>
+            </trans-unit>
+            <trans-unit id="8278396477389290584" datatype="html">
+                <source>Construits</source>
             </trans-unit>
             <trans-unit id="7287080792595569200" datatype="html">
                 <source>Sac</source>
@@ -5668,6 +5674,9 @@
             </trans-unit>
             <trans-unit id="1990355517543678696" datatype="html">
                 <source>Citoyens tués</source>
+            </trans-unit>
+            <trans-unit id="1995297055942634641" datatype="html">
+                <source>Détruits</source>
             </trans-unit>
             <trans-unit id="836616707846327731" datatype="html">
                 <source>Rang</source>

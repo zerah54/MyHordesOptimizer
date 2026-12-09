@@ -11,6 +11,10 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Gazette
         public bool Captured { get; set; }
         public List<GazetteEvolutionDto> Evolutions { get; set; } = new();
         public int? EvolutionsSinceDay { get; set; }
+        /// <summary>Chantiers apparus depuis la capture précédente (hors temporaires) ; null si l'une des deux n'a pas la liste.</summary>
+        public List<string>? Built { get; set; }
+        /// <summary>Chantiers disparus depuis la capture précédente (hors temporaires) ; null si l'une des deux n'a pas la liste.</summary>
+        public List<string>? Destroyed { get; set; }
         public string? RegenDirection { get; set; }
         public int? RegenLevel { get; set; }
         public int? RegenRate { get; set; }

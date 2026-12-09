@@ -1895,9 +1895,10 @@ namespace MyHordesOptimizerApi.Services.Impl
             {
                 return new List<TownGazetteDayDto>();
             }
+            var temporaryUids = DbContext.Buildings.AsNoTracking().Where(x => x.Temporary).Select(x => x.Uid).ToHashSet();
             var captures = DbContext.TownGazettes.AsNoTracking().Where(x => x.IdTown == townId).OrderBy(x => x.Day).ToList()
                 .Select(x => new GazetteCaptureRow(x.Day, x.Attack, x.Defense, x.WaterLost,
-                    ParseBuildingLevels(townId, x)))
+                    ParseBuildingLevels(townId, x), ParseBuiltUids(townId, x, temporaryUids)))
                 .ToList();
             var regens = DbContext.MapCellDigUpdates.AsNoTracking().Where(x => x.IdTown == townId).ToList();
             var deaths = DbContext.TownCadavers.AsNoTracking()
@@ -1915,6 +1916,24 @@ namespace MyHordesOptimizerApi.Services.Impl
                     x.CauseOfDeathNavigation is null ? null : Mapper.Map<CauseOfDeathDto>(x.CauseOfDeathNavigation)))
                 .ToList();
             return GazetteTimeline.Build(town.Day, captures, regens, deaths, town.IsFinished);
+        }
+
+        /// <summary>Chantiers construits d'une capture, temporaires exclus ; null si non enregistrés ou illisibles.</summary>
+        private IReadOnlyList<string>? ParseBuiltUids(int townId, TownGazette capture, IReadOnlySet<string> temporaryUids)
+        {
+            if (capture.BuiltBuildingUids is null)
+            {
+                return null;
+            }
+            try
+            {
+                return JsonSerializer.Deserialize<List<string>>(capture.BuiltBuildingUids)?.Where(uid => !temporaryUids.Contains(uid)).ToList();
+            }
+            catch (JsonException ex)
+            {
+                Logger.LogWarning(ex, "BuiltBuildingUids illisible pour la gazette de la ville {TownId}, jour {Day}", townId, capture.Day);
+                return null;
+            }
         }
 
         /// <summary>Niveaux de bâtiments d'une capture ; JSON absent ou illisible : dictionnaire vide et avertissement.</summary>

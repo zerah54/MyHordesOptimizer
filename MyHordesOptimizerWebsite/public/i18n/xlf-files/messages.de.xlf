@@ -586,6 +586,10 @@
                 <source>Ouvrir</source>
                 <target state="translated">Öffnen</target>
             </trans-unit>
+            <trans-unit id="7687163923993277811" datatype="html">
+                <source>Chantiers construits et détruits</source>
+                <target state="translated">Gebaute und zerstörte Bauwerke</target>
+            </trans-unit>
             <trans-unit id="7688265553248864164" datatype="html" approved="yes">
                 <source>Clôture</source>
                 <target state="final">Zaun</target>
@@ -1593,6 +1597,10 @@
             <trans-unit id="8277726543076335173" datatype="html" approved="yes">
                 <source>Général</source>
                 <target state="final">Allgemein</target>
+            </trans-unit>
+            <trans-unit id="8278396477389290584" datatype="html">
+                <source>Construits</source>
+                <target state="translated">Gebaut</target>
             </trans-unit>
             <trans-unit id="7935174694424040836" datatype="html">
                 <source>Survie</source>
@@ -8269,6 +8277,10 @@
             <trans-unit id="1990355517543678696" datatype="html" approved="yes">
                 <source>Citoyens tués</source>
                 <target state="final">Getötete Bürger</target>
+            </trans-unit>
+            <trans-unit id="1995297055942634641" datatype="html">
+                <source>Détruits</source>
+                <target state="translated">Zerstört</target>
             </trans-unit>
             <trans-unit id="836616707846327731" datatype="html" approved="yes">
                 <source>Rang</source>

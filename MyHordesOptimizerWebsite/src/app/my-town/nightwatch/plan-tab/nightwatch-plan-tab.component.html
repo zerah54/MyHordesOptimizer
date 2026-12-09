@@ -57,7 +57,7 @@
                 </mat-form-field>
             }
             <div class="buildings">
-                @if (store.building_plans_of_day().length > 0) {
+                @if (store.building_plans_of_day().length > 0 && !store.is_past_day()) {
                     <mat-form-field class="building-plan" appearance="outline" subscriptSizing="dynamic">
                         <mat-label i18n>Proposition de chantiers retenue</mat-label>
                         <mat-select data-field="building-plan" [value]="store.planned_buildings()?.plan_id ?? null" [disabled]="!store.can_edit()"

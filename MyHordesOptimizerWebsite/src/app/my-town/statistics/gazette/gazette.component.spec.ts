@@ -19,7 +19,7 @@ class DummyPageComponent {}
 
 function makeDay(day: number, overrides: Partial<TownGazetteDayDTO> = {}): TownGazetteDayDTO {
     return {
-        day, attack: 412, defense: 455, waterLost: 0, captured: true, evolutions: [], evolutionsSinceDay: null,
+        day, attack: 412, defense: 455, waterLost: 0, captured: true, evolutions: [], evolutionsSinceDay: null, built: null, destroyed: null,
         regenDirection: null, regenLevel: null, regenRate: null, deaths: [], ...overrides
     };
 }
@@ -44,7 +44,7 @@ describe('GazetteComponent', (): void => {
     }
 
     function rows(harness: RouterTestingHarness): HTMLTableRowElement[] {
-        return Array.from(harness.routeNativeElement?.querySelectorAll('tr.mat-mdc-row') ?? []) as HTMLTableRowElement[];
+        return Array.from(harness.routeNativeElement?.querySelectorAll('tr.mat-mdc-row:not(.detail-row)') ?? []) as HTMLTableRowElement[];
     }
 
     function cell(row: HTMLTableRowElement, column: string): HTMLElement {
@@ -89,6 +89,31 @@ describe('GazetteComponent', (): void => {
         const headers: string[] = Array.from(harness.routeNativeElement?.querySelectorAll('th') ?? [])
             .map((th: Element): string => th.textContent?.trim() ?? '');
         expect(headers).toEqual(['Jour', 'Attaque', 'Défense', 'Eau perdue', 'Morts', 'Votes', 'Régénération', '']);
+    });
+
+    it('unfolds a day to show the buildings built and destroyed since the previous capture', async (): Promise<void> => {
+        const harness: RouterTestingHarness = await mount([makeDay(6, { built: ['pump'], destroyed: ['wall'] })]);
+        const toggle: HTMLButtonElement = rows(harness)[0].querySelector('button[data-action="toggle-buildings"]') as HTMLButtonElement;
+        expect(harness.routeNativeElement?.querySelector('.buildings-detail')).toBeNull();
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+        toggle.click();
+        harness.detectChanges();
+
+        const detail: HTMLElement = harness.routeNativeElement?.querySelector('.buildings-detail') as HTMLElement;
+        expect(detail.querySelector('.built')?.textContent).toContain('Pompe');
+        expect(detail.querySelector('.destroyed')?.textContent).toContain('wall');
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+        toggle.click();
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('.buildings-detail')).toBeNull();
+    });
+
+    it('cannot unfold a day without known building changes', async (): Promise<void> => {
+        const harness: RouterTestingHarness = await mount([makeDay(6), makeDay(5, { built: [], destroyed: [] })]);
+
+        expect(harness.routeNativeElement?.querySelector('button[data-action="toggle-buildings"]')).toBeNull();
     });
 
     it('lists days from the most recent to the oldest', async (): Promise<void> => {

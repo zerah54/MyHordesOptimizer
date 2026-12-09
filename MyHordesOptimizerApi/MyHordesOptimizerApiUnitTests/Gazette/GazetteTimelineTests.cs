@@ -18,6 +18,32 @@ namespace MyHordesOptimizerApiUnitTests.Gazette
         private static GazetteCaptureRow Capture(int day, params (string uid, int level)[] levels)
             => new(day, null, null, null, levels.ToDictionary(l => l.uid, l => l.level));
 
+        private static GazetteCaptureRow Built(int day, params string[] uids)
+            => new(day, null, null, null, new Dictionary<string, int>(), uids);
+
+        [Fact]
+        public void Build_chantiers_construits_et_detruits_depuis_la_capture_precedente()
+        {
+            var captures = new List<GazetteCaptureRow> { Built(2, "wall", "pump"), Built(3, "wall", "tower") };
+
+            var day3 = GazetteTimeline.Build(3, captures, NoRegens, NoDeaths, false).Single(d => d.Day == 3);
+
+            day3.Built.Should().Equal("tower");
+            day3.Destroyed.Should().Equal("pump");
+        }
+
+        [Fact]
+        public void Build_liste_absente_d_un_cote_chantiers_inconnus()
+        {
+            var captures = new List<GazetteCaptureRow> { Capture(2), Built(3, "wall"), Built(4, "wall") };
+
+            var days = GazetteTimeline.Build(4, captures, NoRegens, NoDeaths, false);
+
+            days.Single(d => d.Day == 3).Built.Should().BeNull();
+            days.Single(d => d.Day == 3).Destroyed.Should().BeNull();
+            days.Single(d => d.Day == 4).Built.Should().BeEmpty();
+        }
+
         [Theory]
         [InlineData(5, 6, 6)]
         [InlineData(5, 19, 6)]

@@ -230,6 +230,15 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(control<HTMLAnchorElement>('a[data-action="open-buildings"]').getAttribute('href')).toBe('/buildings?day=10&plan=70');
     });
 
+    it('jour passé : pas de choix de proposition (la veille s’appuie sur l’état réel du jour)', async (): Promise<void> => {
+        await render((f: FakeNightwatchStore): void => {
+            f.building_plans_of_day.set([{ id: 70, name: 'Chantiers A', isEffective: true } as BuildingPlanDTO]);
+            f.is_past_day.set(true);
+        });
+
+        expect(root().querySelector('mat-select[data-field="building-plan"]')).toBeNull();
+    });
+
     it('sans proposition de Chantiers ce jour : pas de choix', async (): Promise<void> => {
         await render();
 
