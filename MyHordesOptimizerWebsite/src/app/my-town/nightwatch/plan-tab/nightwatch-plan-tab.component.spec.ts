@@ -522,7 +522,7 @@ describe('NightwatchPlanTabComponent', (): void => {
 
         const alerts: NodeListOf<Element> = root().querySelectorAll('[data-alert="insufficient-stock"]');
         expect(alerts.length).toBe(1);
-        expect(alerts[0].querySelector('summary')?.textContent?.replace(/\s+/g, ' ')).toContain('1 objet(s) en manque');
+        expect(alerts[0].querySelector('summary')?.textContent?.replace(/\s+/g, ' ')).toContain('1 objet en manque');
         expect(alerts[0].querySelectorAll('[data-shortage]').length).toBe(1);
         expect(alerts[0].querySelector('[data-shortage="5"]')?.textContent?.trim()).toBe('2');
     });

@@ -273,7 +273,7 @@ describe('MapRoutesPanelComponent', (): void => {
 
         const card: string = element.querySelector('.route-detail')?.textContent?.replace(/\s+/g, ' ') ?? '';
         const fields: string[] = Array.from(element.querySelectorAll('.detail-fields > *')).map((field: Element): string => field.textContent?.trim() ?? '');
-        expect(fields.slice(-2)).toEqual(['Consignes', '3 consigne(s) sur 2 case(s)']);
+        expect(fields.slice(-2)).toEqual(['Consignes', '3 consignes sur 2 cases']);
         expect(card).toContain('Consignes');
     });
 

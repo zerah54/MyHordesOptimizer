@@ -115,12 +115,13 @@ describe('order-labels', (): void => {
 
     it('counts orders and cells, and says nothing without any', (): void => {
         expect(orderCountLabel(0, 0)).toBe('');
-        expect(orderCountLabel(3, 2)).toBe('3 consigne(s) sur 2 case(s)');
+        expect(orderCountLabel(3, 2)).toBe('3 consignes sur 2 cases');
+        expect(orderCountLabel(1, 1)).toBe('1 consigne sur 1 case');
     });
 
     it('gives the cost of a part, detailed when ruins are visited', (): void => {
         expect(partApLabel(10, 0)).toBe('10 PA');
         expect(partApLabel(10, 1)).toBe('11 PA (10 + 1)');
-        expect(orderCountLabel(3, 2)).toBe('3 consigne(s) sur 2 case(s)');
+        expect(orderCountLabel(3, 2)).toBe('3 consignes sur 2 cases');
     });
 });

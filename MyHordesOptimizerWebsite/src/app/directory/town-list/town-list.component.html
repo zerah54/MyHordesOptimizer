@@ -25,7 +25,8 @@
 
         @if (isAdmin() && (selectedIds().size > 0 || bulkDeleting())) {
             <div class="bulk-actions">
-                <span i18n>{{ selectedIds().size }} ville(s) sélectionnée(s)</span>
+                <span>{{ selectedIds().size }}
+                    <ng-container i18n>{selectedIds().size, plural, =0 {ville sélectionnée} =1 {ville sélectionnée} other {villes sélectionnées}}</ng-container></span>
                 <button (click)="bulkDelete()" [disabled]="bulkDeleting() || selectedIds().size === 0"
                         color="warn"
                         mat-raised-button>

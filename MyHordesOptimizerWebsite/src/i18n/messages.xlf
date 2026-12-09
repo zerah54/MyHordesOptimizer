@@ -479,6 +479,9 @@
             <trans-unit id="6203258847922648703" datatype="html">
                 <source>Déf/PA</source>
             </trans-unit>
+            <trans-unit id="6204026997352631486" datatype="html">
+                <source><x id="orders" equiv-text="orders"/> consigne</source>
+            </trans-unit>
             <trans-unit id="620816206243790081" datatype="html">
                 <source>Ordre conseillé</source>
             </trans-unit>
@@ -517,6 +520,9 @@
             </trans-unit>
             <trans-unit id="624810507052110132" datatype="html">
                 <source>B7</source>
+            </trans-unit>
+            <trans-unit id="651620965148686726" datatype="html">
+                <source><x id="cells" equiv-text="cells"/> case</source>
             </trans-unit>
             <trans-unit id="6518032478600962138" datatype="html">
                 <source>Titre</source>
@@ -1039,6 +1045,9 @@
             </trans-unit>
             <trans-unit id="4019970245844189228" datatype="html">
                 <source>Épuisée</source>
+            </trans-unit>
+            <trans-unit id="5030890056292755502" datatype="html">
+                <source><x id="orders" equiv-text="orders"/> consignes</source>
             </trans-unit>
             <trans-unit id="5034770844421218826" datatype="html">
                 <source>Reprendre sa version </source>
@@ -1580,6 +1589,9 @@
             <trans-unit id="8827808372488131174" datatype="html">
                 <source>Retour en ville compris</source>
             </trans-unit>
+            <trans-unit id="882910087838996550" datatype="html">
+                <source>{VAR_PLURAL, plural, =0 {ville sélectionnée} =1 {ville sélectionnée} other {villes sélectionnées}}</source>
+            </trans-unit>
             <trans-unit id="840203584573577405" datatype="html">
                 <source>Une fois l&apos;installation faite, rafraîchissez la page du jeu : un bouton MyHordes Optimizer apparaît dans le bandeau en haut de la page. Voir le tutoriel « Prise en main » pour la suite.</source>
             </trans-unit>
@@ -1762,9 +1774,6 @@
             </trans-unit>
             <trans-unit id="865009627287350310" datatype="html">
                 <source>Saison / phase</source>
-            </trans-unit>
-            <trans-unit id="921212915965919197" datatype="html">
-                <source><x id="INTERPOLATION" equiv-text="{{ selectedIds().size }}"/> ville(s) sélectionnée(s)</source>
             </trans-unit>
             <trans-unit id="5317507283587519022" datatype="html">
                 <source>Filtrer sur la corrélation <x id="INTERPOLATION" equiv-text="{{ row.entry.correlationId }}"/></source>
@@ -2471,9 +2480,6 @@
             <trans-unit id="3815961072975353401" datatype="html">
                 <source>Le tracé n&apos;a pas pu être supprimé.</source>
             </trans-unit>
-            <trans-unit id="3816993578468647637" datatype="html">
-                <source>objet(s) en manque</source>
-            </trans-unit>
             <trans-unit id="3817498941817715969" datatype="html">
                 <source>Pages</source>
             </trans-unit>
@@ -2830,6 +2836,9 @@
             </trans-unit>
             <trans-unit id="1735446748958096564" datatype="html">
                 <source>citoyens</source>
+            </trans-unit>
+            <trans-unit id="1751355774847710822" datatype="html">
+                <source>{VAR_PLURAL, plural, =1 {objet en manque} other {objets en manque}}</source>
             </trans-unit>
             <trans-unit id="1753191297685148420" datatype="html">
                 <source>Ajouter un membre à l&apos;expédition</source>
@@ -4871,9 +4880,6 @@
             <trans-unit id="5212877493927146920" datatype="html">
                 <source>Tutoriels</source>
             </trans-unit>
-            <trans-unit id="5218059928791227805" datatype="html">
-                <source><x id="orders" equiv-text="orders"/> consigne(s) sur <x id="cells" equiv-text="cells"/> case(s)</source>
-            </trans-unit>
             <trans-unit id="5222230073969796438" datatype="html">
                 <source> Le détail ci-dessous simule le facteur comme en jeu (retiré à chaque nuit). Entre parenthèses : deux simulations séparées à facteur figé au minimum et au maximum, pour isoler le hasard de répartition entre citoyens. </source>
             </trans-unit>
@@ -5951,6 +5957,9 @@
             <trans-unit id="6587759628378513879" datatype="html">
                 <source>Bouclier équipé</source>
             </trans-unit>
+            <trans-unit id="659289450183154445" datatype="html">
+                <source><x id="cells" equiv-text="cells"/> cases</source>
+            </trans-unit>
             <trans-unit id="442015766088287592" datatype="html">
                 <source>Peu courant</source>
             </trans-unit>
@@ -6088,6 +6097,9 @@
             </trans-unit>
             <trans-unit id="3377151606096021511" datatype="html">
                 <source>Simulateur</source>
+            </trans-unit>
+            <trans-unit id="3379425907352418206" datatype="html">
+                <source><x id="orders" equiv-text="orders_label"/> sur <x id="cells" equiv-text="cells_label"/></source>
             </trans-unit>
             <trans-unit id="33820007719956079" datatype="html">
                 <source>Se cacher plus tôt</source>

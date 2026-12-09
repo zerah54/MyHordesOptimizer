@@ -1734,7 +1734,7 @@ describe('MapComponent', (): void => {
             (fixture.nativeElement.querySelector('mho-map-routes-panel .route-main') as HTMLButtonElement).click();
             fixture.detectChanges();
 
-            expect(fixture.nativeElement.querySelector('mho-map-routes-panel .detail-fields').textContent).toContain('1 consigne(s) sur 1 case(s)');
+            expect(fixture.nativeElement.querySelector('mho-map-routes-panel .detail-fields').textContent).toContain('1 consigne sur 1 case');
         });
     });
 

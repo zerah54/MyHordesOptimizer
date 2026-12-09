@@ -141,9 +141,15 @@ export function partApLabel(route_ap: number, ruin_ap: number): string {
         : $localize`${route_ap + ruin_ap}:total: PA (${route_ap}:route: + ${ruin_ap}:ruins:)`;
 }
 
-/** « n consigne(s) sur k case(s) » ; rien sans consigne. */
+/** « n consignes sur k cases », accordé ; rien sans consigne. */
 export function orderCountLabel(orders: number, cells: number): string {
-    return orders === 0 ? '' : $localize`${orders}:orders: consigne(s) sur ${cells}:cells: case(s)`;
+    if (orders === 0) {
+        return '';
+    }
+    // $localize ne gère pas les pluriels ICU : une chaîne par forme.
+    const orders_label: string = orders === 1 ? $localize`${orders}:orders: consigne` : $localize`${orders}:orders: consignes`;
+    const cells_label: string = cells <= 1 ? $localize`${cells}:cells: case` : $localize`${cells}:cells: cases`;
+    return $localize`${orders_label}:orders: sur ${cells_label}:cells:`;
 }
 
 /** « [x ; y] · lieu » d'une case, en coordonnées relatives. */

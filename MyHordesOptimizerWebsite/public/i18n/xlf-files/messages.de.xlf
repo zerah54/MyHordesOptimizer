@@ -638,6 +638,10 @@
                 <source>Déf/PA</source>
                 <target state="translated">Vert./AP</target>
             </trans-unit>
+            <trans-unit id="6204026997352631486" datatype="html">
+                <source><x id="orders" equiv-text="orders"/> consigne</source>
+                <target state="translated"><x id="orders" equiv-text="orders"/> Anweisung</target>
+            </trans-unit>
             <trans-unit id="620816206243790081" datatype="html">
                 <source>Ordre conseillé</source>
                 <target state="translated">Empfohlene Reihenfolge</target>
@@ -689,6 +693,10 @@
             <trans-unit id="624810507052110132" datatype="html">
                 <source>B7</source>
                 <target state="translated">B7</target>
+            </trans-unit>
+            <trans-unit id="651620965148686726" datatype="html">
+                <source><x id="cells" equiv-text="cells"/> case</source>
+                <target state="translated"><x id="cells" equiv-text="cells"/> Feld</target>
             </trans-unit>
             <trans-unit id="6518032478600962138" datatype="html" approved="yes">
                 <source>Titre</source>
@@ -2186,10 +2194,6 @@
                 <source>Saison / phase</source>
                 <target state="final">Saison / Phase</target>
             </trans-unit>
-            <trans-unit id="921212915965919197" datatype="html" approved="yes">
-                <source><x id="INTERPOLATION" equiv-text="{{ selectedIds().size }}"/> ville(s) sélectionnée(s)</source>
-                <target state="final"><x id="INTERPOLATION" equiv-text="{{ selectedIds().size }}"/> Stadt/Städte ausgewählt</target>
-            </trans-unit>
             <trans-unit id="5317507283587519022" datatype="html" approved="yes">
                 <source>Filtrer sur la corrélation <x id="INTERPOLATION" equiv-text="{{ row.entry.correlationId }}"/></source>
                 <target state="final">Nach Korrelation <x id="INTERPOLATION" equiv-text="{{ row.entry.correlationId }}"/> filtern</target>
@@ -2690,10 +2694,6 @@
                 <source>Le tracé n&apos;a pas pu être supprimé.</source>
                 <target state="final">Die Route konnte nicht gelöscht werden.</target>
             </trans-unit>
-            <trans-unit id="3816993578468647637" datatype="html">
-                <source>objet(s) en manque</source>
-                <target state="translated">fehlende(r) Gegenstand/Gegenstände</target>
-            </trans-unit>
             <trans-unit id="3817498941817715969" datatype="html" approved="yes">
                 <source>Pages</source>
                 <target state="final">Seiten</target>
@@ -2841,6 +2841,10 @@
             <trans-unit id="1735446748958096564" datatype="html" approved="yes">
                 <source>citoyens</source>
                 <target state="final">Bürger</target>
+            </trans-unit>
+            <trans-unit id="1751355774847710822" datatype="html">
+                <source>{VAR_PLURAL, plural, =1 {objet en manque} other {objets en manque}}</source>
+                <target state="translated">{VAR_PLURAL, plural, =1 {fehlender Gegenstand} other {fehlende Gegenstände}}</target>
             </trans-unit>
             <trans-unit id="1753191297685148420" datatype="html" approved="yes">
                 <source>Ajouter un membre à l&apos;expédition</source>
@@ -5462,6 +5466,10 @@
                 <source>Épuisée</source>
                 <target state="translated">Leergesucht</target>
             </trans-unit>
+            <trans-unit id="5030890056292755502" datatype="html">
+                <source><x id="orders" equiv-text="orders"/> consignes</source>
+                <target state="translated"><x id="orders" equiv-text="orders"/> Anweisungen</target>
+            </trans-unit>
             <trans-unit id="5034770844421218826" datatype="html" approved="yes">
                 <source>Reprendre sa version </source>
                 <target state="final">Deren Version übernehmen </target>
@@ -6366,6 +6374,10 @@
                 <source>Retour en ville compris</source>
                 <target state="final">Rückkehr in die Stadt inbegriffen</target>
             </trans-unit>
+            <trans-unit id="882910087838996550" datatype="html">
+                <source>{VAR_PLURAL, plural, =0 {ville sélectionnée} =1 {ville sélectionnée} other {villes sélectionnées}}</source>
+                <target state="translated">{VAR_PLURAL, plural, =1 {Stadt ausgewählt} other {Städte ausgewählt}}</target>
+            </trans-unit>
             <trans-unit id="840203584573577405" datatype="html" approved="yes">
                 <source>Une fois l&apos;installation faite, rafraîchissez la page du jeu : un bouton MyHordes Optimizer apparaît dans le bandeau en haut de la page. Voir le tutoriel « Prise en main » pour la suite.</source>
                 <target state="final">Sobald die Installation abgeschlossen ist, aktualisiere die Spielseite: Eine MyHordes-Optimizer-Schaltfläche erscheint in der Kopfleiste oben auf der Seite. Siehe das Tutorial „Erste Schritte“ für das Weitere.</target>
@@ -6469,10 +6481,6 @@
             <trans-unit id="5212877493927146920" datatype="html" approved="yes">
                 <source>Tutoriels</source>
                 <target state="final">Tutorials</target>
-            </trans-unit>
-            <trans-unit id="5218059928791227805" datatype="html" approved="yes">
-                <source><x id="orders" equiv-text="orders"/> consigne(s) sur <x id="cells" equiv-text="cells"/> case(s)</source>
-                <target state="final"><x id="orders" equiv-text="orders"/> Anweisung(en) auf <x id="cells" equiv-text="cells"/> Feld(ern)</target>
             </trans-unit>
             <trans-unit id="5222230073969796438" datatype="html" approved="yes">
                 <source> Le détail ci-dessous simule le facteur comme en jeu (retiré à chaque nuit). Entre parenthèses : deux simulations séparées à facteur figé au minimum et au maximum, pour isoler le hasard de répartition entre citoyens. </source>
@@ -7698,6 +7706,10 @@
                 <source>Bouclier équipé</source>
                 <target state="final">Schild ausgerüstet</target>
             </trans-unit>
+            <trans-unit id="659289450183154445" datatype="html">
+                <source><x id="cells" equiv-text="cells"/> cases</source>
+                <target state="translated"><x id="cells" equiv-text="cells"/> Feldern</target>
+            </trans-unit>
             <trans-unit id="442015766088287592" datatype="html" approved="yes">
                 <source>Peu courant</source>
                 <target state="final">Ungewöhnlich</target>
@@ -7881,6 +7893,10 @@
             <trans-unit id="3377151606096021511" datatype="html" approved="yes">
                 <source>Simulateur</source>
                 <target state="final">Simulator</target>
+            </trans-unit>
+            <trans-unit id="3379425907352418206" datatype="html">
+                <source><x id="orders" equiv-text="orders_label"/> sur <x id="cells" equiv-text="cells_label"/></source>
+                <target state="translated"><x id="orders" equiv-text="orders_label"/> auf <x id="cells" equiv-text="cells_label"/></target>
             </trans-unit>
             <trans-unit id="33820007719956079" datatype="html">
                 <source>Se cacher plus tôt</source>

@@ -103,7 +103,7 @@
                     <summary>
                         <mat-icon aria-hidden="true">warning</mat-icon>
                         {{ shortages().length }}
-                        <ng-container i18n>objet(s) en manque</ng-container>
+                        <ng-container i18n>{shortages().length, plural, =1 {objet en manque} other {objets en manque}}</ng-container>
                     </summary>
                     <span class="items">
                     @for (shortage of shortages(); track shortage.item_id) {

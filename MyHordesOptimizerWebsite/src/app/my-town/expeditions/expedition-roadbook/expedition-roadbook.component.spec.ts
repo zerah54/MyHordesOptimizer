@@ -156,7 +156,7 @@ describe('ExpeditionRoadbookComponent', (): void => {
         ]);
         expect(fixture.nativeElement.querySelector('li.step .ap mho-icon-ap img')).not.toBeNull();
         // Bob visite une ruine : 1 PA de plus que le tracé.
-        expect(text(fixture.nativeElement.querySelector('.summary'))).toBe('4 PA (3 + 1) · 3 consigne(s) sur 3 case(s)');
+        expect(text(fixture.nativeElement.querySelector('.summary'))).toBe('4 PA (3 + 1) · 3 consignes sur 3 cases');
         expect(text(fixture.nativeElement.querySelector('.off-route-alert'))).toContain('1 consigne n\'est plus sur le tracé.');
     });
 
@@ -194,7 +194,7 @@ describe('ExpeditionRoadbookComponent', (): void => {
         value.citizens[1].orders = [3, 4, 5].map((id: number): ExpeditionOrder => order(id, id, { kind: 'explore', x: 9, y: 7 }));
         render(value, { onlyUser: ALICE.id });
 
-        expect(text(fixture.nativeElement.querySelector('.summary'))).toBe('4 PA (3 + 1) · 2 consigne(s) sur 1 case(s)');
+        expect(text(fixture.nativeElement.querySelector('.summary'))).toBe('4 PA (3 + 1) · 2 consignes sur 1 case');
     });
 
     it('counts the filtered orders on the mini map', (): void => {
@@ -210,7 +210,7 @@ describe('ExpeditionRoadbookComponent', (): void => {
         render(part(null));
 
         expect(steps()).toEqual(['1 [1 ; 0] Bâtiment enseveli 1', '2 [2 ; 0] Hôpital 2', '3 [5 ; -5] 10']);
-        expect(text(fixture.nativeElement.querySelector('.summary'))).toBe('3 consigne(s) sur 3 case(s)');
+        expect(text(fixture.nativeElement.querySelector('.summary'))).toBe('3 consignes sur 3 cases');
         expect(fixture.nativeElement.querySelector('.off-route-alert')).toBeNull();
     });
 
