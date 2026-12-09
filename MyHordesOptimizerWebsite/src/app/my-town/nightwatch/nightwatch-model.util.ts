@@ -310,6 +310,22 @@ function drawnChance(chance: number): number {
     return chance <= 0 ? 0 : Math.ceil(100 * chance) / 100;
 }
 
+/** Chance de survie en pourcentage : plafonnée à [0 ; 100] et brute, comme sur le Camping. */
+export interface SurvivalPercent {
+    bounded: number;
+    raw: number;
+}
+
+/**
+ * Chance de survie affichable d'un risque brut, qui peut sortir de [0 ; 1].
+ * @param risk risque de mort (fraction)
+ * @returns survie plafonnée et brute, au centième
+ */
+export function survivalPercent(risk: number): SurvivalPercent {
+    const raw: number = Math.round((100 - toPercent(risk)) * 100) / 100;
+    return { bounded: Math.min(100, Math.max(0, raw)), raw };
+}
+
 /**
  * Probabilités de la nuit d'un veilleur, dans l'ordre du jeu : mort, puis, s'il survit à un débordement, un seul tirage
  * blessure ou terreur ; le choix sans effet (déjà blessé, déjà terrorisé, Lance-bêtes, Livre zen miniature, Figurine de Chuck) n'est pas redistribué.

@@ -183,49 +183,19 @@ describe('BuildingsComponent', (): void => {
             await fixture.whenStable();
 
             expect(root().querySelector(`.card-panel[data-card="${name}"] ${selector}`)).not.toBeNull();
-            expect(root().querySelectorAll('.card-panel > :not(.panel-alerts)').length).toBe(1);
+            expect(root().querySelectorAll('.card-panel > *').length).toBe(1);
         }
     });
 
-    describe('alertes en haut de la partie ouverte', (): void => {
-        const overcommitted: BuildingPlanContentDTO = {
+    it('alertes : pas de liste au-dessus de la partie ouverte (indicateur, cartes et lignes suffisent)', async (): Promise<void> => {
+        await render({
             ...emptyPlanContent(),
             programs: { banned: [{ buildingId: 1, kind: 'build', mode: 'finish', targetRemaining: 0 }], regular: [] },
             citizens: [{ userId: 1, tasks: [{ kind: 'free', label: 'x', pa: 30 }] }]
-        };
-
-        function alerts(): string[] {
-            return Array.from(root().querySelectorAll('.card-panel .panel-alerts li')).map((item: Element): string => item.textContent?.trim() ?? '');
-        }
-
-        it('seules les alertes de la carte choisie sont listées', async (): Promise<void> => {
-            await render(overcommitted);
-
-            expect(alerts().length).toBe(1);
-            expect(alerts()[0]).toContain('Mur');
-
-            root().querySelector<HTMLButtonElement>('button[data-card="budget"]')?.click();
-            fixture.detectChanges();
-
-            expect(alerts().length).toBe(1);
-            expect(alerts()[0]).toContain('Alice');
         });
 
-        it('sans alerte, pas de liste', async (): Promise<void> => {
-            await render();
-
-            expect(root().querySelector('.panel-alerts')).toBeNull();
-        });
-
-        it('une alerte du programme amène à la ligne concernée', async (): Promise<void> => {
-            await render(overcommitted);
-            const line: HTMLElement = root().querySelector<HTMLElement>('#plan-item-banned-0') as HTMLElement;
-            line.scrollIntoView = vi.fn();
-
-            root().querySelector<HTMLButtonElement>('.panel-alerts button[data-action="alert"]')?.click();
-
-            expect(line.scrollIntoView).toHaveBeenCalled();
-        });
+        expect(root().querySelector('.card-panel [data-action="alert"]')).toBeNull();
+        expect(root().querySelectorAll('.card-panel > *').length).toBe(1);
     });
 
     it('sans proposition : message, ni programme ni chiffres', async (): Promise<void> => {

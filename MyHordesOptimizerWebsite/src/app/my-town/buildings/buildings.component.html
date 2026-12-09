@@ -84,20 +84,6 @@
             <mho-planning-cards [(selected)]="card"/>
 
             <div class="card-panel" cdkScrollable [attr.data-card]="card()">
-                @if (card_alerts().length > 0) {
-                    <ul class="panel-alerts">
-                        @for (alert of card_alerts(); track $index) {
-                            <li>
-                                <mat-icon aria-hidden="true">warning</mat-icon>
-                                @if (anchor(alert); as id) {
-                                    <button type="button" data-action="alert" (click)="scrollTo(id)">{{ alert.text }}</button>
-                                } @else {
-                                    <span>{{ alert.text }}</span>
-                                }
-                            </li>
-                        }
-                    </ul>
-                }
                 @switch (card()) {
                     @case ('program') {
                         <mho-planning-program (choose)="openDrawer($event)"/>

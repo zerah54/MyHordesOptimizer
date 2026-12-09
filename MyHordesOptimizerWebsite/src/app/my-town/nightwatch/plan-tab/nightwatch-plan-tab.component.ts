@@ -21,7 +21,7 @@ import { itemIcon, itemLabel } from '../../buildings/planning/planning-labels.ut
 import { NightwatchStore, NightwatchWatcherRow, SimulationDayView } from '../nightwatch.store';
 import { NightwatchPlanContentDTO } from '../nightwatch.types';
 import { AddableCitizen, addableCitizens, AddableCitizenSort } from '../nightwatch-addable-citizens.util';
-import { toPercent } from '../nightwatch-model.util';
+import { SurvivalPercent, survivalPercent, toPercent } from '../nightwatch-model.util';
 import { StockLine } from '../nightwatch-stock.util';
 import { NightwatchSimulationDayComponent } from '../simulations-tab/day/nightwatch-simulation-day.component';
 import { NightwatchWatcherComponent } from './watcher/nightwatch-watcher.component';
@@ -37,11 +37,12 @@ const SORT_OPTIONS: readonly { value: AddableCitizenSort; label: string }[] = [
     { value: 'risk', label: $localize`Chance de survie` }
 ];
 
-/** Objet attribué en quantité supérieure au disponible. */
+/** Objet attribué en quantité supérieure au disponible, une fois retranché le récupérable. */
 interface Shortage {
     item_id: number;
     label: string;
-    remaining: number;
+    icon: string;
+    missing: number;
 }
 
 /** Objet global pas encore réparti entre les veilleurs. */
@@ -72,11 +73,14 @@ export class NightwatchPlanTabComponent {
 
     /** Ordre choisi pour la liste d'ajout. */
     protected readonly citizen_sort: WritableSignal<AddableCitizenSort> = signal<AddableCitizenSort>('name');
+    /** Clé principale du tri inversée (Z → A, survie croissante). */
+    protected readonly citizen_sort_reversed: WritableSignal<boolean> = signal<boolean>(false);
     protected readonly sort_options: readonly { value: AddableCitizenSort; label: string }[] = SORT_OPTIONS;
 
     /** Citoyens vivants pas encore inscrits comme veilleurs, dans l'ordre choisi. */
     protected readonly addable_citizens: Signal<AddableCitizen[]> = computed((): AddableCitizen[] =>
-        addableCitizens(this.store.state()?.citizens ?? [], this.store.draft()?.watchers ?? [], this.locale, this.store.candidate_risks(), this.citizen_sort()));
+        addableCitizens(this.store.state()?.citizens ?? [], this.store.draft()?.watchers ?? [], this.locale, this.store.candidate_risks(), this.citizen_sort(),
+                        this.citizen_sort_reversed()));
 
     /** Lien vers la page Chantiers, sur le jour affiché et la proposition retenue par la veille. */
     protected readonly buildings_link: Signal<Params> = computed((): Params => {
@@ -84,11 +88,14 @@ export class NightwatchPlanTabComponent {
         return { [DEEP_LINK_PARAMS.day]: this.store.selected_day(), [DEEP_LINK_PARAMS.plan]: plan_id };
     });
 
-    /** Objets attribués en quantité supérieure au disponible (reste à trouver > 0). */
+    /** Objets qui manquent encore une fois comptés les cassés réparables et les formes vides à recharger. */
     protected readonly shortages: Signal<Shortage[]> = computed((): Shortage[] =>
         this.store.stock_lines()
-            .filter((line: StockLine): boolean => line.remaining > 0)
-            .map((line: StockLine): Shortage => ({ item_id: line.item_id, label: itemLabel(this.items(), line.item_id, this.locale), remaining: line.remaining })));
+            .filter((line: StockLine): boolean => line.remaining - line.recoverable > 0)
+            .map((line: StockLine): Shortage => ({
+                item_id: line.item_id, label: itemLabel(this.items(), line.item_id, this.locale), icon: itemIcon(this.items(), line.item_id),
+                missing: line.remaining - line.recoverable
+            })));
 
     /** Stuff global d'une proposition de simulation moins les attributions des veilleurs ; vide hors simulation. */
     protected readonly unassigned_items: Signal<UnassignedItem[]> = computed((): UnassignedItem[] => {
@@ -124,6 +131,8 @@ export class NightwatchPlanTabComponent {
 
     /** Fraction en pourcentage, au centième. */
     protected readonly percent: (fraction: number) => number = toPercent;
+    /** Chance de survie plafonnée d'un risque, dépassement à part. */
+    protected readonly survival: (risk: number) => SurvivalPercent = survivalPercent;
 
     /**
      * Inscrit le citoyen choisi comme veilleur et remet la liste à vide.
@@ -135,6 +144,30 @@ export class NightwatchPlanTabComponent {
             this.store.addWatcher(user_id);
             select.value = null;
         }
+    }
+
+    /**
+     * Choisit l'ordre de la liste d'ajout ; rechoisir l'ordre actif en inverse le sens.
+     * @param {AddableCitizenSort} sort Ordre choisi.
+     */
+    protected selectSort(sort: AddableCitizenSort): void {
+        if (this.citizen_sort() === sort) {
+            this.citizen_sort_reversed.update((reversed: boolean): boolean => !reversed);
+        } else {
+            this.citizen_sort.set(sort);
+            this.citizen_sort_reversed.set(false);
+        }
+    }
+
+    /**
+     * Flèche du sens affiché, comme les en-têtes de tableau : montante = croissant (A → Z, survie croissante).
+     * @param {AddableCitizenSort} sort Ordre actif.
+     * @returns {string} Icône.
+     */
+    protected sortArrow(sort: AddableCitizenSort): string {
+        // Risque croissant par défaut = survie décroissante.
+        const ascending: boolean = (sort === 'risk') === this.citizen_sort_reversed();
+        return ascending ? 'arrow_upward' : 'arrow_downward';
     }
 
     /**

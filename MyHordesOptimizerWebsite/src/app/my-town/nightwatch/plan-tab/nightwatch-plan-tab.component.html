@@ -48,28 +48,46 @@
                            [disabled]="!store.can_edit()"
                            #attack
                            [placeholder]="store.estimated_attack() === null ? '' : '' + store.estimated_attack()" (change)="setAttack(attack.value)">
+                    @if (store.estimated_attack() !== null) {
+                        <mat-hint>
+                            <ng-container i18n>Estimée :</ng-container>
+                            {{ store.estimated_attack() }}
+                        </mat-hint>
+                    }
                 </mat-form-field>
             }
-            @if (store.building_plans_of_day().length > 0) {
-                <mat-form-field class="building-plan" appearance="outline" subscriptSizing="dynamic">
-                    <mat-label i18n>Proposition de chantiers retenue</mat-label>
-                    <mat-select data-field="building-plan" [value]="store.planned_buildings()?.plan_id ?? null" [disabled]="!store.can_edit()"
-                                (selectionChange)="store.setBuildingPlan($event.value)">
-                        @for (building_plan of store.building_plans_of_day(); track building_plan.id) {
-                            <mat-option [value]="building_plan.id">
-                                @if (building_plan.isEffective) {
-                                    <mat-icon class="effective" i18n-aria-label aria-label="Proposition effective du jour">star</mat-icon>
+            <div class="buildings">
+                @if (store.building_plans_of_day().length > 0) {
+                    <mat-form-field class="building-plan" appearance="outline" subscriptSizing="dynamic">
+                        <mat-label i18n>Proposition de chantiers retenue</mat-label>
+                        <mat-select data-field="building-plan" [value]="store.planned_buildings()?.plan_id ?? null" [disabled]="!store.can_edit()"
+                                    (selectionChange)="store.setBuildingPlan($event.value)" #building_plan_select>
+                            <mat-select-trigger>
+                                @for (building_plan of store.building_plans_of_day(); track building_plan.id) {
+                                    @if (building_plan.id === building_plan_select.value) {
+                                        @if (building_plan.isEffective) {
+                                            <mat-icon class="effective" i18n-aria-label aria-label="Proposition effective du jour">star</mat-icon>
+                                        }
+                                        {{ building_plan.name }}
+                                    }
                                 }
-                                {{ building_plan.name }}
-                            </mat-option>
-                        }
-                    </mat-select>
-                </mat-form-field>
-            }
-            <a mat-stroked-button data-action="open-buildings" routerLink="../buildings" [queryParams]="buildings_link()">
-                <mat-icon>construction</mat-icon>
-                <ng-container i18n>Voir les chantiers du jour</ng-container>
-            </a>
+                            </mat-select-trigger>
+                            @for (building_plan of store.building_plans_of_day(); track building_plan.id) {
+                                <mat-option [value]="building_plan.id">
+                                    @if (building_plan.isEffective) {
+                                        <mat-icon class="effective" i18n-aria-label aria-label="Proposition effective du jour">star</mat-icon>
+                                    }
+                                    {{ building_plan.name }}
+                                </mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                }
+                <a mat-icon-button data-action="open-buildings" routerLink="../buildings" [queryParams]="buildings_link()"
+                   i18n-matTooltip matTooltip="Voir les chantiers du jour" i18n-aria-label aria-label="Voir les chantiers du jour">
+                    <mat-icon>construction</mat-icon>
+                </a>
+            </div>
         </section>
 
         @if (store.over_cap()) {
@@ -79,12 +97,26 @@
             </p>
         }
 
-        @for (shortage of shortages(); track shortage.item_id) {
-            <p class="alert" role="alert" data-alert="insufficient-stock">
-                <mat-icon aria-hidden="true">warning</mat-icon>
-                <span><ng-container i18n>Quantité attribuée supérieure au disponible :</ng-container>
-                    {{ shortage.label }} ({{ shortage.remaining }})</span>
-            </p>
+        @if (shortages().length > 0) {
+            <div role="alert" data-alert="insufficient-stock">
+                <details class="alert shortages">
+                    <summary>
+                        <mat-icon aria-hidden="true">warning</mat-icon>
+                        {{ shortages().length }}
+                        <ng-container i18n>objet(s) en manque</ng-container>
+                    </summary>
+                    <span class="items">
+                    @for (shortage of shortages(); track shortage.item_id) {
+                        <span class="item" [attr.data-shortage]="shortage.item_id" [matTooltip]="shortage.label">
+                            @if (shortage.icon !== '') {
+                                <img [src]="shortage.icon" [alt]="shortage.label">
+                            }
+                            {{ shortage.missing }}
+                        </span>
+                    }
+                </span>
+                </details>
+            </div>
         }
 
         @if (unassigned_items().length > 0) {
@@ -117,20 +149,24 @@
                         }
                         {{ citizen.name }}
                         @if (citizen.risk !== null) {
-                            <span class="risk">{{ percent(citizen.risk) }} %</span>
+                            @let candidate_survival = survival(citizen.risk);
+                            <span class="risk">{{ candidate_survival.bounded }} %@if (candidate_survival.raw !== candidate_survival.bounded) {
+                                ({{ candidate_survival.raw }} %)
+                            }</span>
                         }
                     </mat-option>
                 }
             </mat-select>
+            <!-- Sans stopPropagation, le clic remonte au champ, qui ouvre la liste. -->
             <button mat-icon-button matSuffix type="button" data-action="sort-citizens" [matMenuTriggerFor]="sortMenu" [disabled]="!store.can_edit()"
-                    i18n-aria-label aria-label="Trier les citoyens" i18n-matTooltip matTooltip="Trier les citoyens">
+                    i18n-aria-label aria-label="Trier les citoyens" i18n-matTooltip matTooltip="Trier les citoyens" (click)="$event.stopPropagation()">
                 <mat-icon>sort</mat-icon>
             </button>
         </mat-form-field>
         <mat-menu #sortMenu="matMenu">
             @for (option of sort_options; track option.value) {
-                <button mat-menu-item type="button" [attr.data-sort]="option.value" (click)="citizen_sort.set(option.value)">
-                    <mat-icon>{{ citizen_sort() === option.value ? 'check' : '' }}</mat-icon>
+                <button mat-menu-item type="button" [attr.data-sort]="option.value" (click)="selectSort(option.value)">
+                    <mat-icon>{{ citizen_sort() === option.value ? sortArrow(option.value) : '' }}</mat-icon>
                     <span>{{ option.label }}</span>
                 </button>
             }

@@ -23,6 +23,8 @@ export interface NightwatchItemDefDTO {
     watchImpact: number;
     cumulative: boolean;
     source: NightwatchSource;
+    /** Formes vides qui redonnent cet objet une fois rechargées ; absent tant que l'API n'est pas à jour. */
+    emptyIdItems?: number[];
 }
 
 /** Bonus de défense d'un chantier sur des objets : `défense = floor(défense * (1 + factor))`. */

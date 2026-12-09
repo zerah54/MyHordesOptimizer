@@ -18,8 +18,8 @@ import { NightwatchStore, NightwatchWatcherRow } from '../../nightwatch.store';
 import { NightwatchItemDefDTO, NightwatchPlanContentDTO, NightwatchWatcherDTO } from '../../nightwatch.types';
 import { bagItems, bagItemUids, bagUsed } from '../../nightwatch-bag.util';
 import { HEAVY_TOLERANCE, heavySlotsLeft, isHeavy } from '../../nightwatch-heavy.util';
+import { SurvivalPercent, survivalPercent, toPercent, WatcherAlert } from '../../nightwatch-model.util';
 import { STRAPPED_SHIELD_KEY } from '../../nightwatch-status-chain.util';
-import { toPercent, WatcherAlert } from '../../nightwatch-model.util';
 import { NightwatchStatusesComponent } from '../../statuses/nightwatch-statuses.component';
 
 /** Boucliers du Gardien : objets de métier, réglés par le choix en main / sanglé et jamais attribués. */
@@ -130,6 +130,8 @@ export class NightwatchWatcherComponent {
 
     /** Fraction en pourcentage, au centième. */
     protected readonly percent: (fraction: number) => number = toPercent;
+    /** Chance de survie plafonnée, et brute si elle sort du plafond. */
+    protected readonly survival: Signal<SurvivalPercent> = computed((): SurvivalPercent => survivalPercent(this.row().risk));
 
     /** Colle le stuff copié ; avertit s'il dépasse les encombrants que le sac accepte normalement. */
     protected pasteItems(): void {

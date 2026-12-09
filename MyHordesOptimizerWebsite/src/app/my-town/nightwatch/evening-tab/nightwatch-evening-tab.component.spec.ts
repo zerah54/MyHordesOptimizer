@@ -65,15 +65,21 @@ describe('NightwatchEveningTabComponent', (): void => {
         TestBed.resetTestingModule();
     });
 
-    it('veilleur sans la portière prévue : à contacter, objet manquant, risque réel au-dessus du prévu', async (): Promise<void> => {
+    it('veilleur sans la portière prévue : à contacter, objet manquant, survie réelle sous la prévue', async (): Promise<void> => {
         await render([gap({ missing_items: { 5: 1 }, real_risk: 0.3, planned_risk: 0.0833, tier_real: 't30', to_contact: true })]);
 
         const row: HTMLElement = root().querySelector('tr[data-user="1"]') as HTMLElement;
         expect(row.querySelector('[data-field="to-contact"]')).not.toBeNull();
         expect((row.querySelector('[data-field="missing-items"]')?.textContent ?? '')).toContain('Portière');
-        expect((row.querySelector('[data-field="risk"]')?.textContent ?? '')).toContain('8.33');
-        expect((row.querySelector('[data-field="risk"]')?.textContent ?? '')).toContain('30');
+        expect((row.querySelector('[data-field="survival"]')?.textContent ?? '').replace(/\s+/g, ' ').trim()).toBe('91.67 % / 70 %');
         expect(row.textContent).toContain('Alice');
+    });
+
+    it('survie prévue / réelle plafonnée à 100 %, valeur brute entre parenthèses', async (): Promise<void> => {
+        await render([gap({ planned_risk: -0.05, real_risk: 0.08 })]);
+
+        const row: HTMLElement = root().querySelector('tr[data-user="1"]') as HTMLElement;
+        expect((row.querySelector('[data-field="survival"]')?.textContent ?? '').replace(/\s+/g, ' ').trim()).toBe('100 % (105 %) / 92 %');
     });
 
     it('sacs prévu et réel côte à côte : le réel compte aussi les objets hors veille', async (): Promise<void> => {

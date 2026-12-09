@@ -4,16 +4,16 @@ import { Observable, of, throwError } from 'rxjs';
 
 import { ApiService } from '../../../_abstract_model/services/api.service';
 import { Item } from '../../../_abstract_model/types/item.class';
-import { StockLine } from '../nightwatch-stock.util';
 import { NightwatchStore } from '../nightwatch.store';
 import { createFakeNightwatchStore, FakeNightwatchStore } from '../nightwatch.store.fake';
+import { StockLine } from '../nightwatch-stock.util';
 import { BuildingNeeds } from './building-needs.service';
 import { NightwatchStockTabComponent } from './nightwatch-stock-tab.component';
 
 function line(overrides: Partial<StockLine> = {}): StockLine {
     return {
         item_id: 5, need: 6, in_bag: 1, in_chests: 2, in_bank: 1, in_desert: 0, manual: 0, broken_in_town: 0,
-        available_in_town: 4, remaining: 2, stale_chest: false, unknown_age: false, oldest_chest_update: null, ...overrides
+        available_in_town: 4, remaining: 2, recoverable: 0, stale_chest: false, unknown_age: false, oldest_chest_update: null, ...overrides
     };
 }
 

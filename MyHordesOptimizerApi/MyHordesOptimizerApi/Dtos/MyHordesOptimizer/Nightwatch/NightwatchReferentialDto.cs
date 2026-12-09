@@ -75,6 +75,8 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Nightwatch
         /// <summary>Fraction retranchée au risque (négatif = pénalité).</summary>
         public double WatchImpact { get; set; }
         public bool Cumulative { get; set; }
+        /// <summary>Formes vides qui redonnent cet objet une fois rechargées ; vide si aucune.</summary>
+        public List<int> EmptyIdItems { get; set; } = new();
         /// <summary>game | excel</summary>
         public string Source { get; set; } = "";
     }

@@ -39,4 +39,15 @@ describe('addableCitizens', (): void => {
         expect(addableCitizens(citizens, enrolled, 'fr', risks, 'name').map((candidate: AddableCitizen): string => candidate.name))
             .toEqual(['alice', 'Bob', 'Chloé']);
     });
+
+    it('ordre inversé : clé principale inversée, inconnus toujours en dernier, départage par nom toujours croissant', (): void => {
+        const risks: ReadonlyMap<number, number> = new Map<number, number>([[1, 0.08], [2, 0.28], [3, 0.08]]);
+        const by_risk: AddableCitizen[] = addableCitizens([...citizens, citizen(5, 'Aaron')], enrolled, 'fr', risks, 'risk', true);
+        expect(by_risk.map((candidate: AddableCitizen): string => candidate.name)).toEqual(['alice', 'Bob', 'Chloé', 'Aaron']);
+        expect(addableCitizens(citizens, enrolled, 'fr', risks, 'name', true).map((candidate: AddableCitizen): string => candidate.name))
+            .toEqual(['Chloé', 'Bob', 'alice']);
+        const by_job: AddableCitizen[] = addableCitizens(
+            [citizen(1, 'Chloé', 'shield'), citizen(2, 'alice'), citizen(3, 'Bob', 'shield'), citizen(5, 'Aaron', 'tamer')], [], 'fr', risks, 'job', true);
+        expect(by_job.map((candidate: AddableCitizen): string => candidate.name)).toEqual(['Bob', 'Chloé', 'Aaron', 'alice']);
+    });
 });

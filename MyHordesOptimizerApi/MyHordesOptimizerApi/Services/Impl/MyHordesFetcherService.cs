@@ -1622,7 +1622,24 @@ namespace MyHordesOptimizerApi.Services.Impl
         {
             var idItemByUid = DbContext.Items.Where(item => item.Uid != null).Select(item => new { item.Uid, item.IdItem })
                 .ToDictionary(item => item.Uid!, item => item.IdItem);
-            return Nightwatch.NightwatchReferentialMapper.Map(MyHordesCodeRepository.GetNightwatchReferential(), idItemByUid);
+            return Nightwatch.NightwatchReferentialMapper.Map(MyHordesCodeRepository.GetNightwatchReferential(), idItemByUid, BuildEmptyUidsByUid());
+        }
+
+        /// <summary>Formes vides par uid d'objet rechargé ; vide (et journalisé) si la dérivation échoue.</summary>
+        private IReadOnlyDictionary<string, IReadOnlyCollection<string>> BuildEmptyUidsByUid()
+        {
+            try
+            {
+                var catalog = GetItems(null).ToList();
+                return Nightwatch.NightwatchReferentialMapper.InvertReloadRecipes(
+                    ItemReloadRecipesResolver.Build(catalog, GetActionsByName(), GetMetaResultsByName(),
+                        _resultGroupsCache ??= MyHordesCodeRepository.GetResultGroups()));
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "GetNightwatchReferential : échec de la dérivation des formes vides, listes vides");
+                return new Dictionary<string, IReadOnlyCollection<string>>();
+            }
         }
 
         public Dictionary<string, BuildingUpgradeCodeModel> GetBuildingUpgrades()

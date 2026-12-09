@@ -1,5 +1,5 @@
 import { BuildingPlanContentDTO, BuildingPlanDTO, emptyPlanContent, PlanItemDTO } from '../buildings/planning/plan.types';
-import { PlannedBuildings, plannedBuildings, RealBuildings } from './nightwatch-planned-buildings.util';
+import { PlannedBuildings, plannedBuildings, RealBuildings, watchableDays } from './nightwatch-planned-buildings.util';
 
 const TODAY: number = 10;
 const UIDS: ReadonlyMap<number, string> = new Map<number, string>([[1, 'animal_shop'], [2, 'small_round_path_#00'], [3, 'small_pyre_#00'], [4, 'wall']]);
@@ -53,5 +53,18 @@ describe('plannedBuildings', (): void => {
 
     it('jour passé : inconnu', (): void => {
         expect(run([plan(TODAY)], TODAY - 1)).toBeNull();
+    });
+});
+
+describe('watchableDays', (): void => {
+    const DAYS: number[] = [7, 8, 9, 10, 11];
+
+    it('Chemin de ronde construit : tous les jours (jour de construction inconnu)', (): void => {
+        expect(watchableDays(DAYS, TODAY, ['small_round_path_#00'], [], TODAY)).toEqual(DAYS);
+    });
+
+    it('Chemin de ronde absent : jours passés masqués, sauf ceux qui ont une proposition et le jour affiché', (): void => {
+        expect(watchableDays(DAYS, TODAY, ['wall'], [], TODAY)).toEqual([10, 11]);
+        expect(watchableDays(DAYS, TODAY, ['wall'], [8], 7)).toEqual([7, 8, 10, 11]);
     });
 });

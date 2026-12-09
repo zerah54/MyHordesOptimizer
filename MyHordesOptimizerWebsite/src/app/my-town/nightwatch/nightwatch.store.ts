@@ -42,6 +42,7 @@ import {
     NightwatchWatcherDTO
 } from './nightwatch.types';
 import { NightwatchAttackService } from './nightwatch-attack.service';
+import { carriesDiscourse, DISCOURSE_UID, GUARDIAN_SHIELD_UID } from './nightwatch-bag.util';
 import { compareTotals, compareWatchers, WatcherGap } from './nightwatch-compare.util';
 import {
     buildingFlags,
@@ -62,7 +63,6 @@ import {
     WatchOutcome,
     watchOutcome
 } from './nightwatch-model.util';
-import { carriesDiscourse, DISCOURSE_UID, GUARDIAN_SHIELD_UID } from './nightwatch-bag.util';
 import { defaultPlanName } from './nightwatch-plan-name';
 import { PlannedBuildings, plannedBuildings, RealBuildings } from './nightwatch-planned-buildings.util';
 import {
@@ -650,7 +650,7 @@ export class NightwatchStore {
             sources.bags_broken[citizen.userId] = citizen.bagBroken;
             sources.chests.push(<ChestStock>{ user_id: citizen.userId, items: citizen.chest, items_broken: citizen.chestBroken, updated_at: citizen.chestUpdatedAt ?? null });
         }
-        return computeStock(this.planned(), sources, new Date(), STALE_CHEST_HOURS);
+        return computeStock(this.planned(), sources, new Date(), STALE_CHEST_HOURS, this._referential()?.items ?? {});
     });
 
     /** Attaque de chaque jour lu : la surcharge de la (première) proposition de Chantiers effective du jour l'emporte sur l'attaque lue. */

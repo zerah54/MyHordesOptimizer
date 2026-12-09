@@ -25,8 +25,41 @@
         }
 
         .attack {
-            align-self: center;
+            align-self: flex-start;
             width: 14rem;
+        }
+
+        .buildings {
+            display: flex;
+            align-items: center;
+            align-self: flex-start;
+            gap: 0.25em;
+
+            .effective {
+                vertical-align: middle;
+            }
+        }
+    }
+
+    .shortages {
+        display: block;
+
+        summary {
+            display: flex;
+            align-items: center;
+            gap: 0.4em;
+            cursor: pointer;
+        }
+
+        .items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25em 1em;
+            margin-top: 0.25em;
+        }
+
+        img {
+            vertical-align: middle;
         }
     }
 

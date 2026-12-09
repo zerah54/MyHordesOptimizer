@@ -75,6 +75,12 @@
 
         .value {
             font-size: 1.15em;
+
+            .raw {
+                font-size: 0.8em;
+                font-weight: normal;
+                opacity: 0.75;
+            }
         }
     }
 

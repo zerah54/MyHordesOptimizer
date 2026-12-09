@@ -57,9 +57,14 @@
                     <span class="title" i18n>Défense</span>
                     <strong class="value">{{ row().defense }}</strong>
                 </div>
-                <div class="stat" data-field="risk">
-                    <span class="title" i18n>Risque</span>
-                    <strong class="value">{{ percent(row().risk) }} %</strong>
+                <div class="stat" data-field="survival">
+                    <span class="title" i18n>Survie</span>
+                    <strong class="value">
+                        {{ survival().bounded }} %
+                        @if (survival().raw !== survival().bounded) {
+                            <span class="raw">({{ survival().raw }} %)</span>
+                        }
+                    </strong>
                 </div>
                 <div class="stat" data-field="wound">
                     <span class="title" i18n>Blessure</span>

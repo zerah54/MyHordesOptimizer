@@ -22,6 +22,7 @@ import {
     NightwatchStateDTO,
     NightwatchWatcherDTO
 } from '../nightwatch.types';
+import { StockLine } from '../nightwatch-stock.util';
 import { NightwatchSimulationDayComponent } from '../simulations-tab/day/nightwatch-simulation-day.component';
 import { NightwatchPlanTabComponent } from './nightwatch-plan-tab.component';
 
@@ -97,7 +98,7 @@ describe('NightwatchPlanTabComponent', (): void => {
 
         expect(control('[data-watcher="1"]').textContent).toContain('Alice');
         expect(control('[data-field="defense"]').textContent).toContain('25');
-        expect(control('[data-field="risk"]').textContent).toContain('12');
+        expect(control('[data-field="survival"]').textContent?.replace(/\s+/g, ' ').trim()).toBe('Survie 88 %');
         expect(control('[data-field="tier"]').textContent).toContain('vous vous sentez invincible');
     });
 
@@ -145,6 +146,14 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(fake.actions.addWatcher).toHaveBeenCalledWith(3);
     });
 
+    it('survie plafonnée à 100 % avec la valeur brute entre parenthèses', async (): Promise<void> => {
+        await render((f: FakeNightwatchStore): void => {
+            f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 0, statuses: [], defense: 25, risk: -0.07, tier: 'certain', alerts: [], outcome: NO_WATCH_OUTCOME }]);
+        });
+
+        expect(control('[data-field="survival"]').textContent?.replace(/\s+/g, ' ').trim()).toBe('Survie 100 % (107 %)');
+    });
+
     it('liste d’ajout : alphabétique par défaut, triable par chance de survie depuis le menu', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => f.candidate_risks.set(new Map<number, number>([[2, 0.28], [3, 0.08]])));
         const labels: () => Promise<string[]> = async (): Promise<string[]> => {
@@ -156,16 +165,22 @@ describe('NightwatchPlanTabComponent', (): void => {
             await fixture.whenStable();
             return texts;
         };
-        expect(await labels()).toEqual(['Bob 28 %', 'Chloé 8 %']);
+        expect(await labels()).toEqual(['Bob 72 %', 'Chloé 92 %']);
 
-        control<HTMLButtonElement>('button[data-action="sort-citizens"]').click();
-        fixture.detectChanges();
-        await fixture.whenStable();
-        document.querySelector<HTMLButtonElement>('button[data-sort="risk"]')?.click();
-        fixture.detectChanges();
-        await fixture.whenStable();
+        const sortBy: (sort: string) => Promise<void> = async (sort: string): Promise<void> => {
+            control<HTMLButtonElement>('button[data-action="sort-citizens"]').click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(document.querySelector('mat-option'), 'le bouton de tri n’ouvre pas la liste').toBeNull();
+            document.querySelector<HTMLButtonElement>(`button[data-sort="${sort}"]`)?.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+        };
+        await sortBy('risk');
+        expect(await labels()).toEqual(['Chloé 92 %', 'Bob 72 %']);
 
-        expect(await labels()).toEqual(['Chloé 8 %', 'Bob 28 %']);
+        await sortBy('risk');
+        expect(await labels()).toEqual(['Bob 72 %', 'Chloé 92 %']);
     });
 
     it('affiche le métier des citoyens proposés', async (): Promise<void> => {
@@ -200,6 +215,7 @@ describe('NightwatchPlanTabComponent', (): void => {
         });
         const select: HTMLElement = control<HTMLElement>('mat-select[data-field="building-plan"]');
         expect(select.textContent).toContain('Chantiers A');
+        expect(select.querySelector('.mat-mdc-select-value mat-icon.effective'), 'étoile visible champ fermé').not.toBeNull();
 
         await pick(select, /Chantiers B/);
 
@@ -429,6 +445,7 @@ describe('NightwatchPlanTabComponent', (): void => {
         await render((store: FakeNightwatchStore): void => store.estimated_attack.set(1800));
 
         expect(control<HTMLInputElement>('input[data-field="attack-override"]').placeholder).toBe('1800');
+        expect(root().querySelector('.attack mat-hint')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Estimée : 1800');
         expect(root().querySelector('.attack mat-label')?.textContent).toContain('vide = estimée');
         expect(root().querySelector('.attack mat-label')?.textContent).not.toContain('(théorique)');
     });
@@ -496,15 +513,18 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(margin).not.toContain('999');
     });
 
-    it('quantité attribuée supérieure au disponible : alerte unique nommant l\'objet', async (): Promise<void> => {
+    it('manques de stock : une seule ligne compacte, sans les manques récupérables, détail dépliable', async (): Promise<void> => {
+        const base: StockLine = { item_id: 0, need: 4, in_bag: 0, in_chests: 0, in_bank: 0, in_desert: 0, manual: 0, broken_in_town: 0, available_in_town: 0, remaining: 0,
+                                  recoverable: 0, stale_chest: false, unknown_age: false, oldest_chest_update: null };
         await render((f: FakeNightwatchStore): void => {
-            f.stock_lines.set([{ item_id: 5, need: 4, in_bag: 1, in_chests: 0, in_bank: 0, in_desert: 0, manual: 0, broken_in_town: 0, available_in_town: 1, remaining: 3, stale_chest: false, unknown_age: false, oldest_chest_update: null },
-                               { item_id: 6, need: 1, in_bag: 1, in_chests: 0, in_bank: 0, in_desert: 0, manual: 0, broken_in_town: 0, available_in_town: 1, remaining: 0, stale_chest: false, unknown_age: false, oldest_chest_update: null }]);
+            f.stock_lines.set([{ ...base, item_id: 5, remaining: 3, recoverable: 1 }, { ...base, item_id: 6, remaining: 2, recoverable: 2 }, { ...base, item_id: 7, remaining: 0 }]);
         });
 
         const alerts: NodeListOf<Element> = root().querySelectorAll('[data-alert="insufficient-stock"]');
         expect(alerts.length).toBe(1);
-        expect(alerts[0].textContent).toMatch(/Bois|Wood/);
+        expect(alerts[0].querySelector('summary')?.textContent?.replace(/\s+/g, ' ')).toContain('1 objet(s) en manque');
+        expect(alerts[0].querySelectorAll('[data-shortage]').length).toBe(1);
+        expect(alerts[0].querySelector('[data-shortage="5"]')?.textContent?.trim()).toBe('2');
     });
 
     it('stock suffisant : pas d\'alerte de quantité', async (): Promise<void> => {

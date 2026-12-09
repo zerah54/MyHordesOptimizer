@@ -42,6 +42,32 @@ describe('nightwatch-stock.util', () => {
             expect(l.remaining).toBe(0);
         });
 
+        it('récupérable : cassés réparables et formes vides, chaque forme vide comptée une seule fois', () => {
+            const defs: Record<number, Partial<NightwatchItemDefDTO>> = {
+                10: { usage: 'repair', emptyIdItems: [] },
+                11: { usage: 'single', emptyIdItems: [] },
+                20: { usage: 'recharge', emptyIdItems: [29] },
+                21: { usage: 'recharge', emptyIdItems: [29] }
+            };
+            const lines: StockLine[] = computeStock(
+                [{ user_id: 1, items: { 10: 3, 11: 2, 20: 2, 21: 2 } }],
+                sources({
+                    bank: { 10: 2, 11: 2, 29: 1 }, bank_broken: { 10: 2, 11: 2 },
+                    bags: { 1: { 29: 1 } }, chests: [chest(2, { 29: 1 }, FRESH)]
+                }),
+                NOW, STALE_HOURS, defs as Record<number, NightwatchItemDefDTO>);
+            expect(line(lines, 10).recoverable, 'réparable cassé').toBe(2);
+            expect(line(lines, 10).remaining, 'reste inchangé').toBe(3);
+            expect(line(lines, 11).recoverable, 'non réparable').toBe(0);
+            expect(line(lines, 20).recoverable, '3 vides en ville').toBe(2);
+            expect(line(lines, 21).recoverable, '1 vide restant').toBe(1);
+        });
+
+        it('récupérable : nul sans référentiel', () => {
+            expect(line(computeStock([{ user_id: 1, items: { 10: 2 } }], sources({ bank: { 10: 2 }, bank_broken: { 10: 2 } }), NOW, STALE_HOURS), 10).recoverable)
+                .toBe(0);
+        });
+
         it('le désert seul ne couvre rien mais est rapporté', () => {
             const l: StockLine = line(computeStock(
                 [{ user_id: 1, items: { 10: 2 } }], sources({ desert: { 10: 5 } }), NOW, STALE_HOURS), 10);

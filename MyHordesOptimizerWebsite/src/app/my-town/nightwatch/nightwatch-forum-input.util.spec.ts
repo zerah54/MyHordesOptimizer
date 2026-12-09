@@ -8,7 +8,7 @@ function itemDef(usage: NightwatchItemDefDTO['usage']): NightwatchItemDefDTO {
 }
 
 function stockLine(item_id: number, need: number): StockLine {
-    return { item_id, need, in_bag: 0, in_chests: 0, in_bank: 0, in_desert: 0, manual: 0, broken_in_town: 0, available_in_town: 0, remaining: 0, stale_chest: false, unknown_age: false, oldest_chest_update: null };
+    return { item_id, need, in_bag: 0, in_chests: 0, in_bank: 0, in_desert: 0, manual: 0, broken_in_town: 0, available_in_town: 0, remaining: 0, recoverable: 0, stale_chest: false, unknown_age: false, oldest_chest_update: null };
 }
 
 function sources(overrides: Partial<ForumInputSources> = {}): ForumInputSources {

@@ -32,6 +32,8 @@ export interface StockLine {
     broken_in_town: number;
     available_in_town: number;
     remaining: number;
+    /** Part du reste récupérable : cassés réparables et formes vides à recharger (sac du veilleur, coffres, banque). */
+    recoverable: number;
     stale_chest: boolean;
     unknown_age: boolean;
     /** Mise à jour la plus ancienne (date ISO) des coffres qui contribuent ; `null` si aucune date n'est connue. */
@@ -63,14 +65,17 @@ function intact(total: number | undefined, broken: number | undefined): number {
  * @param sources sources d'objets de la ville
  * @param now date courante
  * @param stale_after_hours âge (heures) au-delà duquel un coffre est périmé
+ * @param defs objets du référentiel de veille, pour le récupérable
  * @returns une ligne par objet requis, triée par identifiant
  */
 export function computeStock(
-    watchers: ReadonlyArray<{ user_id: number; items: Record<number, number> }>,
+    watchers: readonly { user_id: number; items: Record<number, number> }[],
     sources: StockSources,
     now: Date,
-    stale_after_hours: number
+    stale_after_hours: number,
+    defs: Readonly<Record<number, NightwatchItemDefDTO>> = {}
 ): StockLine[] {
+    const empty_pool: Map<number, number> = emptyFormsPool(watchers, sources, defs);
     const needs: Map<number, number> = new Map<number, number>();
     const in_bag: Map<number, number> = new Map<number, number>();
     const broken_bag: Map<number, number> = new Map<number, number>();
@@ -123,6 +128,14 @@ export function computeStock(
         const bank: number = intact(sources.bank[id], sources.bank_broken[id]);
         const manual: number = Math.max(0, sources.manual[id] ?? 0);
         const available: number = bag + in_chests + bank + manual;
+        const remaining: number = Math.max(0, need - available);
+        const broken_in_town: number = (broken_bag.get(id) ?? 0) + broken_chests + Math.min(sources.bank[id] ?? 0, sources.bank_broken[id] ?? 0);
+        let recoverable: number = defs[id]?.usage === 'repair' ? Math.min(remaining, broken_in_town) : 0;
+        for (const empty_id of defs[id]?.usage === 'recharge' ? defs[id].emptyIdItems ?? [] : []) {
+            const taken: number = Math.min(remaining - recoverable, empty_pool.get(empty_id) ?? 0);
+            empty_pool.set(empty_id, (empty_pool.get(empty_id) ?? 0) - taken);
+            recoverable += taken;
+        }
         lines.push({
             item_id: id,
             need,
@@ -131,16 +144,39 @@ export function computeStock(
             in_bank: bank,
             in_desert: intact(sources.desert[id], sources.desert_broken[id]),
             manual,
-            broken_in_town: (broken_bag.get(id) ?? 0) + broken_chests
-                + Math.min(sources.bank[id] ?? 0, sources.bank_broken[id] ?? 0),
+            broken_in_town,
             available_in_town: available,
-            remaining: Math.max(0, need - available),
+            remaining,
+            recoverable,
             stale_chest,
             unknown_age,
             oldest_chest_update
         });
     }
     return lines;
+}
+
+/**
+ * Formes vides intactes disponibles pour recharger : sacs des veilleurs du plan, coffres, banque ; partagées entre les objets qu'elles redonnent.
+ * @param watchers veilleurs du plan
+ * @param sources sources d'objets de la ville
+ * @param defs objets du référentiel de veille
+ * @returns unités par forme vide
+ */
+function emptyFormsPool(watchers: readonly { user_id: number }[], sources: StockSources, defs: Readonly<Record<number, NightwatchItemDefDTO>>): Map<number, number> {
+    const pool: Map<number, number> = new Map<number, number>();
+    const empty_ids: Set<number> = new Set<number>(Object.values(defs).flatMap((def: NightwatchItemDefDTO): number[] => def.usage === 'recharge' ? def.emptyIdItems ?? [] : []));
+    for (const id of empty_ids) {
+        let units: number = intact(sources.bank[id], sources.bank_broken[id]);
+        for (const watcher of watchers) {
+            units += intact(sources.bags[watcher.user_id]?.[id], sources.bags_broken[watcher.user_id]?.[id]);
+        }
+        for (const chest of sources.chests) {
+            units += intact(chest.items[id], chest.items_broken[id]);
+        }
+        pool.set(id, units);
+    }
+    return pool;
 }
 
 /**

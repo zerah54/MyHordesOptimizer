@@ -32,7 +32,7 @@
 
     @if (selectedSimulation() !== null) {
         <div class="row">
-            <mho-day-selector [days]="store.days()" [value]="store.selected_day()" [today]="store.current_day"
+            <mho-day-selector [days]="selectable_days()" [value]="store.selected_day()" [today]="store.current_day"
                               (valueChange)="selectDay($event)"></mho-day-selector>
 
             @if (store.can_write() && store.selected_plan() !== null) {

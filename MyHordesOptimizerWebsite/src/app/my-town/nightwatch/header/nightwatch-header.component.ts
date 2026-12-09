@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,7 +14,8 @@ import {
     PlanningCopyDayDialogResult
 } from '../../buildings/planning/copy-day-dialog/planning-copy-day-dialog.component';
 import { NightwatchStore } from '../nightwatch.store';
-import { NightwatchSimulationDTO } from '../nightwatch.types';
+import { NightwatchPlanDTO, NightwatchSimulationDTO } from '../nightwatch.types';
+import { watchableDays } from '../nightwatch-planned-buildings.util';
 import {
     NightwatchSimulationDialogComponent,
     NightwatchSimulationDialogData,
@@ -35,6 +36,14 @@ const material_modules: Imports = [MatButtonModule, MatDialogModule, MatIconModu
 export class NightwatchHeaderComponent {
 
     protected readonly store: NightwatchStore = inject(NightwatchStore);
+
+    /** Jours du sélecteur : sans Chemin de ronde, les jours passés sans veilleur prévu sont masqués. */
+    protected readonly selectable_days: Signal<number[]> = computed((): number[] => {
+        const planned_days: number[] = this.store.plans()
+            .filter((plan: NightwatchPlanDTO): boolean => plan.simulationId === this.store.selected_simulation_id() && plan.content.watchers.length > 0)
+            .map((plan: NightwatchPlanDTO): number => plan.day);
+        return watchableDays(this.store.days(), this.store.current_day, this.store.state()?.builtBuildingUids ?? [], planned_days, this.store.selected_day());
+    });
 
     private readonly dialog: MatDialog = inject(MatDialog);
 

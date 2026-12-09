@@ -11,14 +11,14 @@ import { ApiService } from '../../../_abstract_model/services/api.service';
 import { Imports } from '../../../_abstract_model/types/_types';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { displayedBagCapacity, heavySlotCount } from '../../../_shared/bag/bag-capacity.util';
-import { STRAPPED_SHIELD_KEY } from '../nightwatch-status-chain.util';
 import { ListElementAddRemoveComponent } from '../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { NightwatchStore, PLAN_ONLY_STATUSES, STALE_CHEST_HOURS } from '../nightwatch.store';
 import { NightwatchCitizenStateDTO, NightwatchItemDefDTO, NightwatchPlanDTO, NightwatchWatcherDTO } from '../nightwatch.types';
 import { bagItems, bagItemUids, bagUsed } from '../nightwatch-bag.util';
 import { WatcherGap } from '../nightwatch-compare.util';
 import { injectItemLabeler } from '../nightwatch-item-labels';
-import { toPercent } from '../nightwatch-model.util';
+import { SurvivalPercent, survivalPercent } from '../nightwatch-model.util';
+import { STRAPPED_SHIELD_KEY } from '../nightwatch-status-chain.util';
 import { statusLabel } from '../nightwatch-status-labels';
 import { tierLabel } from '../nightwatch-tier-labels';
 
@@ -37,8 +37,8 @@ interface ItemQuantity {
 interface EveningRow {
     gap: WatcherGap;
     name: string;
-    planned_risk: number;
-    real_risk: number;
+    planned_survival: SurvivalPercent;
+    real_survival: SurvivalPercent;
     planned_phrase: string;
     real_phrase: string;
     missing_items: ItemQuantity[];
@@ -77,7 +77,7 @@ interface BagAge {
 export class NightwatchEveningTabComponent {
 
     protected readonly store: NightwatchStore = inject(NightwatchStore);
-    protected readonly columns: readonly string[] = ['name', 'bags', 'defense', 'risk', 'phrase', 'missing_items', 'extra_items', 'missing_statuses', 'to_contact'];
+    protected readonly columns: readonly string[] = ['name', 'bags', 'defense', 'survival', 'phrase', 'missing_items', 'extra_items', 'missing_statuses', 'to_contact'];
     protected readonly planned_label: string = $localize`Prévu`;
     protected readonly real_label: string = $localize`Réel`;
 
@@ -104,8 +104,8 @@ export class NightwatchEveningTabComponent {
             planned_bag: this.bagView(gap.user_id, this.plannedWatcher(gap.user_id)?.items ?? {}, this.plannedWatcher(gap.user_id)?.statuses.includes(STRAPPED_SHIELD_KEY) === true),
             real_bag: this.bagView(gap.user_id, this.store.citizenState(gap.user_id)?.bag ?? {}),
             name: this.citizen(gap.user_id)?.name ?? '?',
-            planned_risk: toPercent(gap.planned_risk),
-            real_risk: toPercent(gap.real_risk),
+            planned_survival: survivalPercent(gap.planned_risk),
+            real_survival: survivalPercent(gap.real_risk),
             planned_phrase: tierLabel(gap.tier_planned),
             real_phrase: tierLabel(gap.tier_real),
             missing_items: this.quantities(gap.missing_items),

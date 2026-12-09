@@ -1,5 +1,5 @@
 import { CdkScrollable } from '@angular/cdk/scrolling';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injector, OnInit, Signal, signal, WritableSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, Injector, OnInit, signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -22,7 +22,6 @@ import { PlanningHeaderComponent } from './planning/header/planning-header.compo
 import { PlanningItemValuesDialogComponent } from './planning/item-values-dialog/planning-item-values-dialog.component';
 import { PlanningKpisComponent } from './planning/kpis/planning-kpis.component';
 import { PlanPool } from './planning/plan.types';
-import { alertAnchor, alertCard, PlanAlert } from './planning/plan-alerts.util';
 import { CitizenRef } from './planning/plan-evaluation.util';
 import { PlanningStore } from './planning/planning.store';
 import { PlanningProgramComponent } from './planning/program/planning-program.component';
@@ -59,9 +58,6 @@ export class BuildingsComponent implements OnInit {
     protected readonly store: PlanningStore = inject(PlanningStore);
     /** Sujet affiché sous les cartes. */
     protected readonly card: WritableSignal<PlanningCard> = signal<PlanningCard>('program');
-    /** Alertes du sujet affiché. */
-    protected readonly card_alerts: Signal<PlanAlert[]> = computed((): PlanAlert[] => this.store.alerts().filter((alert: PlanAlert): boolean => alertCard(alert) === this.card()));
-    protected readonly anchor: (alert: PlanAlert) => string | null = alertAnchor;
 
     private readonly dialog: MatDialog = inject(MatDialog);
     private readonly injector: Injector = inject(Injector);
@@ -139,13 +135,5 @@ export class BuildingsComponent implements OnInit {
         this.destroy_ref.onDestroy((): void => {
             void joined.then((): Promise<void> => this.realtime.leavePresence()).catch((error: unknown): void => console.warn('LeavePresence', error));
         });
-    }
-
-    /**
-     * Amène à un élément du programme.
-     * @param {string} id Identifiant de l'élément.
-     */
-    protected scrollTo(id: string): void {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 }

@@ -80,29 +80,5 @@
                 }
             }
         }
-
-        .panel-alerts {
-            margin: 0 0 0.75em;
-            padding: 0;
-            list-style: none;
-
-            li {
-                display: flex;
-                align-items: center;
-                gap: 0.5em;
-                color: var(--mho-accent);
-            }
-
-            button {
-                padding: 0;
-                border: 0;
-                background: none;
-                color: inherit;
-                font: inherit;
-                text-align: left;
-                text-decoration: underline;
-                cursor: pointer;
-            }
-        }
     }
 }

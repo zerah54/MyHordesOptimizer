@@ -6,6 +6,7 @@ import {
     nightOutcome,
     NightwatchBuildingState,
     NightwatchContext,
+    survivalPercent,
     survivalTier,
     toPercent,
     townWatchDefense,
@@ -308,6 +309,13 @@ describe('nightwatch-model.util', () => {
             expectOutcome(outcome, { death: 0, wound: DRAWN * 26 / 43, terror: DRAWN * 17 / 43 });
             expectOutcome(watchOutcome(watcher({ past_watches: 20 }), ctx(), true, false), { death: 0.08, wound: 0.92 * DRAWN * 26 / 43, terror: 0.92 * DRAWN * 17 / 43 });
         });
+    });
+
+    it('survivalPercent : survie plafonnée à [0 ; 100] et brute à part', () => {
+        expect(survivalPercent(0.08)).toEqual({ bounded: 92, raw: 92 });
+        expect(survivalPercent(-0.07)).toEqual({ bounded: 100, raw: 107 });
+        expect(survivalPercent(1.2)).toEqual({ bounded: 0, raw: -20 });
+        expect(survivalPercent(0.2392)).toEqual({ bounded: 76.08, raw: 76.08 });
     });
 
     it('toPercent : pourcentage au centième', () => {

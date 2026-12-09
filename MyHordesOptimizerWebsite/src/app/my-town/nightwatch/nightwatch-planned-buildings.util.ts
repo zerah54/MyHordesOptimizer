@@ -65,3 +65,22 @@ export function plannedBuildings(plans: readonly BuildingPlanDTO[], uids: Readon
     }
     return { built_uids: built, round_path_level, plan_id: target?.id ?? null };
 }
+
+/**
+ * Jours proposés au sélecteur : veiller exige le Chemin de ronde, donc sans lui les jours passés sont masqués ;
+ * construit, tous restent (le jour de construction n'est pas connu).
+ * @param {readonly number[]} days Jours du scénario.
+ * @param {number} current_day Jour de la ville.
+ * @param {readonly string[]} built_uids Chantiers construits en jeu.
+ * @param {readonly number[]} planned_days Jours qui ont déjà une proposition, toujours gardés.
+ * @param {number} selected_day Jour affiché, toujours gardé.
+ * @returns {number[]} Jours proposés.
+ */
+export function watchableDays(days: readonly number[], current_day: number, built_uids: readonly string[], planned_days: readonly number[],
+                              selected_day: number): number[] {
+    if (built_uids.includes(ROUND_PATH_UID)) {
+        return [...days];
+    }
+    const kept: Set<number> = new Set<number>([...planned_days, selected_day]);
+    return days.filter((day: number): boolean => day >= current_day || kept.has(day));
+}

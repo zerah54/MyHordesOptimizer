@@ -498,6 +498,10 @@
                 <source>Expédition <x id="index" equiv-text="index + 1"/></source>
                 <target state="translated">Expedición <x id="index" equiv-text="index + 1"/></target>
             </trans-unit>
+            <trans-unit id="4726374550469016043" datatype="html">
+                <source>Bouclier sanglé</source>
+                <target state="translated">Escudo bajado</target>
+            </trans-unit>
             <trans-unit id="2048685656055115262" datatype="html" approved="yes">
                 <source>Alarme rudimentaire</source>
                 <target state="final">Alarma rudimentaria</target>
@@ -605,10 +609,6 @@
             <trans-unit id="8263357425236059440" datatype="html" approved="yes">
                 <source>Habitant</source>
                 <target state="final">Habitante</target>
-            </trans-unit>
-            <trans-unit id="899743098389024874" datatype="html">
-                <source>Risque</source>
-                <target state="translated">Riesgo</target>
             </trans-unit>
             <trans-unit id="8998140217207259342" datatype="html" approved="yes">
                 <source>Rassasié(e)</source>
@@ -1065,6 +1065,10 @@
             <trans-unit id="4611321954093629479" datatype="html">
                 <source>{VAR_PLURAL, plural, =0 {consigne faite} =1 {consigne faite} other {consignes faites}}</source>
                 <target state="translated">{VAR_PLURAL, plural, =0 {consigna hecha} =1 {consigna hecha} other {consignas hechas}}</target>
+            </trans-unit>
+            <trans-unit id="4612866237792345801" datatype="html">
+                <source>Bouclier antiémeute</source>
+                <target state="translated">Escudo antidisturbios</target>
             </trans-unit>
             <trans-unit id="4613338085351943838" datatype="html">
                 <source>Stock</source>
@@ -1582,6 +1586,10 @@
                 <source>Général</source>
                 <target state="final">General</target>
             </trans-unit>
+            <trans-unit id="7935174694424040836" datatype="html">
+                <source>Survie</source>
+                <target state="translated">Supervivencia</target>
+            </trans-unit>
             <trans-unit id="7940703119007747886" datatype="html">
                 <source>faites</source>
                 <target state="translated">hechas</target>
@@ -1633,6 +1641,10 @@
             <trans-unit id="7287080792595569200" datatype="html" approved="yes">
                 <source>Sac</source>
                 <target state="final">Mochila</target>
+            </trans-unit>
+            <trans-unit id="6010824646572954360" datatype="html">
+                <source>Chance de survie</source>
+                <target state="translated">Probabilidad de supervivencia</target>
             </trans-unit>
             <trans-unit id="6014071753888969123" datatype="html">
                 <source>Revenir à la valeur du site</source>
@@ -2338,10 +2350,6 @@
                 <source>Importer la ville</source>
                 <target state="final">Importar el pueblo</target>
             </trans-unit>
-            <trans-unit id="8207776670487846129" datatype="html">
-                <source>Quantité attribuée supérieure au disponible :</source>
-                <target state="translated">Cantidad asignada superior a la disponible:</target>
-            </trans-unit>
             <trans-unit id="690346267619052282" datatype="html" approved="yes">
                 <source>Supprimer la ville</source>
                 <target state="final">Eliminar el pueblo</target>
@@ -2682,6 +2690,10 @@
                 <source>Le tracé n&apos;a pas pu être supprimé.</source>
                 <target state="final">No se ha podido eliminar la ruta.</target>
             </trans-unit>
+            <trans-unit id="3816993578468647637" datatype="html">
+                <source>objet(s) en manque</source>
+                <target state="translated">objeto(s) que faltan</target>
+            </trans-unit>
             <trans-unit id="3817498941817715969" datatype="html" approved="yes">
                 <source>Pages</source>
                 <target state="final">Páginas</target>
@@ -2889,6 +2901,10 @@
             <trans-unit id="5873164972753503062" datatype="html">
                 <source>Tracés non prêts</source>
                 <target state="translated">Trazados no listos</target>
+            </trans-unit>
+            <trans-unit id="5875220145401005855" datatype="html">
+                <source>Estimée :</source>
+                <target state="translated">Estimada:</target>
             </trans-unit>
             <trans-unit id="5877715604390460271" datatype="html">
                 <source>Supprimer la source</source>
@@ -4978,10 +4994,6 @@
                 <source>&lt;p&gt;Dans « Affichage », « Coins des cases » choisit l&apos;information de chacun des quatre coins, pour le type de carte affiché. Le réglage se présente comme une case coupée en quatre : cliquez sur le quart du coin à changer, puis choisissez dans la liste : note, citoyens présents, points de contrôle, zombies (en italique quand c&apos;est l&apos;estimation d&apos;un éclaireur plus récente), zombies tués, fouilles restantes, fouilles réussies enregistrées, zone excavée, objets au sol, distance en km ou en PA, ancienneté de la mise à jour. « Réinitialiser » rétablit la disposition d&apos;origine.&lt;/p&gt;</source>
                 <target state="final">&lt;p&gt;En «Visualización», «Esquinas de las casillas» elige la información de cada una de las cuatro esquinas, para el tipo de mapa mostrado. El ajuste se presenta como una casilla cortada en cuatro: haz clic en el cuarto de la esquina que quieres cambiar y luego elige en la lista: nota, habitantes presentes, puntos de control, zombies (en cursiva cuando es la estimación más reciente de un explorador), zombies eliminados, excavaciones restantes, excavaciones exitosas guardadas, zona excavada, objetos en el suelo, distancia en km o en PA, antigüedad de la actualización. «Reiniciar» restablece la disposición original.&lt;/p&gt;</target>
             </trans-unit>
-            <trans-unit id="4296483565858463621" datatype="html">
-                <source>Risque prévu / réel</source>
-                <target state="translated">Riesgo previsto / real</target>
-            </trans-unit>
             <trans-unit id="4298022949483528697" datatype="html">
                 <source>Âmes purifiées</source>
                 <target state="translated">Almas purificadas</target>
@@ -5257,6 +5269,10 @@
             <trans-unit id="8701043475922733927" datatype="html">
                 <source>Citoyens visés :</source>
                 <target state="translated">Ciudadanos objetivo:</target>
+            </trans-unit>
+            <trans-unit id="8704481519066818349" datatype="html">
+                <source>Alphabétique</source>
+                <target state="translated">Alfabético</target>
             </trans-unit>
             <trans-unit id="8707066062626377945" datatype="html" approved="yes">
                 <source>Morts en moyenne</source>
@@ -5890,6 +5906,10 @@
                 <source>Le scénario « <x id="name" equiv-text="simulation.name"/> » sera supprimé pour toute la ville.</source>
                 <target state="translated">El escenario «<x id="name" equiv-text="simulation.name"/>» se eliminará para todo el pueblo.</target>
             </trans-unit>
+            <trans-unit id="6627632025917126827" datatype="html">
+                <source>Trier les citoyens</source>
+                <target state="translated">Ordenar ciudadanos</target>
+            </trans-unit>
             <trans-unit id="5014035869366510083" datatype="html">
                 <source>Prêt</source>
                 <target state="translated">Listo</target>
@@ -6498,6 +6518,10 @@
                 <source>Nom de la proposition</source>
                 <target state="translated">Nombre de la propuesta</target>
             </trans-unit>
+            <trans-unit id="7428737936263421781" datatype="html">
+                <source>Survie prévue / réelle</source>
+                <target state="translated">Supervivencia prevista / real</target>
+            </trans-unit>
             <trans-unit id="7428765988736394679" datatype="html" approved="yes">
                 <source>+<x id="ap" equiv-text="preview.ap"/> PA · <x id="fresh" equiv-text="preview.fresh"/> non épuisées</source>
                 <target state="translated">+<x id="ap" equiv-text="preview.ap"/> PA · <x id="fresh" equiv-text="preview.fresh"/> no agotadas</target>
@@ -6945,6 +6969,10 @@
             <trans-unit id="701657741578057392" datatype="html" approved="yes">
                 <source>Cliquez une case de la carte pour y aller. Sur écran tactile : touchez une case pour voir le chemin, touchez-la une seconde fois pour l&apos;ajouter.</source>
                 <target state="final">Haz clic en una casilla del mapa para ir allí. En pantalla táctil: toca una casilla para ver el camino, tócala una segunda vez para añadirla. </target>
+            </trans-unit>
+            <trans-unit id="7020942225329500094" datatype="html">
+                <source>Bouclier en main</source>
+                <target state="translated">Escudo en mano</target>
             </trans-unit>
             <trans-unit id="7021829487792198770" datatype="html" approved="yes">
                 <source>&lt;p&gt;Dans la messagerie de votre maison, quand vous joignez un premier objet à un message dont le titre et le texte sont vides, un titre et un texte courts sont remplis pour vous : le message peut partir tel quel.&lt;/p&gt;</source>
