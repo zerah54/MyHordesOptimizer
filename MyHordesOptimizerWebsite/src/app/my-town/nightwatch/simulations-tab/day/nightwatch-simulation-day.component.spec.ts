@@ -233,7 +233,7 @@ describe('NightwatchSimulationDayComponent', (): void => {
     });
 
     it('places inconnues : comparées au bonus Endurant maximal', async (): Promise<void> => {
-        await render({ globalItems: { 22: 5 }, watchers: [{ userId: 1, statuses: [], items: {}, hasDiscourse: false }] },
+        await render({ globalItems: { 22: 5 }, watchers: [{ userId: 1, statuses: [], items: {} }] },
                      { offered: { slots: 4, slots_known: false, heavy: 1 } });
 
         expect(root().querySelector('[data-alert="slots"]')).toBeNull();
@@ -246,7 +246,7 @@ describe('NightwatchSimulationDayComponent', (): void => {
     });
 
     it('ne rend ni les indicateurs ni le panneau « Veilleurs » (portés par le tableau et l’onglet Plan)', async (): Promise<void> => {
-        await render({ watchers: [{ userId: 3, statuses: [], items: {}, hasDiscourse: false }] });
+        await render({ watchers: [{ userId: 3, statuses: [], items: {} }] });
 
         expect(root().querySelector('.kpis')).toBeNull();
         expect(root().querySelector('[data-field="verdict"]')).toBeNull();

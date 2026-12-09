@@ -10,7 +10,7 @@ function plan(day: number, watchers: NightwatchWatcherDTO[]): NightwatchPlanDTO 
 }
 
 function watcher(user_id: number, statuses: string[]): NightwatchWatcherDTO {
-    return { userId: user_id, statuses, items: {}, hasDiscourse: false };
+    return { userId: user_id, statuses, items: {} };
 }
 
 describe('nightwatch-status-chain.util', (): void => {

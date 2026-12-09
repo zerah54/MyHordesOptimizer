@@ -95,7 +95,7 @@ describe('nightwatch-simulation.util', (): void => {
 
     it('fatigue : veilles passées de la simulation', (): void => {
         const watch = (user_id: number): NightwatchPlanContentDTO['watchers'][number] =>
-            ({ userId: user_id, statuses: [], items: {}, hasDiscourse: false });
+            ({ userId: user_id, statuses: [], items: {} });
         const days: NightwatchPlanDTO[] = [
             plan(10, { watchers: [watch(3), watch(4)] }), plan(11, { watchers: [watch(3)] }), plan(12, { watchers: [watch(3)] })
         ];
@@ -105,7 +105,7 @@ describe('nightwatch-simulation.util', (): void => {
 
     it('fatigue : jour courant avancé, les jours passés de la simulation sont déjà dans le réel', (): void => {
         const watch = (user_id: number): NightwatchPlanContentDTO['watchers'][number] =>
-            ({ userId: user_id, statuses: [], items: {}, hasDiscourse: false });
+            ({ userId: user_id, statuses: [], items: {} });
         const days: NightwatchPlanDTO[] = [plan(10, { watchers: [watch(1)] }), plan(11, { watchers: [watch(1)] }), plan(12)];
         expect(simulationPastWatches(days, 11, 1, 1, 11)).toBe(1);
         expect(simulationPastWatches(days, 12, 1, 1, 11)).toBe(2);
@@ -120,12 +120,12 @@ describe('nightwatch-simulation.util', (): void => {
         expect(remainingStock({ 5: 10 }, days, 10, single)).toEqual({ 5: 10 });
     });
 
-    it('places offertes : niveau inconnu, encombrants, Gardien', (): void => {
+    it('places offertes : niveau inconnu, encombrants, bouclier sanglé', (): void => {
         expect(offeredCapacity([
-            { endurance_level: 4, item_uids: ['bag_#00'], is_guardian: false },
-            { endurance_level: null, item_uids: [], is_guardian: false }
+            { endurance_level: 4, item_uids: ['bag_#00'], strapped_shield: false },
+            { endurance_level: null, item_uids: [], strapped_shield: false }
         ])).toEqual({ slots: 9 + 4, slots_known: false, heavy: 2 });
-        expect(offeredCapacity([{ endurance_level: 0, item_uids: [], is_guardian: true }]))
+        expect(offeredCapacity([{ endurance_level: 0, item_uids: [], strapped_shield: true }]))
             .toEqual({ slots: 4, slots_known: true, heavy: 2 });
     });
 

@@ -33,6 +33,7 @@ import { StatusEnum } from '../../_abstract_model/enum/status.enum';
 import { AddMenuGroup, Imports, ListForAddRemove } from '../../_abstract_model/types/_types';
 import { Item } from '../../_abstract_model/types/item.class';
 import { IconApComponent } from '../icon-ap/icon-ap.component';
+import { sortBagItems, sortInventoryItems } from '../inventory/inventory-order.util';
 import { CountAvailableApPipe } from './count-available-ap.pipe';
 import { IsItemsPipe } from './is-item.pipe';
 import { DEFAULT_ITEMS_SORT_MODE, ItemsSortMode } from './items-sort-mode';
@@ -46,6 +47,43 @@ const material_modules: Imports = [MatButtonModule, MatIconModule, MatMenuModule
 
 /** Écart entre l'icône cliquée et son sélecteur de quantité, en pixels. */
 const QUANTITY_OFFSET: number = 4;
+
+/** Case du sac : un élément ou un emplacement vide, d'encombrant ou non, marqué s'il dépasse. */
+interface BagSlot {
+    element: Item | StatusEnum | null;
+    heavy: boolean;
+    overflow: boolean;
+}
+
+/** Rang de chaque état dans l'ordre du jeu. */
+const STATUS_ORDER: ReadonlyMap<string, number> = new Map<string, number>(
+    StatusEnum.getAllValues<StatusEnum>().map((status: StatusEnum, index: number): [string, number] => [status.key, index]));
+
+/**
+ * Éléments dans l'ordre du jeu : objets en ordre d'inventaire (ou de sac), états en ordre des états.
+ * @param {(Item | StatusEnum)[]} list Éléments.
+ * @param {boolean} bag Liste d'un sac.
+ * @returns {(Item | StatusEnum)[]} Copie triée.
+ */
+function gameOrder(list: (Item | StatusEnum)[], bag: boolean): (Item | StatusEnum)[] {
+    const items: Item[] = list.filter((element: Item | StatusEnum): element is Item => element instanceof Item);
+    if (items.length === list.length) {
+        return bag ? sortBagItems(items) : sortInventoryItems(items);
+    }
+    const rank: (element: Item | StatusEnum) => number = (element: Item | StatusEnum): number =>
+        (element instanceof StatusEnum ? STATUS_ORDER.get(element.key) : undefined) ?? Number.MAX_SAFE_INTEGER;
+    return [...list].sort((a: Item | StatusEnum, b: Item | StatusEnum): number => rank(a) - rank(b));
+}
+
+/**
+ * Emplacements vides.
+ * @param {number} count Nombre (négatif = aucun).
+ * @param {boolean} heavy Emplacements d'encombrants.
+ * @returns {BagSlot[]} Cases vides.
+ */
+function emptySlots(count: number, heavy: boolean): BagSlot[] {
+    return Array.from({ length: Math.max(0, count) }, (): BagSlot => ({ element: null, heavy, overflow: false }));
+}
 
 @Component({
     selector: 'mho-list-element-add-remove',
@@ -69,6 +107,10 @@ export class ListElementAddRemoveComponent {
     public withQuantity: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     /** Places du sac : les emplacements vides sont dessinés jusqu'à elle et les éléments au-delà marqués ; nulle = pas d'emplacements. */
     public capacity: InputSignal<number | null> = input<number | null>(null);
+    /** Liste d'un sac : ordre de sac du jeu (encombrants et sacs en tête), aussi implicite avec une capacité. */
+    public bag: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+    /** Emplacements d'encombrants parmi les places (comme le jeu : encombrants en tête, dans leur cadre) ; nul = non distingués. */
+    public heavySlots: InputSignal<number | null> = input<number | null>(null);
     /** La capacité n'est qu'un minimum : emplacements vides dessinés, aucun élément marqué en trop. */
     public capacityUncertain: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     /** Tri du menu d'ajout, pour les listes qui fournissent leurs quantités ; à lier pour l'enregistrer. */
@@ -94,12 +136,34 @@ export class ListElementAddRemoveComponent {
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
     /** La langue du site */
     protected readonly locale: string = moment.locale();
-    /** Emplacements vides à dessiner après les éléments. */
-    protected readonly empty_slots: Signal<number[]> = computed((): number[] => {
+    /** Cases affichées : sans capacité, les éléments seuls ; sinon encombrants et leurs emplacements en tête, puis le reste et les places vides. */
+    protected readonly slots: Signal<BagSlot[]> = computed((): BagSlot[] => {
         const capacity: number | null = this.capacity();
-        return capacity === null ? [] : Array.from({ length: Math.max(0, capacity - this.currentList().length) }, (_: unknown, index: number): number => index);
+        const list: (Item | StatusEnum)[] = gameOrder(this.currentList(), this.bag() || capacity !== null);
+        const certain: boolean = !this.capacityUncertain();
+        if (capacity === null) {
+            return list.map((element: Item | StatusEnum): BagSlot => ({ element, heavy: false, overflow: false }));
+        }
+        const heavy_slots: number | null = this.heavySlots();
+        if (heavy_slots === null) {
+            return [
+                ...list.map((element: Item | StatusEnum, index: number): BagSlot => ({ element, heavy: false, overflow: certain && index >= capacity })),
+                ...emptySlots(capacity - list.length, false)
+            ];
+        }
+        const heavies: (Item | StatusEnum)[] = list.filter((element: Item | StatusEnum): boolean => element instanceof Item && element.is_heaver);
+        const lights: (Item | StatusEnum)[] = list.filter((element: Item | StatusEnum): boolean => !heavies.includes(element));
+        const free_heavy: number = Math.max(0, Math.min(heavy_slots - heavies.length, capacity - list.length));
+        return [
+            ...heavies.map((element: Item | StatusEnum, index: number): BagSlot => ({ element, heavy: true, overflow: certain && (index >= heavy_slots || index >= capacity) })),
+            ...emptySlots(free_heavy, true),
+            ...lights.map((element: Item | StatusEnum, index: number): BagSlot => ({ element, heavy: false, overflow: certain && heavies.length + index >= capacity })),
+            ...emptySlots(capacity - list.length - free_heavy, false)
+        ];
     });
     protected readonly empty_slot_img: string = HORDES_IMG_REPO + 'inventory/large_empty_inv.png';
+    protected readonly empty_heavy_slot_img: string = HORDES_IMG_REPO + 'inventory/large_empty_inv_h.png';
+    protected readonly heavy_frame: string = `url(${HORDES_IMG_REPO}inventory/large_inv_h.png)`;
 
     /** Objet dont le sélecteur de quantité est ouvert. */
     protected readonly quantity_item: WritableSignal<Item | null> = signal(null);

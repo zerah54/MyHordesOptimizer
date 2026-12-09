@@ -65,6 +65,9 @@ namespace MyHordesOptimizerApi.Dtos.MyHordes.MyHordesOptimizer
         /// <summary>Bonus (ou malus, si négatif) en points de % de chances de survie en veille de nuit. 0 si aucun impact.</summary>
         public int WatchImpact { get; set; }
 
+        /// <summary>Rang dans les inventaires du jeu (0 = en tête) : rang de tri des fixtures décroissant, puis ordre de création.</summary>
+        public int InventoryOrder { get; set; }
+
         /// <summary>Emplacements de sac gagnés en portant l'objet. <c>null</c> si ce n'est pas une extension de sac.</summary>
         public int? BagCapacityBonus { get; set; }
 

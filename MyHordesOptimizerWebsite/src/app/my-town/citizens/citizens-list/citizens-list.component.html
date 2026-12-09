@@ -529,7 +529,7 @@
                                      (add)="addItem(row.id, +$event)"
                                      (empty)="emptyBag(row.id)"
                                      (remove)="removeItem(row.id, +$event)" [currentList]="row.bag?.items || []"
-                                     [capacity]="bagCapacity(row)" [capacityUncertain]="row.hero_skills.e === null"
+                                     [capacity]="bagCapacity(row)" [heavySlots]="heavySlots(row)" [capacityUncertain]="row.hero_skills.e === null"
                                      [lists]="bag_lists"
                                      [readonly]="is_readonly()" addLabel="Ajouter au sac"
                                      emptyLabel="Vider le sac"

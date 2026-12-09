@@ -232,7 +232,7 @@ describe('NightwatchComponent', (): void => {
 
     it('bouton « Copier le message forum » : copie le message construit depuis le store, avec confirmation', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
-            f.draft.set({ instructions: 'Soyez à l\'heure', watchers: [{ userId: 1, statuses: [], items: {}, hasDiscourse: false }], manualStock: {} });
+            f.draft.set({ instructions: 'Soyez à l\'heure', watchers: [{ userId: 1, statuses: [], items: {} }], manualStock: {} });
             f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 0, statuses: [], defense: 42, risk: 0, tier: 'certain', alerts: [], outcome: NO_WATCH_OUTCOME }]);
             f.totals.set({ defense: 300, real_defense: 280, planned_margin: 5, real_margin: 5, cost: { repair_pa: 12, batteries: 5, water: 3 }, watcher_count: 1, cap: 4 });
         });
@@ -252,7 +252,8 @@ describe('NightwatchComponent', (): void => {
             total_defense: 300,
             cost: { repair_pa: 12, batteries: 5, water: 3 },
             itemLabel: (item_id: number): string => `#${item_id}`,
-            statusLabel
+            statusLabel,
+            isDiscourse: (): boolean => false
         }), buildForumLabels());
         expect(text).toBe(expected);
         expect(text).toContain('Alice');
@@ -262,7 +263,7 @@ describe('NightwatchComponent', (): void => {
 
     it('bouton « Copier le message forum » : copie refusée -> message d\'échec, jamais de succès', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
-            f.draft.set({ instructions: null, watchers: [{ userId: 1, statuses: [], items: {}, hasDiscourse: false }], manualStock: {} });
+            f.draft.set({ instructions: null, watchers: [{ userId: 1, statuses: [], items: {} }], manualStock: {} });
             f.totals.set({ defense: 300, real_defense: 280, planned_margin: 5, real_margin: 5, cost: { repair_pa: 12, batteries: 5, water: 3 }, watcher_count: 1, cap: 4 });
         });
         copy.mockReturnValue(false);

@@ -162,7 +162,7 @@
 
 <ng-template #bag let-view let-label="label">
     <div class="bag">
-        <mho-list-element-add-remove readonly withQuantity [label]="label" [currentList]="view.items" [lists]="[]" [capacity]="view.capacity"
+        <mho-list-element-add-remove readonly withQuantity [label]="label" [currentList]="view.items" [lists]="[]" [capacity]="view.capacity" [heavySlots]="view.heavy_slots"
                                      [capacityUncertain]="!view.known"
                                      addLabel="" removeLabel="" emptyLabel=""/>
         @if (view.known) {

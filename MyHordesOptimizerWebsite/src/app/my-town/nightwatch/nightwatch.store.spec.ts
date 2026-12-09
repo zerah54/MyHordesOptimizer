@@ -36,6 +36,7 @@ import { NIGHTWATCH_AUTOSAVE_DELAY_MS, NightwatchStore, SimulationDayView } from
 import {
     emptyNightwatchContent,
     NightwatchCitizenStateDTO,
+    NightwatchItemDefDTO,
     NightwatchPlanDTO,
     NightwatchPlanRequestDTO,
     NightwatchPlansDTO,
@@ -108,7 +109,7 @@ function simulation(overrides: Partial<NightwatchSimulationDTO> = {}): Nightwatc
 function plan(overrides: Partial<NightwatchPlanDTO> = {}): NightwatchPlanDTO {
     return {
         id: 7, day: TODAY, name: 'Plan A', isEffective: true, isRetained: true, simulationId: SIM_ID, version: 3, authorId: 9, authorName: 'Zerah',
-        content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: { 5: 1 }, pastWatches: null, hasDiscourse: false }] },
+        content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: { 5: 1 } }] },
         lastUpdateInfo: null, ...overrides
     };
 }
@@ -397,9 +398,9 @@ describe('NightwatchStore', (): void => {
 
         it('jour passé : la base enregistrée de chaque veilleur est renvoyée telle quelle, même après une copie depuis un autre jour', async (): Promise<void> => {
             store = create(plans_dto([
-                plan({ content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: {}, hasDiscourse: false, baseStatuses: ['drunk'] },
-                                                                          { userId: 2, statuses: [], items: {}, hasDiscourse: false }] } }),
-                plan({ id: 8, day: TODAY - 1, content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: {}, hasDiscourse: false, baseStatuses: ['wounded'] }] } })
+                plan({ content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: {}, baseStatuses: ['drunk'] },
+                                                                          { userId: 2, statuses: [], items: {} }] } }),
+                plan({ id: 8, day: TODAY - 1, content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: {}, baseStatuses: ['wounded'] }] } })
             ]));
             store.selectDay(TODAY - 1);
 
@@ -445,7 +446,7 @@ describe('NightwatchStore', (): void => {
             store = create();
             store.selectDay(TODAY + 1);
             const created: NightwatchPlanDTO = plan({ id: 20, day: TODAY + 1, name: 'Plan', version: 1, isEffective: false,
-                                                      content: { ...emptyNightwatchContent(), watchers: [{ userId: 3, statuses: [], items: {}, pastWatches: null, hasDiscourse: false }] } });
+                                                      content: { ...emptyNightwatchContent(), watchers: [{ userId: 3, statuses: [], items: {} }] } });
             save_plan.mockReturnValue(of(created));
 
             store.addWatcher(3);
@@ -471,7 +472,7 @@ describe('NightwatchStore', (): void => {
             store.addWatcher(4);
             expect(save_plan).toHaveBeenCalledTimes(1);
             response.next(plan({ id: 20, day: TODAY + 1, version: 1, isEffective: false,
-                                 content: { ...emptyNightwatchContent(), watchers: [{ userId: 3, statuses: [], items: {}, pastWatches: null, hasDiscourse: false }] } }));
+                                 content: { ...emptyNightwatchContent(), watchers: [{ userId: 3, statuses: [], items: {} }] } }));
             response.complete();
             await settle();
 
@@ -785,27 +786,47 @@ describe('NightwatchStore', (): void => {
     });
 
     describe('veilleurs', (): void => {
-        it('past_watches null : valeur déduite des plans effectifs antérieurs ; explicite : prioritaire ; absente : 0', (): void => {
+        it('veilles passées : toujours déduites des plans effectifs antérieurs (0 sans historique)', (): void => {
             store = create(plans_dto([...history(), plan({ content: { ...emptyNightwatchContent(), watchers: [
-                { userId: 1, statuses: [], items: {}, pastWatches: null, hasDiscourse: false },
-                { userId: 2, statuses: [], items: {}, pastWatches: 7, hasDiscourse: false },
-                { userId: 3, statuses: [], items: {}, pastWatches: null, hasDiscourse: false }
+                { userId: 1, statuses: [], items: {} },
+                { userId: 2, statuses: [], items: {} },
+                { userId: 3, statuses: [], items: {} }
             ] } })]));
 
-            expect(store.watcher_rows().map((row: { past_watches: number }): number => row.past_watches)).toEqual([4, 7, 0]);
+            expect(store.watcher_rows().map((row: { past_watches: number }): number => row.past_watches)).toEqual([4, 0, 0]);
         });
 
-        it('le Discours rassurant est unique : l\'activer pour un veilleur le retire à l\'autre', async (): Promise<void> => {
+        it('Discours rassurant : un veilleur qui porte cet objet ajoute la défense du Discours à chaque veilleur', async (): Promise<void> => {
+            get_items.mockReturnValue(of([Object.assign(new Item(), { id: 8, uid: 'chkspk_#00' })]));
             store = create();
             store.addWatcher(2);
-            store.setDiscourse(1, true);
-            expect(store.draft()?.watchers.map((w: { hasDiscourse: boolean }): boolean => w.hasDiscourse)).toEqual([true, false]);
+            const before: number[] = store.watcher_rows().map((row: { defense: number }): number => row.defense);
 
-            store.setDiscourse(2, true);
-            expect(store.draft()?.watchers.map((w: { hasDiscourse: boolean }): boolean => w.hasDiscourse)).toEqual([false, true]);
+            store.setItem(2, 8, 1);
 
-            store.setDiscourse(2, false);
-            expect(store.draft()?.watchers.map((w: { hasDiscourse: boolean }): boolean => w.hasDiscourse)).toEqual([false, false]);
+            expect(store.watcher_rows().map((row: { defense: number }): number => row.defense)).toEqual(before.map((defense: number): number => defense + 15));
+            await settle();
+        });
+
+        it('Gardien : bouclier en main toujours compté (une seule fois), rien une fois sanglé', async (): Promise<void> => {
+            const shield: NightwatchItemDefDTO = { defense: 15, usage: 'permanent', repairPa: 0, repairPaSource: '', isEssential: true, batteries: 0, water: 0, watchImpact: 0.05, cumulative: false, source: 'game' };
+            get_referential.mockReturnValue(of({ ...referential(), items: { ...referential().items, 50: shield } }));
+            get_items.mockReturnValue(of([Object.assign(new Item(), { id: 50, uid: 'shield_#00' })]));
+            get_state.mockImplementation((): Observable<NightwatchStateDTO> => of(state({ citizens: [citizen(1, 'A', { jobUid: 'shield' }), citizen(2, 'Bob')] })));
+            store = create();
+            store.addWatcher(2);
+            const row: (user_id: number) => { defense: number; risk: number } = (user_id: number): { defense: number; risk: number } =>
+                store.watcher_rows().find((candidate: { user_id: number }): boolean => candidate.user_id === user_id) as { defense: number; risk: number };
+            const held: { defense: number; risk: number } = row(1);
+            expect(held.defense - row(2).defense).toBe(15 + 5);
+
+            store.setItem(1, 50, 1);
+            expect(row(1).defense).toBe(held.defense);
+
+            store.setItem(1, 50, 0);
+            store.toggleStatus(1, 'strappedShield');
+            expect(row(1).defense).toBe(held.defense - 15);
+            expect(row(1).risk).toBeCloseTo(held.risk + 0.05);
             await settle();
         });
 
@@ -820,12 +841,11 @@ describe('NightwatchStore', (): void => {
             store.toggleStatus(2, 'dog');
             store.toggleStatus(2, 'dog');
             store.setManualStock(5, 4);
-            store.setPastWatches(2, 2);
             store.setAttackOverride(900);
 
             expect(store.draft()?.watchers).toEqual([
-                { userId: 1, statuses: [], items: {}, pastWatches: null, hasDiscourse: false },
-                { userId: 2, statuses: ['drugged'], items: { 5: 3 }, pastWatches: 2, hasDiscourse: false, note: null }
+                { userId: 1, statuses: [], items: {} },
+                { userId: 2, statuses: ['drugged'], items: { 5: 3 }, note: null }
             ]);
             expect(store.draft()?.manualStock).toEqual({ 5: 4 });
             expect(store.draft()?.attackOverride).toBe(900);
@@ -837,13 +857,13 @@ describe('NightwatchStore', (): void => {
 
         it('copie depuis un jour : veilleurs et consignes de sa proposition retenue, veilles passées recalculées', async (): Promise<void> => {
             const yesterday: NightwatchPlanDTO = plan({ id: 8, day: TODAY - 1, isEffective: true, content: { ...emptyNightwatchContent(), instructions: 'Tenir', attackOverride: 500, manualStock: { 5: 9 }, watchers: [
-                { userId: 2, statuses: ['drugged'], items: { 5: 1 }, pastWatches: 4, hasDiscourse: true, note: 'x' }
+                { userId: 2, statuses: ['drugged'], items: { 5: 1 }, note: 'x' }
             ] } });
             store = create(plans_dto([plan(), yesterday, plan({ id: 9, day: TODAY - 1, isEffective: false, isRetained: false })]));
 
             store.copyPlanFromDay(TODAY - 1);
 
-            expect(store.draft()?.watchers).toEqual([{ userId: 2, statuses: [], items: { 5: 1 }, pastWatches: null, hasDiscourse: true, note: 'x' }]);
+            expect(store.draft()?.watchers).toEqual([{ userId: 2, statuses: [], items: { 5: 1 }, note: 'x' }]);
             expect(store.draft()?.instructions).toBe('Tenir');
             expect(store.draft()?.attackOverride).toBe(plan().content.attackOverride);
             expect(store.draft()?.manualStock).toEqual(plan().content.manualStock);
@@ -1047,7 +1067,7 @@ describe('NightwatchStore', (): void => {
 
     it('état du jour illisible : un enregistrement garde la base déjà enregistrée', async (): Promise<void> => {
         store = create(plans_dto([plan(), plan({ id: 8, day: TODAY + 1, isEffective: false, content: { ...emptyNightwatchContent(), watchers: [
-            { userId: 1, statuses: [], items: {}, hasDiscourse: false, baseStatuses: ['hungover'] }
+            { userId: 1, statuses: [], items: {}, baseStatuses: ['hungover'] }
         ] } })]));
         get_state.mockReturnValue(http_error(500));
         store.selectDay(TODAY + 1);
@@ -1338,7 +1358,7 @@ describe('NightwatchStore', (): void => {
     describe('simulations', (): void => {
         /** Veilleur sans statut. */
         function watcher(user_id: number, items: Record<number, number> = {}): NightwatchWatcherDTO {
-            return { userId: user_id, statuses: [], items, pastWatches: null, hasDiscourse: false };
+            return { userId: user_id, statuses: [], items };
         }
 
         /** Proposition de la simulation pour un jour. */
@@ -1831,7 +1851,7 @@ describe('NightwatchStore', (): void => {
 
             it('écarts : le réel compte tous les statuts de l\'état, plus le chien du plan', (): void => {
                 state_with({ isTerrorised: true, isWounded: true, bag: { 5: 1 } });
-                store = create(plans_dto([plan({ content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: ['notTerrorised', 'notWounded'], items: {}, hasDiscourse: false }] } })]));
+                store = create(plans_dto([plan({ content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: ['notTerrorised', 'notWounded'], items: {} }] } })]));
 
                 expect(store.gaps()[0].real_defense).toBe(10 + 5 - 30 - 15);
                 expect(store.gaps()[0].planned_defense).toBe(10);
@@ -1849,7 +1869,7 @@ describe('NightwatchStore', (): void => {
             it('copie depuis un autre jour : marques et ajouts du jour source écartés, la chaîne fait foi', async (): Promise<void> => {
                 state_with({ isWounded: true });
                 store = create(plans_dto([
-                    plan({ content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: ['notWounded', 'healed', 'dogSteak'], items: {}, hasDiscourse: false }] } }),
+                    plan({ content: { ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: ['notWounded', 'healed', 'dogSteak'], items: {} }] } }),
                     plan({ id: 8, day: TODAY + 1, isEffective: false })
                 ]));
                 store.selectDay(TODAY + 1);
@@ -1863,7 +1883,7 @@ describe('NightwatchStore', (): void => {
 
             it('copie depuis le jour affiché : statuts gardés tels quels', async (): Promise<void> => {
                 store = create(plans_dto([plan({ content: { ...emptyNightwatchContent(), watchers: [
-                    { userId: 1, statuses: ['drunk', 'notGhoul'], items: {}, hasDiscourse: false }
+                    { userId: 1, statuses: ['drunk', 'notGhoul'], items: {} }
                 ] } })]));
 
                 store.copyPlanFromDay(TODAY);

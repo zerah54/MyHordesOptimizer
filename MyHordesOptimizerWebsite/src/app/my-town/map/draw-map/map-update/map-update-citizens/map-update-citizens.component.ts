@@ -14,10 +14,11 @@ import { ItemImgPipe } from '../../../../../_core/pipes/item-img.pipe';
 import { CitizenInfoComponent } from '../../../../../_shared/citizen-info/citizen-info.component';
 import { HasStillHeroicPipe } from './has-still-heroic.pipe';
 import { NotInListCitizenPipe } from './not-in-list-citizen.pipe';
+import { BagOrderPipe } from '../../../../../_shared/inventory/inventory-order.pipe';
 
 const angular_common: Imports = [CommonModule, NgOptimizedImage];
 const components: Imports = [CitizenInfoComponent];
-const pipes: Imports = [HasStillHeroicPipe, ItemImgPipe, NotInListCitizenPipe];
+const pipes: Imports = [BagOrderPipe, HasStillHeroicPipe, ItemImgPipe, NotInListCitizenPipe];
 const material_modules: Imports = [MatButtonModule, MatIconModule, MatListModule, MatMenuModule];
 
 @Component({

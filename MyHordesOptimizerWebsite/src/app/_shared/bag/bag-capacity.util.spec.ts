@@ -1,6 +1,12 @@
-import { bagCapacity, bagOverflow, displayedBagCapacity, enduranceBonus, maxBagCapacity } from './bag-capacity.util';
+import { bagCapacity, bagOverflow, displayedBagCapacity, enduranceBonus, heavySlotCount, maxBagCapacity } from './bag-capacity.util';
 
 describe('bag-capacity.util', (): void => {
+    it('emplacements pour encombrants : 1, 2 avec le bouclier sanglé (porté ou prévu)', (): void => {
+        expect(heavySlotCount(['wood'])).toBe(1);
+        expect(heavySlotCount(['shield_off_#00'])).toBe(2);
+        expect(heavySlotCount([], true)).toBe(2);
+    });
+
     it('bonus Endurant par niveau MHO, inconnu = null', (): void => {
         expect([0, 1, 2, 3, 4].map(enduranceBonus)).toEqual([0, 1, 2, 2, 3]);
         expect(enduranceBonus(null)).toBeNull();

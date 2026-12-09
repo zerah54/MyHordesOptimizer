@@ -86,10 +86,8 @@ namespace MyHordesOptimizerApiUnitTests.Nightwatch
             var watcher = new NightwatchWatcherDto
             {
                 UserId = 12,
-                Statuses = { "drugged", "dogSteak", "ghoul" },
+                Statuses = { "drugged", "dogSteak", "strappedShield", "ghoul" },
                 Items = { { 4, 2 } },
-                PastWatches = 3,
-                HasDiscourse = true,
                 Note = "Monter tôt"
             };
 
@@ -171,13 +169,6 @@ namespace MyHordesOptimizerApiUnitTests.Nightwatch
         public void SerializeContent_RejectsANonPositiveItemQuantity(int quantity)
         {
             var act = () => NightwatchPlanValidator.SerializeContent(ContentWith(new NightwatchWatcherDto { UserId = 1, Items = { { 4, quantity } } }));
-            act.Should().Throw<MhoTechnicalException>();
-        }
-
-        [Fact]
-        public void SerializeContent_RejectsANegativePastWatchesCount()
-        {
-            var act = () => NightwatchPlanValidator.SerializeContent(ContentWith(new NightwatchWatcherDto { UserId = 1, PastWatches = -1 }));
             act.Should().Throw<MhoTechnicalException>();
         }
 

@@ -92,6 +92,15 @@ final class Projections
                 static fn(array $objets): array => self::extrasObjets($objets),
                 false
             ),
+            // Ordre des objets dans les inventaires du jeu (InventoryController::renderItem) : rang de
+            // tri décroissant puis identifiant croissant, c'est-à-dire l'ordre de création des fixtures.
+            new Projection(
+                'Items/inventory-order.json',
+                'myhordes.fixtures.items.list',
+                null,
+                static fn(array $objets): array => self::ordreDesInventaires($objets),
+                false
+            ),
             new Projection(
                 'Items/result-groups.json',
                 'myhordes.fixtures.actions',
@@ -236,6 +245,19 @@ final class Projections
         }
 
         return $extras;
+    }
+
+    /**
+     * Uids des objets dans l'ordre des inventaires du jeu : rang de tri décroissant, puis ordre de création.
+     */
+    private static function ordreDesInventaires(array $objets): array
+    {
+        $uids = array_keys($objets);
+        $creation = array_flip($uids);
+        usort($uids, static fn(string $a, string $b): int =>
+            (($objets[$b]['sort'] ?? 0) <=> ($objets[$a]['sort'] ?? 0)) ?: ($creation[$a] <=> $creation[$b]));
+
+        return $uids;
     }
 
     private static function chaineAuxiliaire(array $brut, string $chaine): array

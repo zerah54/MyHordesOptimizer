@@ -18,6 +18,7 @@ import { MapCellOrdersComponent } from '../../map-orders/map-cell-orders/map-cel
 import { NO_SPOTTED_ITEMS, SpottedItemsFirstPipe } from '../../map-spotted-items';
 import { DigLevelLabelPipe } from '../map-cell/pipes/dig-level.pipe';
 import { RuinInCell } from '../map-cell-details/ruin-in-cell.pipe';
+import { InventoryOrderPipe } from '../../../../_shared/inventory/inventory-order.pipe';
 
 @Component({
     selector: 'mho-map-cell-tooltip',
@@ -27,6 +28,7 @@ import { RuinInCell } from '../map-cell-details/ruin-in-cell.pipe';
     imports: [
         CitizensFromShortPipe,
         DigLevelLabelPipe,
+        InventoryOrderPipe,
         ItemDetailsPipe,
         ItemImgPipe,
         MatDivider,

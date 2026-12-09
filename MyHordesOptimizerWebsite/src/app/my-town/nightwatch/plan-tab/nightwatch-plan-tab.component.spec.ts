@@ -12,7 +12,7 @@ import { Item } from '../../../_abstract_model/types/item.class';
 import { SnackbarService } from '../../../_core/services/snackbar.service';
 import { ListElementAddRemoveComponent } from '../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { BuildingPlanDTO } from '../../buildings/planning/plan.types';
-import { NightwatchStore, SimulationDayView } from '../nightwatch.store';
+import { NightwatchStore, NightwatchWatcherRow, SimulationDayView } from '../nightwatch.store';
 import { createFakeNightwatchStore, FakeNightwatchStore, NO_WATCH_OUTCOME } from '../nightwatch.store.fake';
 import {
     NightwatchCitizenStateDTO,
@@ -34,7 +34,7 @@ describe('NightwatchPlanTabComponent', (): void => {
     async function render(setup: (fake: FakeNightwatchStore) => void = (): void => undefined, items$: Observable<Item[]> | null = null): Promise<void> {
         fake = createFakeNightwatchStore({
             attackOverride: null, instructions: null, manualStock: {},
-            watchers: [{ userId: 1, statuses: ['drunk'], items: { 5: 2 }, pastWatches: 3, hasDiscourse: false, note: null }]
+            watchers: [{ userId: 1, statuses: ['drunk'], items: { 5: 2 }, note: null }]
         });
         fake.referential.set({ items: { 5: { defense: 6 } }, watcherCapByRoundPathLevel: {} } as unknown as NightwatchReferentialDTO);
         fake.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, statuses: [], defense: 25, risk: 0.12, tier: 't15', alerts: [], outcome: NO_WATCH_OUTCOME }]);
@@ -84,7 +84,7 @@ describe('NightwatchPlanTabComponent', (): void => {
     }
 
     function statusButton(status: string): HTMLButtonElement {
-        return control<HTMLButtonElement>(`[data-watcher="1"] mat-chip-option[data-status="${status}"] button.mdc-evolution-chip__action--primary`);
+        return control<HTMLButtonElement>(`[data-watcher="1"] mho-compact-toggle[data-status="${status}"] button`);
     }
 
     afterEach((): void => {
@@ -127,8 +127,8 @@ describe('NightwatchPlanTabComponent', (): void => {
         statusButton('drugged').click();
 
         expect(fake.actions.toggleStatus).toHaveBeenCalledWith(1, 'drugged');
-        expect(statusButton('drunk').getAttribute('aria-selected')).toBe('true');
-        expect(statusButton('drugged').getAttribute('aria-selected')).toBe('false');
+        expect(statusButton('drunk').getAttribute('aria-pressed')).toBe('true');
+        expect(statusButton('drugged').getAttribute('aria-pressed')).toBe('false');
     });
 
     it('propose les citoyens non inscrits, bannis compris, par ordre alphabétique, puis ajoute le veilleur choisi', async (): Promise<void> => {
@@ -145,13 +145,27 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(fake.actions.addWatcher).toHaveBeenCalledWith(3);
     });
 
-    it('liste d’ajout : les moins exposés en tête, avec leur risque', async (): Promise<void> => {
+    it('liste d’ajout : alphabétique par défaut, triable par chance de survie depuis le menu', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => f.candidate_risks.set(new Map<number, number>([[2, 0.28], [3, 0.08]])));
+        const labels: () => Promise<string[]> = async (): Promise<string[]> => {
+            const options: HTMLElement[] = await openSelect(control<HTMLElement>('mat-select[data-field="add-watcher"]'));
+            const texts: string[] = options.map((option: HTMLElement): string => (option.textContent ?? '').replace(/\s+/g, ' ').trim());
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            (document.querySelector('.cdk-overlay-backdrop') as HTMLElement | null)?.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            return texts;
+        };
+        expect(await labels()).toEqual(['Bob 28 %', 'Chloé 8 %']);
 
-        const options: string[] = (await openSelect(control<HTMLElement>('mat-select[data-field="add-watcher"]')))
-            .map((option: HTMLElement): string => (option.textContent ?? '').replace(/\s+/g, ' ').trim());
+        control<HTMLButtonElement>('button[data-action="sort-citizens"]').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        document.querySelector<HTMLButtonElement>('button[data-sort="risk"]')?.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
 
-        expect(options).toEqual(['Chloé 8 %', 'Bob 28 %']);
+        expect(await labels()).toEqual(['Chloé 8 %', 'Bob 28 %']);
     });
 
     it('affiche le métier des citoyens proposés', async (): Promise<void> => {
@@ -225,9 +239,9 @@ describe('NightwatchPlanTabComponent', (): void => {
     }
 
     /** Remplace le stuff prévu du veilleur 1. */
-    function withItems(f: FakeNightwatchStore, items: Record<number, number>, discourse: boolean = false): void {
+    function withItems(f: FakeNightwatchStore, items: Record<number, number>): void {
         f.draft.update((draft: NightwatchPlanContentDTO | null): NightwatchPlanContentDTO | null =>
-            draft === null ? null : { ...draft, watchers: draft.watchers.map((watcher: NightwatchWatcherDTO): NightwatchWatcherDTO => ({ ...watcher, items, hasDiscourse: discourse })) });
+            draft === null ? null : { ...draft, watchers: draft.watchers.map((watcher: NightwatchWatcherDTO): NightwatchWatcherDTO => ({ ...watcher, items })) });
     }
 
     /** Objets d'un onglet du menu d'ajout. */
@@ -283,6 +297,16 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(root().querySelectorAll('[data-watcher="1"] mho-list-element-add-remove .overflow').length).toBe(0);
     });
 
+    it('cartes des veilleurs par ordre alphabétique', async (): Promise<void> => {
+        await render((f: FakeNightwatchStore): void => {
+            f.watcher_rows.set(['Zoé', 'alice', 'Bob'].map((name: string, index: number): NightwatchWatcherRow =>
+                ({ user_id: index + 1, name, past_watches: 0, statuses: [], defense: 0, risk: 0, tier: 't15', alerts: [], outcome: NO_WATCH_OUTCOME })));
+        });
+
+        expect(Array.from(root().querySelectorAll('mho-nightwatch-watcher')).map((card: Element): string | null => card.querySelector('[data-watcher]')?.getAttribute('data-watcher') ?? null))
+            .toEqual(['2', '3', '1']);
+    });
+
     it('sac : lecture seule sans droit de modification', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
             f.can_edit.set(false);
@@ -305,6 +329,22 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(root().querySelector('[data-watcher="1"] [data-alert="bag_overflow"]')).toBeNull();
     });
 
+    it('sac : la ceinture ajoute 2 places mais en occupe une (gain net d’une place vide)', async (): Promise<void> => {
+        const wood: Item = Object.assign(new Item(), { id: 5, uid: 'wood', label: { fr: 'Bois' }, img: 'item/item_wood.gif' });
+        const belt: Item = Object.assign(new Item(), { id: 9, uid: 'pocket_belt_#00', label: { fr: 'Ceinture' }, img: 'item/item_pocket_belt.gif' });
+        await render((f: FakeNightwatchStore): void => {
+            f.actions.enduranceLevel.mockReturnValue(0);
+            withItems(f, { 5: 1 });
+        }, of([wood, belt]));
+        const empties: () => number = (): number => root().querySelectorAll('[data-watcher="1"] .empty-slot').length;
+        expect(empties()).toBe(3);
+
+        withItems(fake, { 5: 1, 9: 1 });
+        fixture.detectChanges();
+        expect(text('[data-watcher="1"] .bag-capacity')).toBe('2 / 6');
+        expect(empties()).toBe(4);
+    });
+
     it('sac : niveau Endurant inconnu, minimum d\'un habitant affiché « +? », pas d\'alerte tant que le stuff tient à +3', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
             withItems(f, { 5: 7 });
@@ -315,31 +355,19 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(root().querySelector('[data-watcher="1"] [data-alert="bag_overflow"]')).toBeNull();
     });
 
-    it('sac : le Discours rassurant porté occupe une place ; le retirer du sac décoche le Discours', async (): Promise<void> => {
-        const label: Record<string, string> = { fr: 'Bois', en: 'Wood', de: 'Holz', es: 'Madera' };
-        const wood: Item = Object.assign(new Item(), { id: 5, uid: 'wood', label, img: 'item/item_wood.gif' });
-        const discourse: Item = Object.assign(new Item(), { id: 8, uid: 'chkspk_#00', label: { fr: 'Discours rassurant multicoloré', en: 'Discourse' }, img: 'item/item_chkspk.gif' });
-        await render((f: FakeNightwatchStore): void => {
-            f.actions.enduranceLevel.mockReturnValue(0);
-            withItems(f, { 5: 1 }, true);
-        }, of([wood, discourse]));
-
-        expect(bag().currentList().map((item: Item | StatusEnum): number | string => item.id)).toEqual([5, 8]);
-        expect(text('[data-watcher="1"] .bag-capacity')).toBe('2 / 4');
-        bag().remove.emit(8);
-        expect(fake.actions.setDiscourse).toHaveBeenCalledWith(1, false);
-        expect(fake.actions.setItem).not.toHaveBeenCalled();
-    });
-
-    it('sac : le sac, le grand sac et la ceinture sont attribuables sans alerte « objet absent »', async (): Promise<void> => {
+    it('sac : extensions de sac attribuables sans alerte « objet absent » ; boucliers du Gardien jamais attribuables', async (): Promise<void> => {
         const label: Record<string, string> = { fr: 'Bois', en: 'Wood', de: 'Holz', es: 'Madera' };
         const wood: Item = Object.assign(new Item(), { id: 5, uid: 'wood', label, img: 'item/item_wood.gif' });
         const extra_bag: Item = Object.assign(new Item(), { id: 9, uid: 'bag_#00', label: { fr: 'Sac supplémentaire', en: 'Extra bag' }, img: 'item/item_bag.gif' });
+        const shield: Item = Object.assign(new Item(), { id: 10, uid: 'shield_#00', label: { fr: 'Bouclier antiémeute' }, img: 'item/item_shield.gif' });
         await render((f: FakeNightwatchStore): void => {
+            f.referential.update((referential: NightwatchReferentialDTO | null): NightwatchReferentialDTO | null =>
+                referential === null ? null : { ...referential, items: { ...referential.items, 10: { ...Object.values(referential.items)[0], isEssential: true } } });
             f.watcher_rows.set([{ user_id: 1, name: 'Alice', past_watches: 3, statuses: [], defense: 25, risk: 0.12, tier: 't15', alerts: [{ kind: 'unknown_item', item_id: 9 }], outcome: NO_WATCH_OUTCOME }]);
-        }, of([wood, extra_bag]));
+        }, of([wood, extra_bag, shield]));
 
         expect(tab(/veille/).map((item: Item): number => item.id)).toContain(9);
+        expect(tab(/veille/).map((item: Item): number => item.id)).not.toContain(10);
         expect(root().querySelector('[data-watcher="1"] [data-alert="unknown_item"]')).toBeNull();
     });
 
@@ -360,10 +388,12 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(root().querySelector('[data-watcher="1"] [data-alert="too_many_heavy"]')).not.toBeNull();
     });
 
-    it('avertit quand le stuff collé dépasse les encombrants acceptés', async (): Promise<void> => {
+    it('avertit quand le stuff collé dépasse les encombrants acceptés (un de plus avec le bouclier sanglé)', async (): Promise<void> => {
         const label: Record<string, string> = { fr: 'Bois', en: 'Wood', de: 'Holz', es: 'Madera' };
         const heavy_wood: Item = Object.assign(new Item(), { id: 5, uid: 'wood', label, img: 'item/item_wood.gif', is_heaver: true });
         await render((f: FakeNightwatchStore): void => {
+            f.draft.update((draft: NightwatchPlanContentDTO | null): NightwatchPlanContentDTO | null =>
+                draft === null ? null : { ...draft, watchers: draft.watchers.map((watcher: NightwatchWatcherDTO): NightwatchWatcherDTO => ({ ...watcher, statuses: ['strappedShield'] })) });
             f.copied_items.set({ 5: 2 });
         }, of([heavy_wood]));
         const paste: HTMLButtonElement = control<HTMLButtonElement>('[data-watcher="1"] button[data-action="paste-items"]');
@@ -379,12 +409,11 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(warning).toHaveBeenCalledTimes(1);
     });
 
-    it('modifie veilles passées, Discours rassurant, consignes et attaque estimée', async (): Promise<void> => {
+    it('veilles passées en lecture seule, sans case Discours ; modifie consignes et attaque estimée', async (): Promise<void> => {
         await render();
-        const past: HTMLInputElement = control<HTMLInputElement>('[data-watcher="1"] input[data-field="past-watches"]');
-        past.value = '5';
-        past.dispatchEvent(new Event('change'));
-        control<HTMLInputElement>('[data-watcher="1"] mat-checkbox[data-field="discourse"] input').click();
+        expect(root().querySelector('[data-watcher="1"] input[data-field="past-watches"]')).toBeNull();
+        expect(root().querySelector('[data-watcher="1"] [data-field="discourse"]')).toBeNull();
+        expect(text('[data-watcher="1"] [data-field="past-watches"] .value')).toBe(String(fake.watcher_rows()[0].past_watches));
         const instructions: HTMLTextAreaElement = control<HTMLTextAreaElement>('textarea[data-field="instructions"]');
         instructions.value = 'Monter tôt';
         instructions.dispatchEvent(new Event('change'));
@@ -392,8 +421,6 @@ describe('NightwatchPlanTabComponent', (): void => {
         attack.value = '1500';
         attack.dispatchEvent(new Event('change'));
 
-        expect(fake.actions.setPastWatches).toHaveBeenCalledWith(1, 5);
-        expect(fake.actions.setDiscourse).toHaveBeenCalledWith(1, true);
         expect(fake.actions.setInstructions).toHaveBeenCalledWith('Monter tôt');
         expect(fake.actions.setAttackOverride).toHaveBeenCalledWith(1500);
     });
@@ -433,7 +460,7 @@ describe('NightwatchPlanTabComponent', (): void => {
         note.value = 'Mange avant';
         note.dispatchEvent(new Event('change'));
         const mutate: (content: NightwatchPlanContentDTO) => void = fake.actions.updateDraft.mock.calls[0][0];
-        const content: NightwatchPlanContentDTO = { watchers: [{ userId: 1, statuses: [], items: {}, hasDiscourse: false, note: null }], manualStock: {} };
+        const content: NightwatchPlanContentDTO = { watchers: [{ userId: 1, statuses: [], items: {}, note: null }], manualStock: {} };
         mutate(content);
 
         expect(content.watchers[0].note).toBe('Mange avant');
@@ -585,7 +612,7 @@ describe('NightwatchPlanTabComponent', (): void => {
             f.selected_plan.set({ ...(f.selected_plan() as NightwatchPlanDTO), simulationId: simulation_id });
             f.draft.set({
                 attackOverride: null, instructions: null, manualStock: {}, globalItems: { 5: 3 },
-                watchers: [{ userId: 1, statuses: [], items: { 5: 1 }, pastWatches: 3, hasDiscourse: false, note: null }]
+                watchers: [{ userId: 1, statuses: [], items: { 5: 1 }, note: null }]
             });
         };
 

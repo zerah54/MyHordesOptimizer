@@ -9,16 +9,20 @@ export interface AddableCitizen {
     risk: number | null;
 }
 
+/** Ordre de la liste d'ajout : alphabétique, par métier ou par risque de mort. */
+export type AddableCitizenSort = 'name' | 'job' | 'risk';
+
 /**
- * Citoyens pas encore inscrits comme veilleurs : les moins exposés en tête (risque inconnu en dernier), puis par ordre alphabétique.
+ * Citoyens pas encore inscrits comme veilleurs, triés selon `sort` puis par ordre alphabétique (métier ou risque inconnu en dernier).
  * @param {readonly NightwatchCitizenStateDTO[]} citizens Citoyens de la ville.
  * @param {readonly NightwatchWatcherDTO[]} watchers Veilleurs déjà inscrits.
  * @param {string} locale Langue du tri.
- * @param {ReadonlyMap<number, number>} risks Risque de mort de chaque citoyen s'il veillait ; vide = ordre alphabétique seul.
+ * @param {ReadonlyMap<number, number>} risks Risque de mort de chaque citoyen s'il veillait.
+ * @param {AddableCitizenSort} sort Ordre voulu.
  * @returns {AddableCitizen[]} Citoyens proposables.
  */
 export function addableCitizens(citizens: readonly NightwatchCitizenStateDTO[], watchers: readonly NightwatchWatcherDTO[], locale: string,
-                                risks: ReadonlyMap<number, number> = new Map<number, number>()): AddableCitizen[] {
+                                risks: ReadonlyMap<number, number> = new Map<number, number>(), sort: AddableCitizenSort = 'risk'): AddableCitizen[] {
     const enrolled: Set<number> = new Set<number>(watchers.map((watcher: NightwatchWatcherDTO): number => watcher.userId));
     return citizens
         .filter((citizen: NightwatchCitizenStateDTO): boolean => !enrolled.has(citizen.userId))
@@ -29,10 +33,17 @@ export function addableCitizens(citizens: readonly NightwatchCitizenStateDTO[], 
             risk: risks.get(citizen.userId) ?? null
         }))
         .sort((a: AddableCitizen, b: AddableCitizen): number => {
-            const risk_a: number = a.risk ?? Number.POSITIVE_INFINITY;
-            const risk_b: number = b.risk ?? Number.POSITIVE_INFINITY;
-            if (risk_a !== risk_b) {
-                return risk_a < risk_b ? -1 : 1;
+            if (sort === 'risk') {
+                const risk_a: number = a.risk ?? Number.POSITIVE_INFINITY;
+                const risk_b: number = b.risk ?? Number.POSITIVE_INFINITY;
+                if (risk_a !== risk_b) {
+                    return risk_a < risk_b ? -1 : 1;
+                }
+            } else if (sort === 'job' && a.job !== b.job) {
+                if (a.job === null || b.job === null) {
+                    return a.job === null ? 1 : -1;
+                }
+                return a.job.value.label.localeCompare(b.job.value.label, locale, { sensitivity: 'base' });
             }
             return a.name.localeCompare(b.name, locale, { sensitivity: 'base' });
         });

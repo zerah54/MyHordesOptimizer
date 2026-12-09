@@ -88,6 +88,9 @@ namespace MyHordesOptimizerApi.Repository.Impl
         public Dictionary<string, MyHordesItemExtrasCodeModel> GetItemExtras() =>
             File.ReadAllText("Data/Items/item-extras.json").FromJson<Dictionary<string, MyHordesItemExtrasCodeModel>>();
 
+        public List<string> GetInventoryOrder() =>
+            File.ReadAllText("Data/Items/inventory-order.json").FromJson<List<string>>();
+
         public Dictionary<string, JArray> GetResultGroups() =>
             File.ReadAllText("Data/Items/result-groups.json").FromJson<Dictionary<string, JArray>>();
 

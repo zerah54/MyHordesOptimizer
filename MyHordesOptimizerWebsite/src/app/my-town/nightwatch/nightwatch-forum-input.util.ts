@@ -18,6 +18,8 @@ export interface ForumInputSources {
     cost: CostSummary;
     itemLabel: (item_id: number) => string;
     statusLabel: (key: string) => string;
+    /** Vrai pour le Discours rassurant (rédigé comme une action, hors des lignes d'objets). */
+    isDiscourse: (item_id: number) => boolean;
 }
 
 /**
@@ -48,9 +50,9 @@ function forumWatcher(watcher: NightwatchWatcherDTO, sources: ForumInputSources)
         status_labels: [...(row?.statuses ?? []), ...watcher.statuses.filter((key: string): boolean => key === 'ghoul')].map((key: string): string => sources.statusLabel(key)),
         defense: row?.defense ?? 0,
         items: Object.entries(watcher.items)
-            .filter(([, quantity]: [string, number]): boolean => quantity > 0)
+            .filter(([item_id, quantity]: [string, number]): boolean => quantity > 0 && !sources.isDiscourse(Number(item_id)))
             .map(([item_id, quantity]: [string, number]): ForumLine => ({ label: sources.itemLabel(Number(item_id)), qty: quantity })),
-        discourse: watcher.hasDiscourse,
+        discourse: Object.entries(watcher.items).some(([item_id, quantity]: [string, number]): boolean => quantity > 0 && sources.isDiscourse(Number(item_id))),
         note: watcher.note ?? null
     };
 }

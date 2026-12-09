@@ -7,7 +7,7 @@ describe('nightwatch-heavy.util', (): void => {
         Object.assign(new Item(), { id: 2, is_heaver: false })
     ];
 
-    it('un seul encombrant, deux pour le Gardien', (): void => {
+    it('un seul encombrant, un de plus avec le bouclier sanglé', (): void => {
         expect(heavySlotsLeft({}, catalog, false)).toBe(1);
         expect(heavySlotsLeft({ 1: 1, 2: 5 }, catalog, false)).toBe(0);
         expect(heavySlotsLeft({ 1: 1 }, catalog, true)).toBe(1);

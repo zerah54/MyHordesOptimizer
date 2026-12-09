@@ -77,7 +77,7 @@ import { getHeroicIcon, getHomeIcon } from '../../../_core/utilities/citizen.uti
 import { DEEP_LINK_PARAMS, deepLinkTargets } from '../../../_core/utilities/deep-link.util';
 import { getTown, getUser, user } from '../../../_core/utilities/localstorage.util';
 import { AvatarComponent } from '../../../_shared/avatar/avatar.component';
-import { displayedBagCapacity } from '../../../_shared/bag/bag-capacity.util';
+import { displayedBagCapacity, heavySlotCount } from '../../../_shared/bag/bag-capacity.util';
 import { CitizenFilterPanelComponent } from '../../../_shared/citizen-filters/citizen-filter-panel/citizen-filter-panel.component';
 import { CitizenFilterSortStore } from '../../../_shared/citizen-filters/citizen-filter-sort.store';
 import {
@@ -540,6 +540,15 @@ export class CitizensListComponent implements OnInit {
      */
     protected bagCapacity(citizen: Citizen): number {
         return displayedBagCapacity(citizen.hero_skills.e, (citizen.bag?.items ?? []).map((item: Item): string => item.uid));
+    }
+
+    /**
+     * Emplacements d'encombrants du sac d'un citoyen.
+     * @param {Citizen} citizen Citoyen.
+     * @returns {number} 1, 2 avec le bouclier sanglé.
+     */
+    protected heavySlots(citizen: Citizen): number {
+        return heavySlotCount((citizen.bag?.items ?? []).map((item: Item): string => item.uid));
     }
 
     /**

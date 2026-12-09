@@ -39,6 +39,8 @@ namespace MyHordesOptimizerApi.Repository.Interfaces
         Dictionary<string, MyHordesCitizenStatusCodeModel> GetCitizenStatuses();
         Dictionary<string, MyHordesMetaResultCodeModel> GetMetaResults();
         Dictionary<string, MyHordesItemExtrasCodeModel> GetItemExtras();
+        /// <summary>Uids des objets dans l'ordre des inventaires du jeu.</summary>
+        List<string> GetInventoryOrder();
         Dictionary<string, JArray> GetResultGroups();
         Dictionary<string, MyHordesMetaResultCodeModel> GetMetaRequirements();
         Dictionary<string, string> GetItemsNightwatch();

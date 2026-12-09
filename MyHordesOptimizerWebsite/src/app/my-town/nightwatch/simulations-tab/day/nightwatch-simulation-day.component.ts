@@ -106,7 +106,7 @@ export class NightwatchSimulationDayComponent {
     protected readonly city_defense_total: Signal<number> = computed((): number => Math.round(cityDefenseTotal(this.day().defense) * 100) / 100);
 
     /** Stuff global pour le composant de sac. */
-    protected readonly global_bag: Signal<Item[]> = computed((): Item[] => bagItems(this.globals(), this.items(), false));
+    protected readonly global_bag: Signal<Item[]> = computed((): Item[] => bagItems(this.globals(), this.items()));
 
     /** Onglets d'ajout au stuff global : objets de veille, stock restant du jour et tous, avec la quantité en stock. */
     protected readonly global_lists: Signal<ListForAddRemove[]> = computed((): ListForAddRemove[] => {
@@ -121,13 +121,13 @@ export class NightwatchSimulationDayComponent {
         ];
     });
 
-    /** Le stuff global (Discours rassurant porté compris) dépasse les places offertes ; places inconnues jugées au bonus Endurant maximal. */
+    /** Le stuff global dépasse les places offertes ; places inconnues jugées au bonus Endurant maximal. */
     protected readonly slots_overflow: Signal<boolean> = computed((): boolean => {
         const essential_ids: ReadonlySet<number> = new Set<number>(Object.entries(this.store.referential()?.items ?? {})
             .filter(([, def]: [string, NightwatchItemDefDTO]): boolean => def.isEssential)
             .map(([item_id]: [string, NightwatchItemDefDTO]): number => Number(item_id)));
         const watchers: NightwatchWatcherDTO[] = [...this.watchers().values()];
-        const used: number = bagUsed(this.globals(), essential_ids, false) + watchers.filter((watcher: NightwatchWatcherDTO): boolean => watcher.hasDiscourse).length;
+        const used: number = bagUsed(this.globals(), essential_ids);
         const offered: SimulationDayView['offered'] = this.day().offered;
         const capacity: number = offered.slots_known ? offered.slots : watchers.reduce((sum: number, watcher: NightwatchWatcherDTO): number =>
             sum + maxBagCapacity(this.store.enduranceLevel(watcher.userId), bagItemUids(watcher.items, this.items())), 0);

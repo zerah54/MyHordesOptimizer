@@ -42,6 +42,8 @@ export class Item extends CommonModel<ItemDTO> {
     public reload_charges: ChargeChance[] | null = null;
     /** Impact sur la veille (0 si aucun). */
     public watch_impact: number = 0;
+    /** Rang dans les inventaires du jeu (0 = en tête) ; inconnu = en dernier. */
+    public inventory_order: number = Number.MAX_SAFE_INTEGER;
     /** Capacité supplémentaire apportée en tant que sac. `null` si ce n'est pas un sac. */
     public bag_capacity_bonus: number | null = null;
     /** Sacs qui ne se cumulent pas avec celui-ci. `null` si aucun groupe d'exclusion. */
@@ -80,6 +82,7 @@ export class Item extends CommonModel<ItemDTO> {
             actionEffects: modelToDtoArray(this.action_effects),
             reloadCharges: this.reload_charges ? modelToDtoArray(this.reload_charges) : null,
             watchImpact: this.watch_impact,
+            inventoryOrder: this.inventory_order,
             bagCapacityBonus: this.bag_capacity_bonus,
             bagExclusiveGroup: this.bag_exclusive_group ? modelToDtoArray(this.bag_exclusive_group) : null,
             wishListCount: this.wishlist_count,
@@ -116,6 +119,7 @@ export class Item extends CommonModel<ItemDTO> {
             this.action_effects = dtoToModelArray(ItemActionEffects, dto.actionEffects);
             this.reload_charges = dto.reloadCharges ? dtoToModelArray(ChargeChance, dto.reloadCharges) : null;
             this.watch_impact = dto.watchImpact ?? 0;
+            this.inventory_order = dto.inventoryOrder ?? Number.MAX_SAFE_INTEGER;
             this.bag_capacity_bonus = dto.bagCapacityBonus ?? null;
             this.bag_exclusive_group = dto.bagExclusiveGroup ? dtoToModelArray(ItemSummary, dto.bagExclusiveGroup) : null;
             this.wishlist_count = dto.wishListCount;

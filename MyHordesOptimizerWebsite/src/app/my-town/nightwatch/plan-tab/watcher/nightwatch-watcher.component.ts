@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -17,12 +16,16 @@ import { BAG_SPACE_UIDS, bagOverflow, displayedBagCapacity } from '../../../../_
 import { ListElementAddRemoveComponent } from '../../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { NightwatchStore, NightwatchWatcherRow } from '../../nightwatch.store';
 import { NightwatchItemDefDTO, NightwatchPlanContentDTO, NightwatchWatcherDTO } from '../../nightwatch.types';
-import { bagItems, bagItemUids, bagUsed, DISCOURSE_UID } from '../../nightwatch-bag.util';
+import { bagItems, bagItemUids, bagUsed } from '../../nightwatch-bag.util';
 import { HEAVY_TOLERANCE, heavySlotsLeft, isHeavy } from '../../nightwatch-heavy.util';
+import { STRAPPED_SHIELD_KEY } from '../../nightwatch-status-chain.util';
 import { toPercent, WatcherAlert } from '../../nightwatch-model.util';
 import { NightwatchStatusesComponent } from '../../statuses/nightwatch-statuses.component';
 
-const material_modules: Imports = [MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTooltipModule];
+/** Boucliers du Gardien : objets de métier, réglés par le choix en main / sanglé et jamais attribués. */
+const SHIELD_UIDS: readonly string[] = ['shield_#00', 'shield_off_#00'];
+
+const material_modules: Imports = [MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTooltipModule];
 
 /** Veilleur d'une proposition : statuts, sac, veilles passées, Discours rassurant, note et valeurs calculées. */
 @Component({
@@ -54,9 +57,12 @@ export class NightwatchWatcherComponent {
         return job_uid === null || job_uid === undefined ? null : (JobEnum.getByKey<JobEnum>(job_uid) ?? null);
     });
 
+    /** Bouclier du Gardien sanglé (un encombrant de plus). */
+    protected readonly strapped_shield: Signal<boolean> = computed((): boolean => this.watcher()?.statuses.includes(STRAPPED_SHIELD_KEY) === true);
+
     /** Emplacements d'encombrants encore libres (négatif = dépassement). */
     protected readonly heavy_left: Signal<number> = computed((): number =>
-        heavySlotsLeft(this.watcher()?.items ?? {}, this.items(), this.job() === JobEnum.GUARDIAN));
+        heavySlotsLeft(this.watcher()?.items ?? {}, this.items(), this.strapped_shield()));
 
     /** Objets essentiels du référentiel de veille (ils ne prennent pas de place). */
     private readonly essential_ids: Signal<ReadonlySet<number>> = computed((): ReadonlySet<number> => new Set<number>(
@@ -64,13 +70,12 @@ export class NightwatchWatcherComponent {
             .filter(([, def]: [string, NightwatchItemDefDTO]): boolean => def.isEssential)
             .map(([item_id]: [string, NightwatchItemDefDTO]): number => Number(item_id))));
 
-    /** Contenu du sac prévu pour le composant de sac (Discours compris). */
-    protected readonly bag_items: Signal<Item[]> = computed((): Item[] =>
-        bagItems(this.watcher()?.items ?? {}, this.items(), this.watcher()?.hasDiscourse === true));
+    /** Contenu du sac prévu pour le composant de sac. */
+    protected readonly bag_items: Signal<Item[]> = computed((): Item[] => bagItems(this.watcher()?.items ?? {}, this.items()));
 
     /** Places occupées par le stuff prévu. */
     protected readonly bag_used: Signal<number> = computed((): number =>
-        bagUsed(this.watcher()?.items ?? {}, this.essential_ids(), this.watcher()?.hasDiscourse === true));
+        bagUsed(this.watcher()?.items ?? {}, this.essential_ids()));
 
     /** Capacité du sac prévu ; minimum d'un habitant si le niveau Endurant est inconnu. */
     protected readonly bag_capacity: Signal<number> = computed((): number =>
@@ -91,12 +96,12 @@ export class NightwatchWatcherComponent {
         return this.row().alerts.filter((alert: WatcherAlert): boolean => alert.kind !== 'unknown_item' || !space_ids.has(alert.item_id ?? -1));
     });
 
-    /** Objets attribuables : ceux du référentiel de veille et les extensions de sac, sans les encombrants quand le sac n'en accepte plus, tolérance comprise. */
+    /** Objets attribuables : ceux du référentiel de veille (boucliers du Gardien exclus) et les extensions de sac, sans les encombrants quand le sac n'en accepte plus, tolérance comprise. */
     private readonly assignable: Signal<Item[]> = computed((): Item[] => {
         const known: Record<number, unknown> = this.store.referential()?.items ?? {};
         const heavy_allowed: boolean = this.heavy_left() + HEAVY_TOLERANCE > 0;
         return this.items()
-            .filter((item: Item): boolean => (known[item.id] !== undefined || BAG_SPACE_UIDS.includes(item.uid)) && (heavy_allowed || !item.is_heaver))
+            .filter((item: Item): boolean => (known[item.id] !== undefined || BAG_SPACE_UIDS.includes(item.uid)) && !SHIELD_UIDS.includes(item.uid) && (heavy_allowed || !item.is_heaver))
             .sort((a: Item, b: Item): number => this.itemLabel(a.id).localeCompare(this.itemLabel(b.id)));
     });
 
@@ -133,7 +138,7 @@ export class NightwatchWatcherComponent {
             return;
         }
         this.store.pasteItems(this.row().user_id);
-        if (heavySlotsLeft(copied, this.items(), this.job() === JobEnum.GUARDIAN) < 0) {
+        if (heavySlotsLeft(copied, this.items(), this.strapped_shield()) < 0) {
             this.snackbar.warningSnackbar($localize`Anomalie dans l'équipement : Trop d'encombrants`);
         }
     }
@@ -153,18 +158,14 @@ export class NightwatchWatcherComponent {
     }
 
     /**
-     * Retire un exemplaire du sac ; le Discours rassurant retiré est décoché.
+     * Retire un exemplaire du sac.
      * @param {number} item_id Objet.
      */
     protected removeFromBag(item_id: number): void {
-        if (this.items().find((item: Item): boolean => item.id === item_id)?.uid === DISCOURSE_UID && this.watcher()?.items[item_id] === undefined) {
-            this.store.setDiscourse(this.row().user_id, false);
-            return;
-        }
         this.store.setItem(this.row().user_id, item_id, Math.max(0, (this.watcher()?.items[item_id] ?? 0) - 1));
     }
 
-    /** Vide le sac prévu (objets attribués ; le Discours reste une case à cocher). */
+    /** Vide le sac prévu. */
     protected emptyBag(): void {
         Object.keys(this.watcher()?.items ?? {}).forEach((item_id: string): void => this.store.setItem(this.row().user_id, Number(item_id), 0));
     }
@@ -181,14 +182,6 @@ export class NightwatchWatcherComponent {
         }
         const current: number = this.watcher()?.items[item_id] ?? 0;
         return Math.min(quantity, Math.max(0, this.heavy_left() + HEAVY_TOLERANCE + current));
-    }
-
-    /**
-     * Fixe le nombre de veilles passées ; vide = valeur déduite des plans précédents.
-     * @param {string} value Saisie.
-     */
-    protected setPastWatches(value: string): void {
-        this.store.setPastWatches(this.row().user_id, value === '' ? null : Math.max(0, Math.floor(Number(value)) || 0));
     }
 
     /**

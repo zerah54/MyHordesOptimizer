@@ -161,16 +161,16 @@ export function remainingStock(
 
 /**
  * Places de sac et encombrants offerts par un groupe de veilleurs.
- * @param {readonly { endurance_level: number | null; item_uids: readonly string[]; is_guardian: boolean }[]} watchers Veilleurs.
+ * @param {readonly { endurance_level: number | null; item_uids: readonly string[]; strapped_shield: boolean }[]} watchers Veilleurs.
  * @returns {{ slots: number; slots_known: boolean; heavy: number }} Places (minimum garanti si un niveau est inconnu) et encombrants.
  */
 export function offeredCapacity(
-    watchers: readonly { endurance_level: number | null; item_uids: readonly string[]; is_guardian: boolean }[]
+    watchers: readonly { endurance_level: number | null; item_uids: readonly string[]; strapped_shield: boolean }[]
 ): { slots: number; slots_known: boolean; heavy: number } {
     return {
         slots: watchers.reduce((sum: number, w: { endurance_level: number | null; item_uids: readonly string[] }): number => sum + displayedBagCapacity(w.endurance_level, w.item_uids), 0),
         slots_known: watchers.every((w: { endurance_level: number | null }): boolean => w.endurance_level !== null),
-        heavy: watchers.reduce((sum: number, w: { is_guardian: boolean }): number => sum + (w.is_guardian ? 2 : 1), 0)
+        heavy: watchers.reduce((sum: number, w: { strapped_shield: boolean }): number => sum + (w.strapped_shield ? 2 : 1), 0)
     };
 }
 

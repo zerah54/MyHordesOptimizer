@@ -7,6 +7,19 @@ const BAG_EXTENSIONS: Readonly<Record<string, number>> = { 'bag_#00': 2, 'bagxl_
 const BELT_UID: string = 'pocket_belt_#00';
 const BELT_BONUS: number = 2;
 
+/** Bouclier sanglé dans le dos : un emplacement d'encombrant de plus (règle du jeu). */
+const STRAPPED_SHIELD_UID: string = 'shield_off_#00';
+
+/**
+ * Emplacements d'encombrants d'un sac : 1, 2 avec le bouclier sanglé.
+ * @param {readonly string[]} item_uids Uids des objets du sac.
+ * @param {boolean} strapped Bouclier sanglé prévu hors du sac.
+ * @returns {number} Emplacements d'encombrants.
+ */
+export function heavySlotCount(item_uids: readonly string[], strapped: boolean = false): number {
+    return strapped || item_uids.includes(STRAPPED_SHIELD_UID) ? 2 : 1;
+}
+
 /** Objets qui agrandissent le sac (extensions et ceinture). */
 export const BAG_SPACE_UIDS: readonly string[] = [...Object.keys(BAG_EXTENSIONS), BELT_UID];
 

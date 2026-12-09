@@ -62,6 +62,7 @@ import {
     WatchOutcome,
     watchOutcome
 } from './nightwatch-model.util';
+import { carriesDiscourse, DISCOURSE_UID, GUARDIAN_SHIELD_UID } from './nightwatch-bag.util';
 import { defaultPlanName } from './nightwatch-plan-name';
 import { PlannedBuildings, plannedBuildings, RealBuildings } from './nightwatch-planned-buildings.util';
 import {
@@ -84,6 +85,7 @@ import {
     plannedGhoul,
     plannedStatuses,
     realStatuses,
+    STRAPPED_SHIELD_KEY,
     toggledStatuses
 } from './nightwatch-status-chain.util';
 import { ChestStock, computeCost, computeStock, CostSummary, StockLine, StockSources } from './nightwatch-stock.util';
@@ -249,7 +251,7 @@ function unassignedDefense(content: NightwatchPlanContentDTO, ctx: NightwatchCon
  * @returns {NightwatchWatcherDTO} Veilleur.
  */
 function newWatcher(user_id: number): NightwatchWatcherDTO {
-    return { userId: user_id, statuses: [], items: {}, pastWatches: null, hasDiscourse: false, note: null };
+    return { userId: user_id, statuses: [], items: {}, note: null };
 }
 
 /**
@@ -452,9 +454,17 @@ export class NightwatchStore {
         return attackOverflows(this.attack(), this.chainDefenses(state, days).defenses[index], draft);
     });
 
+    /**
+     * Vrai pour l'objet Discours rassurant.
+     * @param {number} item_id Objet.
+     * @returns {boolean} Discours rassurant.
+     */
+    public isDiscourseItem(item_id: number): boolean {
+        return this.item_uids().get(item_id) === DISCOURSE_UID;
+    }
+
     /** Au moins un veilleur du brouillon porte le Discours rassurant. */
-    private readonly discourse_active: Signal<boolean> = computed((): boolean =>
-        (this._draft()?.watchers ?? []).some((watcher: NightwatchWatcherDTO): boolean => watcher.hasDiscourse));
+    private readonly discourse_active: Signal<boolean> = computed((): boolean => carriesDiscourse(this._draft()?.watchers ?? [], this.item_uids()));
 
     /** Proposition affichée, son jour, son scénario, la chaîne de ses propositions et les propositions de la ville avec la copie de travail. */
     private readonly draft_chain: Signal<DraftChain> = computed((): DraftChain => {
@@ -529,7 +539,7 @@ export class NightwatchStore {
         const citizen_ids: number[] = this.simulation_citizen_ids();
         return days.map((plan: NightwatchPlanDTO, index: number): SimulationDayView => {
             const ctx: NightwatchContext = { referential, town_is_panda: state.townIsPanda, ...buildingFlags(state, planned_of_days[index]) };
-            const discourse: boolean = plan.content.watchers.some((watcher: NightwatchWatcherDTO): boolean => watcher.hasDiscourse);
+            const discourse: boolean = carriesDiscourse(plan.content.watchers, item_uids);
             const enrolled: Set<number> = new Set<number>(plan.content.watchers.map((watcher: NightwatchWatcherDTO): number => watcher.userId));
             const overridden: boolean = plan.content.attackOverride !== null && plan.content.attackOverride !== undefined;
             const read: DayAttack | undefined = attacks.get(plan.day);
@@ -537,7 +547,7 @@ export class NightwatchStore {
             const attack: number | null = real_attack ?? plan.content.attackOverride ?? read?.attack ?? null;
             const overflows: boolean = attackOverflows(attack, defenses[index], plan.content);
             const watchers: SimulationWatcherView[] = plan.content.watchers.map((watcher: NightwatchWatcherDTO): SimulationWatcherView => {
-                const input: PlannedWatcher = this.plannedWatcher(watcher, watcher.pastWatches ?? this.simulationPast(plan.day, watcher.userId, days, plans_with_draft),
+                const input: PlannedWatcher = this.plannedWatcher(watcher, this.simulationPast(plan.day, watcher.userId, days, plans_with_draft),
                                                                   this.watcherBase(plan.id, plan.day, watcher.userId, days));
                 return {
                     user_id: watcher.userId, risk: deathRisk(input, ctx), defense: watcherDefense(input, ctx, discourse), outcome: watchOutcome(input, ctx, overflows, this.terrorProof(watcher.userId, watcher.items))
@@ -562,7 +572,7 @@ export class NightwatchStore {
                     item_uids: Object.keys(watcher.items)
                         .map((id: string): string | undefined => item_uids.get(Number(id)))
                         .filter((uid: string | undefined): uid is string => uid !== undefined),
-                    is_guardian: this.citizenState(watcher.userId)?.jobUid === JobEnum.GUARDIAN.key
+                    strapped_shield: watcher.statuses.includes(STRAPPED_SHIELD_KEY)
                 }))),
                 stock: remainingStock(simulation.stock, days, plan.day, single_use_ids),
                 verdict: remaining === null ? null : verdict(remaining, watch_defense, watchers.length === 0 ? 0 : watchers_defense / watchers.length),
@@ -929,7 +939,7 @@ export class NightwatchStore {
     private plannedWatcher(watcher: NightwatchWatcherDTO, past_watches: number, base: readonly string[]): PlannedWatcher {
         return {
             user_id: watcher.userId,
-            items: watcher.items,
+            items: this.withGuardianShield(watcher),
             items_broken: {},
             statuses: plannedStatuses(base, watcher.statuses),
             is_ghoul: plannedGhoul(watcher.statuses, this.citizenState(watcher.userId)?.isGhoul === true),
@@ -941,14 +951,27 @@ export class NightwatchStore {
     }
 
     /**
-     * Veilleur de la proposition affichée tel que prévu : veilles passées saisies ou calculées, statuts reportés du jour.
+     * Objets du veilleur pour le calcul : le Gardien compte d'office son bouclier en main, sauf s'il l'a sanglé.
+     * @param {NightwatchWatcherDTO} watcher Veilleur.
+     * @returns {Record<number, number>} Objets, bouclier compris.
+     */
+    private withGuardianShield(watcher: NightwatchWatcherDTO): Record<number, number> {
+        if (this.citizenState(watcher.userId)?.jobUid !== JobEnum.GUARDIAN.key || watcher.statuses.includes(STRAPPED_SHIELD_KEY)) {
+            return watcher.items;
+        }
+        const shield_id: number | undefined = [...this.item_uids()].find(([, uid]: [number, string]): boolean => uid === GUARDIAN_SHIELD_UID)?.[0];
+        return shield_id === undefined || (watcher.items[shield_id] ?? 0) > 0 ? watcher.items : { ...watcher.items, [shield_id]: 1 };
+    }
+
+    /**
+     * Veilleur de la proposition affichée tel que prévu : veilles passées calculées, statuts reportés du jour.
      * @param {NightwatchWatcherDTO} watcher Veilleur.
      * @returns {PlannedWatcher} Données de calcul.
      */
     private draftWatcher(watcher: NightwatchWatcherDTO): PlannedWatcher {
         const { plan_id, simulation_id, day, chain, plans_with_draft }: DraftChain = this.draft_chain();
         const past: number = simulation_id === null ? this._state()?.pastWatches[watcher.userId] ?? 0 : this.simulationPast(day, watcher.userId, chain, plans_with_draft);
-        return this.plannedWatcher(watcher, watcher.pastWatches ?? past, this.watcherBase(plan_id, day, watcher.userId, chain));
+        return this.plannedWatcher(watcher, past, this.watcherBase(plan_id, day, watcher.userId, chain));
     }
 
     /**
@@ -1568,7 +1591,7 @@ export class NightwatchStore {
             ...emptyNightwatchContent(),
             instructions: copied.instructions ?? null,
             watchers: copied.watchers.map((watcher: NightwatchWatcherDTO): NightwatchWatcherDTO => ({
-                ...watcher, pastWatches: null,
+                ...watcher,
                 statuses: from_day === to_day ? watcher.statuses : watcher.statuses.filter((key: string): boolean => DAY_INDEPENDENT_KEYS.includes(key))
             }))
         };
@@ -1665,30 +1688,6 @@ export class NightwatchStore {
         this.updateWatcher(user_id, (watcher: NightwatchWatcherDTO): void => {
             const others: string[] = watcher.statuses.filter((candidate: string): boolean => candidate !== GHOUL_KEY && candidate !== NOT_GHOUL_KEY);
             watcher.statuses = wanted === real ? others : [...others, wanted ? GHOUL_KEY : NOT_GHOUL_KEY];
-        });
-    }
-
-    /**
-     * Fixe le nombre de veilles passées d'un veilleur ; `null` revient à la valeur déduite des plans effectifs précédents.
-     * @param {number} user_id Citoyen.
-     * @param {number | null} past_watches Nombre de veilles, ou `null`.
-     */
-    public setPastWatches(user_id: number, past_watches: number | null): void {
-        this.updateWatcher(user_id, (watcher: NightwatchWatcherDTO): void => {
-            watcher.pastWatches = past_watches;
-        });
-    }
-
-    /**
-     * Attribue le Discours rassurant à un veilleur ; un seul veilleur le porte, l'activer le retire aux autres.
-     * @param {number} user_id Citoyen.
-     * @param {boolean} active Vrai pour l'attribuer, faux pour le retirer.
-     */
-    public setDiscourse(user_id: number, active: boolean): void {
-        this.updateDraft((content: NightwatchPlanContentDTO): void => {
-            for (const watcher of content.watchers) {
-                watcher.hasDiscourse = active && watcher.userId === user_id;
-            }
         });
     }
 

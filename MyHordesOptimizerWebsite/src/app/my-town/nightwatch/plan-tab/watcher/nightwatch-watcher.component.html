@@ -31,7 +31,7 @@
                                          addLabel="Ajouter au sac" i18n-addLabel (add)="addToBag(+$event)"
                                          removeLabel="Retirer du sac" i18n-removeLabel (remove)="removeFromBag(+$event)"
                                          emptyLabel="Vider le sac" i18n-emptyLabel (empty)="emptyBag()"
-                                         [capacity]="bag_capacity()" [capacityUncertain]="!bag_known()" [readonly]="!store.can_edit()"/>
+                                         [capacity]="bag_capacity()" [heavySlots]="strapped_shield() ? 2 : 1" [capacityUncertain]="!bag_known()" [readonly]="!store.can_edit()"/>
             @if (bag_known()) {
                 <span class="bag-capacity">{{ bag_used() }} / {{ bag_capacity() }}</span>
             } @else {
@@ -40,16 +40,6 @@
         </div>
 
         <div class="options">
-            <mat-form-field class="past" appearance="outline" subscriptSizing="dynamic">
-                <mat-label i18n>Veilles passées</mat-label>
-                <input matInput type="number" min="0" step="1" data-field="past-watches" [value]="watcher()?.pastWatches ?? row().past_watches"
-                       [disabled]="!store.can_edit()"
-                       #past (change)="setPastWatches(past.value)">
-            </mat-form-field>
-            <mat-checkbox data-field="discourse" [checked]="watcher()?.hasDiscourse === true" [disabled]="!store.can_edit()"
-                          (change)="store.setDiscourse(row().user_id, $event.checked)">
-                <ng-container i18n>Discours rassurant multicolore</ng-container>
-            </mat-checkbox>
             <mat-form-field class="note" appearance="outline" subscriptSizing="dynamic">
                 <mat-label i18n>Note</mat-label>
                 <input matInput type="text" maxlength="200" data-field="note" [value]="watcher()?.note ?? ''" [disabled]="!store.can_edit()" #note
@@ -59,6 +49,10 @@
 
         <div class="computed">
             <div class="stats">
+                <div class="stat" data-field="past-watches">
+                    <span class="title" i18n>Veilles passées</span>
+                    <strong class="value">{{ row().past_watches }}</strong>
+                </div>
                 <div class="stat" data-field="defense">
                     <span class="title" i18n>Défense</span>
                     <strong class="value">{{ row().defense }}</strong>

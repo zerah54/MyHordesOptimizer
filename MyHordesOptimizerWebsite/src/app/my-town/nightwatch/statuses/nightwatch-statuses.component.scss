@@ -4,6 +4,12 @@
     align-items: center;
     gap: 0.5em;
 
+    .statuses {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+    }
+
     .status-icon {
         vertical-align: middle;
     }

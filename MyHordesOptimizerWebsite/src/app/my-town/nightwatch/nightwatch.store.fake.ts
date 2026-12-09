@@ -25,7 +25,7 @@ import { BuildingNeeds } from './stock-tab/building-needs.service';
 
 /** Actions du store, espionnées. */
 type FakeAction = 'load' | 'selectDay' | 'selectPlan' | 'retainSimulation' | 'addWatcher'
-    | 'removeWatcher' | 'setItem' | 'toggleStatus' | 'setPastWatches' | 'setDiscourse' | 'setInstructions' | 'setAttackOverride' | 'save' | 'dismissConflict'
+    | 'removeWatcher' | 'setItem' | 'toggleStatus' | 'setInstructions' | 'setAttackOverride' | 'save' | 'dismissConflict' | 'isDiscourseItem'
     | 'takeLock' | 'leave' | 'updateDraft' | 'setManualStock' | 'copyItems' | 'pasteItems' | 'copyPlanFromDay' | 'setBuildingPlan' | 'enduranceLevel'
     | 'selectSimulation' | 'createSimulation' | 'renameSimulation' | 'setSimulationLastDay' | 'setSimulationStock' | 'clearSimulationStock' | 'duplicateSimulation' | 'deleteSimulation'
     | 'setCityDefense' | 'setGlobalItem' | 'setAllowedOverflow' | 'setAttackReduction' | 'setReactorDamage' | 'buildingNeedsOfDay' | 'showSimulationAttacks'
@@ -138,7 +138,7 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
         simulation_citizen_ids: signal<number[]>([])
     };
     const names: FakeAction[] = ['load', 'selectDay', 'selectPlan', 'retainSimulation', 'addWatcher',
-                                 'removeWatcher', 'setItem', 'toggleStatus', 'setPastWatches', 'setDiscourse', 'setInstructions', 'setAttackOverride', 'save', 'dismissConflict', 'takeLock', 'leave',
+                                 'removeWatcher', 'setItem', 'toggleStatus', 'setInstructions', 'setAttackOverride', 'save', 'dismissConflict', 'isDiscourseItem', 'takeLock', 'leave',
                                  'updateDraft', 'setManualStock', 'copyItems', 'pasteItems', 'copyPlanFromDay', 'setBuildingPlan', 'enduranceLevel',
                                  'selectSimulation', 'createSimulation', 'renameSimulation', 'setSimulationLastDay', 'setSimulationStock', 'clearSimulationStock', 'duplicateSimulation', 'deleteSimulation',
                                  'setCityDefense', 'setGlobalItem', 'setAllowedOverflow', 'setAttackReduction', 'setReactorDamage', 'buildingNeedsOfDay', 'showSimulationAttacks',

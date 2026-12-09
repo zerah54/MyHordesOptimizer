@@ -22,7 +22,7 @@
                                               displayShunStatus></mho-citizen-info>
                         </th>
                         <td class="bag">
-                            @for (item of citizen.bag?.items; track item) {
+                            @for (item of citizen.bag?.items | bagOrder; track item) {
                                 <img [class.broken]="item.is_broken" [ngSrc]="HORDES_IMG_REPO + (item | itemImg:item.is_broken)" [title]="item.label[locale]"
                                      height="16" width="16">
                             }

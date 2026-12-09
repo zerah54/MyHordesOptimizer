@@ -203,6 +203,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         private static Dictionary<string, MyHordesMetaResultCodeModel>? _metaRequirementsCache;
         private static Dictionary<string, string>? _itemsNightwatchCache;
         private static Dictionary<string, MyHordesItemExtrasCodeModel>? _itemExtrasCache;
+        private static List<string>? _inventoryOrderCache;
 
         /// <summary>
         /// Enrichit le catalogue (ouverture, catapulte, effets d'actions, recharges et leurs recettes, veille et sacs) ;
@@ -261,10 +262,11 @@ namespace MyHordesOptimizerApi.Services.Impl
             try
             {
                 ItemWatchAndBagResolver.Populate(itemsDto, itemsDto, _itemExtrasCache ??= MyHordesCodeRepository.GetItemExtras());
+                ItemInventoryOrderResolver.Populate(itemsDto, _inventoryOrderCache ??= MyHordesCodeRepository.GetInventoryOrder());
             }
             catch (Exception ex)
             {
-                Logger.LogError(ex, "EnrichItems : échec de ItemWatchAndBagResolver.Populate, veille et sacs ignorés");
+                Logger.LogError(ex, "EnrichItems : échec de l'enrichissement veille, sacs et ordre d'inventaire, valeurs par défaut");
                 foreach (var item in itemsDto)
                 {
                     item.WatchImpact = 0;

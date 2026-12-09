@@ -38,10 +38,11 @@ import { ItemImgPipe } from '../../../../../_core/pipes/item-img.pipe';
 import { LastUpdateComponent } from '../../../../../_shared/last-update/last-update.component';
 import { DIG_LEVELS, DigLevelInfo } from '../../map-cell/pipes/dig-level.pipe';
 import { ItemsInBagsPipe } from './items-in-bags.pipe';
+import { InventoryOrderPipe } from '../../../../../_shared/inventory/inventory-order.pipe';
 
 const angular_common: Imports = [CommonModule, FormsModule, NgOptimizedImage, ReactiveFormsModule];
 const components: Imports = [LastUpdateComponent];
-const pipes: Imports = [ArrayItemDetailsPipe, ItemImgPipe, ItemDetailsPipe, ItemsInBagsPipe];
+const pipes: Imports = [ArrayItemDetailsPipe, InventoryOrderPipe, ItemImgPipe, ItemDetailsPipe, ItemsInBagsPipe];
 const material_modules: Imports = [MatCheckboxModule, MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule];
 
 @Component({

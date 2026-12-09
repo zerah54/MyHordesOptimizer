@@ -23,10 +23,11 @@ import { NO_SPOTTED_ITEMS, SpottedItemsFirstPipe } from '../../map-spotted-items
 import { MapCellCampingComponent } from '../map-cell-camping/map-cell-camping.component';
 import { CellDetailsBottomPipe, CellDetailsLeftPipe, CellDetailsRightPipe, CellDetailsTopPipe } from './cell-details-position.pipe';
 import { RuinInCell } from './ruin-in-cell.pipe';
+import { InventoryOrderPipe } from '../../../../_shared/inventory/inventory-order.pipe';
 
 const angular_common: Imports = [CommonModule, NgOptimizedImage];
 const components: Imports = [LastUpdateComponent, IconApComponent, CitizenInfoComponent, MapCellCampingComponent, MapCellOrdersComponent];
-const pipes: Imports = [CellDetailsBottomPipe, CellDetailsLeftPipe, CellDetailsRightPipe, CellDetailsTopPipe, CitizensFromShortPipe, ItemImgPipe, ItemDetailsPipe, RuinInCell, SpottedItemsFirstPipe];
+const pipes: Imports = [CellDetailsBottomPipe, CellDetailsLeftPipe, CellDetailsRightPipe, CellDetailsTopPipe, CitizensFromShortPipe, ItemImgPipe, InventoryOrderPipe, ItemDetailsPipe, RuinInCell, SpottedItemsFirstPipe];
 const material_modules: Imports = [MatButtonModule, MatDividerModule, MatIconModule];
 
 @Component({

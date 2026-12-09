@@ -15,13 +15,12 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
         private const int MaxItems = 500;
         private const int MaxQuantity = 10000;
         private const int MaxDefenseValue = 100000;
-        private const int MaxPastWatches = 1000;
         private const int MaxNote = 200;
         private const int MaxInstructions = 2000;
         /// <summary>Statuts reportés d'un jour à l'autre, retirables par une marque <c>not</c> + clé en PascalCase.</summary>
         private static readonly string[] CarriedStatuses = { "drugged", "drunk", "thirsty", "immune", "terrorised", "dehydrated", "addict", "infected", "hungover", "wounded", "healed" };
         private static readonly string[] Statuses = CarriedStatuses
-            .Concat(new[] { "dog", "dogSteak", "ghoul", "notGhoul" })
+            .Concat(new[] { "dog", "dogSteak", "strappedShield", "ghoul", "notGhoul" })
             .Concat(CarriedStatuses.Select(status => "not" + char.ToUpperInvariant(status[0]) + status[1..]))
             .ToArray();
 
@@ -79,7 +78,6 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 Check(watcher.BaseStatuses is null || watcher.BaseStatuses.Distinct().Count() == watcher.BaseStatuses.Count, "Statut reporté en double.");
                 Check(watcher.Items.Count <= MaxItems, "Trop d'objets pour un veilleur.");
                 Check(watcher.Items.Values.All(quantity => quantity > 0 && quantity <= MaxQuantity), "Quantité d'objet invalide.");
-                Check(watcher.PastWatches is null || (watcher.PastWatches >= 0 && watcher.PastWatches <= MaxPastWatches), "Nombre de veilles passées invalide.");
                 Check(watcher.Note is null || watcher.Note.Length <= MaxNote, "Note de veilleur trop longue.");
             }
 

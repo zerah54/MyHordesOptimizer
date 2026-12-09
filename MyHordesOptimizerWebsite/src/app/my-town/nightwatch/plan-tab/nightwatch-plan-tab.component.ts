@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Params, RouterLink } from '@angular/router';
 import moment from 'moment';
 import { catchError, Observable, of } from 'rxjs';
@@ -16,9 +18,9 @@ import { Item } from '../../../_abstract_model/types/item.class';
 import { DEEP_LINK_PARAMS } from '../../../_core/utilities/deep-link.util';
 import { PastAttackComponent } from '../../../_shared/past-attack/past-attack.component';
 import { itemIcon, itemLabel } from '../../buildings/planning/planning-labels.util';
-import { NightwatchStore, SimulationDayView } from '../nightwatch.store';
+import { NightwatchStore, NightwatchWatcherRow, SimulationDayView } from '../nightwatch.store';
 import { NightwatchPlanContentDTO } from '../nightwatch.types';
-import { AddableCitizen, addableCitizens } from '../nightwatch-addable-citizens.util';
+import { AddableCitizen, addableCitizens, AddableCitizenSort } from '../nightwatch-addable-citizens.util';
 import { toPercent } from '../nightwatch-model.util';
 import { StockLine } from '../nightwatch-stock.util';
 import { NightwatchSimulationDayComponent } from '../simulations-tab/day/nightwatch-simulation-day.component';
@@ -26,7 +28,14 @@ import { NightwatchWatcherComponent } from './watcher/nightwatch-watcher.compone
 
 const components: Imports = [NightwatchSimulationDayComponent, NightwatchWatcherComponent, PastAttackComponent];
 const angular_common: Imports = [RouterLink];
-const material_modules: Imports = [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule];
+const material_modules: Imports = [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule];
+
+/** Ordres proposés pour la liste d'ajout de veilleurs. */
+const SORT_OPTIONS: readonly { value: AddableCitizenSort; label: string }[] = [
+    { value: 'name', label: $localize`Alphabétique` },
+    { value: 'job', label: $localize`Métier` },
+    { value: 'risk', label: $localize`Chance de survie` }
+];
 
 /** Objet attribué en quantité supérieure au disponible. */
 interface Shortage {
@@ -57,9 +66,17 @@ export class NightwatchPlanTabComponent {
     /** Objets du référentiel du jeu (libellés et choix des objets attribuables). */
     protected readonly items: Signal<readonly Item[]> = toSignal(inject(ApiService).getItems().pipe(catchError((): Observable<Item[]> => of([]))), { initialValue: [] as Item[] });
 
-    /** Citoyens vivants pas encore inscrits comme veilleurs, les moins exposés en tête. */
+    /** Cartes des veilleurs par ordre alphabétique. */
+    protected readonly sorted_rows: Signal<NightwatchWatcherRow[]> = computed((): NightwatchWatcherRow[] =>
+        [...this.store.watcher_rows()].sort((a: NightwatchWatcherRow, b: NightwatchWatcherRow): number => a.name.localeCompare(b.name, this.locale, { sensitivity: 'base' })));
+
+    /** Ordre choisi pour la liste d'ajout. */
+    protected readonly citizen_sort: WritableSignal<AddableCitizenSort> = signal<AddableCitizenSort>('name');
+    protected readonly sort_options: readonly { value: AddableCitizenSort; label: string }[] = SORT_OPTIONS;
+
+    /** Citoyens vivants pas encore inscrits comme veilleurs, dans l'ordre choisi. */
     protected readonly addable_citizens: Signal<AddableCitizen[]> = computed((): AddableCitizen[] =>
-        addableCitizens(this.store.state()?.citizens ?? [], this.store.draft()?.watchers ?? [], this.locale, this.store.candidate_risks()));
+        addableCitizens(this.store.state()?.citizens ?? [], this.store.draft()?.watchers ?? [], this.locale, this.store.candidate_risks(), this.citizen_sort()));
 
     /** Lien vers la page Chantiers, sur le jour affiché et la proposition retenue par la veille. */
     protected readonly buildings_link: Signal<Params> = computed((): Params => {

@@ -57,8 +57,6 @@ export interface NightwatchWatcherDTO {
     /** Statuts reportés au dernier enregistrement (base de la chaîne des statuts) ; absent = aucun. */
     baseStatuses?: string[] | null;
     items: Record<number, number>;
-    pastWatches?: number | null;
-    hasDiscourse: boolean;
     note?: string | null;
 }
 

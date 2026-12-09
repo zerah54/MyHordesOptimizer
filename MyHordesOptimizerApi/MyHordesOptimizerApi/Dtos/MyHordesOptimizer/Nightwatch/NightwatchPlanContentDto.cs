@@ -53,10 +53,6 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Nightwatch
         public List<string>? BaseStatuses { get; set; }
         /// <summary>Quantité attribuée par <c>Item.IdItem</c>.</summary>
         public Dictionary<int, int> Items { get; set; } = new();
-        /// <summary>Veilles passées ; null = calculé par le site.</summary>
-        public int? PastWatches { get; set; }
-        /// <summary>Discours rassurant multicolore attribué à ce veilleur.</summary>
-        public bool HasDiscourse { get; set; }
         public string? Note { get; set; }
     }
 }

@@ -26,7 +26,7 @@ describe('PlanningBulkTaskDialogComponent', (): void => {
     let fake: FakePlanningStore;
     let fixture: ComponentFixture<PlanningBulkTaskDialogComponent>;
     let close: ReturnType<typeof vi.fn>;
-    const watch_plan: NightwatchPlanDTO = { day: 9, isEffective: true, content: { watchers: [{ userId: 1, statuses: [], items: { 10: 2, 11: 1 }, hasDiscourse: false }], manualStock: {} } } as unknown as NightwatchPlanDTO;
+    const watch_plan: NightwatchPlanDTO = { day: 9, isEffective: true, content: { watchers: [{ userId: 1, statuses: [], items: { 10: 2, 11: 1 } }], manualStock: {} } } as unknown as NightwatchPlanDTO;
     const nightwatch: Pick<NightwatchPlanService, 'getPlans' | 'getReferential'> = {
         getPlans: vi.fn(() => of({ access: { isCitizen: true, canEdit: true }, plans: [watch_plan] })) as unknown as NightwatchPlanService['getPlans'],
         getReferential: vi.fn(() => of({ items: { 10: { usage: 'repair' }, 11: { usage: 'single' } } })) as unknown as NightwatchPlanService['getReferential']

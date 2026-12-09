@@ -120,7 +120,7 @@ describe('repair-task.util', (): void => {
         it('veille d hier : objets à réparer portés par les veilleurs de la proposition effective du jour', (): void => {
             const def = (usage: NightwatchItemDefDTO['usage']): NightwatchItemDefDTO => ({ usage } as NightwatchItemDefDTO);
             const plan = (day: number, effective: boolean, items: Record<number, number>): NightwatchPlanDTO =>
-                ({ day, isEffective: effective, content: { watchers: [{ userId: 1, statuses: [], items, hasDiscourse: false }, { userId: 2, statuses: [], items: { 10: 1 }, hasDiscourse: false }], manualStock: {} } } as unknown as NightwatchPlanDTO);
+                ({ day, isEffective: effective, content: { watchers: [{ userId: 1, statuses: [], items }, { userId: 2, statuses: [], items: { 10: 1 } }], manualStock: {} } } as unknown as NightwatchPlanDTO);
             const referential: Record<number, NightwatchItemDefDTO> = { 10: def('repair'), 11: def('single'), 12: def('repair') };
             const plans: NightwatchPlanDTO[] = [plan(4, false, { 10: 9 }), plan(4, true, { 10: 2, 11: 3, 12: 1 }), plan(5, true, { 10: 9 })];
 

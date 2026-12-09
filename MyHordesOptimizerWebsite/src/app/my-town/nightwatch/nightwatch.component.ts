@@ -96,7 +96,8 @@ export class NightwatchComponent implements OnInit {
             total_defense: totals.defense,
             cost: totals.cost,
             itemLabel: this.itemLabel,
-            statusLabel
+            statusLabel,
+            isDiscourse: (item_id: number): boolean => this.store.isDiscourseItem(item_id)
         }), buildForumLabels());
         if (this.clipboard.copy(text)) {
             this.snackbar.successSnackbar($localize`Le message a bien été copié au format forum`);

@@ -82,12 +82,18 @@
 }
 
 .list {
-    // Sac à emplacements : 6 par ligne, le plus grand sac (Endurant Maître, grand sac et ceinture : 12 places) tient sur 2 lignes.
+    // Sac à emplacements : une ligne qui ne passe à la suivante que faute de place.
     &.slotted {
-        display: grid;
-        grid-template-columns: repeat(6, max-content);
+        display: flex;
+        flex-wrap: wrap;
         gap: 2px;
         align-items: center;
+    }
+
+    // Encombrant : cadre du jeu autour de l'icône.
+    img.heavy:not(.empty-slot) {
+        padding: 2px;
+        background: center no-repeat;
     }
 
     .overflow {

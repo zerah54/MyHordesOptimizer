@@ -102,7 +102,7 @@
         }
 
         <div class="watchers">
-            @for (row of store.watcher_rows(); track row.user_id) {
+            @for (row of sorted_rows(); track row.user_id) {
                 <mho-nightwatch-watcher [row]="row" [items]="items()"/>
             }
         </div>
@@ -122,7 +122,19 @@
                     </mat-option>
                 }
             </mat-select>
+            <button mat-icon-button matSuffix type="button" data-action="sort-citizens" [matMenuTriggerFor]="sortMenu" [disabled]="!store.can_edit()"
+                    i18n-aria-label aria-label="Trier les citoyens" i18n-matTooltip matTooltip="Trier les citoyens">
+                <mat-icon>sort</mat-icon>
+            </button>
         </mat-form-field>
+        <mat-menu #sortMenu="matMenu">
+            @for (option of sort_options; track option.value) {
+                <button mat-menu-item type="button" [attr.data-sort]="option.value" (click)="citizen_sort.set(option.value)">
+                    <mat-icon>{{ citizen_sort() === option.value ? 'check' : '' }}</mat-icon>
+                    <span>{{ option.label }}</span>
+                </button>
+            }
+        </mat-menu>
 
         @if (day_view(); as view) {
             <mho-nightwatch-simulation-day [day]="view"/>

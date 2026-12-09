@@ -78,7 +78,7 @@ describe('NightwatchEveningTabComponent', (): void => {
 
     it('sacs prévu et réel côte à côte : le réel compte aussi les objets hors veille', async (): Promise<void> => {
         await render([gap()]);
-        fake.draft.set({ ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: { 5: 1 }, pastWatches: null, hasDiscourse: false }] });
+        fake.draft.set({ ...emptyNightwatchContent(), watchers: [{ userId: 1, statuses: [], items: { 5: 1 } }] });
         fake.state.update((state: NightwatchStateDTO | null): NightwatchStateDTO | null => state === null ? null : {
             ...state,
             citizens: state.citizens.map((citizen: NightwatchCitizenStateDTO): NightwatchCitizenStateDTO => citizen.userId === 1 ? { ...citizen, bag: { 5: 1, 9: 2 } } : citizen)
@@ -153,7 +153,7 @@ describe('NightwatchEveningTabComponent', (): void => {
 
     it('statuts du chien : marqués prévu, non vérifié', async (): Promise<void> => {
         await render([gap()]);
-        fake.draft.set({ instructions: null, manualStock: {}, watchers: [{ userId: 1, statuses: ['dog', 'drugged'], items: {}, hasDiscourse: false }] });
+        fake.draft.set({ instructions: null, manualStock: {}, watchers: [{ userId: 1, statuses: ['dog', 'drugged'], items: {} }] });
         fixture.detectChanges();
 
         const mark: string = text('tr[data-user="1"] [data-field="unverified-statuses"]');

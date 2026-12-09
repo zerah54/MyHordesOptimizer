@@ -25,7 +25,7 @@ function sources(overrides: Partial<ForumInputSources> = {}): ForumInputSources 
     return {
         draft: {
             instructions: ' Consignes ',
-            watchers: [{ userId: 1, statuses: ['drugged', 'dog'], items: { 5: 2, 6: 0, 7: 1 }, hasDiscourse: true, note: 'Note' }],
+            watchers: [{ userId: 1, statuses: ['drugged', 'dog'], items: { 5: 2, 6: 0, 7: 1, 8: 1 }, note: 'Note' }],
             manualStock: {}
         },
         rows: [row],
@@ -36,6 +36,7 @@ function sources(overrides: Partial<ForumInputSources> = {}): ForumInputSources 
         cost: { repair_pa: 12, batteries: 5, water: 3 },
         itemLabel: (item_id: number): string => `Objet${item_id}`,
         statusLabel: (key: string): string => `S-${key}`,
+        isDiscourse: (item_id: number): boolean => item_id === 8,
         ...overrides
     };
 }
@@ -60,7 +61,7 @@ describe('buildForumInput', (): void => {
         expect(result.cost).toEqual({ repair_pa: 12, batteries: 5, water: 3 });
     });
 
-    it('veilleur : nom, icône du métier, statuts libellés, défense, objets non nuls, discours et note', (): void => {
+    it('veilleur : nom, icône du métier, statuts libellés, défense, objets non nuls, discours (objet du sac mis à part) et note', (): void => {
         const result: ReturnType<typeof buildForumInput> = buildForumInput(sources());
 
         expect(result.watchers).toEqual([{

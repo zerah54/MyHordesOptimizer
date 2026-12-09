@@ -10,7 +10,8 @@ import { catchError, Observable, of } from 'rxjs';
 import { ApiService } from '../../../_abstract_model/services/api.service';
 import { Imports } from '../../../_abstract_model/types/_types';
 import { Item } from '../../../_abstract_model/types/item.class';
-import { displayedBagCapacity } from '../../../_shared/bag/bag-capacity.util';
+import { displayedBagCapacity, heavySlotCount } from '../../../_shared/bag/bag-capacity.util';
+import { STRAPPED_SHIELD_KEY } from '../nightwatch-status-chain.util';
 import { ListElementAddRemoveComponent } from '../../../_shared/list-elements-add-remove/list-element-add-remove.component';
 import { NightwatchStore, PLAN_ONLY_STATUSES, STALE_CHEST_HOURS } from '../nightwatch.store';
 import { NightwatchCitizenStateDTO, NightwatchItemDefDTO, NightwatchPlanDTO, NightwatchWatcherDTO } from '../nightwatch.types';
@@ -54,6 +55,7 @@ interface BagView {
     items: Item[];
     used: number;
     capacity: number;
+    heavy_slots: number;
     known: boolean;
 }
 
@@ -99,8 +101,8 @@ export class NightwatchEveningTabComponent {
     protected readonly rows: Signal<EveningRow[]> = computed((): EveningRow[] =>
         this.store.gaps().map((gap: WatcherGap): EveningRow => ({
             gap,
-            planned_bag: this.bagView(gap.user_id, this.plannedWatcher(gap.user_id)?.items ?? {}, this.plannedWatcher(gap.user_id)?.hasDiscourse === true),
-            real_bag: this.bagView(gap.user_id, this.store.citizenState(gap.user_id)?.bag ?? {}, false),
+            planned_bag: this.bagView(gap.user_id, this.plannedWatcher(gap.user_id)?.items ?? {}, this.plannedWatcher(gap.user_id)?.statuses.includes(STRAPPED_SHIELD_KEY) === true),
+            real_bag: this.bagView(gap.user_id, this.store.citizenState(gap.user_id)?.bag ?? {}),
             name: this.citizen(gap.user_id)?.name ?? '?',
             planned_risk: toPercent(gap.planned_risk),
             real_risk: toPercent(gap.real_risk),
@@ -185,13 +187,14 @@ export class NightwatchEveningTabComponent {
      * Sac d'un veilleur à afficher, capacité calculée sur ses propres extensions.
      * @param {number} user_id Citoyen.
      * @param {Record<number, number>} items Contenu du sac.
-     * @param {boolean} discourse Porte le Discours rassurant.
+     * @param {boolean} strapped Bouclier sanglé prévu.
      * @returns {BagView} Sac affiché.
      */
-    private bagView(user_id: number, items: Record<number, number>, discourse: boolean): BagView {
+    private bagView(user_id: number, items: Record<number, number>, strapped: boolean = false): BagView {
         return {
-            items: bagItems(items, this.items(), discourse),
-            used: bagUsed(items, this.essential_ids(), discourse),
+            heavy_slots: heavySlotCount(bagItemUids(items, this.items()), strapped),
+            items: bagItems(items, this.items()),
+            used: bagUsed(items, this.essential_ids()),
             capacity: displayedBagCapacity(this.store.enduranceLevel(user_id), bagItemUids(items, this.items())),
             known: this.store.enduranceLevel(user_id) !== null
         };

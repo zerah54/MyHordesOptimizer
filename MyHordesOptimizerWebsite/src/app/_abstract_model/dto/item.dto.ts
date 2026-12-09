@@ -41,6 +41,8 @@ export interface ItemDTO {
     reloadCharges: ChargeChanceDTO[] | null;
     /** Impact sur la veille (0 si aucun). */
     watchImpact: number;
+    /** Rang dans les inventaires du jeu (0 = en tête). Absent d'une API pas encore à jour. */
+    inventoryOrder?: number;
     /** Capacité supplémentaire apportée en tant que sac. `null` si ce n'est pas un sac. */
     bagCapacityBonus: number | null;
     /** Sacs qui ne se cumulent pas avec celui-ci. `null` si aucun groupe d'exclusion. */

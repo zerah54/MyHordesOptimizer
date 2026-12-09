@@ -131,7 +131,7 @@
                                      addLabel="Ajouter" i18n-addLabel (add)="changeGlobal(+$event, 1)"
                                      removeLabel="Retirer" i18n-removeLabel (remove)="changeGlobal(+$event, -1)"
                                      emptyLabel="Vider" i18n-emptyLabel (empty)="emptyGlobal()"
-                                     [capacity]="day().offered.slots" [capacityUncertain]="!day().offered.slots_known" [readonly]="!editable()"/>
+                                     [capacity]="day().offered.slots" [heavySlots]="day().offered.heavy" [capacityUncertain]="!day().offered.slots_known" [readonly]="!editable()"/>
     </mat-expansion-panel>
 
     @if (stock_rows().length > 0) {

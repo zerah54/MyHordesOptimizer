@@ -10,8 +10,11 @@ export const CARRIED_STATUSES: readonly string[] = [
     'drugged', 'drunk', 'thirsty', 'immune', 'terrorised', 'dehydrated', 'addict', 'infected', 'hungover', 'wounded', 'healed'
 ];
 
+/** Bouclier du Gardien sanglé dans le dos : ni défense ni survie, un encombrant de plus ; absent = bouclier en main. */
+export const STRAPPED_SHIELD_KEY: string = 'strappedShield';
+
 /** Clés du plan qui ne dépendent pas du jour, gardées par une copie vers un autre jour. */
-export const DAY_INDEPENDENT_KEYS: readonly string[] = ['dog', 'dogSteak', GHOUL_KEY, NOT_GHOUL_KEY];
+export const DAY_INDEPENDENT_KEYS: readonly string[] = ['dog', 'dogSteak', STRAPPED_SHIELD_KEY, GHOUL_KEY, NOT_GHOUL_KEY];
 
 /** Statuts qui restent au lendemain tels quels. */
 const PERSISTENT_STATUSES: readonly string[] = ['terrorised', 'addict', 'infected', 'wounded'];

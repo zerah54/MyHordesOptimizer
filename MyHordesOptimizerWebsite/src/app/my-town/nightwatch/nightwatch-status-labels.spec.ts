@@ -25,7 +25,7 @@ describe('nightwatch-status-labels', (): void => {
 
     it('statuts du jeu et clés du référentiel de veille', (): void => {
         expect(statusOptions().map((option: { key: string }): string => option.key)).toEqual([
-            'drugged', 'drunk', 'hungover', 'thirsty', 'dehydrated', 'immune', 'addict', 'terrorised', 'infected', 'wounded', 'healed', 'dog', 'dogSteak', 'ghoul'
+            'immune', 'terrorised', 'thirsty', 'dehydrated', 'drugged', 'addict', 'infected', 'drunk', 'hungover', 'wounded', 'healed', 'dog', 'dogSteak', 'ghoul'
         ]);
     });
 

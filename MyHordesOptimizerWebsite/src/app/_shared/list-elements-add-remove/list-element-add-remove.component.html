@@ -19,20 +19,22 @@
     }
     <div class="editable-container">
         <div class="list" [class.slotted]="capacity() !== null">
-            @for (item of currentList(); track $index) {
-                @let element_label = $any(item.label && item.label[$any(locale)] ? item.label[$any(locale)] : item.label);
-                @let overflow = !capacityUncertain() && capacity() !== null && $index >= capacity()!;
-                @if (readonly()) {
-                    <img [ngSrc]="HORDES_IMG_REPO + item.img" [title]="element_label" [class.overflow]="overflow" width="16" height="16">
+            @for (slot of slots(); track $index) {
+                @if (slot.element; as item) {
+                    @let element_label = $any(item.label && item.label[$any(locale)] ? item.label[$any(locale)] : item.label);
+                    @if (readonly()) {
+                        <img [ngSrc]="HORDES_IMG_REPO + item.img" [title]="element_label" [class.overflow]="slot.overflow"
+                             [class.heavy]="slot.heavy" [style.background-image]="slot.heavy ? heavy_frame : null" width="16" height="16">
+                    } @else {
+                        <!-- Clic : sélecteur de quantité dans une liste à quantités, retrait sinon. -->
+                        <img [ngSrc]="HORDES_IMG_REPO + item.img" [title]="element_label" role="button" tabindex="0" [class.overflow]="slot.overflow"
+                             [class.heavy]="slot.heavy" [style.background-image]="slot.heavy ? heavy_frame : null"
+                             (click)="onElementClick(item, $event)" (keydown.enter)="onElementClick(item, $event)"
+                             style="cursor: pointer" width="16" height="16">
+                    }
                 } @else {
-                    <!-- Clic : sélecteur de quantité dans une liste à quantités, retrait sinon. -->
-                    <img [ngSrc]="HORDES_IMG_REPO + item.img" [title]="element_label" role="button" tabindex="0" [class.overflow]="overflow"
-                         (click)="onElementClick(item, $event)" (keydown.enter)="onElementClick(item, $event)"
-                         style="cursor: pointer" width="16" height="16">
+                    <img class="empty-slot" [class.heavy]="slot.heavy" [src]="slot.heavy ? empty_heavy_slot_img : empty_slot_img" alt="">
                 }
-            }
-            @for (slot of empty_slots(); track slot) {
-                <img class="empty-slot" [src]="empty_slot_img" alt="">
             }
         </div>
         @if (!label() && !readonly()) {

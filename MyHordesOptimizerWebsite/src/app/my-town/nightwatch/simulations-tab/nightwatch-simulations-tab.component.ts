@@ -91,7 +91,7 @@ export class NightwatchSimulationsTabComponent {
         Object.values(this.stock()).reduce((sum: number, quantity: number): number => sum + quantity, 0));
 
     /** Stock de départ pour le composant de sac : un objet par exemplaire, objets hors catalogue omis. */
-    protected readonly stock_bag: Signal<Item[]> = computed((): Item[] => bagItems(this.stock(), this.items(), false));
+    protected readonly stock_bag: Signal<Item[]> = computed((): Item[] => bagItems(this.stock(), this.items()));
 
     /** Onglets d'ajout au stock de départ : objets en banque (avec leur quantité) et tous. */
     protected readonly stock_lists: Signal<ListForAddRemove[]> = computed((): ListForAddRemove[] => {

@@ -98,12 +98,50 @@ describe('ListElementAddRemoveComponent', (): void => {
         expect((fixture.nativeElement as HTMLElement).querySelectorAll('.list img.overflow').length).toBe(0);
     });
 
-    it('with a capacity, lays the slots out six per line (largest bag: two lines)', (): void => {
+    it('with a capacity, lays the slots out on a wrapping line', (): void => {
         setInputs({ currentList: [createItem(1, 'Bois')] });
         fixture.componentRef.setInput('capacity', 12);
         fixture.detectChanges();
 
         expect((fixture.nativeElement as HTMLElement).querySelector('.list')?.classList.contains('slotted')).toBe(true);
+    });
+
+    it('with heavy slots, draws the heavy items first in their own frame, then the free heavy slots, then the light items', (): void => {
+        const heavy: Item = Object.assign(createItem(2, 'Bidon'), { is_heaver: true });
+        setInputs({ currentList: [createItem(1, 'Bois'), heavy] });
+        fixture.componentRef.setInput('capacity', 4);
+        fixture.componentRef.setInput('heavySlots', 2);
+        fixture.detectChanges();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        const slots: string[] = Array.from(root.querySelectorAll<HTMLImageElement>('.list > img'))
+            .map((img: HTMLImageElement): string => `${img.title || 'empty'}${img.classList.contains('heavy') ? ':h' : ''}`);
+
+        expect(slots).toEqual(['Bidon:h', 'empty:h', 'Bois', 'empty']);
+        expect(root.querySelector<HTMLImageElement>('.list .empty-slot.heavy')?.src).toContain(HORDES_IMG_REPO + 'inventory/large_empty_inv_h.png');
+
+        fixture.componentRef.setInput('currentList', [heavy, heavy]);
+        fixture.componentRef.setInput('heavySlots', 1);
+        fixture.detectChanges();
+        expect(root.querySelectorAll('.list img.heavy.overflow').length).toBe(1);
+    });
+
+    it('orders the items as the game: inventory order, bag order for a bag; statuses in game order', (): void => {
+        const wood: Item = Object.assign(createItem(1, 'Bois'), { inventory_order: 30 });
+        const suit: Item = Object.assign(createItem(2, 'Tenue'), { inventory_order: 0 });
+        const can: Item = Object.assign(createItem(3, 'Bidon'), { inventory_order: 50, is_heaver: true });
+        const titles: () => string[] = (): string[] =>
+            Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLImageElement>('.list > img:not(.empty-slot)')).map((img: HTMLImageElement): string => img.title);
+        setInputs({ currentList: [wood, can, suit] });
+        fixture.detectChanges();
+        expect(titles()).toEqual(['Tenue', 'Bois', 'Bidon']);
+
+        fixture.componentRef.setInput('bag', true);
+        fixture.detectChanges();
+        expect(titles()).toEqual(['Bidon', 'Tenue', 'Bois']);
+
+        setInputs({ currentList: [StatusEnum.WOUND1, StatusEnum.CLEAN] });
+        fixture.detectChanges();
+        expect(titles()).toEqual([StatusEnum.CLEAN.label, StatusEnum.WOUND1.label]);
     });
 
     it('without a capacity, draws no slot', (): void => {

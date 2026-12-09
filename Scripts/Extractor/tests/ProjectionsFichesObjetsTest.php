@@ -28,6 +28,24 @@ final class ProjectionsFichesObjetsTest extends TestCase
         );
     }
 
+    public function testOrdreDesInventairesRangDecroissantPuisOrdreDeCreation(): void
+    {
+        $brut = [
+            'myhordes.fixtures.items.list' => [
+                'wire_#00' => ['label' => 'a'],
+                'bag_#00' => ['sort' => 2],
+                'wood2_#00' => ['sort' => 0],
+                'pocket_belt_#00' => ['sort' => 1],
+                'basic_suit_#00' => ['sort' => 100],
+            ],
+        ];
+
+        self::assertSame(
+            ['basic_suit_#00', 'bag_#00', 'pocket_belt_#00', 'wire_#00', 'wood2_#00'],
+            self::parCible('Items/inventory-order.json')->appliquer($brut)
+        );
+    }
+
     public function testLesGroupesNommesSontProjetesTelsQuels(): void
     {
         $groupes = ['g_break_20' => [[['do_nothing'], 80], [['break_item'], 20]]];

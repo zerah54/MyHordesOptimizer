@@ -265,6 +265,7 @@ namespace MyHordesOptimizerApiUnitTests.Camping
             public Dictionary<string, MyHordesCitizenStatusCodeModel> GetCitizenStatuses() => throw new NotSupportedException();
             public Dictionary<string, MyHordesMetaResultCodeModel> GetMetaResults() => throw new NotSupportedException();
             public Dictionary<string, MyHordesItemExtrasCodeModel> GetItemExtras() => throw new NotSupportedException();
+            public List<string> GetInventoryOrder() => throw new NotSupportedException();
             public Dictionary<string, Newtonsoft.Json.Linq.JArray> GetResultGroups() => throw new NotSupportedException();
             public Dictionary<string, MyHordesMetaResultCodeModel> GetMetaRequirements() => throw new NotSupportedException();
             public Dictionary<string, string> GetItemsNightwatch() => throw new NotSupportedException();

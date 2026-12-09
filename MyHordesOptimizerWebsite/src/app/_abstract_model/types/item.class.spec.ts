@@ -92,6 +92,7 @@ describe('Item', (): void => {
             }],
             reloadCharges: [{ charges: 3, probability: 1 }],
             watchImpact: 5,
+            inventoryOrder: 12,
             bagCapacityBonus: 2,
             bagExclusiveGroup: [loaded]
         });

@@ -1,21 +1,37 @@
-<mat-chip-listbox class="statuses" multiple [disabled]="disabled()" i18n-aria-label aria-label="Statuts prévus">
+<div class="statuses" role="group" i18n-aria-label aria-label="Statuts prévus">
     @for (status of chip_options; track status.key) {
-        <mat-chip-option class="status" [attr.data-status]="status.key" [selected]="hasStatus(status.key)" [disabled]="disabled()"
-                         (selectionChange)="onStatusChange(status.key, $event.isUserInput)">
-            <img class="status-icon" [src]="HORDES_IMG_REPO + status.img" alt="">
-            {{ status.label }}
-        </mat-chip-option>
+        <mho-compact-toggle [attr.data-status]="status.key" [icon]="status.img" [label]="status.label" [value]="hasStatus(status.key)"
+                            [disabled]="disabled()" (valueChange)="store.toggleStatus(userId(), status.key)"/>
     }
-</mat-chip-listbox>
-<mat-button-toggle-group class="dog" [value]="dog()" [disabled]="disabled()" hideSingleSelectionIndicator i18n-aria-label aria-label="Chien"
-                         (change)="setDog($event.value)">
-    <mat-button-toggle data-dog="none" [value]="NO_DOG" i18n>Sans chien</mat-button-toggle>
-    @for (status of dog_options; track status.key) {
-        <mat-button-toggle [attr.data-dog]="status.key" [value]="status.key">
+</div>
+@if (has_dog()) {
+    <mat-button-toggle-group class="dog" [value]="dog()" [disabled]="disabled()" hideSingleSelectionIndicator i18n-aria-label aria-label="Chien"
+                             (change)="setDog($event.value)">
+        <mat-button-toggle data-dog="none" [value]="NO_DOG" i18n>Sans chien</mat-button-toggle>
+        @for (status of dog_options; track status.key) {
+            <mat-button-toggle [attr.data-dog]="status.key" [value]="status.key">
+                <span class="option">
+                    <img class="status-icon" [src]="HORDES_IMG_REPO + status.img" alt="">
+                    {{ status.label }}
+                </span>
+            </mat-button-toggle>
+        }
+    </mat-button-toggle-group>
+}
+@if (has_shield()) {
+    <mat-button-toggle-group class="shield" [value]="shield()" [disabled]="disabled()" hideSingleSelectionIndicator i18n-aria-label aria-label="Bouclier antiémeute"
+                             (change)="setShield($event.value)">
+        <mat-button-toggle data-shield="held" [value]="SHIELD_HELD">
             <span class="option">
-                <img class="status-icon" [src]="HORDES_IMG_REPO + status.img" alt="">
-                {{ status.label }}
+                <img class="status-icon" [src]="HORDES_IMG_REPO + 'item/item_shield.gif'" alt="">
+                <ng-container i18n>Bouclier en main</ng-container>
             </span>
         </mat-button-toggle>
-    }
-</mat-button-toggle-group>
+        <mat-button-toggle [attr.data-shield]="STRAPPED_SHIELD_KEY" [value]="STRAPPED_SHIELD_KEY">
+            <span class="option">
+                <img class="status-icon" [src]="HORDES_IMG_REPO + 'item/item_shield_off.gif'" alt="">
+                <ng-container i18n>Bouclier sanglé</ng-container>
+            </span>
+        </mat-button-toggle>
+    </mat-button-toggle-group>
+}

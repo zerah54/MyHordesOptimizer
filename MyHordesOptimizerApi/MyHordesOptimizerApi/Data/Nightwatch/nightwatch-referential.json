@@ -1358,6 +1358,18 @@
       "source": "game",
       "isEssential": false,
       "repairPaSource": "excel"
+    },
+    "chkspk_#00": {
+      "defense": 0,
+      "usage": "single",
+      "repairPa": 0,
+      "batteries": 0,
+      "water": 0,
+      "watchImpact": 0,
+      "cumulative": false,
+      "source": "game",
+      "isEssential": false,
+      "repairPaSource": ""
     }
   },
   "watcherCapByRoundPathLevel": {
