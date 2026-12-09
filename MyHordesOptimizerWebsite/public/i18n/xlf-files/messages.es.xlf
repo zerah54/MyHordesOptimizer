@@ -354,6 +354,10 @@
         <source>Nord-Ouest</source>
         <target state="final">Noroeste</target>
       </trans-unit>
+      <trans-unit id="6761235423933818701" datatype="html">
+        <source>affinée</source>
+        <target state="translated">afinada</target>
+      </trans-unit>
       <trans-unit id="6761414145427080237" datatype="html" approved="yes">
         <source>serveur Discord</source>
         <target state="final">servidor de Discord</target>
@@ -417,6 +421,10 @@
       <trans-unit id="8791531627537755298" datatype="html" approved="yes">
         <source>Un objet a été ajouté à la liste de courses</source>
         <target state="final">Se ha añadido un objeto a la lista de la compra</target>
+      </trans-unit>
+      <trans-unit id="8798193074380516311" datatype="html">
+        <source>Épuisement de la zone</source>
+        <target state="translated">Agotamiento de la zona</target>
       </trans-unit>
       <trans-unit id="9183541610990237036" datatype="html" approved="yes">
         <source>Trouvaille</source>
@@ -782,6 +790,10 @@
         <source>&lt;p&gt;Si vous êtes incarné, le menu de votre avatar donne accès à votre citoyen : états et potions, sac, actions quotidiennes du jour, actions héroïques et améliorations de la maison. Chaque modification est enregistrée aussitôt. Le niveau d&apos;habitation vient de MyHordes et ne se modifie pas, sauf en ville privée sans accès à l&apos;API.&lt;/p&gt;</source>
         <target state="final">&lt;p&gt;Si estás jugando en un pueblo, el menú de tu avatar da acceso a tu habitante: estados y pociones, mochila, acciones diarias del día, acciones heroicas y mejoras de la casa. Cada modificación se guarda al instante. El nivel de vivienda procede de MyHordes y no se puede modificar, salvo en un pueblo privado sin acceso a la API.&lt;/p&gt;</target>
       </trans-unit>
+      <trans-unit id="4488439852102100841" datatype="html">
+        <source>Réparer avec</source>
+        <target state="translated">Reparar con</target>
+      </trans-unit>
       <trans-unit id="449230230776959998" datatype="html" approved="yes">
         <source>Lier un tracé privé</source>
         <target state="final">Vincular una ruta privada</target>
@@ -877,10 +889,6 @@
       <trans-unit id="6713813306186507025" datatype="html" approved="yes">
         <source>Pharmacie</source>
         <target state="final">Farmacia</target>
-      </trans-unit>
-      <trans-unit id="6714658251630603726" datatype="html">
-        <source>Jours du scénario</source>
-        <target state="translated">Días del escenario</target>
       </trans-unit>
       <trans-unit id="671486430006220164" datatype="html" approved="yes">
         <source>Cliquer pour renommer</source>
@@ -1142,6 +1150,10 @@
         <source>Maisons citoyens</source>
         <target state="translated">Casas de los ciudadanos</target>
       </trans-unit>
+      <trans-unit id="370744268027473218" datatype="html">
+        <source>Balisage</source>
+        <target state="translated">Cartografía</target>
+      </trans-unit>
       <trans-unit id="370917987951639261" datatype="html">
         <source>Dupliquer les consignes générales </source>
         <target state="translated">Duplicar las consignas generales </target>
@@ -1309,6 +1321,10 @@
       <trans-unit id="3448462145758383019" datatype="html" approved="yes">
         <source>Total</source>
         <target state="final">Total</target>
+      </trans-unit>
+      <trans-unit id="3451553724684890180" datatype="html">
+        <source>Eau perdue</source>
+        <target state="translated">Agua perdida</target>
       </trans-unit>
       <trans-unit id="3457078116249609297" datatype="html" approved="yes">
         <source>O</source>
@@ -1554,10 +1570,6 @@
         <source>le groupe</source>
         <target state="final">el grupo</target>
       </trans-unit>
-      <trans-unit id="4895554764332598662" datatype="html" approved="yes">
-        <source>Clic : détail de la zone · Ctrl + molette : zoom · glisser : se déplacer</source>
-        <target state="final">Clic: detalle de la zona · Ctrl + rueda: zoom · arrastrar: desplazarse</target>
-      </trans-unit>
       <trans-unit id="4897275022402974936" datatype="html">
         <source>Dupliquer la pré-ville</source>
         <target state="translated">Duplicar la ciudad previa</target>
@@ -1617,10 +1629,6 @@
       <trans-unit id="4097260909045543703" datatype="html" approved="yes">
         <source>terminer</source>
         <target state="final">terminar</target>
-      </trans-unit>
-      <trans-unit id="4097643986726192622" datatype="html" approved="yes">
-        <source>&lt;p&gt;Pour chaque jour, la direction de la régénération, le niveau du scrutateur et le taux de régénération, avec leur répartition en graphiques.&lt;/p&gt;</source>
-        <target state="final">&lt;p&gt;Para cada día, la dirección de la regeneración, el nivel del Barómetro y la tasa de regeneración, con su distribución en gráficos.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="5829380065548494521" datatype="html" approved="yes">
         <source>Rechercher</source>
@@ -1735,6 +1743,10 @@
       <trans-unit id="725742421171098229" datatype="html">
         <source>Copier depuis le jour</source>
         <target state="translated">Copiar del día</target>
+      </trans-unit>
+      <trans-unit id="725757138343032287" datatype="html">
+        <source>Veille d&apos;hier</source>
+        <target state="translated">Guardia de ayer</target>
       </trans-unit>
       <trans-unit id="7261119053991584864" datatype="html">
         <source>Goule</source>
@@ -1851,6 +1863,10 @@
       <trans-unit id="2620609293516381198" datatype="html" approved="yes">
         <source>Chaussures interdites</source>
         <target state="final">Calzado prohibido</target>
+      </trans-unit>
+      <trans-unit id="2625664925166570929" datatype="html">
+        <source>&lt;p&gt;Le type de carte, dans la barre d&apos;outils sur grand écran ou dans « Affichage » sinon, choisit ce que représente la couleur des cases ; la légende de « Affichage » suit le type choisi :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Fouilles&lt;/strong&gt; : les fouilles restantes estimées, en « Moyenne » ou au « Maximum ». La légende reprend les paliers du jeu : zone épuisée (0), presque épuisée (1 à 2), à moitié vide (3 à 6), abondante (7 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Danger&lt;/strong&gt; : le niveau de danger, seulement pour les cases visitées aujourd&apos;hui ; les autres sont grisées. La légende reprend les termes du jeu : aucun zombie, zombies isolés (1 à 2), meute (3 à 5), horde (6 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Balisage&lt;/strong&gt; : le niveau de balisage relevé par un éclaireur (secteur peu connu, partiellement repéré, connu, totalement balisé), connu seulement pour les cases mises à jour par un éclaireur avec l&apos;extension ; les autres sont grisées. Le coin bas droite montre les zombies, ou l&apos;estimation d&apos;un éclaireur quand elle est plus récente ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Décharge&lt;/strong&gt; : le nombre d&apos;objets au sol ou la défense qu&apos;ils apporteraient à la décharge, selon le mode d&apos;affichage.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="translated">&lt;p&gt;El tipo de mapa, en la barra de herramientas en pantallas grandes o en «Visualización» en caso contrario, elige lo que representa el color de las casillas; la leyenda de «Visualización» sigue el tipo elegido:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Excavaciones&lt;/strong&gt;: las excavaciones restantes estimadas, en «Media» o «Máximo». La leyenda retoma los niveles del juego: zona agotada (0), zona casi agotada (1 a 2), zona a medio vaciar (3 a 6), zona abundante (7 o más);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Peligro&lt;/strong&gt;: el nivel de peligro, solo para las casillas visitadas hoy; las demás se muestran en gris. La leyenda retoma los términos del juego: ningún zombie, zombies sueltos (1 a 2), banda de zombies (3 a 5), horda de zombies (6 o más);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Cartografía&lt;/strong&gt;: el nivel de cartografía registrado por un explorador (zona apenas explorada, parcialmente explorada, explorada, completamente cartografiada), conocido solo para las casillas actualizadas por un explorador con la extensión; las demás se muestran en gris. La esquina inferior derecha muestra los zombies, o la estimación de un explorador cuando es más reciente;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Vertedero&lt;/strong&gt;: el número de objetos en el suelo o la defensa que aportarían al vertedero, según el modo de visualización.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="263282012627842863" datatype="html" approved="yes">
         <source>Toutes les saisons</source>
@@ -2088,6 +2104,10 @@
         <source>Une fois l&apos;installation faite, rafraîchissez la page du jeu : un bouton MyHordes Optimizer apparaît dans le bandeau en haut de la page. Voir le tutoriel « Prise en main » pour la suite.</source>
         <target state="final">Una vez hecha la instalación, actualiza la página del juego: aparece un botón de MyHordes Optimizer en la barra de la parte superior de la página. Consulta el tutorial «Primeros pasos» para lo siguiente.</target>
       </trans-unit>
+      <trans-unit id="8407468840306428216" datatype="html">
+        <source>Ajouter au repérage</source>
+        <target state="translated">Añadir a lo resaltado</target>
+      </trans-unit>
       <trans-unit id="8415875870300524706" datatype="html" approved="yes">
         <source>Lien</source>
         <target state="final">Enlace</target>
@@ -2151,6 +2171,10 @@
       <trans-unit id="3976541439106448791" datatype="html">
         <source>liée</source>
         <target state="translated">vinculada</target>
+      </trans-unit>
+      <trans-unit id="3976653222984876922" datatype="html">
+        <source>objets dans le groupe</source>
+        <target state="translated">objetos en el grupo</target>
       </trans-unit>
       <trans-unit id="1163439985107240214" datatype="html" approved="yes">
         <source>Niveau</source>
@@ -2243,10 +2267,6 @@
       <trans-unit id="5996920886739228753" datatype="html">
         <source>rien ne manque</source>
         <target state="translated">no falta nada</target>
-      </trans-unit>
-      <trans-unit id="3597555039511505792" datatype="html" approved="yes">
-        <source>Repérer des objets</source>
-        <target state="final">Marcar objetos</target>
       </trans-unit>
       <trans-unit id="3599320612586882011" datatype="html" approved="yes">
         <source>Sans expédition</source>
@@ -2352,10 +2372,6 @@
         <source>Supprimer la sélection</source>
         <target state="final">Eliminar la selección</target>
       </trans-unit>
-      <trans-unit id="532391467800936303" datatype="html" approved="yes">
-        <source>Niveau relevé par un éclaireur lors d&apos;une mise à jour faite avec l&apos;extension. Plus le secteur est connu, moins on risque d&apos;être repéré en y entrant.</source>
-        <target state="final">Nivel registrado por un explorador durante una actualización hecha con la extensión. Cuanto más conocida es la zona, menos riesgo hay de ser detectado al entrar en ella.</target>
-      </trans-unit>
       <trans-unit id="5328689595244053126" datatype="html" approved="yes">
         <source>Répartition de l&apos;attaque J<x id="INTERPOLATION" equiv-text="{{ chartDay() }}"/></source>
         <target state="final">Distribución del ataque D<x id="INTERPOLATION" equiv-text="{{ chartDay() }}"/></target>
@@ -2387,10 +2403,6 @@
       <trans-unit id="5366910513642532377" datatype="html" approved="yes">
         <source>Couleur de surlignage</source>
         <target state="final">Color de resaltado</target>
-      </trans-unit>
-      <trans-unit id="5367905287012372629" datatype="html">
-        <source>Verdict</source>
-        <target state="translated">Veredicto</target>
       </trans-unit>
       <trans-unit id="5369300264539350682" datatype="html" approved="yes">
         <source>Haut droite</source>
@@ -2987,10 +2999,6 @@
         <source>Debout sur les remparts de la ville, vous êtes très confiant quant à l’issue de cette soirée. Vous ne mourrez pas aujourd&apos;hui !</source>
         <target state="translated">Desde las murallas del pueblo, tienes mucha confianza en el resultado de esta velada. ¡No morirás hoy!</target>
       </trans-unit>
-      <trans-unit id="2891923341232420157" datatype="html">
-        <source>objets correspondent</source>
-        <target state="translated">objetos coinciden</target>
-      </trans-unit>
       <trans-unit id="2896336955237338610" datatype="html" approved="yes">
         <source>Vue en colonnes : une par champ</source>
         <target state="final">Vista en columnas: una por campo</target>
@@ -3143,6 +3151,10 @@
         <source>Consulter la banque</source>
         <target state="final">Consultar el almacén</target>
       </trans-unit>
+      <trans-unit id="6017918478544788154" datatype="html">
+        <source>Défense de la nuit</source>
+        <target state="translated">Defensa de la noche</target>
+      </trans-unit>
       <trans-unit id="6019139638926667991" datatype="html" approved="yes">
         <source>Ajouter au sac</source>
         <target state="final">Añadir a la mochila</target>
@@ -3198,6 +3210,10 @@
       <trans-unit id="5833055296319952035" datatype="html" approved="yes">
         <source>Métier</source>
         <target state="final">Oficio</target>
+      </trans-unit>
+      <trans-unit id="5840223107431384827" datatype="html">
+        <source>Réparer des objets ×<x id="count" equiv-text="task.count ?? 0"/></source>
+        <target state="translated">Reparar objetos ×<x id="count" equiv-text="task.count ?? 0"/></target>
       </trans-unit>
       <trans-unit id="5841102214560008169" datatype="html">
         <source>Retirer le filtre par ressource</source>
@@ -3507,9 +3523,9 @@
         <source>Pour les <x id="emote" equiv-text="emote"/> <x id="pool" equiv-text="poolLabel(pool)"/></source>
         <target state="translated">Para <x id="emote" equiv-text="emote"/> <x id="pool" equiv-text="poolLabel(pool)"/></target>
       </trans-unit>
-      <trans-unit id="2565276430680693432" datatype="html" approved="yes">
-        <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones du scrutateur&lt;/strong&gt; : choisissez une ou plusieurs directions sur la rose des vents pour tracer la limite des zones de régénération correspondantes (une direction cochée est foncée, une direction décochée grise ; le point central coche ou décoche tout) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones en distance&lt;/strong&gt; : « Ajouter une zone » trace la limite d&apos;une distance en km ou en PA (en PA, « Aller / Retour » divise la distance par deux). Chaque zone ajoutée se retire avec sa corbeille.&lt;/li&gt; &lt;/ul&gt;</source>
-        <target state="final">&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Mostrar las zonas del Barómetro&lt;/strong&gt;: elige una o varias direcciones en la rosa de los vientos para trazar el límite de las zonas de regeneración correspondientes (una dirección marcada es oscura, una desmarcada gris; el punto central marca o desmarca todo);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mostrar las zonas por distancia&lt;/strong&gt;: «Añadir una zona» traza el límite de una distancia en km o en PA (en PA, «Ida / Vuelta» divide la distancia por dos). Cada zona añadida se quita con su papelera.&lt;/li&gt; &lt;/ul&gt;</target>
+      <trans-unit id="3767307262267972260" datatype="html">
+        <source>Quelqu&apos;un modifie ce jour : réessayez dans un instant</source>
+        <target state="translated">Alguien está modificando este día: inténtalo de nuevo en un momento</target>
       </trans-unit>
       <trans-unit id="2060351673278410245" datatype="html">
         <source>À cocher seulement si la défense actuelle compte encore l&apos;évolution : le jeu la retire déjà dès qu&apos;il manque des pamplemousses ou de l&apos;eau.</source>
@@ -3583,6 +3599,10 @@
         <source>Nouvelle proposition</source>
         <target state="final">Nueva propuesta</target>
       </trans-unit>
+      <trans-unit id="5145812836071269927" datatype="html">
+        <source>Réparer des objets</source>
+        <target state="translated">Reparar objetos</target>
+      </trans-unit>
       <trans-unit id="5151896715637532132" datatype="html" approved="yes">
         <source>Dupliquer l&apos;expédition</source>
         <target state="final">Duplicar la expedición</target>
@@ -3639,6 +3659,10 @@
         <source>Consignes perso</source>
         <target state="final">Instrucciones personales</target>
       </trans-unit>
+      <trans-unit id="9201969957360211057" datatype="html">
+        <source>Cassés en banque et dans les sacs</source>
+        <target state="translated">Rotos en el almacén y en las mochilas</target>
+      </trans-unit>
       <trans-unit id="9209837568459563747" datatype="html">
         <source>Défense prévue</source>
         <target state="translated">Defensa prevista</target>
@@ -3650,10 +3674,6 @@
       <trans-unit id="2088460061889087003" datatype="html" approved="yes">
         <source>Ramasse un objet de défense de zone</source>
         <target state="final">Recoge un objeto de defensa de zona</target>
-      </trans-unit>
-      <trans-unit id="2094803825930133108" datatype="html" approved="yes">
-        <source>Niveau d&apos;éclaireur</source>
-        <target state="final">Nivel de explorador</target>
       </trans-unit>
       <trans-unit id="209509023303698782" datatype="html" approved="yes">
         <source>PV visés</source>
@@ -3678,10 +3698,6 @@
       <trans-unit id="718068350898796239" datatype="html" approved="yes">
         <source>Compétences</source>
         <target state="final">Habilidades</target>
-      </trans-unit>
-      <trans-unit id="7185080488993296429" datatype="html">
-        <source>Proposition retenue pour ce jour</source>
-        <target state="translated">Propuesta elegida para este día</target>
       </trans-unit>
       <trans-unit id="7186662439143171626" datatype="html" approved="yes">
         <source>Abandonnée</source>
@@ -3718,6 +3734,10 @@
       <trans-unit id="4937605142880264151" datatype="html" approved="yes">
         <source>Consignes de l&apos;expédition</source>
         <target state="final">Instrucciones de la expedición</target>
+      </trans-unit>
+      <trans-unit id="9200435230058444652" datatype="html">
+        <source>Pré-remplir</source>
+        <target state="translated">Rellenar</target>
       </trans-unit>
       <trans-unit id="8387602136843548693" datatype="html" approved="yes">
         <source>Pas de consigne.</source>
@@ -3903,10 +3923,6 @@
         <source>Défense de la veille</source>
         <target state="translated">Defensa de la vigilancia</target>
       </trans-unit>
-      <trans-unit id="4923971453013298091" datatype="html" approved="yes">
-        <source>Exploration :</source>
-        <target state="final">Exploración:</target>
-      </trans-unit>
       <trans-unit id="4925802602232672219" datatype="html" approved="yes">
         <source>Jour précédent</source>
         <target state="final">Día anterior</target>
@@ -3943,6 +3959,10 @@
         <source>Aucun score pour l&apos;instant.</source>
         <target state="final">Aún no hay puntuación.</target>
       </trans-unit>
+      <trans-unit id="8168765646794661881" datatype="html">
+        <source>Retour</source>
+        <target state="translated">Volver</target>
+      </trans-unit>
       <trans-unit id="8174236246751730214" datatype="html" approved="yes">
         <source>Abondance (fouineur)</source>
         <target state="final">Abundancia (excavador)</target>
@@ -3975,10 +3995,6 @@
         <source>Joueur</source>
         <target state="final">Jugador</target>
       </trans-unit>
-      <trans-unit id="3647538513212743037" datatype="html" approved="yes">
-        <source>Exploration (éclaireur)</source>
-        <target state="final">Exploración (explorador)</target>
-      </trans-unit>
       <trans-unit id="5703896214700267815" datatype="html" approved="yes">
         <source>Expéditions du jour</source>
         <target state="final">Expediciones del día</target>
@@ -3986,6 +4002,10 @@
       <trans-unit id="5712320245580483957" datatype="html">
         <source>Groupe</source>
         <target state="translated">Grupo</target>
+      </trans-unit>
+      <trans-unit id="57179149937293005" datatype="html">
+        <source>Agréable parfum</source>
+        <target state="translated">Agradable aroma</target>
       </trans-unit>
       <trans-unit id="5719673896715763931" datatype="html" approved="yes">
         <source>État final résultant</source>
@@ -4038,6 +4058,10 @@
       <trans-unit id="4775457159140691206" datatype="html">
         <source>Dégâts du réacteur</source>
         <target state="translated">Daño del reactor</target>
+      </trans-unit>
+      <trans-unit id="4253272836823876102" datatype="html">
+        <source>Gazette</source>
+        <target state="translated">Boletín</target>
       </trans-unit>
       <trans-unit id="4254054450644204728" datatype="html" approved="yes">
         <source>Choisir des chantiers</source>
@@ -4143,6 +4167,10 @@
         <source>Purifier</source>
         <target state="translated">Purificar</target>
       </trans-unit>
+      <trans-unit id="8547589654384332932" datatype="html">
+        <source>Régénération</source>
+        <target state="translated">Regeneración</target>
+      </trans-unit>
       <trans-unit id="860520604015615548" datatype="html" approved="yes">
         <source>Fréquence en fouille</source>
         <target state="final">Frecuencia al excavar</target>
@@ -4178,10 +4206,6 @@
       <trans-unit id="14069247069340560" datatype="html" approved="yes">
         <source>La consigne n&apos;a pas pu être cochée.</source>
         <target state="final">No se ha podido marcar la instrucción.</target>
-      </trans-unit>
-      <trans-unit id="1412286568326056892" datatype="html">
-        <source>seront ajoutés</source>
-        <target state="translated">se añadirán</target>
       </trans-unit>
       <trans-unit id="1419855788041859223" datatype="html" approved="yes">
         <source>Aucun zombie</source>
@@ -4375,10 +4399,6 @@
         <source>Danger</source>
         <target state="final">Peligro</target>
       </trans-unit>
-      <trans-unit id="5770070285046196861" datatype="html">
-        <source>Ajout avancé</source>
-        <target state="translated">Añadido avanzado</target>
-      </trans-unit>
       <trans-unit id="5772039798624090843" datatype="html" approved="yes">
         <source>Consommer</source>
         <target state="final">Consumir</target>
@@ -4386,10 +4406,6 @@
       <trans-unit id="5774600331666856188" datatype="html">
         <source>Cette proposition a été supprimée</source>
         <target state="translated">Esta propuesta ha sido eliminada</target>
-      </trans-unit>
-      <trans-unit id="577664839739965914" datatype="html" approved="yes">
-        <source>Exploration</source>
-        <target state="final">Exploración</target>
       </trans-unit>
       <trans-unit id="5776935694997739286" datatype="html">
         <source>Aucun veilleur dans cette proposition.</source>
@@ -4410,6 +4426,10 @@
       <trans-unit id="1639616087451032547" datatype="html" approved="yes">
         <source>Meilleurs scores</source>
         <target state="final">Mejores puntuaciones</target>
+      </trans-unit>
+      <trans-unit id="164070763127932350" datatype="html">
+        <source>Veille de <x id="name" equiv-text="row.name"/> au jour <x id="day" equiv-text="column.day"/></source>
+        <target state="translated">Guardia de <x id="name" equiv-text="row.name"/> el día <x id="day" equiv-text="column.day"/></target>
       </trans-unit>
       <trans-unit id="5557109916159305360" datatype="html" approved="yes">
         <source>Fouilles restantes</source>
@@ -4627,6 +4647,10 @@
         <source>Niveau suivant de chacun</source>
         <target state="translated">Siguiente nivel de cada uno</target>
       </trans-unit>
+      <trans-unit id="5908659931541666860" datatype="html">
+        <source>Votes</source>
+        <target state="translated">Votos</target>
+      </trans-unit>
       <trans-unit id="5909537349952143751" datatype="html" approved="yes">
         <source>Statistiques</source>
         <target state="final">Estadísticas</target>
@@ -4667,13 +4691,9 @@
         <source><x id="group" equiv-text="group"/> : niveau inconnu</source>
         <target state="translated"><x id="group" equiv-text="group"/>: nivel desconocido</target>
       </trans-unit>
-      <trans-unit id="2819338853255017504" datatype="html" approved="yes">
-        <source>Niveau de fouilles</source>
-        <target state="final">Nivel de excavación</target>
-      </trans-unit>
-      <trans-unit id="4911639145773607603" datatype="html" approved="yes">
-        <source>&lt;p&gt;« Mettre à jour MyHordes Optimizer » envoie la carte, la ville et les citoyens lus dans l&apos;API de MyHordes. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case (taches de sang) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos&lt;/strong&gt; : en chaos, l&apos;API de MyHordes ne donne plus le détail de votre case ; il est alors lu dans la page (zombies, zone épuisée, objets au sol) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions héroïques&lt;/strong&gt; : depuis le désert ou votre maison, les actions disponibles ou utilisées, les charges de l&apos;appareil photo et, dans le désert, le PEF ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Améliorations de la maison&lt;/strong&gt; : depuis la page des améliorations uniquement (niveaux et clôture) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Détail de mon sac et de ceux de mon escorte&lt;/strong&gt; : votre sac depuis n&apos;importe quelle page où le bouton est présent, ceux de vos escortés depuis le désert ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Contenu de mon coffre&lt;/strong&gt; : depuis votre maison ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;États&lt;/strong&gt; : tous vos états, sauf goule ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions quotidiennes&lt;/strong&gt; : depuis votre maison (bain, douche, ménage, sieste) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Enregistrer les fouilles réussies&lt;/strong&gt; : depuis le désert (voir plus bas) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet MyHordes Optimizer ouvert dans la même fenêtre du navigateur quand vous y revenez ; une saisie non enregistrée sur cet onglet est perdue.&lt;/li&gt; &lt;/ul&gt;</source>
-        <target state="final">&lt;p&gt;«Actualizar MyHordes Optimizer» envía el mapa, el pueblo y los habitantes leídos en la API de MyHordes. Subopciones:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Registrar el número de zombis asesinados&lt;/strong&gt;: desde el desierto, cuando se han eliminado zombies en la casilla (manchas de sangre);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actualización de zona cuando los pueblo está sumida en el caos&lt;/strong&gt;: en caos, la API de MyHordes ya no da el detalle de tu casilla; se lee entonces en la página (zombies, zona agotada, objetos en el suelo);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Acciones heroicas&lt;/strong&gt;: desde el desierto o tu casa, las acciones disponibles o utilizadas, las cargas de la cámara y, en el desierto, el PEF;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mejoras de la casa&lt;/strong&gt;: solo desde la página de mejoras (niveles y valla);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Detalles de mi mochila y las de mi escolta&lt;/strong&gt;: tu mochila desde cualquier página donde esté el botón, las de tus escoltados desde el desierto;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Contenido de mi baúl&lt;/strong&gt;: desde tu casa;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Estados&lt;/strong&gt;: todos tus estados, salvo mutante;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Acciones cotidianas&lt;/strong&gt;: desde tu casa (baño, ducha, limpieza, siesta);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Grabar excavaciones exitosas&lt;/strong&gt;: desde el desierto (véase más abajo);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actualizar pestaña después de la actualización&lt;/strong&gt;: recarga la pestaña de MyHordes Optimizer abierta en la misma ventana del navegador cuando vuelves a ella; una entrada no guardada en esa pestaña se pierde.&lt;/li&gt; &lt;/ul&gt;</target>
+      <trans-unit id="4284473995823742070" datatype="html" approved="yes">
+        <source>&lt;p&gt;« Mettre à jour MyHordes Optimizer » envoie la carte, la ville et les citoyens lus dans l&apos;API de MyHordes. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case (taches de sang) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos&lt;/strong&gt; : en chaos, l&apos;API de MyHordes ne donne plus le détail de votre case ; il est alors lu dans la page (zombies, zone épuisée, objets au sol) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions héroïques&lt;/strong&gt; : depuis le désert ou votre maison, les actions disponibles ou utilisées, les charges de l&apos;appareil photo et, dans le désert, le PEF ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Améliorations de la maison&lt;/strong&gt; : depuis la page des améliorations uniquement (niveaux et clôture) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Détail de mon sac et de ceux de mon escorte&lt;/strong&gt; : votre sac depuis n&apos;importe quelle page où le bouton est présent, ceux de vos escortés depuis le désert ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Contenu de mon coffre&lt;/strong&gt; : depuis votre maison ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;États&lt;/strong&gt; : tous vos états, sauf goule ; « Agréable parfum » coche aussi le bain du jour ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions quotidiennes&lt;/strong&gt; : depuis votre maison (douche, ménage, sieste…) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Enregistrer les fouilles réussies&lt;/strong&gt; : depuis le désert (voir plus bas) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet MyHordes Optimizer ouvert dans la même fenêtre du navigateur quand vous y revenez ; une saisie non enregistrée sur cet onglet est perdue.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="final">&lt;p&gt;«Actualizar MyHordes Optimizer» envía el mapa, el pueblo y los habitantes leídos en la API de MyHordes. Subopciones:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Registrar el número de zombis asesinados&lt;/strong&gt;: desde el desierto, cuando se han eliminado zombies en la casilla (manchas de sangre);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actualización de zona cuando los pueblo está sumida en el caos&lt;/strong&gt;: en caos, la API de MyHordes ya no da el detalle de tu casilla; se lee entonces en la página (zombies, zona agotada, objetos en el suelo);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Acciones heroicas&lt;/strong&gt;: desde el desierto o tu casa, las acciones disponibles o utilizadas, las cargas de la cámara y, en el desierto, el PEF;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mejoras de la casa&lt;/strong&gt;: solo desde la página de mejoras (niveles y valla);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Detalles de mi mochila y las de mi escolta&lt;/strong&gt;: tu mochila desde cualquier página donde esté el botón, las de tus escoltados desde el desierto;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Contenido de mi baúl&lt;/strong&gt;: desde tu casa;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Estados&lt;/strong&gt;: todos tus estados, salvo mutante; «Agradable aroma» también marca el baño del día;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Acciones cotidianas&lt;/strong&gt;: desde tu casa (ducha, limpieza, siesta…);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Grabar excavaciones exitosas&lt;/strong&gt;: desde el desierto (véase más abajo);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actualizar pestaña después de la actualización&lt;/strong&gt;: recarga la pestaña de MyHordes Optimizer abierta en la misma ventana del navegador cuando vuelves a ella; una entrada no guardada en esa pestaña se pierde.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="4912499806565760107" datatype="html" approved="yes">
         <source>Recherche</source>
@@ -4710,10 +4730,6 @@
       <trans-unit id="3684500265697292670" datatype="html" approved="yes">
         <source>Terminer</source>
         <target state="final">Terminar</target>
-      </trans-unit>
-      <trans-unit id="3692816612821949314" datatype="html" approved="yes">
-        <source>&lt;p&gt;Le bouton « Affichage » ouvre les réglages. « Type de carte » choisit ce que représente la couleur des cases :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Fouilles&lt;/strong&gt; : les fouilles restantes estimées, en « Moyenne » ou au « Maximum ». La légende reprend les paliers du jeu : zone épuisée (0), presque épuisée (1 à 2), à moitié vide (3 à 6), abondante (7 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Danger&lt;/strong&gt; : le niveau de danger, seulement pour les cases visitées aujourd&apos;hui ; les autres sont grisées. La légende reprend les termes du jeu : aucun zombie, zombies isolés (1 à 2), meute (3 à 5), horde (6 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Exploration&lt;/strong&gt; : le niveau d&apos;exploration relevé par un éclaireur (secteur peu connu, partiellement repéré, connu, totalement balisé), connu seulement pour les cases mises à jour par un éclaireur avec l&apos;extension ; les autres sont grisées. Le coin bas droite montre les zombies, ou l&apos;estimation d&apos;un éclaireur quand elle est plus récente.&lt;/li&gt; &lt;/ul&gt;</source>
-        <target state="final">&lt;p&gt;El botón «Visualización» abre los ajustes. «Tipo de mapa» elige lo que representa el color de las casillas:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Excavaciones&lt;/strong&gt;: las excavaciones restantes estimadas, en «Media» o en «Máximo». La leyenda recoge los niveles del juego: zona agotada (0), casi agotada (1 a 2), a medio vaciar (3 a 6), abundante (7 o más);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Peligro&lt;/strong&gt;: el nivel de peligro, solo para las casillas visitadas hoy; las demás aparecen en gris. La leyenda recoge los términos del juego: ningún zombie, zombies sueltos (1 a 2), banda (3 a 5), horda (6 o más);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Exploración&lt;/strong&gt;: el nivel de exploración registrado por un explorador (zona apenas explorada, parcialmente explorada, explorada, completamente cartografiada), conocido solo para las casillas actualizadas por un explorador con la extensión; las demás aparecen en gris. La esquina inferior derecha muestra los zombies, o la estimación de un explorador cuando es más reciente.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="3696553302854150474" datatype="html" approved="yes">
         <source>serveur Discord de MyHordes Optimizer</source>
@@ -4991,6 +5007,10 @@
         <source>Minimum affiné</source>
         <target state="final">Mínimo refinado</target>
       </trans-unit>
+      <trans-unit id="8974602700660764821" datatype="html">
+        <source>Gérer mes groupes</source>
+        <target state="translated">Gestionar mis grupos</target>
+      </trans-unit>
       <trans-unit id="8123671989207993223" datatype="html">
         <source>Supprimer ce groupe ?</source>
         <target state="translated">¿Eliminar este grupo?</target>
@@ -5267,6 +5287,10 @@
         <source>Défense projetée</source>
         <target state="final">Defensa proyectada</target>
       </trans-unit>
+      <trans-unit id="6642184721136488808" datatype="html">
+        <source><x id="label" equiv-text="label"/> niv. <x id="level" equiv-text="evolution.level"/></source>
+        <target state="translated"><x id="label" equiv-text="label"/> nivel <x id="level" equiv-text="evolution.level"/></target>
+      </trans-unit>
       <trans-unit id="6644537022376016073" datatype="html" approved="yes">
         <source>Quitter le plein écran</source>
         <target state="final">Salir de pantalla completa</target>
@@ -5375,9 +5399,17 @@
         <source>Différenciel de la banque</source>
         <target state="final">Diferencial del almacén</target>
       </trans-unit>
+      <trans-unit id="3304346231802915519" datatype="html">
+        <source>Balisage :</source>
+        <target state="translated">Cartografía:</target>
+      </trans-unit>
       <trans-unit id="3306653448503878069" datatype="html" approved="yes">
         <source>Prises dans le puits</source>
         <target state="final">Tomadas del pozo</target>
+      </trans-unit>
+      <trans-unit id="6970943254211398214" datatype="html">
+        <source>Actions sur le jour</source>
+        <target state="translated">Acciones del día</target>
       </trans-unit>
       <trans-unit id="6979229305792650313" datatype="html" approved="yes">
         <source>Mêmes destinations, chemin recalculé avec le potentiel du jour</source>
@@ -5398,6 +5430,10 @@
       <trans-unit id="1010971657496305969" datatype="html" approved="yes">
         <source>Blessé (PA max réduit)</source>
         <target state="final">Herido (PA máx. reducidos)</target>
+      </trans-unit>
+      <trans-unit id="1014140136227767989" datatype="html">
+        <source>Repérer</source>
+        <target state="translated">Resaltar</target>
       </trans-unit>
       <trans-unit id="1017903844644425791" datatype="html" approved="yes">
         <source>La banque couvre tout.</source>
@@ -5483,17 +5519,9 @@
         <source>&lt;p&gt;Traduit un texte du jeu dans les quatre langues, à partir des fichiers de traduction de MyHordes. Options : &lt;strong&gt;language&lt;/strong&gt; (langue du texte), &lt;strong&gt;text-to-translate&lt;/strong&gt;, &lt;strong&gt;only-exact-match&lt;/strong&gt; (vrai par défaut : seulement les textes identiques), private-msg. Plusieurs résultats se parcourent avec « Précédent » et « Suivant ».&lt;/p&gt;</source>
         <target state="final">&lt;p&gt;Traduce un texto del juego a los cuatro idiomas, a partir de los archivos de traducción de MyHordes. Opciones: &lt;strong&gt;language&lt;/strong&gt; (idioma del texto), &lt;strong&gt;text-to-translate&lt;/strong&gt;, &lt;strong&gt;only-exact-match&lt;/strong&gt; (verdadero por defecto: solo los textos idénticos), private-msg. Varios resultados se recorren con «Anterior» y «Siguiente».&lt;/p&gt;</target>
       </trans-unit>
-      <trans-unit id="4328738626502194147" datatype="html" approved="yes">
-        <source>Direction</source>
-        <target state="final">Dirección</target>
-      </trans-unit>
       <trans-unit id="3871339894578304208" datatype="html" approved="yes">
         <source>objets</source>
         <target state="final">objetos</target>
-      </trans-unit>
-      <trans-unit id="3877095303685712752" datatype="html" approved="yes">
-        <source>Taux</source>
-        <target state="final">Tasa</target>
       </trans-unit>
       <trans-unit id="3882680170400751903" datatype="html" approved="yes">
         <source>Fonds de cases</source>
@@ -5526,6 +5554,10 @@
       <trans-unit id="1582827818701532129" datatype="html" approved="yes">
         <source>débloqué</source>
         <target state="final">desbloqueada</target>
+      </trans-unit>
+      <trans-unit id="1590597620405044765" datatype="html">
+        <source>Aucun groupe.</source>
+        <target state="translated">Ningún grupo.</target>
       </trans-unit>
       <trans-unit id="159096515925853997" datatype="html" approved="yes">
         <source>&lt;p&gt;Trois sortes de notes, visibles de vous seul : sur une ville, sur un joueur (dans toutes les villes) et sur un citoyen dans une ville donnée. On les retrouve dans l&apos;annuaire, les profils et la liste des morts de « Citoyens », et dans le jeu avec l&apos;extension (option « Notes privées sur les villes et les joueurs »).&lt;/p&gt;</source>
@@ -5566,10 +5598,6 @@
       <trans-unit id="1713443424103602280" datatype="html" approved="yes">
         <source>tâches et expédition au-delà des PA de base</source>
         <target state="final">tareas y expedición por encima de los PA base</target>
-      </trans-unit>
-      <trans-unit id="1713820069440865328" datatype="html" approved="yes">
-        <source>Scrutateur</source>
-        <target state="final">Barómetro</target>
       </trans-unit>
       <trans-unit id="1720465908124743358" datatype="html" approved="yes">
         <source>Détaillé</source>
@@ -5863,6 +5891,10 @@
         <source>Quantité manquante</source>
         <target state="final">Cantidad faltante</target>
       </trans-unit>
+      <trans-unit id="5283571404936953587" datatype="html">
+        <source>Chercher un objet, un bâtiment ou un citoyen sur la carte</source>
+        <target state="translated">Buscar un objeto, una ruina o un habitante en el mapa</target>
+      </trans-unit>
       <trans-unit id="5293628888276700423" datatype="html" approved="yes">
         <source>Aucune enregistrée</source>
         <target state="final">Ninguna registrada</target>
@@ -5999,10 +6031,6 @@
         <source>Banni</source>
         <target state="final">Desterrado</target>
       </trans-unit>
-      <trans-unit id="1604747146693464368" datatype="html">
-        <source>Retenir pour ce jour</source>
-        <target state="translated">Elegir para este día</target>
-      </trans-unit>
       <trans-unit id="1610201751434297017" datatype="html" approved="yes">
         <source>Cette liste a été générée à partir du site MyHordes Optimizer. Vous pouvez la retrouver en suivant [link=<x id="PH" equiv-text="environment.website_url"/>my-town/wishlist]ce lien[/link]</source>
         <target state="final">Esta lista se generó desde el sitio MyHordes Optimizer. Puedes encontrarla siguiendo [link=<x id="PH" equiv-text="environment.website_url"/>my-town/wishlist]este enlace[/link]</target>
@@ -6119,6 +6147,10 @@
         <source>Couleur du texte</source>
         <target state="final">Color del texto</target>
       </trans-unit>
+      <trans-unit id="3289050273117924804" datatype="html">
+        <source>Attaque réelle</source>
+        <target state="translated">Ataque real</target>
+      </trans-unit>
       <trans-unit id="2390777307787612036" datatype="html" approved="yes">
         <source>Descendre du vélo</source>
         <target state="final">Bajarse de la bici</target>
@@ -6187,6 +6219,10 @@
         <source>Utilisateur inconnu</source>
         <target state="final">Usuario desconocido</target>
       </trans-unit>
+      <trans-unit id="6637799666110834380" datatype="html">
+        <source>entre le jour <x id="since" equiv-text="day.evolutionsSinceDay"/> et le jour <x id="day" equiv-text="day.day"/></source>
+        <target state="translated">entre el día <x id="since" equiv-text="day.evolutionsSinceDay"/> y el día <x id="day" equiv-text="day.day"/></target>
+      </trans-unit>
       <trans-unit id="4304232948816896349" datatype="html">
         <source>Stock restant</source>
         <target state="translated">Stock restante</target>
@@ -6251,17 +6287,9 @@
         <source>Proposition</source>
         <target state="final">Propuesta</target>
       </trans-unit>
-      <trans-unit id="168341857244116347" datatype="html">
-        <source>Enregistrer aussi dans mes groupes</source>
-        <target state="translated">Guardar también en mis grupos</target>
-      </trans-unit>
       <trans-unit id="1687689412386216543" datatype="html" approved="yes">
         <source>Par défaut</source>
         <target state="final">Por defecto</target>
-      </trans-unit>
-      <trans-unit id="1695316518456794332" datatype="html">
-        <source>objets à la liste</source>
-        <target state="translated">objetos a la lista</target>
       </trans-unit>
       <trans-unit id="1697440968338564215" datatype="html" approved="yes">
         <source>Les ressources ne sont calculées que pour aujourd&apos;hui et les jours à venir.</source>
@@ -6471,10 +6499,6 @@
         <source>PV avant → après / PV max</source>
         <target state="final">PV antes → después / PV máx.</target>
       </trans-unit>
-      <trans-unit id="5229155696901680937" datatype="html">
-        <source>Ajout avancé…</source>
-        <target state="translated">Añadido avanzado…</target>
-      </trans-unit>
       <trans-unit id="6304154521414539936" datatype="html" approved="yes">
         <source>Script / Extension</source>
         <target state="final">Script / Extensión</target>
@@ -6534,14 +6558,6 @@
       <trans-unit id="5851560788527570644" datatype="html" approved="yes">
         <source>Notifications</source>
         <target state="final">Notificaciones</target>
-      </trans-unit>
-      <trans-unit id="585281428036254522" datatype="html">
-        <source>Propositions du jour</source>
-        <target state="translated">Propuestas del día</target>
-      </trans-unit>
-      <trans-unit id="3793098118530753303" datatype="html">
-        <source>Objets de survie</source>
-        <target state="translated">Objetos de supervivencia</target>
       </trans-unit>
       <trans-unit id="3793819955692174765" datatype="html" approved="yes">
         <source>Site</source>
@@ -6650,10 +6666,6 @@
       <trans-unit id="7749009362496984194" datatype="html">
         <source>Tour des Gardiens :</source>
         <target state="translated">Torre de guardia:</target>
-      </trans-unit>
-      <trans-unit id="3084598934941552518" datatype="html">
-        <source>Veilleurs par jour</source>
-        <target state="translated">Vigilantes por día</target>
       </trans-unit>
       <trans-unit id="3086550859257174909" datatype="html" approved="yes">
         <source>Investissez vos PA par paires de PA pour ne rien perdre.</source>
@@ -6990,6 +7002,10 @@
       <trans-unit id="1762744125595516692" datatype="html">
         <source>Actions sur le scénario</source>
         <target state="translated">Acciones del escenario</target>
+      </trans-unit>
+      <trans-unit id="1562702317701895984" datatype="html">
+        <source>Chercher sur la carte…</source>
+        <target state="translated">Buscar en el mapa…</target>
       </trans-unit>
       <trans-unit id="1569331568164081073" datatype="html" approved="yes">
         <source>Nombre d&apos;objets de défense installés sur la case</source>
@@ -7355,6 +7371,10 @@
         <source>/aa (/anti-abus)</source>
         <target state="final">/aa (/antiabuso)</target>
       </trans-unit>
+      <trans-unit id="649664731915893990" datatype="html">
+        <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones du scrutateur&lt;/strong&gt; : trace la limite entre les zones de régénération ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones en distance&lt;/strong&gt; : « Ajouter une zone » trace la limite d&apos;une distance en km ou en PA (en PA, « Aller / Retour » divise la distance par deux). Chaque zone ajoutée se retire avec sa corbeille.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="translated">&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Mostrar las zonas del Barómetro&lt;/strong&gt;: traza el límite entre las zonas de regeneración;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mostrar las zonas por distancia&lt;/strong&gt;: «Añadir una zona» traza el límite de una distancia en km o en PA (en PA, «Ida / Vuelta» divide la distancia por dos). Cada zona añadida se elimina con su papelera.&lt;/li&gt; &lt;/ul&gt;</target>
+      </trans-unit>
       <trans-unit id="6498344886129719228" datatype="html" approved="yes">
         <source>Ce qui entre en ville</source>
         <target state="final">Lo que entra en el pueblo</target>
@@ -7671,10 +7691,6 @@
         <source>Lire la liste</source>
         <target state="final">Leer la lista</target>
       </trans-unit>
-      <trans-unit id="7741595606863557085" datatype="html">
-        <source>Grisé : déjà dans la liste pour cette zone. Barré : retiré à la main (clic sur l&apos;icône pour retirer ou remettre).</source>
-        <target state="translated">Atenuado: ya está en la lista para esta zona. Tachado: quitado a mano (clic en el icono para quitar o volver a poner).</target>
-      </trans-unit>
       <trans-unit id="7745390044882644493" datatype="html" approved="yes">
         <source>Simulation 1</source>
         <target state="final">Simulación 1</target>
@@ -7747,6 +7763,10 @@
         <source>En tant qu&apos;application (recommandé)</source>
         <target state="final">Como aplicación (recomendado)</target>
       </trans-unit>
+      <trans-unit id="5076656428261469244" datatype="html">
+        <source>Cassés en banque</source>
+        <target state="translated">Rotos en el almacén</target>
+      </trans-unit>
       <trans-unit id="5084956189590550738" datatype="html" approved="yes">
         <source>Vous êtes envoyé sur MyHordes, qui vous demande d&apos;autoriser MyHordes Optimizer à lire vos informations de jeu.</source>
         <target state="final">Se te envía a MyHordes, que te pide que autorices a MyHordes Optimizer a leer tu información de juego.</target>
@@ -7782,6 +7802,10 @@
       <trans-unit id="8571712139466622830" datatype="html" approved="yes">
         <source>&lt;p&gt;« Mettre à jour Fata Morgana » envoie votre carte à Fata Morgana. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Met à jour les informations issues des marqueurs de métiers&lt;/strong&gt; : depuis le désert, le relevé du fouineur (abondance de la zone et cases voisines épuisées) ou de l&apos;éclaireur (niveau d&apos;exploration et zombies des cases voisines) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos ou quand le quota est dépassé&lt;/strong&gt; : la case est lue dans la page à chaque mise à jour ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet Fata Morgana ouvert dans la même fenêtre du navigateur.&lt;/li&gt; &lt;/ul&gt;</source>
         <target state="final">&lt;p&gt;«Actualizar Fata Morgana» envía tu mapa a Fata Morgana. Subopciones:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Registrar el número de zombis asesinados&lt;/strong&gt;: desde el desierto, cuando se han eliminado zombies en la casilla;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actualiza la información de los marcadores de trabajo&lt;/strong&gt;: desde el desierto, la lectura del excavador (abundancia de la zona y casillas vecinas agotadas) o del explorador (nivel de exploración y zombies de las casillas vecinas);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actualizar incluso cuando la ciudad esté en Caos o cuando se exceda la cuota&lt;/strong&gt;: la casilla se lee en la página en cada actualización;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actualizar pestaña después de la actualización&lt;/strong&gt;: recarga la pestaña de Fata Morgana abierta en la misma ventana del navegador.&lt;/li&gt; &lt;/ul&gt;</target>
+      </trans-unit>
+      <trans-unit id="8575241297747115483" datatype="html">
+        <source>Nouveau groupe</source>
+        <target state="translated">Nuevo grupo</target>
       </trans-unit>
       <trans-unit id="8583345730754863690" datatype="html" approved="yes">
         <source>La dévastation implique toujours le chaos en jeu</source>
@@ -8031,6 +8055,10 @@
         <source>Outils externes</source>
         <target state="final">Herramientas externas</target>
       </trans-unit>
+      <trans-unit id="4403509950701334463" datatype="html">
+        <source>estimée</source>
+        <target state="translated">estimada</target>
+      </trans-unit>
       <trans-unit id="4414670864448586892" datatype="html" approved="yes">
         <source>Terrorisé(e)</source>
         <target state="final">Terror</target>
@@ -8243,6 +8271,10 @@
         <source>votre ville actuelle</source>
         <target state="translated">tu ciudad actual</target>
       </trans-unit>
+      <trans-unit id="4346671763609053099" datatype="html">
+        <source>Avec une scie</source>
+        <target state="translated">Con una sierra</target>
+      </trans-unit>
       <trans-unit id="4902063701425237331" datatype="html" approved="yes">
         <source>&lt;p&gt;Les commandes /suggestion et /bug transmettent vos idées et vos problèmes à l&apos;équipe. Vous pouvez aussi venir en parler sur le <x id="link" equiv-text="support_link"/>.&lt;/p&gt;</source>
         <target state="final">&lt;p&gt;Los comandos /suggestion y /bug transmiten tus ideas y problemas al equipo. También puedes venir a hablar de ello en el <x id="link" equiv-text="support_link"/>.&lt;/p&gt;</target>
@@ -8398,6 +8430,10 @@
       <trans-unit id="4453660283289554845" datatype="html" approved="yes">
         <source>Points clean</source>
         <target state="final">Puntos clean</target>
+      </trans-unit>
+      <trans-unit id="4454205698771341315" datatype="html">
+        <source>&lt;p&gt;Une ligne par jour : l&apos;attaque, la défense, l&apos;eau perdue, les morts annoncés par la gazette, l&apos;évolution des chantiers et la régénération (direction et taux), avec des liens vers la banque et la carte du jour. Les graphiques de régénération sont dans le panneau replié sous le tableau.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;Una línea por día: el ataque, la defensa, el agua perdida, los muertos anunciados por el boletín, la evolución de las construcciones y la regeneración (dirección y tasa), con enlaces al banco y al mapa del día. Los gráficos de regeneración están en el panel plegado bajo la tabla.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="4462281700049194836" datatype="html" approved="yes">
         <source>passer la nuit</source>
