@@ -354,6 +354,10 @@
         <source>Nord-Ouest</source>
         <target state="final">North-West</target>
       </trans-unit>
+      <trans-unit id="6761235423933818701" datatype="html">
+        <source>affinée</source>
+        <target state="translated">refined</target>
+      </trans-unit>
       <trans-unit id="6761414145427080237" datatype="html" approved="yes">
         <source>serveur Discord</source>
         <target state="final">Discord server</target>
@@ -417,6 +421,10 @@
       <trans-unit id="8791531627537755298" datatype="html" approved="yes">
         <source>Un objet a été ajouté à la liste de courses</source>
         <target state="final">An item has been added to the shopping list</target>
+      </trans-unit>
+      <trans-unit id="8798193074380516311" datatype="html">
+        <source>Épuisement de la zone</source>
+        <target state="translated">Zone depletion</target>
       </trans-unit>
       <trans-unit id="9183541610990237036" datatype="html" approved="yes">
         <source>Trouvaille</source>
@@ -782,6 +790,10 @@
         <source>&lt;p&gt;Si vous êtes incarné, le menu de votre avatar donne accès à votre citoyen : états et potions, sac, actions quotidiennes du jour, actions héroïques et améliorations de la maison. Chaque modification est enregistrée aussitôt. Le niveau d&apos;habitation vient de MyHordes et ne se modifie pas, sauf en ville privée sans accès à l&apos;API.&lt;/p&gt;</source>
         <target state="final">&lt;p&gt;If you are playing in a town, your avatar's menu gives access to your citizen: states and potions, backpack, today's daily actions, heroic actions and home upgrades. Each modification is saved immediately. The habitation level comes from MyHordes and cannot be changed, except in a private town without API access.&lt;/p&gt;</target>
       </trans-unit>
+      <trans-unit id="4488439852102100841" datatype="html">
+        <source>Réparer avec</source>
+        <target state="translated">Repair with</target>
+      </trans-unit>
       <trans-unit id="449230230776959998" datatype="html" approved="yes">
         <source>Lier un tracé privé</source>
         <target state="final">Link a private route</target>
@@ -877,10 +889,6 @@
       <trans-unit id="6713813306186507025" datatype="html" approved="yes">
         <source>Pharmacie</source>
         <target state="final">Pharmacy</target>
-      </trans-unit>
-      <trans-unit id="6714658251630603726" datatype="html">
-        <source>Jours du scénario</source>
-        <target state="translated">Scenario days</target>
       </trans-unit>
       <trans-unit id="671486430006220164" datatype="html" approved="yes">
         <source>Cliquer pour renommer</source>
@@ -1142,6 +1150,10 @@
         <source>Maisons citoyens</source>
         <target state="translated">Citizen homes</target>
       </trans-unit>
+      <trans-unit id="370744268027473218" datatype="html">
+        <source>Balisage</source>
+        <target state="translated">Mapping</target>
+      </trans-unit>
       <trans-unit id="370917987951639261" datatype="html">
         <source>Dupliquer les consignes générales </source>
         <target state="translated">Duplicate the general instructions </target>
@@ -1309,6 +1321,10 @@
       <trans-unit id="3448462145758383019" datatype="html" approved="yes">
         <source>Total</source>
         <target state="final">Total</target>
+      </trans-unit>
+      <trans-unit id="3451553724684890180" datatype="html">
+        <source>Eau perdue</source>
+        <target state="translated">Water lost</target>
       </trans-unit>
       <trans-unit id="3457078116249609297" datatype="html" approved="yes">
         <source>O</source>
@@ -1554,10 +1570,6 @@
         <source>le groupe</source>
         <target state="final">the group</target>
       </trans-unit>
-      <trans-unit id="4895554764332598662" datatype="html" approved="yes">
-        <source>Clic : détail de la zone · Ctrl + molette : zoom · glisser : se déplacer</source>
-        <target state="final">Click: zone details · Ctrl + wheel: zoom · drag: pan</target>
-      </trans-unit>
       <trans-unit id="4897275022402974936" datatype="html">
         <source>Dupliquer la pré-ville</source>
         <target state="translated">Duplicate the pre-town</target>
@@ -1617,10 +1629,6 @@
       <trans-unit id="4097260909045543703" datatype="html" approved="yes">
         <source>terminer</source>
         <target state="final">finish</target>
-      </trans-unit>
-      <trans-unit id="4097643986726192622" datatype="html" approved="yes">
-        <source>&lt;p&gt;Pour chaque jour, la direction de la régénération, le niveau du scrutateur et le taux de régénération, avec leur répartition en graphiques.&lt;/p&gt;</source>
-        <target state="final">&lt;p&gt;For each day, the regeneration direction, the Searchtower level and the regeneration rate, with their distribution in charts.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="5829380065548494521" datatype="html" approved="yes">
         <source>Rechercher</source>
@@ -1735,6 +1743,10 @@
       <trans-unit id="725742421171098229" datatype="html">
         <source>Copier depuis le jour</source>
         <target state="translated">Copy from day</target>
+      </trans-unit>
+      <trans-unit id="725757138343032287" datatype="html">
+        <source>Veille d&apos;hier</source>
+        <target state="translated">Yesterday's watch</target>
       </trans-unit>
       <trans-unit id="7261119053991584864" datatype="html">
         <source>Goule</source>
@@ -1851,6 +1863,10 @@
       <trans-unit id="2620609293516381198" datatype="html" approved="yes">
         <source>Chaussures interdites</source>
         <target state="final">Shoes forbidden</target>
+      </trans-unit>
+      <trans-unit id="2625664925166570929" datatype="html">
+        <source>&lt;p&gt;Le type de carte, dans la barre d&apos;outils sur grand écran ou dans « Affichage » sinon, choisit ce que représente la couleur des cases ; la légende de « Affichage » suit le type choisi :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Fouilles&lt;/strong&gt; : les fouilles restantes estimées, en « Moyenne » ou au « Maximum ». La légende reprend les paliers du jeu : zone épuisée (0), presque épuisée (1 à 2), à moitié vide (3 à 6), abondante (7 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Danger&lt;/strong&gt; : le niveau de danger, seulement pour les cases visitées aujourd&apos;hui ; les autres sont grisées. La légende reprend les termes du jeu : aucun zombie, zombies isolés (1 à 2), meute (3 à 5), horde (6 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Balisage&lt;/strong&gt; : le niveau de balisage relevé par un éclaireur (secteur peu connu, partiellement repéré, connu, totalement balisé), connu seulement pour les cases mises à jour par un éclaireur avec l&apos;extension ; les autres sont grisées. Le coin bas droite montre les zombies, ou l&apos;estimation d&apos;un éclaireur quand elle est plus récente ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Décharge&lt;/strong&gt; : le nombre d&apos;objets au sol ou la défense qu&apos;ils apporteraient à la décharge, selon le mode d&apos;affichage.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="translated">&lt;p&gt;The map type, in the toolbar on large screens or in "Display" otherwise, chooses what the color of the cells represents; the "Display" legend follows the chosen type:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Searches&lt;/strong&gt;: the estimated remaining searches, as "Medium" or "Maximum". The legend uses the game's tiers: depleted zone (0), almost depleted zone (1 to 2), half-empty zone (3 to 6), abundant zone (7 and more);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Danger&lt;/strong&gt;: the danger level, only for cells visited today; the others are greyed out. The legend uses the game's terms: no zombies, isolated zombies (1 to 2), pack of zombies (3 to 5), horde of zombies (6 and more);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mapping&lt;/strong&gt;: the mapping level recorded by a scout (barely explored, partially explored, explored, fully mapped zone), known only for cells updated by a scout with the extension; the others are greyed out. The bottom right corner shows the zombies, or a scout's estimate when it is more recent;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Dump&lt;/strong&gt;: the number of items on the ground or the defense they would bring to the dump, depending on the display mode.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="263282012627842863" datatype="html" approved="yes">
         <source>Toutes les saisons</source>
@@ -2088,6 +2104,10 @@
         <source>Une fois l&apos;installation faite, rafraîchissez la page du jeu : un bouton MyHordes Optimizer apparaît dans le bandeau en haut de la page. Voir le tutoriel « Prise en main » pour la suite.</source>
         <target state="final">Once the installation is done, refresh the game page: a MyHordes Optimizer button appears in the banner at the top of the page. See the "Getting started" tutorial for what comes next.</target>
       </trans-unit>
+      <trans-unit id="8407468840306428216" datatype="html">
+        <source>Ajouter au repérage</source>
+        <target state="translated">Add to highlights</target>
+      </trans-unit>
       <trans-unit id="8415875870300524706" datatype="html" approved="yes">
         <source>Lien</source>
         <target state="final">Link</target>
@@ -2151,6 +2171,10 @@
       <trans-unit id="3976541439106448791" datatype="html">
         <source>liée</source>
         <target state="translated">linked</target>
+      </trans-unit>
+      <trans-unit id="3976653222984876922" datatype="html">
+        <source>objets dans le groupe</source>
+        <target state="translated">items in the group</target>
       </trans-unit>
       <trans-unit id="1163439985107240214" datatype="html" approved="yes">
         <source>Niveau</source>
@@ -2243,10 +2267,6 @@
       <trans-unit id="5996920886739228753" datatype="html">
         <source>rien ne manque</source>
         <target state="translated">nothing is missing</target>
-      </trans-unit>
-      <trans-unit id="3597555039511505792" datatype="html" approved="yes">
-        <source>Repérer des objets</source>
-        <target state="final">Spot items</target>
       </trans-unit>
       <trans-unit id="3599320612586882011" datatype="html" approved="yes">
         <source>Sans expédition</source>
@@ -2352,10 +2372,6 @@
         <source>Supprimer la sélection</source>
         <target state="final">Delete the selection</target>
       </trans-unit>
-      <trans-unit id="532391467800936303" datatype="html" approved="yes">
-        <source>Niveau relevé par un éclaireur lors d&apos;une mise à jour faite avec l&apos;extension. Plus le secteur est connu, moins on risque d&apos;être repéré en y entrant.</source>
-        <target state="final">Level recorded by a scout during an update made with the extension. The more known the zone, the lower the risk of being spotted when entering it.</target>
-      </trans-unit>
       <trans-unit id="5328689595244053126" datatype="html" approved="yes">
         <source>Répartition de l&apos;attaque J<x id="INTERPOLATION" equiv-text="{{ chartDay() }}"/></source>
         <target state="final">Attack distribution D<x id="INTERPOLATION" equiv-text="{{ chartDay() }}"/></target>
@@ -2387,10 +2403,6 @@
       <trans-unit id="5366910513642532377" datatype="html" approved="yes">
         <source>Couleur de surlignage</source>
         <target state="final">Highlight color</target>
-      </trans-unit>
-      <trans-unit id="5367905287012372629" datatype="html">
-        <source>Verdict</source>
-        <target state="needs-translation">Verdict</target>
       </trans-unit>
       <trans-unit id="5369300264539350682" datatype="html" approved="yes">
         <source>Haut droite</source>
@@ -2987,10 +2999,6 @@
         <source>Debout sur les remparts de la ville, vous êtes très confiant quant à l’issue de cette soirée. Vous ne mourrez pas aujourd&apos;hui !</source>
         <target state="translated">Standing on the town’s walls, you are very confident about the outcome of this evening. You will not die today!</target>
       </trans-unit>
-      <trans-unit id="2891923341232420157" datatype="html">
-        <source>objets correspondent</source>
-        <target state="translated">items match</target>
-      </trans-unit>
       <trans-unit id="2896336955237338610" datatype="html" approved="yes">
         <source>Vue en colonnes : une par champ</source>
         <target state="final">Column view: one per field</target>
@@ -3143,6 +3151,10 @@
         <source>Consulter la banque</source>
         <target state="final">View the bank</target>
       </trans-unit>
+      <trans-unit id="6017918478544788154" datatype="html">
+        <source>Défense de la nuit</source>
+        <target state="translated">Night defense</target>
+      </trans-unit>
       <trans-unit id="6019139638926667991" datatype="html" approved="yes">
         <source>Ajouter au sac</source>
         <target state="final">Add to rucksack</target>
@@ -3198,6 +3210,10 @@
       <trans-unit id="5833055296319952035" datatype="html" approved="yes">
         <source>Métier</source>
         <target state="final">Job</target>
+      </trans-unit>
+      <trans-unit id="5840223107431384827" datatype="html">
+        <source>Réparer des objets ×<x id="count" equiv-text="task.count ?? 0"/></source>
+        <target state="translated">Repair items ×<x id="count" equiv-text="task.count ?? 0"/></target>
       </trans-unit>
       <trans-unit id="5841102214560008169" datatype="html">
         <source>Retirer le filtre par ressource</source>
@@ -3507,9 +3523,9 @@
         <source>Pour les <x id="emote" equiv-text="emote"/> <x id="pool" equiv-text="poolLabel(pool)"/></source>
         <target state="translated">For <x id="emote" equiv-text="emote"/> <x id="pool" equiv-text="poolLabel(pool)"/></target>
       </trans-unit>
-      <trans-unit id="2565276430680693432" datatype="html" approved="yes">
-        <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones du scrutateur&lt;/strong&gt; : choisissez une ou plusieurs directions sur la rose des vents pour tracer la limite des zones de régénération correspondantes (une direction cochée est foncée, une direction décochée grise ; le point central coche ou décoche tout) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones en distance&lt;/strong&gt; : « Ajouter une zone » trace la limite d&apos;une distance en km ou en PA (en PA, « Aller / Retour » divise la distance par deux). Chaque zone ajoutée se retire avec sa corbeille.&lt;/li&gt; &lt;/ul&gt;</source>
-        <target state="final">&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Show Searchtower zones&lt;/strong&gt;: choose one or more directions on the compass rose to draw the limit of the corresponding regeneration zones (a checked direction is dark, an unchecked one gray; the central dot checks or unchecks everything);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Show zones by distance&lt;/strong&gt;: "Add a zone" draws the limit of a distance in km or in AP (in AP, "Round trip" divides the distance by two). Each added zone is removed with its trash can.&lt;/li&gt; &lt;/ul&gt;</target>
+      <trans-unit id="3767307262267972260" datatype="html">
+        <source>Quelqu&apos;un modifie ce jour : réessayez dans un instant</source>
+        <target state="translated">Someone is editing this day: try again in a moment</target>
       </trans-unit>
       <trans-unit id="2060351673278410245" datatype="html">
         <source>À cocher seulement si la défense actuelle compte encore l&apos;évolution : le jeu la retire déjà dès qu&apos;il manque des pamplemousses ou de l&apos;eau.</source>
@@ -3583,6 +3599,10 @@
         <source>Nouvelle proposition</source>
         <target state="final">New proposal</target>
       </trans-unit>
+      <trans-unit id="5145812836071269927" datatype="html">
+        <source>Réparer des objets</source>
+        <target state="translated">Repair items</target>
+      </trans-unit>
       <trans-unit id="5151896715637532132" datatype="html" approved="yes">
         <source>Dupliquer l&apos;expédition</source>
         <target state="final">Duplicate the expedition</target>
@@ -3639,6 +3659,10 @@
         <source>Consignes perso</source>
         <target state="final">Personal instructions</target>
       </trans-unit>
+      <trans-unit id="9201969957360211057" datatype="html">
+        <source>Cassés en banque et dans les sacs</source>
+        <target state="translated">Broken in the bank and in rucksacks</target>
+      </trans-unit>
       <trans-unit id="9209837568459563747" datatype="html">
         <source>Défense prévue</source>
         <target state="translated">Planned defense</target>
@@ -3650,10 +3674,6 @@
       <trans-unit id="2088460061889087003" datatype="html" approved="yes">
         <source>Ramasse un objet de défense de zone</source>
         <target state="final">Picks up a zone defense object</target>
-      </trans-unit>
-      <trans-unit id="2094803825930133108" datatype="html" approved="yes">
-        <source>Niveau d&apos;éclaireur</source>
-        <target state="final">Scout level</target>
       </trans-unit>
       <trans-unit id="209509023303698782" datatype="html" approved="yes">
         <source>PV visés</source>
@@ -3678,10 +3698,6 @@
       <trans-unit id="718068350898796239" datatype="html" approved="yes">
         <source>Compétences</source>
         <target state="final">Skills</target>
-      </trans-unit>
-      <trans-unit id="7185080488993296429" datatype="html">
-        <source>Proposition retenue pour ce jour</source>
-        <target state="translated">Proposal chosen for this day</target>
       </trans-unit>
       <trans-unit id="7186662439143171626" datatype="html" approved="yes">
         <source>Abandonnée</source>
@@ -3718,6 +3734,10 @@
       <trans-unit id="4937605142880264151" datatype="html" approved="yes">
         <source>Consignes de l&apos;expédition</source>
         <target state="final">Route instructions</target>
+      </trans-unit>
+      <trans-unit id="9200435230058444652" datatype="html">
+        <source>Pré-remplir</source>
+        <target state="translated">Prefill</target>
       </trans-unit>
       <trans-unit id="8387602136843548693" datatype="html" approved="yes">
         <source>Pas de consigne.</source>
@@ -3903,10 +3923,6 @@
         <source>Défense de la veille</source>
         <target state="translated">Night watch defense</target>
       </trans-unit>
-      <trans-unit id="4923971453013298091" datatype="html" approved="yes">
-        <source>Exploration :</source>
-        <target state="final">Exploration:</target>
-      </trans-unit>
       <trans-unit id="4925802602232672219" datatype="html" approved="yes">
         <source>Jour précédent</source>
         <target state="final">Previous day</target>
@@ -3943,6 +3959,10 @@
         <source>Aucun score pour l&apos;instant.</source>
         <target state="final">No score yet.</target>
       </trans-unit>
+      <trans-unit id="8168765646794661881" datatype="html">
+        <source>Retour</source>
+        <target state="translated">Back</target>
+      </trans-unit>
       <trans-unit id="8174236246751730214" datatype="html" approved="yes">
         <source>Abondance (fouineur)</source>
         <target state="final">Abundance (scavenger)</target>
@@ -3975,10 +3995,6 @@
         <source>Joueur</source>
         <target state="final">Player</target>
       </trans-unit>
-      <trans-unit id="3647538513212743037" datatype="html" approved="yes">
-        <source>Exploration (éclaireur)</source>
-        <target state="final">Exploration (scout)</target>
-      </trans-unit>
       <trans-unit id="5703896214700267815" datatype="html" approved="yes">
         <source>Expéditions du jour</source>
         <target state="final">Today's expeditions</target>
@@ -3986,6 +4002,10 @@
       <trans-unit id="5712320245580483957" datatype="html">
         <source>Groupe</source>
         <target state="translated">Group</target>
+      </trans-unit>
+      <trans-unit id="57179149937293005" datatype="html">
+        <source>Agréable parfum</source>
+        <target state="translated">Pleasant aroma</target>
       </trans-unit>
       <trans-unit id="5719673896715763931" datatype="html" approved="yes">
         <source>État final résultant</source>
@@ -4038,6 +4058,10 @@
       <trans-unit id="4775457159140691206" datatype="html">
         <source>Dégâts du réacteur</source>
         <target state="translated">Reactor damage</target>
+      </trans-unit>
+      <trans-unit id="4253272836823876102" datatype="html">
+        <source>Gazette</source>
+        <target state="needs-translation">Gazette</target>
       </trans-unit>
       <trans-unit id="4254054450644204728" datatype="html" approved="yes">
         <source>Choisir des chantiers</source>
@@ -4143,6 +4167,10 @@
         <source>Purifier</source>
         <target state="translated">Purify</target>
       </trans-unit>
+      <trans-unit id="8547589654384332932" datatype="html">
+        <source>Régénération</source>
+        <target state="translated">Regeneration</target>
+      </trans-unit>
       <trans-unit id="860520604015615548" datatype="html" approved="yes">
         <source>Fréquence en fouille</source>
         <target state="final">Dig frequency</target>
@@ -4178,10 +4206,6 @@
       <trans-unit id="14069247069340560" datatype="html" approved="yes">
         <source>La consigne n&apos;a pas pu être cochée.</source>
         <target state="final">The instruction could not be checked.</target>
-      </trans-unit>
-      <trans-unit id="1412286568326056892" datatype="html">
-        <source>seront ajoutés</source>
-        <target state="translated">will be added</target>
       </trans-unit>
       <trans-unit id="1419855788041859223" datatype="html" approved="yes">
         <source>Aucun zombie</source>
@@ -4375,10 +4399,6 @@
         <source>Danger</source>
         <target state="final">Danger</target>
       </trans-unit>
-      <trans-unit id="5770070285046196861" datatype="html">
-        <source>Ajout avancé</source>
-        <target state="translated">Advanced add</target>
-      </trans-unit>
       <trans-unit id="5772039798624090843" datatype="html" approved="yes">
         <source>Consommer</source>
         <target state="final">Consume</target>
@@ -4386,10 +4406,6 @@
       <trans-unit id="5774600331666856188" datatype="html">
         <source>Cette proposition a été supprimée</source>
         <target state="translated">This proposal has been deleted</target>
-      </trans-unit>
-      <trans-unit id="577664839739965914" datatype="html" approved="yes">
-        <source>Exploration</source>
-        <target state="final">Exploration</target>
       </trans-unit>
       <trans-unit id="5776935694997739286" datatype="html">
         <source>Aucun veilleur dans cette proposition.</source>
@@ -4410,6 +4426,10 @@
       <trans-unit id="1639616087451032547" datatype="html" approved="yes">
         <source>Meilleurs scores</source>
         <target state="final">Best scores</target>
+      </trans-unit>
+      <trans-unit id="164070763127932350" datatype="html">
+        <source>Veille de <x id="name" equiv-text="row.name"/> au jour <x id="day" equiv-text="column.day"/></source>
+        <target state="translated">Watch of <x id="name" equiv-text="row.name"/> on day <x id="day" equiv-text="column.day"/></target>
       </trans-unit>
       <trans-unit id="5557109916159305360" datatype="html" approved="yes">
         <source>Fouilles restantes</source>
@@ -4627,6 +4647,10 @@
         <source>Niveau suivant de chacun</source>
         <target state="translated">Each citizen's next level</target>
       </trans-unit>
+      <trans-unit id="5908659931541666860" datatype="html">
+        <source>Votes</source>
+        <target state="needs-translation">Votes</target>
+      </trans-unit>
       <trans-unit id="5909537349952143751" datatype="html" approved="yes">
         <source>Statistiques</source>
         <target state="final">Stats</target>
@@ -4667,13 +4691,9 @@
         <source><x id="group" equiv-text="group"/> : niveau inconnu</source>
         <target state="translated"><x id="group" equiv-text="group"/>: unknown level</target>
       </trans-unit>
-      <trans-unit id="2819338853255017504" datatype="html" approved="yes">
-        <source>Niveau de fouilles</source>
-        <target state="final">Dig level</target>
-      </trans-unit>
-      <trans-unit id="4911639145773607603" datatype="html" approved="yes">
-        <source>&lt;p&gt;« Mettre à jour MyHordes Optimizer » envoie la carte, la ville et les citoyens lus dans l&apos;API de MyHordes. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case (taches de sang) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos&lt;/strong&gt; : en chaos, l&apos;API de MyHordes ne donne plus le détail de votre case ; il est alors lu dans la page (zombies, zone épuisée, objets au sol) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions héroïques&lt;/strong&gt; : depuis le désert ou votre maison, les actions disponibles ou utilisées, les charges de l&apos;appareil photo et, dans le désert, le PEF ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Améliorations de la maison&lt;/strong&gt; : depuis la page des améliorations uniquement (niveaux et clôture) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Détail de mon sac et de ceux de mon escorte&lt;/strong&gt; : votre sac depuis n&apos;importe quelle page où le bouton est présent, ceux de vos escortés depuis le désert ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Contenu de mon coffre&lt;/strong&gt; : depuis votre maison ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;États&lt;/strong&gt; : tous vos états, sauf goule ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions quotidiennes&lt;/strong&gt; : depuis votre maison (bain, douche, ménage, sieste) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Enregistrer les fouilles réussies&lt;/strong&gt; : depuis le désert (voir plus bas) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet MyHordes Optimizer ouvert dans la même fenêtre du navigateur quand vous y revenez ; une saisie non enregistrée sur cet onglet est perdue.&lt;/li&gt; &lt;/ul&gt;</source>
-        <target state="final">&lt;p&gt;"Update MyHordes Optimizer" sends the map, the town and the citizens read from the MyHordes API. Sub-options:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Record the number of zombies killed&lt;/strong&gt;: from the desert, when zombies have been killed on the zone (bloodstains);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Zone update even after the town is in Chaos&lt;/strong&gt;: in chaos, the MyHordes API no longer gives the details of your zone; they are then read from the page (zombies, depleted zone, items on the ground);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Heroic Actions&lt;/strong&gt;: from the desert or your house, the available or used actions, the camera's charges and, in the desert, the PEF;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Home upgrades&lt;/strong&gt;: from the upgrades page only (levels and fence);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Details of my rucksack and those of my escort&lt;/strong&gt;: your backpack from any page where the button is present, those of your escorted citizens from the desert;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Items in my chest&lt;/strong&gt;: from your house;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;States&lt;/strong&gt;: all your states, except ghoul;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Daily actions&lt;/strong&gt;: from your house (bath, shower, housekeeping, nap);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Record successful searches&lt;/strong&gt;: from the desert (see below);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Refresh tab after update&lt;/strong&gt;: reloads the MyHordes Optimizer tab open in the same browser window when you return to it; an unsaved entry on that tab is lost.&lt;/li&gt; &lt;/ul&gt;</target>
+      <trans-unit id="4284473995823742070" datatype="html" approved="yes">
+        <source>&lt;p&gt;« Mettre à jour MyHordes Optimizer » envoie la carte, la ville et les citoyens lus dans l&apos;API de MyHordes. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case (taches de sang) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos&lt;/strong&gt; : en chaos, l&apos;API de MyHordes ne donne plus le détail de votre case ; il est alors lu dans la page (zombies, zone épuisée, objets au sol) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions héroïques&lt;/strong&gt; : depuis le désert ou votre maison, les actions disponibles ou utilisées, les charges de l&apos;appareil photo et, dans le désert, le PEF ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Améliorations de la maison&lt;/strong&gt; : depuis la page des améliorations uniquement (niveaux et clôture) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Détail de mon sac et de ceux de mon escorte&lt;/strong&gt; : votre sac depuis n&apos;importe quelle page où le bouton est présent, ceux de vos escortés depuis le désert ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Contenu de mon coffre&lt;/strong&gt; : depuis votre maison ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;États&lt;/strong&gt; : tous vos états, sauf goule ; « Agréable parfum » coche aussi le bain du jour ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions quotidiennes&lt;/strong&gt; : depuis votre maison (douche, ménage, sieste…) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Enregistrer les fouilles réussies&lt;/strong&gt; : depuis le désert (voir plus bas) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet MyHordes Optimizer ouvert dans la même fenêtre du navigateur quand vous y revenez ; une saisie non enregistrée sur cet onglet est perdue.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="final">&lt;p&gt;"Update MyHordes Optimizer" sends the map, the town and the citizens read from the MyHordes API. Sub-options:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Record the number of zombies killed&lt;/strong&gt;: from the desert, when zombies have been killed on the zone (bloodstains);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Zone update even after the town is in Chaos&lt;/strong&gt;: in chaos, the MyHordes API no longer gives the details of your zone; they are then read from the page (zombies, depleted zone, items on the ground);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Heroic Actions&lt;/strong&gt;: from the desert or your house, the available or used actions, the camera's charges and, in the desert, the PEF;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Home upgrades&lt;/strong&gt;: from the upgrades page only (levels and fence);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Details of my rucksack and those of my escort&lt;/strong&gt;: your backpack from any page where the button is present, those of your escorted citizens from the desert;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Items in my chest&lt;/strong&gt;: from your house;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;States&lt;/strong&gt;: all your states, except ghoul; "Pleasant aroma" also ticks the day's bath;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Daily actions&lt;/strong&gt;: from your house (shower, housekeeping, nap…);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Record successful searches&lt;/strong&gt;: from the desert (see below);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Refresh tab after update&lt;/strong&gt;: reloads the MyHordes Optimizer tab open in the same browser window when you return to it; an unsaved entry on that tab is lost.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="4912499806565760107" datatype="html" approved="yes">
         <source>Recherche</source>
@@ -4710,10 +4730,6 @@
       <trans-unit id="3684500265697292670" datatype="html" approved="yes">
         <source>Terminer</source>
         <target state="final">Finish</target>
-      </trans-unit>
-      <trans-unit id="3692816612821949314" datatype="html" approved="yes">
-        <source>&lt;p&gt;Le bouton « Affichage » ouvre les réglages. « Type de carte » choisit ce que représente la couleur des cases :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Fouilles&lt;/strong&gt; : les fouilles restantes estimées, en « Moyenne » ou au « Maximum ». La légende reprend les paliers du jeu : zone épuisée (0), presque épuisée (1 à 2), à moitié vide (3 à 6), abondante (7 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Danger&lt;/strong&gt; : le niveau de danger, seulement pour les cases visitées aujourd&apos;hui ; les autres sont grisées. La légende reprend les termes du jeu : aucun zombie, zombies isolés (1 à 2), meute (3 à 5), horde (6 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Exploration&lt;/strong&gt; : le niveau d&apos;exploration relevé par un éclaireur (secteur peu connu, partiellement repéré, connu, totalement balisé), connu seulement pour les cases mises à jour par un éclaireur avec l&apos;extension ; les autres sont grisées. Le coin bas droite montre les zombies, ou l&apos;estimation d&apos;un éclaireur quand elle est plus récente.&lt;/li&gt; &lt;/ul&gt;</source>
-        <target state="final">&lt;p&gt;The "Display" button opens the settings. "Map type" chooses what the color of the zones represents:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Searches&lt;/strong&gt;: the estimated remaining digs, as "Medium" or "Maximum". The legend uses the game's tiers: depleted zone (0), almost depleted (1 to 2), half-empty (3 to 6), abundant (7 and more);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Danger&lt;/strong&gt;: the danger level, only for zones visited today; the others are grayed out. The legend uses the game's terms: no zombie, isolated zombies (1 to 2), pack (3 to 5), horde (6 and more);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Exploration&lt;/strong&gt;: the exploration level recorded by a scout (barely explored zone, partially explored, explored, fully mapped), known only for zones updated by a scout with the extension; the others are grayed out. The bottom-right corner shows the zombies, or a scout's estimate when it is more recent.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="3696553302854150474" datatype="html" approved="yes">
         <source>serveur Discord de MyHordes Optimizer</source>
@@ -4991,6 +5007,10 @@
         <source>Minimum affiné</source>
         <target state="final">Refined minimum</target>
       </trans-unit>
+      <trans-unit id="8974602700660764821" datatype="html">
+        <source>Gérer mes groupes</source>
+        <target state="translated">Manage my groups</target>
+      </trans-unit>
       <trans-unit id="8123671989207993223" datatype="html">
         <source>Supprimer ce groupe ?</source>
         <target state="translated">Remove this group?</target>
@@ -5267,6 +5287,10 @@
         <source>Défense projetée</source>
         <target state="final">Projected defense</target>
       </trans-unit>
+      <trans-unit id="6642184721136488808" datatype="html">
+        <source><x id="label" equiv-text="label"/> niv. <x id="level" equiv-text="evolution.level"/></source>
+        <target state="translated"><x id="label" equiv-text="label"/> lvl <x id="level" equiv-text="evolution.level"/></target>
+      </trans-unit>
       <trans-unit id="6644537022376016073" datatype="html" approved="yes">
         <source>Quitter le plein écran</source>
         <target state="final">Exit fullscreen</target>
@@ -5375,9 +5399,17 @@
         <source>Différenciel de la banque</source>
         <target state="final">Bank differential</target>
       </trans-unit>
+      <trans-unit id="3304346231802915519" datatype="html">
+        <source>Balisage :</source>
+        <target state="translated">Mapping:</target>
+      </trans-unit>
       <trans-unit id="3306653448503878069" datatype="html" approved="yes">
         <source>Prises dans le puits</source>
         <target state="final">Taken from the well</target>
+      </trans-unit>
+      <trans-unit id="6970943254211398214" datatype="html">
+        <source>Actions sur le jour</source>
+        <target state="translated">Day actions</target>
       </trans-unit>
       <trans-unit id="6979229305792650313" datatype="html" approved="yes">
         <source>Mêmes destinations, chemin recalculé avec le potentiel du jour</source>
@@ -5398,6 +5430,10 @@
       <trans-unit id="1010971657496305969" datatype="html" approved="yes">
         <source>Blessé (PA max réduit)</source>
         <target state="final">Injured (max AP reduced)</target>
+      </trans-unit>
+      <trans-unit id="1014140136227767989" datatype="html">
+        <source>Repérer</source>
+        <target state="translated">Highlight</target>
       </trans-unit>
       <trans-unit id="1017903844644425791" datatype="html" approved="yes">
         <source>La banque couvre tout.</source>
@@ -5483,17 +5519,9 @@
         <source>&lt;p&gt;Traduit un texte du jeu dans les quatre langues, à partir des fichiers de traduction de MyHordes. Options : &lt;strong&gt;language&lt;/strong&gt; (langue du texte), &lt;strong&gt;text-to-translate&lt;/strong&gt;, &lt;strong&gt;only-exact-match&lt;/strong&gt; (vrai par défaut : seulement les textes identiques), private-msg. Plusieurs résultats se parcourent avec « Précédent » et « Suivant ».&lt;/p&gt;</source>
         <target state="final">&lt;p&gt;Translates a game text into the four languages, from MyHordes translation files. Options: &lt;strong&gt;language&lt;/strong&gt; (language of the text), &lt;strong&gt;text-to-translate&lt;/strong&gt;, &lt;strong&gt;only-exact-match&lt;/strong&gt; (true by default: only identical texts), private-msg. Multiple results are browsed with "Previous" and "Next".&lt;/p&gt;</target>
       </trans-unit>
-      <trans-unit id="4328738626502194147" datatype="html" approved="yes">
-        <source>Direction</source>
-        <target state="final">Direction</target>
-      </trans-unit>
       <trans-unit id="3871339894578304208" datatype="html" approved="yes">
         <source>objets</source>
         <target state="final">items</target>
-      </trans-unit>
-      <trans-unit id="3877095303685712752" datatype="html" approved="yes">
-        <source>Taux</source>
-        <target state="final">Percentage</target>
       </trans-unit>
       <trans-unit id="3882680170400751903" datatype="html" approved="yes">
         <source>Fonds de cases</source>
@@ -5526,6 +5554,10 @@
       <trans-unit id="1582827818701532129" datatype="html" approved="yes">
         <source>débloqué</source>
         <target state="final">unlocked</target>
+      </trans-unit>
+      <trans-unit id="1590597620405044765" datatype="html">
+        <source>Aucun groupe.</source>
+        <target state="translated">No groups.</target>
       </trans-unit>
       <trans-unit id="159096515925853997" datatype="html" approved="yes">
         <source>&lt;p&gt;Trois sortes de notes, visibles de vous seul : sur une ville, sur un joueur (dans toutes les villes) et sur un citoyen dans une ville donnée. On les retrouve dans l&apos;annuaire, les profils et la liste des morts de « Citoyens », et dans le jeu avec l&apos;extension (option « Notes privées sur les villes et les joueurs »).&lt;/p&gt;</source>
@@ -5566,10 +5598,6 @@
       <trans-unit id="1713443424103602280" datatype="html" approved="yes">
         <source>tâches et expédition au-delà des PA de base</source>
         <target state="final">tasks and expedition beyond base AP</target>
-      </trans-unit>
-      <trans-unit id="1713820069440865328" datatype="html" approved="yes">
-        <source>Scrutateur</source>
-        <target state="final">Searchtower</target>
       </trans-unit>
       <trans-unit id="1720465908124743358" datatype="html" approved="yes">
         <source>Détaillé</source>
@@ -5863,6 +5891,10 @@
         <source>Quantité manquante</source>
         <target state="final">Missing quantity</target>
       </trans-unit>
+      <trans-unit id="5283571404936953587" datatype="html">
+        <source>Chercher un objet, un bâtiment ou un citoyen sur la carte</source>
+        <target state="translated">Search for an item, a ruin or a citizen on the map</target>
+      </trans-unit>
       <trans-unit id="5293628888276700423" datatype="html" approved="yes">
         <source>Aucune enregistrée</source>
         <target state="final">None recorded</target>
@@ -5999,10 +6031,6 @@
         <source>Banni</source>
         <target state="final">Banished</target>
       </trans-unit>
-      <trans-unit id="1604747146693464368" datatype="html">
-        <source>Retenir pour ce jour</source>
-        <target state="translated">Choose for this day</target>
-      </trans-unit>
       <trans-unit id="1610201751434297017" datatype="html" approved="yes">
         <source>Cette liste a été générée à partir du site MyHordes Optimizer. Vous pouvez la retrouver en suivant [link=<x id="PH" equiv-text="environment.website_url"/>my-town/wishlist]ce lien[/link]</source>
         <target state="final">This list was generated from the MyHordes Optimizer website. You can find it by following [link=<x id="PH" equiv-text="environment.website_url"/>my-town/wishlist]this link[/link]</target>
@@ -6119,6 +6147,10 @@
         <source>Couleur du texte</source>
         <target state="final">Text color</target>
       </trans-unit>
+      <trans-unit id="3289050273117924804" datatype="html">
+        <source>Attaque réelle</source>
+        <target state="translated">Actual attack</target>
+      </trans-unit>
       <trans-unit id="2390777307787612036" datatype="html" approved="yes">
         <source>Descendre du vélo</source>
         <target state="final">Get off the bike</target>
@@ -6187,6 +6219,10 @@
         <source>Utilisateur inconnu</source>
         <target state="final">Unknown user</target>
       </trans-unit>
+      <trans-unit id="6637799666110834380" datatype="html">
+        <source>entre le jour <x id="since" equiv-text="day.evolutionsSinceDay"/> et le jour <x id="day" equiv-text="day.day"/></source>
+        <target state="translated">between day <x id="since" equiv-text="day.evolutionsSinceDay"/> and day <x id="day" equiv-text="day.day"/></target>
+      </trans-unit>
       <trans-unit id="4304232948816896349" datatype="html">
         <source>Stock restant</source>
         <target state="translated">Remaining stock</target>
@@ -6251,17 +6287,9 @@
         <source>Proposition</source>
         <target state="final">Proposal</target>
       </trans-unit>
-      <trans-unit id="168341857244116347" datatype="html">
-        <source>Enregistrer aussi dans mes groupes</source>
-        <target state="translated">Also save in my groups</target>
-      </trans-unit>
       <trans-unit id="1687689412386216543" datatype="html" approved="yes">
         <source>Par défaut</source>
         <target state="final">Default</target>
-      </trans-unit>
-      <trans-unit id="1695316518456794332" datatype="html">
-        <source>objets à la liste</source>
-        <target state="translated">items to the list</target>
       </trans-unit>
       <trans-unit id="1697440968338564215" datatype="html" approved="yes">
         <source>Les ressources ne sont calculées que pour aujourd&apos;hui et les jours à venir.</source>
@@ -6471,10 +6499,6 @@
         <source>PV avant → après / PV max</source>
         <target state="final">HP before → after / max HP</target>
       </trans-unit>
-      <trans-unit id="5229155696901680937" datatype="html">
-        <source>Ajout avancé…</source>
-        <target state="translated">Advanced add…</target>
-      </trans-unit>
       <trans-unit id="6304154521414539936" datatype="html" approved="yes">
         <source>Script / Extension</source>
         <target state="final">Script / Extension</target>
@@ -6534,14 +6558,6 @@
       <trans-unit id="5851560788527570644" datatype="html" approved="yes">
         <source>Notifications</source>
         <target state="final">Notifications</target>
-      </trans-unit>
-      <trans-unit id="585281428036254522" datatype="html">
-        <source>Propositions du jour</source>
-        <target state="translated">Proposals of the day</target>
-      </trans-unit>
-      <trans-unit id="3793098118530753303" datatype="html">
-        <source>Objets de survie</source>
-        <target state="translated">Survival items</target>
       </trans-unit>
       <trans-unit id="3793819955692174765" datatype="html" approved="yes">
         <source>Site</source>
@@ -6650,10 +6666,6 @@
       <trans-unit id="7749009362496984194" datatype="html">
         <source>Tour des Gardiens :</source>
         <target state="translated">Guard Tower:</target>
-      </trans-unit>
-      <trans-unit id="3084598934941552518" datatype="html">
-        <source>Veilleurs par jour</source>
-        <target state="translated">Watchers per day</target>
       </trans-unit>
       <trans-unit id="3086550859257174909" datatype="html" approved="yes">
         <source>Investissez vos PA par paires de PA pour ne rien perdre.</source>
@@ -6990,6 +7002,10 @@
       <trans-unit id="1762744125595516692" datatype="html">
         <source>Actions sur le scénario</source>
         <target state="translated">Scenario actions</target>
+      </trans-unit>
+      <trans-unit id="1562702317701895984" datatype="html">
+        <source>Chercher sur la carte…</source>
+        <target state="translated">Search the map…</target>
       </trans-unit>
       <trans-unit id="1569331568164081073" datatype="html" approved="yes">
         <source>Nombre d&apos;objets de défense installés sur la case</source>
@@ -7355,6 +7371,10 @@
         <source>/aa (/anti-abus)</source>
         <target state="final">/aa</target>
       </trans-unit>
+      <trans-unit id="649664731915893990" datatype="html">
+        <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones du scrutateur&lt;/strong&gt; : trace la limite entre les zones de régénération ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones en distance&lt;/strong&gt; : « Ajouter une zone » trace la limite d&apos;une distance en km ou en PA (en PA, « Aller / Retour » divise la distance par deux). Chaque zone ajoutée se retire avec sa corbeille.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="translated">&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Show Searchtower zones&lt;/strong&gt;: draws the boundary between regeneration zones;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Show zones by distance&lt;/strong&gt;: "Add a zone" draws the boundary of a distance in km or in AP (in AP, "Round trip" halves the distance). Each added zone is removed with its trash can.&lt;/li&gt; &lt;/ul&gt;</target>
+      </trans-unit>
       <trans-unit id="6498344886129719228" datatype="html" approved="yes">
         <source>Ce qui entre en ville</source>
         <target state="final">What enters the town</target>
@@ -7671,10 +7691,6 @@
         <source>Lire la liste</source>
         <target state="final">Read the list</target>
       </trans-unit>
-      <trans-unit id="7741595606863557085" datatype="html">
-        <source>Grisé : déjà dans la liste pour cette zone. Barré : retiré à la main (clic sur l&apos;icône pour retirer ou remettre).</source>
-        <target state="translated">Greyed out: already in the list for this zone. Struck through: removed by hand (click the icon to remove or restore).</target>
-      </trans-unit>
       <trans-unit id="7745390044882644493" datatype="html" approved="yes">
         <source>Simulation 1</source>
         <target state="final">Simulation 1</target>
@@ -7747,6 +7763,10 @@
         <source>En tant qu&apos;application (recommandé)</source>
         <target state="final">As an application (recommended)</target>
       </trans-unit>
+      <trans-unit id="5076656428261469244" datatype="html">
+        <source>Cassés en banque</source>
+        <target state="translated">Broken in the bank</target>
+      </trans-unit>
       <trans-unit id="5084956189590550738" datatype="html" approved="yes">
         <source>Vous êtes envoyé sur MyHordes, qui vous demande d&apos;autoriser MyHordes Optimizer à lire vos informations de jeu.</source>
         <target state="final">You are sent to MyHordes, which asks you to authorize MyHordes Optimizer to read your game information.</target>
@@ -7782,6 +7802,10 @@
       <trans-unit id="8571712139466622830" datatype="html" approved="yes">
         <source>&lt;p&gt;« Mettre à jour Fata Morgana » envoie votre carte à Fata Morgana. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Met à jour les informations issues des marqueurs de métiers&lt;/strong&gt; : depuis le désert, le relevé du fouineur (abondance de la zone et cases voisines épuisées) ou de l&apos;éclaireur (niveau d&apos;exploration et zombies des cases voisines) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos ou quand le quota est dépassé&lt;/strong&gt; : la case est lue dans la page à chaque mise à jour ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet Fata Morgana ouvert dans la même fenêtre du navigateur.&lt;/li&gt; &lt;/ul&gt;</source>
         <target state="final">&lt;p&gt;"Update Fata Morgana" sends your map to Fata Morgana. Sub-options:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Record the number of zombies killed&lt;/strong&gt;: from the desert, when zombies have been killed on the zone;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Updates information from job markers&lt;/strong&gt;: from the desert, the scavenger's reading (zone abundance and depleted neighboring zones) or the scout's (exploration level and zombies of neighboring zones);&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Update even when the town is in Chaos or when the quota is exceeded&lt;/strong&gt;: the zone is read from the page at each update;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Refresh tab after update&lt;/strong&gt;: reloads the Fata Morgana tab open in the same browser window.&lt;/li&gt; &lt;/ul&gt;</target>
+      </trans-unit>
+      <trans-unit id="8575241297747115483" datatype="html">
+        <source>Nouveau groupe</source>
+        <target state="translated">New group</target>
       </trans-unit>
       <trans-unit id="8583345730754863690" datatype="html" approved="yes">
         <source>La dévastation implique toujours le chaos en jeu</source>
@@ -8031,6 +8055,10 @@
         <source>Outils externes</source>
         <target state="final">External tools</target>
       </trans-unit>
+      <trans-unit id="4403509950701334463" datatype="html">
+        <source>estimée</source>
+        <target state="translated">estimated</target>
+      </trans-unit>
       <trans-unit id="4414670864448586892" datatype="html" approved="yes">
         <source>Terrorisé(e)</source>
         <target state="final">Terrorized</target>
@@ -8243,6 +8271,10 @@
         <source>votre ville actuelle</source>
         <target state="translated">your current town</target>
       </trans-unit>
+      <trans-unit id="4346671763609053099" datatype="html">
+        <source>Avec une scie</source>
+        <target state="translated">With a saw</target>
+      </trans-unit>
       <trans-unit id="4902063701425237331" datatype="html" approved="yes">
         <source>&lt;p&gt;Les commandes /suggestion et /bug transmettent vos idées et vos problèmes à l&apos;équipe. Vous pouvez aussi venir en parler sur le <x id="link" equiv-text="support_link"/>.&lt;/p&gt;</source>
         <target state="final">&lt;p&gt;The /suggestion and /bug commands send your ideas and problems to the team. You can also come and discuss it on the <x id="link" equiv-text="support_link"/>.&lt;/p&gt;</target>
@@ -8398,6 +8430,10 @@
       <trans-unit id="4453660283289554845" datatype="html" approved="yes">
         <source>Points clean</source>
         <target state="final">Clean points</target>
+      </trans-unit>
+      <trans-unit id="4454205698771341315" datatype="html">
+        <source>&lt;p&gt;Une ligne par jour : l&apos;attaque, la défense, l&apos;eau perdue, les morts annoncés par la gazette, l&apos;évolution des chantiers et la régénération (direction et taux), avec des liens vers la banque et la carte du jour. Les graphiques de régénération sont dans le panneau replié sous le tableau.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;One line per day: the attack, the defense, the water lost, the deaths announced by the gazette, the evolution of buildings and the regeneration (direction and rate), with links to the bank and the map of that day. The regeneration charts are in the collapsed panel below the table.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="4462281700049194836" datatype="html" approved="yes">
         <source>passer la nuit</source>
