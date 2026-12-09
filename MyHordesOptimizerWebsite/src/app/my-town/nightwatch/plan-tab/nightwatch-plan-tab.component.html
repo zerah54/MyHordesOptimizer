@@ -135,12 +135,6 @@
                       (change)="setInstructions(instructions.value)"></textarea>
         </mat-form-field>
     </div>
-} @else if (store.can_create()) {
-    <p class="no-plan" i18n>Aucune proposition pour ce jour.</p>
-    <button mat-stroked-button type="button" data-action="create-plan" (click)="create()">
-        <mat-icon>add</mat-icon>
-        <ng-container i18n>Créer une proposition</ng-container>
-    </button>
 } @else {
     <p class="no-plan" i18n>Aucune proposition pour ce jour.</p>
 }

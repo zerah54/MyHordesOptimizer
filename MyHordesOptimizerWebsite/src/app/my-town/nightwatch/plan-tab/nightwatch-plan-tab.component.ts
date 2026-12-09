@@ -20,7 +20,6 @@ import { NightwatchStore, SimulationDayView } from '../nightwatch.store';
 import { NightwatchPlanContentDTO } from '../nightwatch.types';
 import { AddableCitizen, addableCitizens } from '../nightwatch-addable-citizens.util';
 import { toPercent } from '../nightwatch-model.util';
-import { defaultPlanName } from '../nightwatch-plan-name';
 import { StockLine } from '../nightwatch-stock.util';
 import { NightwatchSimulationDayComponent } from '../simulations-tab/day/nightwatch-simulation-day.component';
 import { NightwatchWatcherComponent } from './watcher/nightwatch-watcher.component';
@@ -108,11 +107,6 @@ export class NightwatchPlanTabComponent {
 
     /** Fraction en pourcentage, au centième. */
     protected readonly percent: (fraction: number) => number = toPercent;
-
-    /** Crée la première proposition du jour. */
-    protected create(): void {
-        this.store.createPlan(defaultPlanName());
-    }
 
     /**
      * Inscrit le citoyen choisi comme veilleur et remet la liste à vide.

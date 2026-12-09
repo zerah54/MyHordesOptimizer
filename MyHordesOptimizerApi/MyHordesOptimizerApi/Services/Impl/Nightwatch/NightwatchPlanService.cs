@@ -195,9 +195,9 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             {
                 var simulationId = NightwatchPlanValidator.RequireSimulation(request.SimulationId);
                 var simulation = await FindSimulationOrThrowAsync(town, mapId, simulationId);
-                if (request.Day < town.Day || request.Day > simulation.LastDay)
+                if (request.Day > simulation.LastDay)
                 {
-                    throw new MhoTechnicalException($"Le jour {request.Day} est hors du scénario {simulationId} (jour {town.Day} à {simulation.LastDay}).");
+                    throw new MhoTechnicalException($"Le jour {request.Day} est après le dernier jour du scénario {simulationId} ({simulation.LastDay}).");
                 }
                 if (await DbContext.TownNightwatchPlans.AnyAsync(row => row.IdTownNightwatchSimulation == simulationId && row.Day == request.Day))
                 {
@@ -206,7 +206,10 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 plan = new TownNightwatchPlan
                 {
                     IdTown = town.IdTown, Day = request.Day, IdAuthor = UserInfoProvider.UserId, IdTownNightwatchSimulation = simulationId,
-                    IsRetainedInSimulation = true
+                    IsRetainedInSimulation = true,
+                    // Jour passé (rattrapage) : ApplyEffectiveAsync ne le recalcule pas, il devient effectif s'il comble un jour vide du scénario retenu.
+                    IsEffective = request.Day < town.Day && simulation.IsRetained
+                        && !await DbContext.TownNightwatchPlans.AnyAsync(row => row.IdTown == town.IdTown && row.Day == request.Day && row.IsEffective)
                 };
                 DbContext.TownNightwatchPlans.Add(plan);
             }

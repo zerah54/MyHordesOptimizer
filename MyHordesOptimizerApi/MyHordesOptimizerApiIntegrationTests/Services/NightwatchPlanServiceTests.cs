@@ -337,18 +337,55 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             created.IsEffective.Should().BeTrue();
         }
 
-        [Theory]
-        [InlineData(13)]
-        [InlineData(9)]
-        public async Task SavePlan_WithSimulation_DayOutsideCurrentDayToLastDay_Rejected(int day)
+        [Fact]
+        public async Task SavePlan_WithSimulation_DayAfterLastDay_Rejected()
         {
             var town = SeedSimulationTown();
             var simulation = await ScenarioAsync(town.TownId, town.Alive, 12);
 
-            var act = async () => await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, day, "Hors bornes"));
+            var act = async () => await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 13, "Hors bornes"));
 
             await act.Should().ThrowAsync<MhoTechnicalException>();
             (await SimulationPlansAsync(town.TownId, town.Alive, simulation.Id)).Select(plan => plan.Day).Should().Equal(10, 11, 12);
+        }
+
+        [Fact]
+        public async Task SavePlan_PastDayWithoutPlan_RetainedScenario_CreatedEffective()
+        {
+            var town = SeedSimulationTown();
+            var simulation = await ScenarioAsync(town.TownId, town.Alive, 12);
+
+            var created = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(simulation.Id, 5, "Rattrapage"));
+
+            created.Day.Should().Be(5);
+            created.IsRetained.Should().BeTrue();
+            created.IsEffective.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task SavePlan_PastDayWithoutPlan_OtherScenario_NotEffective()
+        {
+            var town = SeedSimulationTown();
+            await ScenarioAsync(town.TownId, town.Alive, 12, "A");
+            var other = await ScenarioAsync(town.TownId, town.Alive, 12, "B");
+
+            var created = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(other.Id, 5, "Rattrapage"));
+
+            created.IsEffective.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task SavePlan_PastDayAlreadyEffectiveElsewhere_NotEffective()
+        {
+            var town = SeedSimulationTown();
+            var first = await ScenarioAsync(town.TownId, town.Alive, 12, "A");
+            var second = await ScenarioAsync(town.TownId, town.Alive, 12, "B");
+            await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(first.Id, 5, "A5"));
+            await NewService(town.Alive).RetainSimulationAsync(town.TownId, second.Id);
+
+            var created = await NewService(town.Alive).SavePlanAsync(town.TownId, NewRequest(second.Id, 5, "B5"));
+
+            created.IsEffective.Should().BeFalse();
         }
 
         [Fact]

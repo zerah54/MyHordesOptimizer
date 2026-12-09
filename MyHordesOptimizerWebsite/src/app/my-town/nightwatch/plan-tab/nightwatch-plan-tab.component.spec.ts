@@ -538,28 +538,16 @@ describe('NightwatchPlanTabComponent', (): void => {
         expect(selects.filter((element: HTMLElement): boolean => element.getAttribute('aria-disabled') !== 'true')).toEqual([]);
     });
 
-    it('sans proposition, propose la création et appelle createPlan', async (): Promise<void> => {
+    it('sans proposition ni brouillon (aucun scénario), aucun bouton de création', async (): Promise<void> => {
         await render((f: FakeNightwatchStore): void => {
             f.selected_plan.set(null);
             f.draft.set(null);
-            f.can_create.set(true);
-        });
-
-        control<HTMLButtonElement>('button[data-action="create-plan"]').click();
-
-        expect(fake.actions.createPlan).toHaveBeenCalledWith('Plan');
-        expect(root().querySelector('[data-watcher]')).toBeNull();
-    });
-
-    it('sans proposition ni droit de création, ne propose pas de bouton', async (): Promise<void> => {
-        await render((f: FakeNightwatchStore): void => {
-            f.selected_plan.set(null);
-            f.draft.set(null);
-            f.can_create.set(false);
         });
 
         expect(root().querySelector('button[data-action="create-plan"]')).toBeNull();
+        expect(root().querySelector('.no-plan')).not.toBeNull();
     });
+
     describe('panneaux du jour (plan de scénario)', (): void => {
         const day_view: SimulationDayView = {
             day: 10, plan_id: 7, attack: 500, real_attack: null, prediction: null, attack_theoretical: false, goal: 500,

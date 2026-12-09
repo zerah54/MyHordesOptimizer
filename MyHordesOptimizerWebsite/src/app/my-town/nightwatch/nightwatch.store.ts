@@ -62,6 +62,7 @@ import {
     WatchOutcome,
     watchOutcome
 } from './nightwatch-model.util';
+import { defaultPlanName } from './nightwatch-plan-name';
 import { PlannedBuildings, plannedBuildings, RealBuildings } from './nightwatch-planned-buildings.util';
 import {
     attackGoal,
@@ -379,7 +380,7 @@ export class NightwatchStore {
     public readonly can_edit_simulations: Signal<boolean> = computed((): boolean =>
         this.plans_dto()?.access.canEdit === true && !this.town_context.isReadonly());
 
-    /** Jour affiché passé : son contenu se corrige, mais on n'y crée pas de proposition. */
+    /** Jour affiché passé : son contenu se corrige encore. */
     public readonly is_past_day: Signal<boolean> = computed((): boolean => this._selected_day() < this.current_day);
 
     /** Droit d'écriture, main mise à part : citoyen, hors mode observateur. */
@@ -389,11 +390,7 @@ export class NightwatchStore {
     /** Droit de modifier la proposition affichée : refusé tant qu'une autre connexion a la main. */
     public readonly can_edit: Signal<boolean> = computed((): boolean => this.can_write() && this.lock().kind !== 'other');
 
-    /** Jour modifiable du scénario choisi sans proposition : la création est proposée ; sans scénario, rien à créer. */
-    public readonly can_create: Signal<boolean> = computed((): boolean =>
-        this._selected_simulation_id() !== null && this.can_write() && !this.is_past_day() && this.days().includes(this._selected_day()) && this.plans_of_day().length === 0);
-
-    /** Jours du scénario choisi, de son premier jour à son dernier jour à défendre ; vide sans scénario. */
+    /** Jours navigables du scénario choisi, du jour 1 à son dernier jour à défendre ; vide sans scénario. */
     public readonly days: Signal<number[]> = computed((): number[] => {
         const simulation: NightwatchSimulationDTO | null = this.selected_simulation();
         if (simulation === null) {
@@ -1067,14 +1064,12 @@ export class NightwatchStore {
     }
 
     /**
-     * Jours d'un scénario : de son premier jour (le jour courant sans proposition) à son dernier jour à défendre.
+     * Jours navigables d'un scénario : du jour 1 à son dernier jour à défendre ; un jour sans proposition s'affiche vierge.
      * @param {NightwatchSimulationDTO} simulation Scénario.
      * @returns {number[]} Jours croissants.
      */
     private simulationDays(simulation: NightwatchSimulationDTO): number[] {
-        const days: number[] = this.plans().filter((plan: NightwatchPlanDTO): boolean => plan.simulationId === simulation.id).map((plan: NightwatchPlanDTO): number => plan.day);
-        const first: number = days.length === 0 ? this.current_day : Math.min(...days);
-        return Array.from({ length: Math.max(0, simulation.lastDay - first + 1) }, (_: unknown, index: number): number => first + index);
+        return Array.from({ length: Math.max(0, simulation.lastDay) }, (_: unknown, index: number): number => index + 1);
     }
 
     /**
@@ -1147,7 +1142,7 @@ export class NightwatchStore {
         const simulation: NightwatchSimulationDTO | undefined = this.simulations().find((candidate: NightwatchSimulationDTO): boolean => candidate.id === simulation_id);
         const days: number[] = simulation === undefined ? [] : this.simulationDays(simulation);
         if (!days.includes(day)) {
-            this.selectDay(days.includes(this.current_day) ? this.current_day : days[0] ?? this.current_day);
+            this.selectDay(days.includes(this.current_day) ? this.current_day : days.at(-1) ?? this.current_day);
             return;
         }
         const plan_id: number | null = this.simulationPlanOfDay(simulation_id, day)?.id ?? null;
@@ -1474,14 +1469,6 @@ export class NightwatchStore {
     }
 
     /**
-     * Crée une proposition vide au jour sélectionné et la sélectionne.
-     * @param {string} name Nom de la proposition.
-     */
-    public createPlan(name: string): void {
-        this.addPlan(name, emptyNightwatchContent());
-    }
-
-    /**
      * Ajoute un veilleur au brouillon (sans effet s'il y est déjà).
      * @param {number} user_id Citoyen.
      */
@@ -1748,7 +1735,7 @@ export class NightwatchStore {
     public updateDraft(mutate: (content: NightwatchPlanContentDTO) => void): void {
         const plan_id: number | null = this.selected_plan_id();
         const draft: NightwatchPlanContentDTO | null = this._draft();
-        if (!this.can_edit() || plan_id === null || draft === null) {
+        if (!this.can_edit() || draft === null) {
             return;
         }
         const copy: NightwatchPlanContentDTO = cloneContent(draft);
@@ -1757,6 +1744,10 @@ export class NightwatchStore {
         this._dirty.set(true);
         this.revision++;
         this._save_state.set('pending');
+        if (plan_id === null) {
+            this.createFromDraft();
+            return;
+        }
         this.scheduleAutosave();
         if (this.lockOf(plan_id).kind === 'free') {
             const epoch: number = this.draft_epoch;
@@ -1833,7 +1824,7 @@ export class NightwatchStore {
         this.cancelAutosave();
         this.draft_epoch++;
         const plan: NightwatchPlanDTO | null = this.selected_plan();
-        this._draft.set(plan === null ? null : cloneContent(plan.content));
+        this._draft.set(plan !== null ? cloneContent(plan.content) : this._selected_simulation_id() !== null ? emptyNightwatchContent() : null);
         this._dirty.set(false);
         this._save_state.set('idle');
     }
@@ -1875,29 +1866,43 @@ export class NightwatchStore {
     }
 
     /**
-     * Crée une proposition dans le scénario choisi puis l'affiche ; le serveur donne la main sur la nouvelle à cette connexion.
-     * @param {string} name Nom.
-     * @param {NightwatchPlanContentDTO} content Contenu.
+     * Enregistre le brouillon vierge du jour affiché comme nouvelle proposition du scénario choisi, puis la sélectionne sans
+     * changer de jour ; le serveur donne la main sur la nouvelle à cette connexion. Les modifications faites pendant l'aller-retour
+     * partent ensuite par l'enregistrement automatique ; un échec relit les propositions (celle créée ailleurs est alors suivie).
      */
-    private addPlan(name: string, content: NightwatchPlanContentDTO): void {
+    private createFromDraft(): void {
         const day: number = this._selected_day();
         const simulation_id: number | null = this._selected_simulation_id();
-        if (simulation_id === null || !this.can_write() || day < this.current_day || this.creating) {
+        const draft: NightwatchPlanContentDTO | null = this._draft();
+        if (simulation_id === null || draft === null || !this.can_write() || this.creating) {
             return;
         }
         this.creating = true;
-        const request: NightwatchPlanRequestDTO = { day, name: name.slice(0, 64), simulationId: simulation_id, content: this.withBases(null, day, simulation_id, content) };
+        const sent: number = this.revision;
+        const epoch: number = this.draft_epoch;
+        this._save_state.set('saving');
+        const request: NightwatchPlanRequestDTO = { day, name: defaultPlanName().slice(0, 64), simulationId: simulation_id, content: this.withBases(null, day, simulation_id, draft) };
         this.plan_service.savePlan(request, this.realtime.connectionId(), this.map_id).subscribe({
             next: (saved: NightwatchPlanDTO): void => {
                 this.creating = false;
                 this.replacePlan(saved);
-                if (saved.day !== this._selected_day()) {
-                    this.selectDay(saved.day);
+                if (epoch !== this.draft_epoch) {
+                    return;
                 }
-                this.selectPlan(saved.id);
+                this.selected_plan_id.set(saved.id);
+                this._dirty.set(this.revision !== sent);
+                this._save_state.set(this._dirty() ? 'pending' : 'saved');
+                if (this._dirty()) {
+                    this.scheduleAutosave();
+                }
             },
             error: (): void => {
                 this.creating = false;
+                if (epoch === this.draft_epoch) {
+                    this._dirty.set(false);
+                    this._save_state.set('error');
+                }
+                this.reloadPlans();
             }
         });
     }
@@ -2383,6 +2388,10 @@ export class NightwatchStore {
      * @param {NightwatchPlanDTO} plan Proposition conservée dans la liste.
      */
     private followSavedPlan(plan: NightwatchPlanDTO): void {
+        if (this.selected_plan_id() === null && !this._dirty() && plan.simulationId === this._selected_simulation_id() && plan.day === this._selected_day()) {
+            this.selectPlanForDay(plan.day);
+            return;
+        }
         if (plan.id !== this.selected_plan_id()) {
             return;
         }

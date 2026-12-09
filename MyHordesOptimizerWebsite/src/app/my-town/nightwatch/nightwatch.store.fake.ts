@@ -24,7 +24,7 @@ import { StockLine } from './nightwatch-stock.util';
 import { BuildingNeeds } from './stock-tab/building-needs.service';
 
 /** Actions du store, espionnées. */
-type FakeAction = 'load' | 'selectDay' | 'selectPlan' | 'createPlan' | 'retainSimulation' | 'addWatcher'
+type FakeAction = 'load' | 'selectDay' | 'selectPlan' | 'retainSimulation' | 'addWatcher'
     | 'removeWatcher' | 'setItem' | 'toggleStatus' | 'setPastWatches' | 'setDiscourse' | 'setInstructions' | 'setAttackOverride' | 'save' | 'dismissConflict'
     | 'takeLock' | 'leave' | 'updateDraft' | 'setManualStock' | 'copyItems' | 'pasteItems' | 'copyPlanFromDay' | 'setBuildingPlan' | 'enduranceLevel'
     | 'selectSimulation' | 'createSimulation' | 'renameSimulation' | 'setSimulationLastDay' | 'setSimulationStock' | 'clearSimulationStock' | 'duplicateSimulation' | 'deleteSimulation'
@@ -57,7 +57,6 @@ export interface FakeNightwatchStore {
     over_cap: WritableSignal<boolean>;
     can_edit: WritableSignal<boolean>;
     can_write: WritableSignal<boolean>;
-    can_create: WritableSignal<boolean>;
     can_edit_simulations: WritableSignal<boolean>;
     is_past_day: WritableSignal<boolean>;
     /** Statuts reportés de chaque veilleur (base de `watcherStatuses`). */
@@ -118,7 +117,6 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
         over_cap: signal(false),
         can_write,
         can_edit: signal(true),
-        can_create: signal(false),
         can_edit_simulations: signal(true),
         is_past_day: signal(false),
         base_statuses: signal<string[]>([]),
@@ -139,7 +137,7 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
         simulation_days: signal<SimulationDayView[]>([]),
         simulation_citizen_ids: signal<number[]>([])
     };
-    const names: FakeAction[] = ['load', 'selectDay', 'selectPlan', 'createPlan', 'retainSimulation', 'addWatcher',
+    const names: FakeAction[] = ['load', 'selectDay', 'selectPlan', 'retainSimulation', 'addWatcher',
                                  'removeWatcher', 'setItem', 'toggleStatus', 'setPastWatches', 'setDiscourse', 'setInstructions', 'setAttackOverride', 'save', 'dismissConflict', 'takeLock', 'leave',
                                  'updateDraft', 'setManualStock', 'copyItems', 'pasteItems', 'copyPlanFromDay', 'setBuildingPlan', 'enduranceLevel',
                                  'selectSimulation', 'createSimulation', 'renameSimulation', 'setSimulationLastDay', 'setSimulationStock', 'clearSimulationStock', 'duplicateSimulation', 'deleteSimulation',

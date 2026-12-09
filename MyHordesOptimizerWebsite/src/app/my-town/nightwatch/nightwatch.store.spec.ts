@@ -283,10 +283,10 @@ describe('NightwatchStore', (): void => {
         expect(store.days()).toContain(TODAY + 7);
     });
 
-    it('propose les jours d\'aujourd\'hui à J50', (): void => {
+    it('propose les jours de J1 à J50', (): void => {
         store = create();
 
-        expect(store.days()[0]).toBe(TODAY);
+        expect(store.days()[0]).toBe(1);
         expect(store.days()[store.days().length - 1]).toBe(50);
     });
 
@@ -385,15 +385,14 @@ describe('NightwatchStore', (): void => {
             expect(save_plan.mock.calls[0][0]).toMatchObject({ id: 8, day: TODAY - 1 });
         });
 
-        it('jour passé : pas de création', async (): Promise<void> => {
-            store = create(plans_dto([plan(), plan({ id: 8, day: TODAY - 1 }), plan({ id: 9, day: TODAY - 1, isEffective: false, isRetained: false })]));
-            store.selectDay(TODAY - 1);
+        it('jour passé sans proposition : la première modification crée la proposition', async (): Promise<void> => {
+            store = create();
+            store.selectDay(TODAY - 3);
 
-            expect(store.can_create()).toBe(false);
-            store.createPlan('x');
+            store.addWatcher(3);
             await settle();
 
-            expect(save_plan).not.toHaveBeenCalled();
+            expect(save_plan.mock.calls[0][0]).toMatchObject({ day: TODAY - 3, simulationId: SIM_ID });
         });
 
         it('jour passé : la base enregistrée de chaque veilleur est renvoyée telle quelle, même après une copie depuis un autre jour', async (): Promise<void> => {
@@ -431,32 +430,87 @@ describe('NightwatchStore', (): void => {
     });
 
     describe('jour sans proposition', (): void => {
-        it('propose la création, puis enregistre et sélectionne la nouvelle proposition', async (): Promise<void> => {
+        it('affiche un brouillon vide sans rien enregistrer', async (): Promise<void> => {
             store = create();
             store.selectDay(TODAY + 1);
-            expect(store.selected_plan()).toBeNull();
-            expect(store.can_create()).toBe(true);
-            save_plan.mockReturnValue(of(plan({ id: 20, day: TODAY + 1, name: 'Nuit 11', version: 1, content: emptyNightwatchContent() })));
+            await vi.advanceTimersByTimeAsync(NIGHTWATCH_AUTOSAVE_DELAY_MS);
 
-            store.createPlan('Nuit 11');
+            expect(store.selected_plan()).toBeNull();
+            expect(store.draft()).toEqual(emptyNightwatchContent());
+            expect(store.can_edit()).toBe(true);
+            expect(save_plan).not.toHaveBeenCalled();
+        });
+
+        it('la première modification crée la proposition avec le contenu modifié et la sélectionne', async (): Promise<void> => {
+            store = create();
+            store.selectDay(TODAY + 1);
+            const created: NightwatchPlanDTO = plan({ id: 20, day: TODAY + 1, name: 'Plan', version: 1, isEffective: false,
+                                                      content: { ...emptyNightwatchContent(), watchers: [{ userId: 3, statuses: [], items: {}, pastWatches: null, hasDiscourse: false }] } });
+            save_plan.mockReturnValue(of(created));
+
+            store.addWatcher(3);
             await settle();
 
-            expect(save_plan).toHaveBeenCalledWith({ day: TODAY + 1, name: 'Nuit 11', simulationId: SIM_ID, content: emptyNightwatchContent() }, 'conn-me', 42);
+            expect(save_plan).toHaveBeenCalledTimes(1);
+            const request: NightwatchPlanRequestDTO = save_plan.mock.calls[0][0];
+            expect(request).toMatchObject({ day: TODAY + 1, name: 'Plan', simulationId: SIM_ID });
+            expect(request.id).toBeUndefined();
+            expect(request.content.watchers.map((watcher: NightwatchWatcherDTO): number => watcher.userId)).toEqual([3]);
+            expect(store.selected_day()).toBe(TODAY + 1);
             expect(store.selected_plan()?.id).toBe(20);
-            expect(store.can_create()).toBe(false);
+            expect(store.dirty()).toBe(false);
         });
 
-        it('can_create faux quand le jour choisi est hors du scénario', (): void => {
-            store = create({ ...plans_dto([plan()]), simulations: [simulation({ lastDay: TODAY + 1 })] });
-            store.selectDay(TODAY + 3);
-            expect(store.can_create()).toBe(false);
-        });
-
-        it('la création est refusée sur un jour passé', (): void => {
+        it('modifications pendant la création : enregistrées ensuite sur la proposition créée', async (): Promise<void> => {
             store = create();
-            store.selectDay(TODAY - 1);
-            expect(store.can_create()).toBe(false);
-            store.createPlan('x');
+            store.selectDay(TODAY + 1);
+            const response: Subject<NightwatchPlanDTO> = new Subject<NightwatchPlanDTO>();
+            save_plan.mockReturnValueOnce(response).mockReturnValue(NEVER);
+
+            store.addWatcher(3);
+            store.addWatcher(4);
+            expect(save_plan).toHaveBeenCalledTimes(1);
+            response.next(plan({ id: 20, day: TODAY + 1, version: 1, isEffective: false,
+                                 content: { ...emptyNightwatchContent(), watchers: [{ userId: 3, statuses: [], items: {}, pastWatches: null, hasDiscourse: false }] } }));
+            response.complete();
+            await settle();
+
+            expect(store.selected_plan()?.id).toBe(20);
+            expect(store.draft()?.watchers.map((watcher: NightwatchWatcherDTO): number => watcher.userId)).toEqual([3, 4]);
+            expect(store.dirty()).toBe(true);
+            await vi.advanceTimersByTimeAsync(NIGHTWATCH_AUTOSAVE_DELAY_MS);
+            expect(save_plan.mock.calls[1][0]).toMatchObject({ id: 20, version: 1 });
+        });
+
+        it('création qui échoue sur une proposition déjà créée ailleurs : bascule sur celle-ci', async (): Promise<void> => {
+            store = create();
+            store.selectDay(TODAY + 1);
+            save_plan.mockReturnValue(http_error(500));
+            get_plans.mockReturnValue(of(plans_dto([plan(), plan({ id: 21, day: TODAY + 1, isEffective: false })])));
+
+            store.addWatcher(3);
+            await settle();
+
+            expect(store.selected_plan()?.id).toBe(21);
+            expect(store.dirty()).toBe(false);
+        });
+
+        it('proposition créée par une autre connexion sur le jour affiché : le brouillon vierge la suit', (): void => {
+            store = create();
+            store.selectDay(TODAY + 1);
+
+            realtime.plan_saved$.next(plan({ id: 21, day: TODAY + 1, isEffective: false }));
+
+            expect(store.selected_plan()?.id).toBe(21);
+        });
+
+        it('aucune création sans droit d\'écriture', async (): Promise<void> => {
+            store = create(plans_dto([plan()], false));
+            store.selectDay(TODAY + 1);
+
+            store.addWatcher(3);
+            await settle();
+
             expect(save_plan).not.toHaveBeenCalled();
         });
     });
@@ -1088,7 +1142,7 @@ describe('NightwatchStore', (): void => {
             expect(store.retained_simulation()?.id).toBe(OTHER_ID);
             expect(store.selected_day()).toBe(TODAY);
             expect(store.selected_plan()?.id).toBe(202);
-            expect(store.days()).toEqual([TODAY, TODAY + 1]);
+            expect(store.days()).toEqual(Array.from({ length: TODAY + 1 }, (_: unknown, index: number): number => index + 1));
         });
 
         it('ouverture sans scénario : selected_simulation_id nul, days vide', (): void => {
@@ -1098,7 +1152,7 @@ describe('NightwatchStore', (): void => {
             expect(store.days()).toEqual([]);
             expect(store.selected_plan()).toBeNull();
             expect(store.retained_simulation()).toBeNull();
-            expect(store.can_create()).toBe(false);
+            expect(store.draft()).toBeNull();
         });
 
         it('selectSimulation : garde le jour couvert, sinon jour courant ; sélectionne la retenue', (): void => {
@@ -1155,20 +1209,21 @@ describe('NightwatchStore', (): void => {
             expect(store.draft()).toEqual(scenario_plan(103, SIM_ID, TODAY + 2).content);
         });
 
-        it('selectSimulation : jour hors scénario → premier jour du scénario, sa retenue', (): void => {
+        it('selectSimulation : jour au-delà du scénario → jour courant, sa retenue', (): void => {
             const dto: NightwatchPlansDTO = two_scenarios();
-            dto.plans = [...dto.plans, scenario_plan(301, 52, TODAY + 5, { isRetained: false }), scenario_plan(302, 52, TODAY + 5), scenario_plan(303, 52, TODAY + 6)];
-            dto.simulations = [...(dto.simulations ?? []), simulation({ id: 52, lastDay: TODAY + 6, isRetained: false })];
+            dto.plans = [...dto.plans, scenario_plan(301, 52, TODAY, { isRetained: false }), scenario_plan(302, 52, TODAY)];
+            dto.simulations = [...(dto.simulations ?? []), simulation({ id: 52, lastDay: TODAY, isRetained: false })];
             store = create(dto);
+            store.selectDay(TODAY + 1);
 
             store.selectSimulation(52);
 
-            expect(store.selected_day()).toBe(TODAY + 5);
+            expect(store.selected_day()).toBe(TODAY);
             expect(store.selected_plan()?.id).toBe(302);
-            expect(store.draft()).toEqual(scenario_plan(302, 52, TODAY + 5).content);
+            expect(store.draft()).toEqual(scenario_plan(302, 52, TODAY).content);
         });
 
-        it('selectSimulation vers un scénario sans proposition ce jour : sélection et brouillon vidés', (): void => {
+        it('selectSimulation vers un scénario sans proposition ce jour : brouillon vierge', (): void => {
             const dto: NightwatchPlansDTO = two_scenarios();
             dto.plans = [...dto.plans, scenario_plan(301, 52, TODAY), scenario_plan(302, 52, TODAY + 2)];
             dto.simulations = [...(dto.simulations ?? []), simulation({ id: 52, lastDay: TODAY + 2, isRetained: false })];
@@ -1180,7 +1235,7 @@ describe('NightwatchStore', (): void => {
 
             expect(store.selected_day()).toBe(TODAY + 1);
             expect(store.selected_plan()).toBeNull();
-            expect(store.draft()).toBeNull();
+            expect(store.draft()).toEqual(emptyNightwatchContent());
         });
 
         it('lien vers une proposition du scénario courant à un autre jour : jour et proposition du lien', (): void => {
@@ -1203,16 +1258,16 @@ describe('NightwatchStore', (): void => {
             expect(store.draft()).toBeNull();
         });
 
-        it('days : du premier jour du scénario à lastDay', (): void => {
+        it('days : du jour 1 à lastDay, propositions ou non ; les jours du tableau restent ceux qui ont une proposition', (): void => {
             const dto: NightwatchPlansDTO = two_scenarios();
-            dto.plans = [scenario_plan(401, OTHER_ID, TODAY - 2), scenario_plan(402, 52, TODAY + 3), ...dto.plans];
+            dto.plans = [scenario_plan(402, 52, TODAY + 3), ...dto.plans];
             dto.simulations = [...(dto.simulations ?? []), simulation({ id: 52, lastDay: TODAY + 5, isRetained: false })];
             store = create(dto);
-            expect(store.days()).toEqual([TODAY - 2, TODAY - 1, TODAY, TODAY + 1]);
 
             store.selectSimulation(52);
 
-            expect(store.days()).toEqual([TODAY + 3, TODAY + 4, TODAY + 5]);
+            expect(store.days()).toEqual(Array.from({ length: TODAY + 5 }, (_: unknown, index: number): number => index + 1));
+            expect(store.simulation_days().map((view: SimulationDayView): number => view.day)).toEqual([TODAY + 3]);
         });
 
         it('retainSimulation : appelle le service puis relit les propositions', (): void => {
@@ -1268,11 +1323,12 @@ describe('NightwatchStore', (): void => {
             expect(days[1].plan_id).toBe(101);
         });
 
-        it('createPlan envoie simulationId du scénario choisi', async (): Promise<void> => {
+        it('la création d\'un jour vierge envoie simulationId du scénario choisi', async (): Promise<void> => {
             store = create(two_scenarios());
-            save_plan.mockReturnValue(of(scenario_plan(300, OTHER_ID, TODAY)));
+            store.selectDay(TODAY - 1);
+            save_plan.mockReturnValue(of(scenario_plan(300, OTHER_ID, TODAY - 1)));
 
-            store.createPlan('Plan C');
+            store.addWatcher(3);
             await settle();
 
             expect(save_plan.mock.calls.map((call: unknown[]): number | null | undefined => (call[0] as NightwatchPlanRequestDTO).simulationId)).toEqual([OTHER_ID]);
