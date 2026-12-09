@@ -586,6 +586,18 @@ export const texts = {
         de: 'Ruine',
         es: 'Ruina'
     },
+    soul_here: {
+        en: 'Soul here',
+        fr: 'Âme ici',
+        de: 'Seele hier',
+        es: 'Alma aquí'
+    },
+    soul_zone: {
+        en: 'Soul zone',
+        fr: 'Zone d\'âme',
+        de: 'Seelenzone',
+        es: 'Zona de alma'
+    },
     digs_average: {
         en: 'Average remaining digs',
         fr: 'Fouilles moyennes restantes',
@@ -1818,6 +1830,7 @@ type ExpeditionTextKey =
     | 'order_kind_wait'
     | 'order_wait_group'
     | 'order_wait_expedition'
+    | 'order_slot'
     | 'order_clear_piles'
     | 'route_choice'
     | 'no_route_followed'
@@ -2002,6 +2015,12 @@ export const expedition_texts: Readonly<Record<ExpeditionTextKey, I18nLabel>> = 
         de: 'eine andere Expedition',
         es: 'otra expedición'
     },
+    order_slot: {
+        en: 'Slot',
+        fr: 'Place',
+        de: 'Platz',
+        es: 'Plaza'
+    },
     order_clear_piles: {
         en: 'pile(s)',
         fr: 'tas',
@@ -2064,6 +2083,8 @@ type ProgramTextKey =
     | 'repair_until'
     | 'repair_full'
     | 'level_short'
+    | 'home_next_level'
+    | 'repair_items'
     | 'not_registered'
     | 'no_cell'
     | 'not_citizen'
@@ -2168,6 +2189,18 @@ export const program_texts: Readonly<Record<ProgramTextKey, I18nLabel>> = {
         fr: 'niv.',
         de: 'Stufe',
         es: 'niv.'
+    },
+    home_next_level: {
+        en: 'Upgrade your home (next level)',
+        fr: 'Améliorer sa maison (niveau suivant)',
+        de: 'Haus ausbauen (nächste Stufe)',
+        es: 'Mejorar tu casa (próximo nivel)'
+    },
+    repair_items: {
+        en: 'Repair items ×{count}',
+        fr: 'Réparer des objets ×{count}',
+        de: 'Gegenstände reparieren ×{count}',
+        es: 'Reparar objetos ×{count}'
     },
     not_registered: {
         en: 'You are not registered on any expedition today.',

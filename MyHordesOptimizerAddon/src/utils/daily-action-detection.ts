@@ -1,6 +1,5 @@
-/** Actions quotidiennes lues sur la page maison : clé MHO et nom de l'icône de l'action dans le jeu (`actions/<icône>.gif`). */
+/** Actions quotidiennes lues sur la page maison : clé MHO et nom de l'icône de l'action dans le jeu (`actions/<icône>.gif`) ; le bain est déduit côté API de l'état good_smell. */
 export const HOME_DAILY_ACTIONS: { key: string; icon: string }[] = [
-    { key: 'home_pool', icon: 'pool' },
     { key: 'home_shower', icon: 'shower' },
     { key: 'home_clean', icon: 'sort' },
     { key: 'home_rest', icon: 'rest' },

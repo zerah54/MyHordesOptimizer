@@ -186,13 +186,15 @@ describe('addExternalLinksToTowns, ville importée', () => {
         expect(open_spy).toHaveBeenCalledWith(`${mh_optimizer_site_url}/town/-129`, '_blank');
     });
 
-    it('ville importée, clés non migrées : le bloc est créé quand même', () => {
+    it('ville importée, clés non migrées : liens GestHordes/Fata présents, lien MHO absent', () => {
         renderTownPage(true);
         state.parameters = undefined;
 
         addExternalLinksToTowns();
 
-        expect(linksBlock()).not.toBeNull();
+        const labels: string[] = Array.from(linksBlock()!.querySelectorAll('button')).map((b: HTMLButtonElement): string => b.textContent ?? '');
+        expect(labels.length).toBe(2);
+        expect(labels.some((label: string): boolean => label.includes('MyHordes'))).toBe(false);
     });
 
     it('autre ville : les trois liens', () => {

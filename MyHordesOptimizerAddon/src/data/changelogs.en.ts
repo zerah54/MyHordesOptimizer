@@ -1,4 +1,10 @@
 export const changelogs: Record<string, string> = {
+    '1.1.70': `
+        [New] Settings: new option "Record souls' positions as a chaman"
+
+        [Improvement] Item tooltips: action outcomes, catapult effects and dig frequency shown as more readable badges
+        [Improvement] Update: a visible MHO, BBH, Fata or Gest'Hordes page reloads as soon as it is updated from MyHordes; the map and cell info are refreshed after an update
+        `,
     '1.1.69': `
         [Fix] External tools update: the "Updates information from job markers" option is available again for MyHordes Optimiser (tick it)
         `,

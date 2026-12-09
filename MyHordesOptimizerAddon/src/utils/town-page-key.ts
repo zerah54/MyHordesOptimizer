@@ -19,13 +19,14 @@ export function getViewTownKey(view_town: HTMLElement, url: string, keys_migrate
         const map_id_raw: string | null = view_town.getAttribute('data-town-id');
         return map_id_raw ? +map_id_raw : null;
     }
+    if (!keys_migrated) return null;
     const memorized: string | undefined = view_town.dataset[town_key_dataset_name];
     if (memorized !== undefined) return +memorized;
 
     const id_raw: string | undefined = soul_town_url_regex.exec(url)?.[1];
     if (id_raw === undefined) return null;
 
-    const key: number = Number(id_raw);
+    const key: number = -Number(id_raw);
     view_town.dataset[town_key_dataset_name] = String(key);
     return key;
 }

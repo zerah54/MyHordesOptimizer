@@ -410,34 +410,34 @@ input.mho-input {
 // Ces règles s'appliquent à la fois dans .mho-advanced-tooltip et dans #item-list > li.selected
 // > .properties : deux racines distinctes, donc pas imbricables sans dupliquer les déclarations
 // (Sass préfixe systématiquement toute branche d'une liste qui n'utilise pas `&`).
-.mho-advanced-tooltip > table.recipes, #item-list > li.selected > .properties > table.recipes {
+.mho-advanced-tooltip > table.recipes, #item-list > li.selected > .properties > table.recipes, #recipes-list > table.recipes {
     border-collapse: collapse;
     width: 100%;
 }
 
-.mho-advanced-tooltip > table.recipes > tr, #item-list > li.selected > .properties > table.recipes > tr {
+.mho-advanced-tooltip > table.recipes > tr, #item-list > li.selected > .properties > table.recipes > tr, #recipes-list > table.recipes > tr {
     border: dotted;
     border-width: 1px 0;
 }
 
-.mho-advanced-tooltip > table.recipes > tr:first-child, #item-list > li.selected > .properties > table.recipes > tr:first-child {
+.mho-advanced-tooltip > table.recipes > tr:first-child, #item-list > li.selected > .properties > table.recipes > tr:first-child, #recipes-list > table.recipes > tr:first-child {
     border-top: none;
 }
 
-.mho-advanced-tooltip > table.recipes > tr:last-child, #item-list > li.selected > .properties > table.recipes > tr:last-child {
+.mho-advanced-tooltip > table.recipes > tr:last-child, #item-list > li.selected > .properties > table.recipes > tr:last-child, #recipes-list > table.recipes > tr:last-child {
     border-bottom: none;
 }
 
-.mho-advanced-tooltip > table.recipes > tr > td.items > div, #item-list > li.selected > .properties > table.recipes > tr > td.items > div {
+.mho-advanced-tooltip > table.recipes > tr > td.items > div, #item-list > li.selected > .properties > table.recipes > tr > td.items > div, #recipes-list > table.recipes > tr > td.items > div {
     display: flex;
     gap: 0.5em;
 }
 
-.mho-advanced-tooltip > table.recipes > tr > td:not(.results), #item-list > li.selected > .properties > table.recipes > tr > td:not(.results) {
+.mho-advanced-tooltip > table.recipes > tr > td:not(.results), #item-list > li.selected > .properties > table.recipes > tr > td:not(.results), #recipes-list > table.recipes > tr > td:not(.results) {
     width: 0;
 }
 
-.mho-advanced-tooltip > table.recipes > tr > td.results > div, #item-list > li.selected > .properties > table.recipes > tr > td.results > div {
+.mho-advanced-tooltip > table.recipes > tr > td.results > div, #item-list > li.selected > .properties > table.recipes > tr > td.results > div, #recipes-list > table.recipes > tr > td.results > div {
     flex-wrap: wrap;
 }
 
@@ -452,7 +452,7 @@ div.tooltip.item:has(table.recipes) {
     }
 }
 
-.mho-advanced-tooltip > table.recipes > tr > td.items > div > .item, #item-list > li.selected > .properties > table.recipes > tr > td.items > div > .item {
+.mho-advanced-tooltip > table.recipes > tr > td.items > div > .item, #item-list > li.selected > .properties > table.recipes > tr > td.items > div > .item, #recipes-list > table.recipes > tr > td.items > div > .item {
     background-color: #524053;
     padding: 0.5em;
     border-radius: 0.25em;
@@ -463,7 +463,7 @@ div.tooltip.item:has(table.recipes) {
     border: 1px solid transparent;
 }
 
-.mho-advanced-tooltip > table.recipes > tr > td.items > div > .item.mho-recipe-provoking, #item-list > li.selected > .properties > table.recipes > tr > td.items > div > .item.mho-recipe-provoking {
+.mho-advanced-tooltip > table.recipes > tr > td.items > div > .item.mho-recipe-provoking, #item-list > li.selected > .properties > table.recipes > tr > td.items > div > .item.mho-recipe-provoking, #recipes-list > table.recipes > tr > td.items > div > .item.mho-recipe-provoking {
     border: 1px dashed #ddab76;
 }
 
@@ -2018,6 +2018,26 @@ $mho-route-arrow-stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org
     border-radius: 0.25em;
     display: inline-flex;
     align-items: center;
+    gap: 0.25em;
+}
+
+.mho-advanced-tooltip .mho-catapult-effect > .item, #item-list > li.selected > .properties > .mho-catapult-effect > .item {
+    gap: 0.25em;
+}
+
+/* Précision secondaire (fréquence en fouille, zone d'effet) : couleur du badge dépôt du tooltip. */
+.mho-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    background-color: #5c2b20;
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
+    font-size: 0.85em;
+}
+
+#recipes-list > table.recipes {
+    margin-bottom: 0.5em;
 }
 
 .mho-homes-list {

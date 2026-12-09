@@ -23,7 +23,7 @@ import { waitForElement } from './utils/dom-wait';
 import { isDoubleInstall } from './utils/double-install-guard';
 import { initOptionsWithLoginNeeded, initOptionsWithoutLoginNeeded } from './utils/fetch';
 import { clickIfPresent, getTownClockSignature, isMhoWebsite, shouldRefreshMe } from './utils/page';
-import { getStorageItem, setStorageItem } from './utils/storage';
+import { getStorageItem, onStorageItemChange, setStorageItem } from './utils/storage';
 import { notifyJustUpdated } from './utils/update-notifications';
 import { isNewVersion, toggleNewChangelog } from './utils/version';
 
@@ -85,22 +85,28 @@ import { isNewVersion, toggleNewChangelog } from './utils/version';
          */
         setStorageItem(current_key, false);
 
-        // Si on est sur le site de BBH, GH, Fata ou MHO et qu'il a été mis à jour depuis MyHordes, alors on le recharge au moment de revenir sur l'onglet
+        /**
+         * Recharge la page si elle a été mise à jour depuis MyHordes et qu'elle est visible.
+         * @param {unknown} updated    La valeur du drapeau de mise à jour
+         */
+        const refreshIfUpdated = (updated: unknown): void => {
+            if (!updated || document.hidden) return;
+            setStorageItem(current_key, false);
+            if (current_key === gm_bbh_updated_key && state.mho_parameters.refresh_bbh_after_update) {
+                location.reload();
+            } else if (current_key === gm_gh_updated_key && state.mho_parameters.refresh_gh_after_update) {
+                if (!clickIfPresent('#zoneRefresh')) location.reload();
+            } else if (current_key === gm_fata_updated_key && state.mho_parameters.refresh_fm_after_update) {
+                if (!clickIfPresent('#topbar-refresh-btn')) location.reload();
+            } else if (current_key === gm_mho_updated_key && state.mho_parameters.refresh_mho_after_update) {
+                location.reload();
+            }
+        };
+
+        // Page visible (autre fenêtre, autre écran) : rechargée dès la mise à jour ; page cachée : au retour dessus
+        onStorageItemChange(current_key, refreshIfUpdated);
         document.addEventListener('visibilitychange', function () {
-            getStorageItem(current_key).then((current) => {
-                if (current && !document.hidden) {
-                    setStorageItem(current_key, false);
-                    if (current_key === gm_bbh_updated_key && state.mho_parameters.refresh_bbh_after_update) {
-                        location.reload();
-                    } else if (current_key === gm_gh_updated_key && state.mho_parameters.refresh_gh_after_update) {
-                        if (!clickIfPresent('#zoneRefresh')) location.reload();
-                    } else if (current_key === gm_fata_updated_key && state.mho_parameters.refresh_fm_after_update) {
-                        if (!clickIfPresent('#topbar-refresh-btn')) location.reload();
-                    } else if (current_key === gm_mho_updated_key && state.mho_parameters.refresh_mho_after_update) {
-                        location.reload();
-                    }
-                }
-            });
+            getStorageItem(current_key).then(refreshIfUpdated);
         });
 
         /**

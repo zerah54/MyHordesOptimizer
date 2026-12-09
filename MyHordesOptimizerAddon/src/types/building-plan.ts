@@ -3,7 +3,7 @@ import type { I18nLabel } from './index';
 export type PlanPool = 'banned' | 'regular';
 export type PlanStepKind = 'build' | 'repair';
 export type PlanStepMode = 'finish' | 'leave' | 'survive';
-export type PlanTaskKind = 'home' | 'homeUpgrade' | 'action' | 'free';
+export type PlanTaskKind = 'home' | 'homeUpgrade' | 'action' | 'free' | 'repair';
 
 export interface PlanStep {
     buildingId: number;
@@ -18,7 +18,27 @@ export interface PlanInstruction {
     text: string;
 }
 
-export type PlanItem = PlanStep | PlanInstruction;
+/** Consigne globale d'une poche, à sa place dans le programme. */
+export interface PlanPoolTask {
+    kind: 'task';
+    task: PlanTask;
+    note?: string | null;
+    budgetPa?: number | null;
+    /** Maison, amélioration ou action : copie figée pour chaque citoyen de la poche (clé = userId). */
+    frozen?: Record<string, PlanFrozenTarget> | null;
+}
+
+/** Copie d'une consigne de poche figée pour un citoyen ; `level` sans objet hors maison. */
+export interface PlanFrozenTarget {
+    level?: number | null;
+    /** Action : utilisations prévues, absentes = une. */
+    count?: number | null;
+    pa: number;
+    /** Consigne omise pour ce citoyen : jamais affichée ni comptée. */
+    omitted?: boolean | null;
+}
+
+export type PlanItem = PlanStep | PlanInstruction | PlanPoolTask;
 
 export interface PlanTask {
     id?: string | null;
@@ -27,6 +47,10 @@ export interface PlanTask {
     level?: number | null;
     count?: number | null;
     label?: string | null;
+    /** Réparation d'objets : kit rouge (défaut) ou vert. */
+    kit?: 'red' | 'green' | null;
+    /** Réparation au kit rouge : scie portée à l'atelier (absente = oui). */
+    saw?: boolean | null;
     pa: number;
 }
 
@@ -34,7 +58,8 @@ export interface PlanTask {
 export interface PlanContent {
     eveningVoteBuildingId: number | null;
     eveningSecondVoteBuildingId?: number | null;
-    citizens: { userId: number; tasks: PlanTask[] }[];
+    /** `banned` : case « banni » du plan, absente = état du jeu. */
+    citizens: { userId: number; tasks: PlanTask[]; banned?: boolean | null }[];
     programs: { banned: PlanItem[]; regular: PlanItem[] };
     instructions: string | null;
 }

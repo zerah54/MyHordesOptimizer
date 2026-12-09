@@ -127,6 +127,14 @@ export function countInventoryObjects(objects: ResolvedInventoryObject[]): Count
     return counted;
 }
 
+/** Objets du sol regroupés, ou `undefined` si l'inventaire est absent ou un objet non reconnu : un sol incomplet ne doit pas être daté (élimination d'âme à tort). */
+export function readFloorObjects(inventory: Element | null): CountedInventoryObject[] | undefined {
+    if (inventory === null) return undefined;
+    const elements: Element[] = Array.from(inventory.querySelectorAll('li.item'));
+    const resolved: ResolvedInventoryObject[] = resolveInventoryObjects(elements);
+    return resolved.length === elements.length ? countInventoryObjects(resolved) : undefined;
+}
+
 export function getStatusFromImg(img_src) {
     if (img_src) {
         const img_path = getFixedImagePath(img_src);

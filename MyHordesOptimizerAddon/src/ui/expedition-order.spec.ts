@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 
 import { repo_img_hordes_url } from '../config/constants';
 import { state } from '../state';
-import type { ApiExpeditionOrder, MhoItem } from '../types';
+import type { ApiExpeditionOrder, ApiExpeditionPart, MhoItem } from '../types';
 import { createOrderElement, describeOrder } from './expedition-order';
 
 /** `texts.ts` lit `getScriptInfo()` au chargement : sans Tampermonkey ni extension en jsdom, il est simulé */
@@ -45,6 +45,25 @@ describe('describeOrder', (): void => {
     it('Attendre : le groupe, ou le citoyen nommé', (): void => {
         expect(describeOrder(order({ kind: 'wait' }))?.rest).toBe('the group');
         expect(describeOrder(order({ kind: 'wait', targetUserId: 9 }), new Map<number, string>([[9, 'Zerah']]))?.rest).toBe('Zerah');
+    });
+
+    it('Attendre une place : citoyen placé, ou « Métier k » / « Slot k » selon le rang dans la partie', (): void => {
+        const parts: ApiExpeditionPart[] = [{ citizens: [
+            { id: 1, idUser: null, preinscritJob: 'dig' },
+            { id: 2, idUser: 9, preinscritJob: 'dig' },
+            { id: 3, idUser: null, preinscritJob: 'dig' },
+            { id: 4, idUser: null, preinscritJob: null },
+            { id: 5, idUser: null }
+        ] }];
+        const names: Map<number, string> = new Map<number, string>([[9, 'Zerah']]);
+        const rest = (id: number): string | undefined => describeOrder(order({ kind: 'wait', targetExpeditionCitizenId: id }), names, parts)?.rest;
+        expect(rest(2)).toBe('Zerah');
+        expect(rest(1)).toBe('Scavenger 1');
+        expect(rest(3)).toBe('Scavenger 3');
+        expect(rest(4)).toBe('Slot 1');
+        expect(rest(5)).toBe('Slot 2');
+        expect(rest(99)).toBe('?');
+        expect(describeOrder(order({ kind: 'wait', targetExpeditionCitizenId: 1 }))?.rest).toBe('?');
     });
 
     it('Attendre une autre expédition : son nom, sinon « une autre expédition »', (): void => {

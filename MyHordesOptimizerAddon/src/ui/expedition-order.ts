@@ -1,9 +1,9 @@
 import { setOrderDone } from '../api/expeditions';
 import { repo_img_hordes_url } from '../config/constants';
 import { hero_actions, type HeroActionInfo } from '../data/hero-actions';
-import { expedition_texts } from '../i18n/texts';
+import { expedition_texts, jobs } from '../i18n/texts';
 import { state } from '../state';
-import type { ApiExpeditionOrder, ApiExpeditionOrderKind, I18nLabel, MhoItem } from '../types';
+import type { ApiExpeditionCitizen, ApiExpeditionOrder, ApiExpeditionOrderKind, ApiExpeditionPart, I18nLabel, MhoItem } from '../types';
 import { getI18N } from '../utils/i18n';
 import { addError } from '../utils/notifications';
 import { appendRichText } from '../utils/rich-text';
@@ -52,6 +52,8 @@ export interface OrderRenderOptions {
     readonly owner_label?: string | null;
     /** Noms des citoyens de la ville, pour « Attendre » un citoyen */
     readonly citizen_names?: ReadonlyMap<number, string>;
+    /** Parties de l'expédition, pour « Attendre » une place */
+    readonly parts?: readonly ApiExpeditionPart[];
 }
 
 function findItem(item_id: number | null | undefined): MhoItem | undefined {
@@ -59,8 +61,30 @@ function findItem(item_id: number | null | undefined): MhoItem | undefined {
     return state.items?.find((item: MhoItem): boolean => item.id === item_id);
 }
 
-/** Verbe et paramètres d'une consigne typée ; `null` pour un texte libre ou un type inconnu de ce script. */
-export function describeOrder(order: ApiExpeditionOrder, citizen_names?: ReadonlyMap<number, string>): OrderDescription | null {
+/** Place d'identifiant `slot_id` dans les parties `parts`, avec toutes les places de sa partie ; `undefined` si introuvable. */
+export function findSlot(slot_id: number, parts: readonly ApiExpeditionPart[] | undefined): { slot: ApiExpeditionCitizen; siblings: readonly ApiExpeditionCitizen[] } | undefined {
+    for (const part of parts ?? []) {
+        const siblings: readonly ApiExpeditionCitizen[] = part.citizens ?? [];
+        const slot: ApiExpeditionCitizen | undefined = siblings.find((citizen: ApiExpeditionCitizen): boolean => citizen.id === slot_id);
+        if (slot) return { slot, siblings };
+    }
+    return undefined;
+}
+
+/** Nom du citoyen de la place, sinon « Métier k » (ou « Place k » sans métier), k étant le rang parmi les places de la partie de même métier ; `?` si introuvable. */
+function slotLabel(slot_id: number, parts: readonly ApiExpeditionPart[] | undefined, citizen_names: ReadonlyMap<number, string> | undefined): string {
+    const found: ReturnType<typeof findSlot> = findSlot(slot_id, parts);
+    if (!found) return '?';
+    const { slot, siblings } = found;
+    if (slot.idUser !== null && slot.idUser !== undefined) return citizen_names?.get(slot.idUser) ?? '?';
+    const job_uid: string = slot.preinscritJob ?? '';
+    const rank: number = siblings.filter((citizen: ApiExpeditionCitizen): boolean => (citizen.preinscritJob ?? '') === job_uid).indexOf(slot) + 1;
+    const job_label: I18nLabel | undefined = job_uid ? jobs.find((job): boolean => job.img === job_uid)?.label : undefined;
+    return `${(job_label ? getI18N(job_label) : getI18N(expedition_texts.order_slot)) ?? '?'} ${rank}`;
+}
+
+/** Verbe et paramètres d'une consigne typée ; `null` pour un texte libre ou un type inconnu de ce script. `parts` : parties de l'expédition, pour « Attendre » une place. */
+export function describeOrder(order: ApiExpeditionOrder, citizen_names?: ReadonlyMap<number, string>, parts?: readonly ApiExpeditionPart[]): OrderDescription | null {
     const kind: ApiExpeditionOrderKind | null | undefined = order.kind;
     if (!kind || !(kind in KIND_VERBS)) return null;
 
@@ -95,6 +119,8 @@ export function describeOrder(order: ApiExpeditionOrder, citizen_names?: Readonl
         case 'wait':
             if (order.targetExpeditionId !== null && order.targetExpeditionId !== undefined) {
                 rest = order.targetExpeditionLabel || (getI18N(expedition_texts.order_wait_expedition) ?? '');
+            } else if (order.targetExpeditionCitizenId !== null && order.targetExpeditionCitizenId !== undefined) {
+                rest = slotLabel(order.targetExpeditionCitizenId, parts, citizen_names);
             } else {
                 rest = order.targetUserId === null || order.targetUserId === undefined
                     ? getI18N(expedition_texts.order_wait_group) ?? ''
@@ -142,7 +168,7 @@ export function createOrderElement(order: ApiExpeditionOrder, options: OrderRend
     const element: HTMLDivElement = document.createElement('div');
     element.classList.add('mho-order');
 
-    const description: OrderDescription | null = describeOrder(order, options.citizen_names);
+    const description: OrderDescription | null = describeOrder(order, options.citizen_names, options.parts);
     /** Une consigne typée se coche toujours */
     const checkable: boolean = description !== null || order.type === 'checkbox';
     const done: boolean = checkable && order.isDone === true;

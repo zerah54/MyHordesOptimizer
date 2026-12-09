@@ -27,6 +27,7 @@ declare const GM: {
 declare const GM_info: any;
 
 declare function GM_notification(details: any): void;
+declare function GM_addValueChangeListener(key: string, listener: (name: string, old_value: any, new_value: any, remote: boolean) => void): number;
 
 declare const browser: any;
 declare const chrome: any;

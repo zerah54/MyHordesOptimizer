@@ -3,7 +3,7 @@ import { loadMyExpeditions, myExpeditionsKey } from '../api/expeditions';
 import { loadRoutesWithoutExpedition } from '../api/map-routes';
 import { expedition_texts, program_texts } from '../i18n/texts';
 import { state } from '../state';
-import type { ApiExpedition, ApiMapRoute, I18nLabel } from '../types';
+import type { ApiExpedition, ApiExpeditionOrder, ApiExpeditionPart, ApiMapRoute, I18nLabel } from '../types';
 import {
     type CellOrder,
     type GridPoint,
@@ -26,6 +26,7 @@ import { pageIsDesert } from '../utils/page';
 import { unwatchRendered, watchMap } from '../utils/render-watch';
 import type { TownCitizenRef } from '../utils/successful-digs-page';
 import { appendPassageGroups, createLine, createRouteLine } from './cell-orders';
+import { findSlot } from './expedition-order';
 import { ensureMhoSection, type MhoSection, removeMhoSection } from './mho-block';
 
 /** Tracé MHO de mon expédition dans l'Outre-Monde : flèches du jeu vers la case suivante du tracé en rose MHO, et bloc sous la carte (direction, consignes de la case, tracé suivi au choix). */
@@ -156,10 +157,15 @@ function knownCitizenNames(): Map<number, string> | undefined {
 }
 
 /** Les noms ne servent qu'aux consignes des autres membres et à « Attendre » un citoyen. */
-function needsCitizenNames(orders: readonly CellOrder[], user_id: number): boolean {
+function needsCitizenNames(orders: readonly CellOrder[], user_id: number, parts: readonly ApiExpeditionPart[]): boolean {
     return orders.some((cell_order: CellOrder): boolean => {
-        return (cell_order.citizen_user_id !== null && cell_order.citizen_user_id !== user_id)
-            || (cell_order.order.kind === 'wait' && cell_order.order.targetUserId !== null && cell_order.order.targetUserId !== undefined);
+        const order: ApiExpeditionOrder = cell_order.order;
+        if (cell_order.citizen_user_id !== null && cell_order.citizen_user_id !== user_id) return true;
+        if (order.kind !== 'wait') return false;
+        if (order.targetUserId !== null && order.targetUserId !== undefined) return true;
+        if (order.targetExpeditionCitizenId === null || order.targetExpeditionCitizenId === undefined) return false;
+        const id_user: number | null | undefined = findSlot(order.targetExpeditionCitizenId, parts)?.slot.idUser;
+        return id_user !== null && id_user !== undefined;
     });
 }
 
@@ -300,13 +306,14 @@ function fillBlock(block: HTMLElement, option: RouteOption | null, position: Gri
     if (!position || option.kind === 'route') return;
 
     content.appendChild(createLine('mho-expedition-route-subtitle', getI18N(expedition_texts.cell_orders_header) ?? ''));
+    const expedition_parts: readonly ApiExpeditionPart[] = part.expedition.parts ?? [];
     const groups: PassageOrders[] = ordersByPassage(part.part, position, town, part.cells);
     const orders: CellOrder[] = groups.flatMap((group: PassageOrders): CellOrder[] => group.orders);
-    const names: Map<number, string> | undefined = needsCitizenNames(orders, user_id) ? knownCitizenNames() : undefined;
+    const names: Map<number, string> | undefined = needsCitizenNames(orders, user_id, expedition_parts) ? knownCitizenNames() : undefined;
     if (orders.length === 0) {
         content.appendChild(createLine('mho-expedition-route-empty', getI18N(expedition_texts.no_cell_orders) ?? ''));
     }
-    appendPassageGroups(content, groups, user_id, names);
+    appendPassageGroups(content, groups, user_id, names, expedition_parts);
 
     const next: NextOrdersCell | null = nextOrdersCell(part.cells, position, myOrderIndexes(part.part, user_id, town, part.cells));
     if (next) {

@@ -15,13 +15,13 @@ describe('collectParamIds()', () => {
         expect([...collectParamIds(categories)].sort()).toEqual(['child', 'grandchild', 'parent', 'sibling']);
     });
 
-    it('ne contient pas les options commentées dans params.ts', () => {
+    it('ne contient pas les options commentées dans params.ts et contient les options actives', () => {
         const ids: Set<string> = collectParamIds(params_categories);
 
         expect(ids.has('update_mho')).toBe(true);
         expect(ids.has('refresh_mho_after_update')).toBe(true);
         expect(ids.has('display_map')).toBe(false);
-        expect(ids.has('update_mho_souls')).toBe(false);
+        expect(ids.has('update_mho_souls')).toBe(true);
     });
 });
 

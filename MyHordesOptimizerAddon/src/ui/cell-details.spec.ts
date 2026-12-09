@@ -6,7 +6,7 @@ import { texts } from '../i18n/texts';
 import { state } from '../state';
 import { getI18N } from '../utils/i18n';
 import { getCellDetailsByPosition } from '../utils/position';
-import { clearRuinSubBlockIfNoRuin, digLevelIcon, displayCellDetailsOnPage, ensureRuinSubBlock, formatRemainingDigs } from './cell-details';
+import { clearRuinSubBlockIfNoRuin, digLevelIcon, displayCellDetailsOnPage, ensureRuinSubBlock, formatRemainingDigs, soulInfoForCell } from './cell-details';
 
 /**
  * `texts.ts` appelle `getScriptInfo()` au chargement du module pour construire le lien de
@@ -279,5 +279,47 @@ describe('displayCellDetailsOnPage', () => {
         displayCellDetailsOnPage();
 
         expect(document.querySelector('#cell-note-content').textContent).toBe('RAS');
+    });
+});
+
+describe('soulInfoForCell', () => {
+    const soul_zones: any = { zones: [{ x: 1, y: 1, cells: [{ x: 4, y: 7 }] }], foundCells: [{ x: 2, y: 2 }] };
+
+    it('distingue âme trouvée, zone d’âme et rien', () => {
+        expect(soulInfoForCell(soul_zones, 2, 2)).toBe('found');
+        expect(soulInfoForCell(soul_zones, 4, 7)).toBe('zone');
+        expect(soulInfoForCell(soul_zones, 9, 9)).toBeNull();
+        expect(soulInfoForCell(null, 2, 2)).toBeNull();
+        expect(soulInfoForCell(undefined, 2, 2)).toBeNull();
+    });
+});
+
+describe('ligne zone d’âme', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        buildMapBoxFixture();
+        state.mho_parameters = { display_more_informations_from_mho: true } as any;
+        state.mh_user = { townDetails: { townId: 12 } } as any;
+        state.items = [{ uid: 'soul_blue_#00', img: 'item/item_soul_blue.gif' }] as any;
+        getCellDetailsByPositionMock.mockReturnValue(cellFixture({ x: 4, y: 7 }));
+    });
+
+    it('affiche l’icône de l’âme errante et « Zone d’âme », puis la retire hors zone', () => {
+        state.map = { cells: [], soulZones: { zones: [{ x: 1, y: 1, cells: [{ x: 4, y: 7 }] }], foundCells: [] } } as any;
+        displayCellDetailsOnPage();
+
+        expect(document.querySelector('#cell-soul > img').getAttribute('src')).toBe(`${repo_img_hordes_url}/item/item_soul_blue.gif`);
+        expect(document.querySelector('#cell-soul-content').textContent).toBe(getI18N(texts.soul_zone));
+
+        state.map = { cells: [], soulZones: null } as any;
+        displayCellDetailsOnPage();
+        expect(document.querySelector('#cell-soul')).toBeNull();
+    });
+
+    it('affiche « Âme ici » pour une âme trouvée', () => {
+        state.map = { cells: [], soulZones: { zones: [], foundCells: [{ x: 4, y: 7 }] } } as any;
+        displayCellDetailsOnPage();
+
+        expect(document.querySelector('#cell-soul-content').textContent).toBe(getI18N(texts.soul_here));
     });
 });

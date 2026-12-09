@@ -321,7 +321,36 @@ describe('expedition-route', (): void => {
         expect(blockText('.mho-expedition-route-others .mho-order-owner')).toBe('— Lead');
     });
 
+    it('« Attendre » une place occupée : les noms sont chargés ; place libre : non', async (): Promise<void> => {
+        routeChoiceMock.mockReturnValue('part:12');
+        const wait_slot: ApiExpedition = expedition([]);
+        state.mh_user = { id: 42, townDetails: { townId: 2, day: 5, townX: 10, townY: 10 } };
+        wait_slot.parts[0].citizens = [{ id: 100, idUser: 7, orders: [] }, { id: 101, idUser: null, orders: [] }, { id: 102, idUser: 42, orders: [order({ id: 9, ...absolute(0, 1), kind: 'wait', targetExpeditionCitizenId: 100 })] }];
+        state.my_expeditions = [wait_slot];
+        buildDesert('Position : 0 / 1');
+        renderExpeditionRoute();
+        await flush();
+        expect(fetchTownCitizenRefsMock).toHaveBeenCalledTimes(1);
+        expect(blockText('.mho-expedition-route-content')).toContain('Wait for Lead');
+    });
+
+    it('« Attendre » une place libre : aucun chargement de noms', async (): Promise<void> => {
+        routeChoiceMock.mockReturnValue('part:12');
+        const wait_slot: ApiExpedition = expedition([]);
+        state.mh_user = { id: 42, townDetails: { townId: 3, day: 5, townX: 10, townY: 10 } };
+        wait_slot.parts[0].citizens = [{ id: 101, idUser: null, orders: [] }, { id: 102, idUser: 42, orders: [order({ id: 9, ...absolute(0, 1), kind: 'wait', targetExpeditionCitizenId: 101 })] }];
+        state.my_expeditions = [wait_slot];
+        buildDesert('Position : 0 / 1');
+        renderExpeditionRoute();
+        await flush();
+        expect(fetchTownCitizenRefsMock).not.toHaveBeenCalled();
+    });
+
     it('sans tracé choisi : rien sur la carte ni dans le détail, la liste reste pour en choisir un', (): void => {
+        /** Avec une seule expédition, elle est suivie par défaut : il en faut deux pour qu'aucune ne le soit */
+        const other: ApiExpedition = expedition();
+        other.parts[0].id = 13;
+        state.my_expeditions = [expedition(), other];
         const map: HTMLElement = buildDesert('Position : 0 / 1');
 
         renderExpeditionRoute();

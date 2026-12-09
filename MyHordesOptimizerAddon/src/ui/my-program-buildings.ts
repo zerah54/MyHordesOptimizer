@@ -3,11 +3,13 @@ import { getCitizens } from '../api/citizens';
 import { saveDailyAction } from '../api/daily-actions';
 import { DAILY_ACTION_LABELS } from '../data/daily-action-labels';
 import { HOME_UPGRADES, HOUSE_LEVEL_KEY } from '../data/home-labels';
+import { state } from '../state';
 import type { ApiCitizen } from '../types';
 import type { ApiBuildingPlan, ApiBuildingRef, PlanStep, PlanTask, TownBuildingState } from '../types/building-plan';
 import { getI18N } from '../utils/i18n';
 import {
     homeLevelOf,
+    keepHighestHomeWork,
     type ProgramItem,
     programItems,
     programText,
@@ -55,6 +57,25 @@ function buildingName(refs: ReadonlyMap<number, ApiBuildingRef>, building_id: nu
     return getI18N(refs.get(building_id)?.label) ?? `#${building_id}`;
 }
 
+/** Mes consignes individuelles et mon programme, la règle du niveau le plus haut appliquée à l'ensemble comme sur le site. */
+function myProgram(data: BuildingsTabData): { tasks: PlanTask[]; items: ProgramItem[] } {
+    const me: ApiCitizen | undefined = data.me;
+    if (!data.access_citizen || me === undefined || data.plan === null) return { tasks: [], items: [] };
+    const own: PlanTask[] = myTasks(data);
+    const items: ProgramItem[] = programItems(data.plan.content, isBanned(data.plan.content, me), data.slavery_built, me.id, state.mh_user?.townDetails?.isChaos === true, me.isShunned === true);
+    const kept: PlanTask[] = keepHighestHomeWork([...own, ...items.flatMap((item: ProgramItem): PlanTask[] => (item.kind === 'task' ? [item.task] : []))]);
+    let next: number = own.length;
+    return {
+        tasks: kept.slice(0, own.length),
+        items: items.map((item: ProgramItem): ProgramItem => (item.kind === 'task' ? { ...item, task: kept[next++] } : item))
+    };
+}
+
+/** Poche du citoyen : case « banni » du plan, sinon état du jeu. */
+function isBanned(content: ApiBuildingPlan['content'], me: ApiCitizen): boolean {
+    return content.citizens.find((citizen: { userId: number; banned?: boolean | null }): boolean => citizen.userId === me.id)?.banned ?? me.isShunned === true;
+}
+
 /** Mes consignes individuelles du plan, vides sans citoyen, sans plan ou absent du plan. */
 function myTasks(data: BuildingsTabData): PlanTask[] {
     const me: ApiCitizen | undefined = data.me;
@@ -86,8 +107,8 @@ export async function toggleTask(task: PlanTask, me: ApiCitizen, done: boolean, 
         return saveDailyAction(task.ref, done);
     }
     const upgrade: string | undefined = taskUpgrade(task);
-    if (upgrade !== undefined) {
-        return writeHomeLevel(me, upgrade, task.level ?? 1, done, HOME_UPGRADES[upgrade].max_lvl === 1);
+    if (upgrade !== undefined && typeof task.level === 'number') {
+        return writeHomeLevel(me, upgrade, task.level, done, HOME_UPGRADES[upgrade].max_lvl === 1);
     }
     if (task.kind === 'home' && typeof task.level === 'number' && house_editable) {
         return writeHomeLevel(me, HOUSE_LEVEL_KEY, task.level, done, false);
@@ -97,8 +118,8 @@ export async function toggleTask(task: PlanTask, me: ApiCitizen, done: boolean, 
     return saveDailyAction(check, done);
 }
 
-/** Ligne d'une consigne individuelle : case à cocher, libellé, repère « relevé en jeu ». */
-function createTaskItem(task: PlanTask, me: ApiCitizen, data: BuildingsTabData, on_changed: () => void): HTMLLIElement {
+/** Ligne d'une consigne individuelle ou globale : case à cocher, libellé, note éventuelle, repère « relevé en jeu ». */
+function createTaskItem(task: PlanTask, me: ApiCitizen, data: BuildingsTabData, on_changed: () => void, note: string | null = null): HTMLLIElement {
     const status: TaskStatus = taskStatus(task, me, data.day);
     const item: HTMLLIElement = document.createElement('li');
     item.classList.toggle('done', status.done);
@@ -120,6 +141,12 @@ function createTaskItem(task: PlanTask, me: ApiCitizen, data: BuildingsTabData, 
     const label: HTMLLabelElement = document.createElement('label');
     label.append(box, taskText(task));
     item.appendChild(label);
+    if (note !== null) {
+        const note_element: HTMLSpanElement = document.createElement('span');
+        note_element.classList.add('note');
+        note_element.textContent = ` — ${note}`;
+        item.appendChild(note_element);
+    }
     if (status.source === 'data') {
         const detected: HTMLSpanElement = document.createElement('span');
         detected.classList.add('mho-program-buildings-detected');
@@ -130,7 +157,10 @@ function createTaskItem(task: PlanTask, me: ApiCitizen, data: BuildingsTabData, 
 }
 
 /** Ligne du programme : étape (barrée et marquée si faite d'après l'état en base) ou consigne texte. */
-function createProgramItem(program_item: ProgramItem, data: BuildingsTabData): HTMLLIElement {
+function createProgramItem(program_item: ProgramItem, me: ApiCitizen, data: BuildingsTabData, on_changed: () => void): HTMLLIElement {
+    if (program_item.kind === 'task') {
+        return createTaskItem(program_item.task, me, data, on_changed, program_item.note);
+    }
     const item: HTMLLIElement = document.createElement('li');
     if (program_item.kind === 'instruction') {
         item.classList.add('instruction');
@@ -185,7 +215,7 @@ export function createBuildingsTab(data: BuildingsTabData, on_changed: () => voi
         root.appendChild(paragraph(`${programText(votes.length > 1 ? 'evening_votes' : 'evening_vote')} : ${names}`));
     }
 
-    const tasks: PlanTask[] = myTasks(data);
+    const { tasks, items }: { tasks: PlanTask[]; items: ProgramItem[] } = myProgram(data);
     if (tasks.length > 0) {
         const list: HTMLUListElement = document.createElement('ul');
         tasks.forEach((task: PlanTask): void => {
@@ -194,11 +224,10 @@ export function createBuildingsTab(data: BuildingsTabData, on_changed: () => voi
         root.appendChild(section(programText('my_tasks'), list));
     }
 
-    const items: ProgramItem[] = programItems(content, me.isShunned === true, data.slavery_built);
     if (items.length > 0) {
         const list: HTMLOListElement = document.createElement('ol');
         items.forEach((program_item: ProgramItem): void => {
-            list.appendChild(createProgramItem(program_item, data));
+            list.appendChild(createProgramItem(program_item, me, data, on_changed));
         });
         root.appendChild(section(programText('program_steps'), list));
     }
@@ -209,9 +238,10 @@ export function createBuildingsTab(data: BuildingsTabData, on_changed: () => voi
     return root;
 }
 
-/** « faites/total » de mes consignes individuelles, nul sans consigne (libellé de l'onglet). */
+/** « faites/total » de mes consignes individuelles et globales, nul sans consigne (libellé de l'onglet). */
 export function buildingsTabCount(data: BuildingsTabData): string | null {
-    const tasks: PlanTask[] = myTasks(data);
+    const { tasks: own, items }: { tasks: PlanTask[]; items: ProgramItem[] } = myProgram(data);
+    const tasks: PlanTask[] = [...own, ...items.flatMap((item: ProgramItem): PlanTask[] => (item.kind === 'task' ? [item.task] : []))];
     if (tasks.length === 0) return null;
     const done: number = tasks.filter((task: PlanTask): boolean => taskStatus(task, data.me, data.day).done).length;
     return `${done}/${tasks.length}`;

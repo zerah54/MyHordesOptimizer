@@ -137,9 +137,26 @@ describe('getItemExtraSections', () => {
         expect(sections[0].textContent).toBe('Ouvrir');
     });
 
-    it('garde Consumed pour une attaque (grenade)', () => {
+    it('garde Consumed pour une attaque (grenade), en objet estompé titré, sans 100 %', () => {
         const sections: HTMLDivElement[] = getItemExtraSections(baseItem({ actionEffects: [{ actionName: 'c', kind: 'Attack', outcomes: [consumed] }] }));
-        expect(sections[0].textContent).toBe('Attaquer avecConsommé100 %');
+        expect(sections[0].textContent).toBe('Attaquer avec');
+        const faded: HTMLImageElement = sections[0].querySelector('.item img') as HTMLImageElement;
+        expect(faded.src).toContain('item/item_x.gif');
+        expect(faded.style.opacity).toBe('0.2');
+        expect(faded.title).toBe('Consommé');
+    });
+
+    it('met chaque issue dans son badge, flèche avant les issues, % seulement s il est incertain', () => {
+        const row: HTMLDivElement = getItemExtraSections(baseItem({
+            actionEffects: [{ actionName: 'c', kind: 'Attack', viaLoadedForm: summary('loaded', 'item/loaded.gif'), outcomes: [
+                { kind: 'Kill', probability: 1, killMin: 2, killMax: 4 },
+                { kind: 'Produced', probability: 0.5, item: summary('w', 'item/w.gif'), quantity: 1 }
+            ] }]
+        }))[0];
+        const badges: HTMLElement[] = [...row.querySelectorAll<HTMLElement>(':scope > .item')];
+        expect(badges.map((b: HTMLElement) => b.textContent)).toEqual(['', '2–4', '50 %']);
+        expect((badges[0].querySelector('img') as HTMLImageElement).title).toBe('Une fois chargé : loaded');
+        expect(badges[0].nextElementSibling?.getAttribute('src')).toContain('emotes/arrowright.gif');
     });
 
     it('affiche « tous les zombies » pour une issue Kill sans bornes', () => {
@@ -154,7 +171,7 @@ describe('getItemExtraSections', () => {
         const sections: HTMLDivElement[] = getItemExtraSections(baseItem({
             actionEffects: [{ actionName: 'c', kind: 'Attack', viaLoadedForm: summary('loaded', 'item/loaded.gif'), outcomes: [] }]
         }));
-        expect(sections[0].textContent).toContain('Une fois chargé :');
+        expect(sections[0].textContent).toBe('Attaquer avec');
         expect(sections[0].querySelector('img[src*="item/loaded.gif"]')).not.toBeNull();
     });
 
@@ -223,6 +240,11 @@ describe('getItemExtraSections', () => {
         expect(getItemExtraSections(baseItem({ bagExclusiveGroup: [group[0]] }))).toEqual([]);
     });
 
+    it('affiche les places du sac en étiquette bleue, comme les propriétés', () => {
+        const [row] = getItemExtraSections(baseItem({ bagCapacityBonus: 2 }));
+        expect([...row.classList]).toEqual(['item-tag', 'mho-item-tag', 'mho-item-tag-no-img']);
+    });
+
     it('ne montre pas undefined quand killMin/killMax manquent', () => {
         const sections: HTMLDivElement[] = getItemExtraSections(baseItem({
             actionEffects: [{ actionName: 'c', kind: 'Attack', outcomes: [{ kind: 'Kill', probability: 0.5, killMin: null, killMax: 3 }] }]
@@ -232,14 +254,19 @@ describe('getItemExtraSections', () => {
         expect(sections[0].textContent).toContain('3');
     });
 
-    it('affiche la fréquence en fouille sur une zone non épuisée', () => {
-        const sections: HTMLDivElement[] = getItemExtraSections(baseItem({ dropRateNotPraf: 0.004, dropRatePraf: 0 }));
-        expect(text(sections)).toBe('Fréquence en fouille : Peu courant, ≈ 1 fouille réussie sur 250');
+    it('affiche la fréquence en fouille en pastille compacte, phrase complète au survol', () => {
+        const [row] = getItemExtraSections(baseItem({ dropRateNotPraf: 0.004, dropRatePraf: 0 }));
+        const pill: HTMLElement = row.querySelector('.mho-pill') as HTMLElement;
+        expect(pill.textContent).toBe('Peu courant · 1/250');
+        expect(pill.title).toBe('Fréquence en fouille : Peu courant, ≈ 1 fouille réussie sur 250');
+        expect(pill.querySelector('img[src*="building/small_dig.gif"]')).not.toBeNull();
     });
 
     it('exprime une forte probabilité en fraction et signale la zone épuisée', () => {
-        const sections: HTMLDivElement[] = getItemExtraSections(baseItem({ dropRateNotPraf: 0, dropRatePraf: 0.625 }));
-        expect(text(sections)).toBe('Fréquence en fouille : Très courant, ≈ 5 fouilles réussies sur 8 (zone épuisée)');
+        const [row] = getItemExtraSections(baseItem({ dropRateNotPraf: 0, dropRatePraf: 0.625 }));
+        const pill: HTMLElement = row.querySelector('.mho-pill') as HTMLElement;
+        expect(pill.textContent).toBe('Très courant · 5/8 (zone épuisée)');
+        expect(pill.title).toBe('Fréquence en fouille : Très courant, ≈ 5 fouilles réussies sur 8 (zone épuisée)');
     });
 
     it('n\'affiche pas le coût en PA d\'Ouvrir, déjà porté par la ligne d\'ouverture du coffre', () => {
@@ -254,7 +281,8 @@ describe('getItemExtraSections', () => {
             imgBroken: 'item/item_x.b.gif',
             actionEffects: [{ actionName: 'a', kind: 'Attack', outcomes: [{ kind: 'Broken', probability: 0.5 }] }]
         }))[0];
-        expect(row.querySelector('img[src*="item/item_x.b.gif"]')).not.toBeNull();
-        expect(row.textContent).toContain('Se casse');
+        const broken: HTMLImageElement = row.querySelector('img[src*="item/item_x.b.gif"]') as HTMLImageElement;
+        expect(broken.title).toBe('Se casse');
+        expect(broken.closest('.item')?.textContent).toBe('50 %');
     });
 });

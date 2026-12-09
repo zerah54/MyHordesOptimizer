@@ -143,15 +143,15 @@ export const params_categories: ParamCategory[] = [
                                     es: 'Grabar excavaciones exitosas'
                                 },
                             },
-                            // {
-                            //     id: `update_mho_souls`,
-                            //     label: {
-                            //         en: `Record souls' positions as a chaman`,
-                            //         fr: `Enregistrer les positions des âmes en tant que chaman`,
-                            //         de: `Die Position der Seelen als Schamane aufzeichnen`,
-                            //         es: `Registrando las posiciones de las almas como chamán`
-                            //     },
-                            // },
+                            {
+                                id: 'update_mho_souls',
+                                label: {
+                                    en: 'Record souls\' positions as a chaman',
+                                    fr: 'Enregistrer les positions des âmes en tant que chaman',
+                                    de: 'Die Position der Seelen als Schamane aufzeichnen',
+                                    es: 'Registrando las posiciones de las almas como chamán'
+                                },
+                            },
                             {
                                 id: 'refresh_mho_after_update',
                                 label: {

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { mho_sent_digs_key, mho_token_key } from '../config/constants';
 import { state } from '../state';
+import { renderCellDetails } from '../ui/cell-details';
 import { fetcher } from '../utils/fetch';
 import { getStorageItem, setStorageItem } from '../utils/storage';
 import type { SuccessfulDigValue } from '../utils/successful-digs';
@@ -12,7 +13,8 @@ vi.mock('../utils/fetch', () => ({ fetcher: vi.fn() }));
 vi.mock('../utils/notifications', () => ({ addError: vi.fn(), normalizeString: (value: string): string => value }));
 vi.mock('../utils/storage', () => ({ getStorageItem: vi.fn().mockResolvedValue(undefined), setStorageItem: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('./wishlist', () => ({ getWishlist: vi.fn() }));
-vi.mock('./map', () => ({ getMap: vi.fn() }));
+vi.mock('./map', () => ({ getMap: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('../ui/cell-details', () => ({ renderCellDetails: vi.fn() }));
 
 const fetcherMock = fetcher as unknown as ReturnType<typeof vi.fn>;
 const setStorageItemMock = setStorageItem as unknown as ReturnType<typeof vi.fn>;
@@ -77,6 +79,15 @@ describe('updateExternalTools', () => {
         const status_call: unknown[] | undefined = fetcherMock.mock.calls.find((call: unknown[]): boolean => String(call[0]).includes('/externaltools/update/status'));
         expect(start_call?.[2]).toEqual({ wait_for_token: true });
         expect(status_call?.[2]).toEqual({ wait_for_token: true });
+    });
+
+    it('redessine le bloc « Informations complémentaires » une fois la carte rechargée', async () => {
+        fetcherMock.mockResolvedValue(jsonResponse(200, { jobId: 'job-1', isRunning: false, tools: [{ tool: 'myHordesOptimizer', status: 'success', errors: [] }] }));
+
+        await updateExternalTools();
+        await Promise.resolve();
+
+        expect(renderCellDetails).toHaveBeenCalled();
     });
 
     /**
@@ -190,6 +201,75 @@ describe('updateExternalTools — coffre', () => {
         await updateExternalTools();
 
         expect(sentChestContents()).toEqual([{ id: 42, isBroken: false, count: 1 }]);
+    });
+});
+
+describe('updateExternalTools — zones d\'âmes', () => {
+    const grid: string = '<div class="zone-grid"><div class="zone" style="grid-column-start: 8; grid-row-start: 3"><div class="soul-area"></div></div></div>';
+    const empty_grid: string = '<div class="zone-grid"><div class="zone" style="grid-column-start: 8; grid-row-start: 3"></div></div>';
+
+    function sentSouls(): unknown {
+        const request: RequestInit = fetcherMock.mock.calls[0][1];
+        return JSON.parse(request.body as string).souls;
+    }
+
+    beforeEach(() => {
+        window.history.pushState({}, '', '/jx/town/door');
+        state.mh_user = { id: 1, userName: 'Hélène', jobDetails: { uid: 'shaman' }, townDetails: { townId: 42, townX: 7, townY: 6 } };
+        state.mho_parameters = { update_mho: true, update_mho_souls: true };
+        fetcherMock.mockResolvedValue(jsonResponse(200, { jobId: 'job-1', isRunning: false, tools: [] }));
+        document.body.innerHTML = grid;
+    });
+
+    afterEach(() => {
+        window.history.pushState({}, '', '/');
+    });
+
+    it('envoie les ancres converties pour un chaman quand la grille est rendue', async () => {
+        await updateExternalTools();
+
+        expect(sentSouls()).toEqual([{ x: 0, y: 4 }]);
+    });
+
+    it('envoie une liste vide pour un chaman de métier quand la grille est rendue sans marqueur', async () => {
+        document.body.innerHTML = empty_grid;
+
+        await updateExternalTools();
+
+        expect(sentSouls()).toEqual([]);
+    });
+
+    it('n\'envoie rien pour un non-chaman', async () => {
+        state.mh_user = { id: 1, userName: 'Hélène', jobDetails: { uid: 'dig' }, townDetails: { townId: 42, townX: 7, townY: 6 } };
+        document.body.innerHTML = empty_grid;
+
+        await updateExternalTools();
+
+        expect(sentSouls()).toBeUndefined();
+    });
+
+    it('n\'envoie rien hors de la page des portes', async () => {
+        window.history.pushState({}, '', '/jx/town/house/dash');
+
+        await updateExternalTools();
+
+        expect(sentSouls()).toBeUndefined();
+    });
+
+    it('n\'envoie rien tant que la grille de la carte n\'est pas rendue (sinon toutes les zones seraient effacées)', async () => {
+        document.body.innerHTML = '<div id="door_opener"></div>';
+
+        await updateExternalTools();
+
+        expect(sentSouls()).toBeUndefined();
+    });
+
+    it('n\'envoie rien si les coordonnées de la ville ne sont pas des nombres', async () => {
+        state.mh_user = { id: 1, userName: 'Hélène', jobDetails: { uid: 'shaman' } };
+
+        await updateExternalTools();
+
+        expect(sentSouls()).toBeUndefined();
     });
 });
 
@@ -500,6 +580,16 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
             expect(sentData().map.cell.objects).toHaveLength(1);
         });
 
+        it('n\'envoie pas le sol à MHO si un objet n\'est pas reconnu', async () => {
+            vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            const unknown_floor: string = cell_dom.replace('</ul>', '<li class="item"><img src="https://cdn.example/build/images/item/unknown.abc123.png"></li></ul>');
+            setUp('none', unknown_floor, { update_mho: true, update_mho_devastated: true }, true);
+
+            await updateExternalTools();
+
+            expect(sentData().map.cell.objects).toBeUndefined();
+        });
+
         it('réunit zombies tués et marqueurs de métiers dans la même case', async () => {
             setUp('dig', cell_dom + '<div class="scavenger-sense scavenger-sense-north scavenger-sense-0"></div>', { update_gh: true, update_gh_killed_zombies: true, update_gh_job_markers: true });
 
@@ -507,5 +597,24 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
 
             expect(sentData().map.gestHordesCell).toEqual({ x: 2, y: -1, deadZombies: 2, scavNextCells: { north: true } });
         });
+    });
+});
+
+describe('updateExternalTools — états', () => {
+    beforeEach(() => {
+        fetcherMock.mockResolvedValue(jsonResponse(200, { jobId: 'job-1', isRunning: false, tools: [] }));
+        // Jeton de la veille : jour 4 ; l'horloge de la page affiche le jour 5
+        state.mh_user = { id: 1, userName: 'Hélène', jobDetails: { uid: 'basic' }, townDetails: { townId: 42, day: 4 } } as any;
+        state.mho_parameters = { update_mho: true, update_mho_status: true } as any;
+        document.body.innerHTML = '<div class="game-clock" data-town-id="42"><span class="day-number">Jour 5</span></div>'
+            + '<ul class="rucksack_status_union"><li class="status"><img src="/build/images/status/status_good_smell.1a2b3c.gif"></li></ul>';
+    });
+
+    it('envoie le jour affiché par la page avec les états, pour en déduire le bain', async () => {
+        await updateExternalTools();
+
+        const body: { status?: { day?: number; values: string[] } } = JSON.parse(fetcherMock.mock.calls[0][1].body as string);
+        expect(body.status?.values).toEqual(['good_smell']);
+        expect(body.status?.day).toBe(5);
     });
 });

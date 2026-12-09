@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest';
 
 import type { ApiCitizen } from '../types';
 import type { ApiBuildingPlan, PlanContent, PlanStep, PlanTask, TownBuildingState } from '../types/building-plan';
-import { effectivePlan, programItems, SLAVERY_UID, stepDone, stepMode, taskCheckKey, taskLocked, taskStatus, taskUpgrade, withTaskIds } from './my-program';
+import {
+    effectivePlan,
+    keepHighestHomeWork,
+    programItems,
+    SLAVERY_UID,
+    stepDone,
+    stepMode,
+    taskCheckKey,
+    taskLocked,
+    taskStatus,
+    taskUpgrade,
+    withTaskIds
+} from './my-program';
 
 const plan = (day: number, isEffective: boolean, id: number = 0): ApiBuildingPlan =>
     ({ id, day, isEffective, content: {} as PlanContent });
@@ -45,6 +57,57 @@ describe('programItems', () => {
             { kind: 'instruction', text: 'Ok' }
         ]);
     });
+    it('consigne globale : à sa place, bannis sans bureau compris, note rognée', () => {
+        const task: PlanTask = { id: 'g1', kind: 'free', label: 'Porter', pa: 0 };
+        const pools: PlanContent = {
+            ...content,
+            programs: {
+                regular: [build('finish'), { kind: 'task', task, note: ' n ' }],
+                banned: [{ kind: 'task', task, note: null }, build('finish')]
+            }
+        };
+        expect(programItems(pools, false, false)).toEqual([{ kind: 'step', step: build('finish') }, { kind: 'task', task, note: 'n' }]);
+        expect(programItems(pools, true, false)).toEqual([{ kind: 'task', task, note: null }]);
+    });
+    it('réparation d objets globale : consigne texte de la poche, note comprise', () => {
+        const task: PlanTask = { id: 'r', kind: 'repair', count: 4, kit: 'green', pa: 0 };
+        const pools: PlanContent = { ...content, programs: { regular: [{ kind: 'task', task, note: ' kits ' }], banned: [] } };
+        expect(programItems(pools, false, false)).toEqual([{ kind: 'instruction', text: 'Repair items ×4 — kits' }]);
+    });
+    it('consigne globale de maison : niveau et PA figés pour moi, ceux de la consigne sinon', () => {
+        const task: PlanTask = { id: 'h1', kind: 'home', level: null, pa: 0 };
+        const pools: PlanContent = { ...content, programs: { regular: [{ kind: 'task', task, frozen: { '7': { level: 3, pa: 4 } } }], banned: [] } };
+        expect(programItems(pools, false, false, 7)).toEqual([{ kind: 'task', task: { ...task, level: 3, pa: 4 }, note: null }]);
+        expect(programItems(pools, false, false, 8)).toEqual([{ kind: 'task', task, note: null }]);
+    });
+    it('consigne globale avec « PA comptés » : aucun PA pour moi, comme sur le site', () => {
+        const task: PlanTask = { id: 'h1', kind: 'home', level: null, pa: 0 };
+        const pools: PlanContent = { ...content, programs: { regular: [{ kind: 'task', task, budgetPa: 10, frozen: { '7': { level: 3, pa: 4 } } }], banned: [] } };
+        expect(programItems(pools, false, false, 7)).toEqual([{ kind: 'task', task: { ...task, level: 3, pa: 0 }, note: null }]);
+    });
+    it('consigne globale d\'action : PA et utilisations figés pour moi, omise si figée omise, brute sans entrée', () => {
+        const task: PlanTask = { id: 'a1', kind: 'action', ref: 'home_scavenge', count: null, pa: 0 };
+        const pools: PlanContent = { ...content, programs: { regular: [{ kind: 'task', task, frozen: { '7': { count: 3, pa: 3 }, '8': { level: 0, pa: 0, omitted: true } } }], banned: [] } };
+        expect(programItems(pools, false, false, 7)).toEqual([{ kind: 'task', task: { ...task, count: 3, pa: 3 }, note: null }]);
+        expect(programItems(pools, false, false, 8)).toEqual([]);
+        expect(programItems(pools, false, false, 9)).toEqual([{ kind: 'task', task, note: null }]);
+    });
+    it('consigne globale de maison figée omise : absente', () => {
+        const task: PlanTask = { id: 'h1', kind: 'home', level: null, pa: 0 };
+        const pools: PlanContent = { ...content, programs: { regular: [{ kind: 'task', task, frozen: { '7': { pa: 0, omitted: true } } }], banned: [] } };
+        expect(programItems(pools, false, false, 7)).toEqual([]);
+    });
+    it('Fouiller les déchets : omise hors chaos pour un non-banni en jeu (gel ou non), gardée en chaos et chez les bannis en jeu', () => {
+        const task: PlanTask = { id: 't1', kind: 'action', ref: 'trash', pa: 0 };
+        const item: PlanContent['programs']['regular'][number] = { kind: 'task', task, frozen: { '7': { count: 4, pa: 4 } } };
+        const pools: PlanContent = { ...content, programs: { regular: [item], banned: [item] } };
+        expect(programItems(pools, false, false, 7)).toEqual([]);
+        expect(programItems(pools, false, false, 9)).toEqual([]);
+        expect(programItems(pools, false, false, 7, true)).toEqual([{ kind: 'task', task: { ...task, count: 4, pa: 4 }, note: null }]);
+        expect(programItems(pools, true, false, 7, false, true)).toEqual([{ kind: 'task', task: { ...task, count: 4, pa: 4 }, note: null }]);
+        expect(programItems(pools, false, false, 7, false, true)).toEqual([{ kind: 'task', task: { ...task, count: 4, pa: 4 }, note: null }]);
+        expect(programItems(pools, true, false, 7)).toEqual([]);
+    });
     it('expose SLAVERY_UID', () => {
         expect(SLAVERY_UID).toBe('small_slave_#00');
     });
@@ -84,8 +147,30 @@ describe('stepDone', () => {
     });
 });
 
+describe('keepHighestHomeWork', () => {
+    it('par élément de maison, seule la consigne au niveau visé le plus haut garde ses PA (la première à égalité)', () => {
+        const tasks: PlanTask[] = [
+            { id: 'own', kind: 'home', level: 5, pa: 120 },
+            { id: 'g1', kind: 'home', level: 3, pa: 30 },
+            { id: 'r1', kind: 'homeUpgrade', ref: 'restLevel', level: 2, pa: 9 },
+            { id: 'r2', kind: 'homeUpgrade', ref: 'restLevel', level: 2, pa: 9 },
+            { id: 'a', kind: 'action', ref: 'trash', pa: 1 }
+        ];
+        expect(keepHighestHomeWork(tasks).map((t: PlanTask): number => t.pa)).toEqual([120, 0, 9, 0, 1]);
+        expect(tasks[1].pa).toBe(30);
+    });
+});
+
 describe('taskStatus', () => {
     const task = (t: Partial<PlanTask>): PlanTask => ({ kind: 'free', pa: 0, ...t });
+    it('consigne globale figée : « fait » selon le niveau figé, comme sur le site', () => {
+        const item: PlanContent['programs']['regular'][number] = { kind: 'task', task: { id: 'r', kind: 'homeUpgrade', ref: 'restLevel', level: null, pa: 0 }, frozen: { '7': { level: 2, pa: 9 } } };
+        const pools: PlanContent = { eveningVoteBuildingId: null, citizens: [], instructions: null, programs: { regular: [item], banned: [] } };
+        const [frozen] = programItems(pools, false, false, 7);
+        const t: PlanTask = frozen.kind === 'task' ? frozen.task : task({});
+        expect(taskStatus(t, citizen({ home: { content: { restLevel: 2 } } }), 10)).toEqual({ done: true, source: 'data' });
+        expect(taskStatus(t, citizen({ home: { content: { restLevel: 1 } } }), 10).done).toBe(false);
+    });
     it('action : action quotidienne du jour', () => {
         const c: ApiCitizen = citizen({ dailyActions: [{ day: 10, actionKey: 'trash' }] });
         expect(taskStatus(task({ kind: 'action', ref: 'trash' }), c, 10)).toEqual({ done: true, source: 'data' });
@@ -105,6 +190,14 @@ describe('taskStatus', () => {
         const t: PlanTask = task({ kind: 'home', level: 3 });
         expect(taskStatus(t, citizen({ home: { content: { houseLevel: 3 } } }), 10)).toEqual({ done: true, source: 'data' });
         expect(taskStatus(t, citizen({ home: { content: { houseLevel: 2 } } }), 10).done).toBe(false);
+    });
+    it('maison ou amélioration sans niveau visé : coche task_<id>, jamais le niveau de la maison', () => {
+        const checked: ApiCitizen = citizen({ dailyActions: [{ day: 10, actionKey: 'task_h' }], home: { content: { kitchenLevel: 4, houseLevel: 4 } } });
+        const unchecked: ApiCitizen = citizen({ dailyActions: [], home: { content: { kitchenLevel: 4, houseLevel: 4 } } });
+        for (const t of [task({ id: 'h', kind: 'homeUpgrade', ref: 'kitchenLevel', level: null }), task({ id: 'h', kind: 'home', level: null })]) {
+            expect(taskStatus(t, unchecked, 10)).toEqual({ done: false, source: null });
+            expect(taskStatus(t, checked, 10)).toEqual({ done: true, source: 'check' });
+        }
     });
     it('consigne libre : coche task_<id>', () => {
         const c: ApiCitizen = citizen({ dailyActions: [{ day: 10, actionKey: 'task_ab' }] });

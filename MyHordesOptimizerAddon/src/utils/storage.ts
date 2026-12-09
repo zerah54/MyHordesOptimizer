@@ -35,6 +35,23 @@ export function getStorageItem(key: string): Promise<any> {
 }
 
 /**
+ * Écoute les changements d'une valeur persistée, y compris ceux faits depuis un autre onglet ou une autre fenêtre.
+ * @param {string} key    La clé à écouter
+ * @param {(value: unknown) => void} listener    Appelé avec la nouvelle valeur
+ */
+export function onStorageItemChange(key: string, listener: (value: unknown) => void): void {
+    if (typeof GM_addValueChangeListener === 'function') {
+        GM_addValueChangeListener(key, (_name: string, _old_value: unknown, new_value: unknown): void => listener(new_value));
+        return;
+    }
+    const storage: any = typeof browser !== 'undefined' ? browser?.storage : typeof chrome !== 'undefined' ? chrome?.storage : undefined;
+    // ponytail: Greasemonkey 4 n'a pas d'écoute, seul le retour sur l'onglet rafraîchit alors
+    storage?.onChanged?.addListener((changes: Record<string, { newValue?: unknown }>, area: string): void => {
+        if (area === 'local' && key in changes) listener(changes[key].newValue);
+    });
+}
+
+/**
  * Écrit une valeur persistée, en essayant successivement le gestionnaire de userscript
  * puis les API d'extension.
  * @param {string} key    La clé à écrire

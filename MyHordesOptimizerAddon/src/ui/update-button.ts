@@ -17,6 +17,7 @@ import { state } from '../state';
 import { cancelWaitForElement, waitForElement } from '../utils/dom-wait';
 import { getI18N } from '../utils/i18n';
 import { pageIsAmelio, pageIsDoors, pageIsHouse } from '../utils/page';
+import { isShaman } from '../utils/soul-areas';
 import { setStorageItem } from '../utils/storage';
 import { isDayDigLogComplete } from '../utils/successful-digs-page';
 import { getScriptInfo } from '../utils/version';
@@ -104,7 +105,7 @@ export function createUpdateExternalToolsButton() {
             update_external_tools_btn.parentElement.remove();
         }
     } else {
-        if (external_display_zone || (chest && pageIsHouse()) || (amelios && pageIsAmelio()) || (map_actions && pageIsDoors() && state.mho_parameters.update_mho && state.mho_parameters.update_mho_souls)) {
+        if (external_display_zone || (chest && pageIsHouse()) || (amelios && pageIsAmelio()) || (map_actions && pageIsDoors() && state.mho_parameters.update_mho && state.mho_parameters.update_mho_souls && isShaman(state.mh_user?.jobDetails?.uid, document))) {
             if (!update_external_tools_btn) {
                 if (window.innerWidth < 480 && compact_actions_zone) {
                     const el = external_display_zone ?? chest?.parentElement ?? amelios ?? map_actions;

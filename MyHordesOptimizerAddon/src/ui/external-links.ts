@@ -147,7 +147,10 @@ export function addExternalLinksToTowns(): void {
     if (mho_block) return;
 
     const town_key: number | null = getViewTownKey(view_town, document.URL, areTownKeysMigrated());
-    if (town_key === null) return;
+    const game_town_id: string | null = isImportedTownPage(view_town)
+        ? /\/town\/(\d+)/.exec(document.URL)?.[1] ?? null
+        : view_town.getAttribute('data-town-id');
+    if (!game_town_id) return;
 
     mho_block = document.createElement('div');
     mho_block.id = mho_town_external_links_id;
@@ -178,7 +181,7 @@ export function addExternalLinksToTowns(): void {
     mho_btns_block.style.justifyContent = 'space-between';
     mho_btns_block.style.alignItems = 'center';
 
-    createExternalLinksButtons(town_key, isImportedTownPage(view_town)).forEach((link: HTMLButtonElement): void => {
+    createExternalLinksButtons(game_town_id, town_key).forEach((link: HTMLButtonElement): void => {
         mho_btns_block.appendChild(link);
     });
 }
@@ -186,15 +189,18 @@ export function addExternalLinksToTowns(): void {
 interface ExternalToolLinkDefinition {
     readonly icon_src: string;
     readonly label: string;
-    /** @param imported Ville importée : MHO la désigne par l'opposé de son id de classement */
-    readonly build_url: (town_id: string, imported: boolean) => string;
+    /** Vrai si le lien exige la clé MHO de la ville */
+    readonly needs_town_key: boolean;
+    /** @param town_key Clé MHO de la ville (négative si importée) ; @param town_id Id de la ville dans le jeu */
+    readonly build_url: (town_key: string, town_id: string) => string;
 }
 
 const external_tool_links: readonly ExternalToolLinkDefinition[] = [
     {
         icon_src: mh_optimizer_icon_16x16,
         label: 'MyHordes\nOptimizer',
-        build_url: (town_id: string, imported: boolean): string => `${mh_optimizer_site_url}/town/${imported ? '-' : ''}${town_id}`,
+        needs_town_key: true,
+        build_url: (town_key: string): string => `${mh_optimizer_site_url}/town/${town_key}`,
     },
     // {
     //     icon_src: `${repo_img_url}external-tools/bbh.gif`,
@@ -204,26 +210,28 @@ const external_tool_links: readonly ExternalToolLinkDefinition[] = [
     {
         icon_src: `${repo_img_url}external-tools/gh.gif`,
         label: 'Gest\'\nHordes',
+        needs_town_key: false,
         build_url: (town_id: string): string => `${gest_hordes_url}/carte/${town_id}`,
     },
     {
         icon_src: `${repo_img_url}external-tools/fata.gif`,
         label: 'Fata\nMorgana',
+        needs_town_key: false,
         build_url: (town_id: string): string => `${fata_morgana_url}/spy/town/${town_id}`,
     },
 ];
 
-/** Boutons des outils externes */
-function createExternalLinksButtons(town_key: string | number, imported: boolean): HTMLButtonElement[] {
-    const town_id: string = String(town_key);
+/** Boutons des outils externes pour l'id du jeu d'une ville ; sans clé MHO (`null`), le lien MHO est omis */
+function createExternalLinksButtons(town_id: string, town_key: number | null): HTMLButtonElement[] {
     return external_tool_links
+        .filter((tool_link: ExternalToolLinkDefinition): boolean => town_key !== null || !tool_link.needs_town_key)
         .map((tool_link: ExternalToolLinkDefinition): HTMLButtonElement => {
             const link: HTMLButtonElement = document.createElement('button');
             link.classList.add('small');
             link.style.display = 'flex';
             link.style.alignItems = 'center';
             link.style.gap = '0.5em';
-            link.onclick = (): Window | null => window.open(tool_link.build_url(town_id, imported), '_blank');
+            link.onclick = (): Window | null => window.open(tool_link.build_url(String(town_key), town_id), '_blank');
 
             const img: HTMLImageElement = document.createElement('img');
             img.src = tool_link.icon_src;
@@ -295,7 +303,7 @@ export function addExternalLinksColumnToWelcomeTowns(): void {
 
         const panel: HTMLDivElement = document.createElement('div');
         panel.classList.add(mho_welcome_link_panel_class);
-        createExternalLinksButtons(town_id, false).forEach((link: HTMLButtonElement): void => {
+        createExternalLinksButtons(town_id, +town_id).forEach((link: HTMLButtonElement): void => {
             panel.appendChild(link);
         });
         link_cell.appendChild(panel);

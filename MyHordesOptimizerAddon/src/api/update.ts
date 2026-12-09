@@ -1,16 +1,19 @@
 import { hordes_img_url, lang, mho_sent_digs_key, mho_token_key } from '../config/constants';
 import { state } from '../state';
 import type { ApiToken } from '../types';
+import { renderCellDetails } from '../ui/cell-details';
 import { reportHomeDailyActions } from '../utils/daily-action-detection';
 import type { ScavNextCells, ScoutNextCells } from '../utils/desert-radars';
 import { getScavNextCells, getScoutNextCells } from '../utils/desert-radars';
 import { detectEquippedShoes } from '../utils/equipped-shoes';
 import { fetcher } from '../utils/fetch';
-import { countInventoryObjects, resolveInventoryObjects } from '../utils/item-lookup';
+import { countInventoryObjects, readFloorObjects, resolveInventoryObjects } from '../utils/item-lookup';
 import { fixMhCompiledImg } from '../utils/misc';
 import { addError } from '../utils/notifications';
 import { getCurrentTownDay, pageIsAmelio, pageIsDesert, pageIsDoors, pageIsHouse } from '../utils/page';
 import { getCurrentPosition } from '../utils/position';
+import type { SoulAnchor } from '../utils/soul-areas';
+import { isShaman, readSoulAnchors } from '../utils/soul-areas';
 import { getStorageItem, setStorageItem } from '../utils/storage';
 import type { DigEstimate, SentDigsMemory, SuccessfulDigValue } from '../utils/successful-digs';
 import { isSentDigsMemory, mergeWithSentDigs } from '../utils/successful-digs';
@@ -133,28 +136,29 @@ export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJob
                 data.map.toolsToUpdate.isFataMorgana = 'cell';
             }
 
-            const objects = resolveInventoryObjects(Array.from(document.querySelector('.inventory.desert')?.querySelectorAll('li.item') || []));
+            const floor_inventory: Element | null = document.querySelector('.inventory.desert');
+            const objects = resolveInventoryObjects(Array.from(floor_inventory?.querySelectorAll('li.item') || []));
 
             const content = {
                 x: +position[0],
                 y: +position[1],
                 zombies: +document.querySelectorAll('.actor.zombie').length,
                 zoneEmpty: !!document.querySelector('#mgd-zone-note'),
-                objects: countInventoryObjects(objects),
+                objects: readFloorObjects(floor_inventory),
                 citizenId: citizen_list.map((citizen) => citizen.id)
             };
             if (devastated_in_cell) {
                 if (data.map.cell) {
                     data.map.cell.zombies = content.zombies;
                     data.map.cell.zoneEmpty = content.zoneEmpty;
-                    data.map.cell.objects = content.objects || [];
+                    data.map.cell.objects = content.objects;
                     data.map.cell.citizenId = content.citizenId;
                 } else {
                     data.map.cell = content;
                 }
             }
             if (devastated_for_gh) {
-                addToGestHordesCell(data, position, { zombies: content.zombies, zoneEmpty: content.zoneEmpty, objects: content.objects });
+                addToGestHordesCell(data, position, { zombies: content.zombies, zoneEmpty: content.zoneEmpty, objects: countInventoryObjects(objects) });
             }
         }
 
@@ -343,18 +347,17 @@ export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJob
             data.chest.contents = countInventoryObjects(chest_elements);
         }
 
-        // Mise à jour des positions des âmes en tant que chaman
-        // TODO récupérer l'info "isChaman" et n'envoyer ces informations que si on l'est
-        if (mho_parameters.update_mho && mho_parameters.update_mho_souls && pageIsDoors()) {
-            const soul_areas = Array.from(document.querySelectorAll('.soul-area') ?? []).map((soul_area) => {
-                return {
-                    x: soul_area.parentElement?.style?.gridRowStart,
-                    y: soul_area.parentElement?.style?.gridColumnStart
-                };
-            });
-            data.souls = soul_areas;
-            console.log('data.souls', data.souls);
-            console.log('user', mh_user);
+        // Zones d'âmes : seul le chaman les voit sur la page des portes
+        if (mho_parameters.update_mho && mho_parameters.update_mho_souls && pageIsDoors() && isShaman(mh_user.jobDetails?.uid, document)) {
+            const town_x: unknown = mh_user.townDetails?.townX;
+            const town_y: unknown = mh_user.townDetails?.townY;
+            if (typeof town_x === 'number' && typeof town_y === 'number') {
+                // null : carte pas encore rendue, un [] effacerait toutes les zones
+                const soul_anchors: SoulAnchor[] | null = readSoulAnchors(document, town_x, town_y);
+                if (soul_anchors !== null) {
+                    data.souls = soul_anchors;
+                }
+            }
         }
 
 
@@ -449,6 +452,7 @@ export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJob
         if ((mho_parameters.update_mho && mho_parameters.update_mho_status) || (mho_parameters.update_gh && mho_parameters.update_gh_status)) {
             data.status = {};
             data.status.values = [];
+            data.status.day = getCurrentTownDay() ?? mh_user.townDetails?.day;
             data.status.toolsToUpdate = {
                 isBigBrothHordes: false,
                 isFataMorgana: false,
@@ -552,7 +556,7 @@ async function followUpdateJob(initial_state: ExternalToolsUpdateJobState, on_pr
         }
         mho_refreshed = true;
         getWishlist();
-        getMap();
+        getMap().then(renderCellDetails).catch((): void => undefined);
     };
 
     const isMhoDone = (job_state: ExternalToolsUpdateJobState): boolean => {

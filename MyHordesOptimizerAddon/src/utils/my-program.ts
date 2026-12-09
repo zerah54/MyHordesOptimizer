@@ -2,7 +2,7 @@ import { DAILY_ACTION_LABELS } from '../data/daily-action-labels';
 import { HOME_UPGRADES, HOUSE_LEVEL_KEY, HOUSE_LEVEL_LABELS } from '../data/home-labels';
 import { expedition_texts, program_texts } from '../i18n/texts';
 import type { ApiCitizen, I18nLabel } from '../types';
-import type { ApiBuildingPlan, PlanContent, PlanStep, PlanStepMode, PlanTask, TownBuildingState } from '../types/building-plan';
+import type { ApiBuildingPlan, PlanContent, PlanFrozenTarget, PlanPoolTask, PlanStep, PlanStepMode, PlanTask, TownBuildingState } from '../types/building-plan';
 import { getI18N } from './i18n';
 
 /** Uid du Bureau des esclavagistes. */
@@ -11,7 +11,7 @@ export const SLAVERY_UID: string = 'small_slave_#00';
 /** Préfixe des coches propres à une consigne, rangées avec les actions quotidiennes. */
 const TASK_CHECK_PREFIX: string = 'task_';
 
-export type ProgramItem = { kind: 'step'; step: PlanStep } | { kind: 'instruction'; text: string };
+export type ProgramItem = { kind: 'step'; step: PlanStep } | { kind: 'instruction'; text: string } | { kind: 'task'; task: PlanTask; note: string | null };
 
 /** État d'une consigne : faite ou non, et d'où vient le « fait » (donnée du citoyen ou coche de la consigne). */
 export interface TaskStatus {
@@ -29,14 +29,72 @@ export function effectivePlan(plans: readonly ApiBuildingPlan[], day: number): A
     return plans.find((plan: ApiBuildingPlan): boolean => plan.day === day && plan.isEffective) ?? null;
 }
 
+/** Clé de « Fouiller les déchets », interdite hors chaos aux non-bannis en jeu. */
+const TRASH_KEY: string = 'trash';
+
+/**
+ * Consigne globale vue par un citoyen, sans calcul : la copie figée pour lui s'il en a une (absente si figée omise), sinon la
+ * consigne brute. Fouiller les déchets hors chaos reste absente pour un non-banni en jeu (dépend du jour, jamais figée).
+ * @param {PlanPoolTask} item Consigne globale.
+ * @param {number | null} user_id Citoyen, nul = aucun gel appliqué.
+ * @param {boolean} shunned Citoyen banni en jeu.
+ * @param {boolean} chaos Ville en chaos.
+ * @returns {PlanTask | null} Consigne, nulle si omise pour ce citoyen.
+ */
+export function poolTaskFor(item: PlanPoolTask, user_id: number | null, shunned: boolean = false, chaos: boolean = false): PlanTask | null {
+    if (item.task.kind === 'action' && item.task.ref === TRASH_KEY && !shunned && !chaos) return null;
+    const target: PlanFrozenTarget | undefined = user_id === null || item.task.kind === 'free' ? undefined : item.frozen?.[String(user_id)];
+    if (target?.omitted === true) return null;
+    let task: PlanTask = item.task;
+    if (target !== undefined && item.task.kind === 'action') {
+        const { count: _raw, ...rest }: PlanTask = item.task;
+        task = typeof target.count === 'number' && target.count > 1 ? { ...rest, count: target.count, pa: target.pa } : { ...rest, pa: target.pa };
+    } else if (target !== undefined) {
+        task = { ...item.task, level: target.level, pa: target.pa };
+    }
+    return item.budgetPa === null || item.budgetPa === undefined ? task : { ...task, pa: 0 };
+}
+
+/**
+ * Élément de maison visé par une consigne.
+ * @param {PlanTask} task Consigne.
+ * @returns {string | null | undefined} Nul pour l'habitation, clé de l'amélioration, absent pour une autre consigne.
+ */
+function homeKeyOf(task: PlanTask): string | null | undefined {
+    if (task.kind === 'home') return null;
+    return task.kind === 'homeUpgrade' && typeof task.ref === 'string' ? task.ref : undefined;
+}
+
+/**
+ * Règle du site (`keepHighestHomeWork`) : pour l'habitation et chaque amélioration, seule la consigne au niveau visé le plus haut
+ * (la première à égalité) garde ses PA, consignes propres puis globales.
+ * @param {readonly PlanTask[]} tasks Consignes d'un citoyen, propres puis globales dans l'ordre du programme.
+ * @returns {PlanTask[]} Consignes, copiées quand leurs PA passent à 0.
+ */
+export function keepHighestHomeWork(tasks: readonly PlanTask[]): PlanTask[] {
+    const best: Map<string | null, number> = new Map<string | null, number>();
+    tasks.forEach((task: PlanTask, index: number): void => {
+        const key: string | null | undefined = homeKeyOf(task);
+        const kept: number | undefined = key === undefined ? undefined : best.get(key);
+        if (key !== undefined && (kept === undefined || (task.level ?? 0) > (tasks[kept].level ?? 0))) best.set(key, index);
+    });
+    return tasks.map((task: PlanTask, index: number): PlanTask => {
+        const key: string | null | undefined = homeKeyOf(task);
+        return key === undefined || best.get(key) === index || task.pa === 0 ? task : { ...task, pa: 0 };
+    });
+}
+
 /**
  * Éléments du programme d'un citoyen.
  * @param {PlanContent} content Contenu du plan.
- * @param {boolean} banned Citoyen banni.
+ * @param {boolean} banned Citoyen dans la poche des bannis (programme suivi).
  * @param {boolean} slavery_built Bureau des esclavagistes construit.
+ * @param {number | null} user_id Citoyen, pour les copies figées des consignes globales.
+ * @param {boolean} chaos Ville en chaos (Fouiller les déchets permise à tous).
+ * @param {boolean} shunned Citoyen banni en jeu (Fouiller les déchets permise hors chaos).
  * @returns {ProgramItem[]} Étapes et consignes texte, dans l'ordre.
  */
-export function programItems(content: PlanContent, banned: boolean, slavery_built: boolean): ProgramItem[] {
+export function programItems(content: PlanContent, banned: boolean, slavery_built: boolean, user_id: number | null = null, chaos: boolean = false, shunned: boolean = false): ProgramItem[] {
     const items: ProgramItem[] = [];
     for (const item of banned ? content.programs.banned : content.programs.regular) {
         if (item.kind === 'instruction') {
@@ -44,6 +102,13 @@ export function programItems(content: PlanContent, banned: boolean, slavery_buil
             if (text !== '') {
                 items.push({ kind: 'instruction', text });
             }
+        } else if (item.kind === 'task' && item.task.kind === 'repair') {
+            const label: string = programText('repair_items').replace('{count}', String(item.task.count ?? 0));
+            const note: string = item.note?.trim() ?? '';
+            items.push({ kind: 'instruction', text: note === '' ? label : `${label} — ${note}` });
+        } else if (item.kind === 'task') {
+            const task: PlanTask | null = poolTaskFor(item, user_id, shunned, chaos);
+            if (task !== null) items.push({ kind: 'task', task, note: item.note?.trim() || null });
         } else if (!banned || slavery_built || item.kind === 'repair') {
             items.push({ kind: 'step', step: item });
         }
@@ -156,8 +221,8 @@ export function taskStatus(task: PlanTask, citizen: ApiCitizen, day: number): Ta
         return hasDailyAction(citizen, day, task.ref ?? '') ? { done: true, source: 'data' } : { done: false, source: null };
     }
     const upgrade: string | undefined = taskUpgrade(task);
-    if (upgrade !== undefined) {
-        return homeLevelOf(citizen, upgrade) >= (task.level ?? 1) ? { done: true, source: 'data' } : { done: false, source: null };
+    if (upgrade !== undefined && typeof task.level === 'number') {
+        return homeLevelOf(citizen, upgrade) >= task.level ? { done: true, source: 'data' } : { done: false, source: null };
     }
     if (task.kind === 'home' && typeof task.level === 'number' && homeLevelOf(citizen, HOUSE_LEVEL_KEY) >= task.level) {
         return { done: true, source: 'data' };
@@ -222,11 +287,11 @@ export function stepLabel(step: PlanStep, label: string, max_life: number): stri
 /**
  * Libellé d'une consigne, sans coût.
  * @param {PlanTask} task Consigne.
- * @returns {string} Texte affichable, « — » s'il est vide.
+ * @returns {string} Texte affichable, « — » s'il est vide ; habitation sans niveau = niveau suivant de chacun.
  */
 export function taskLabel(task: PlanTask): string {
     if (task.kind === 'home') {
-        return typeof task.level === 'number' ? (t(HOUSE_LEVEL_LABELS[task.level]) || `#${task.level}`) : '—';
+        return typeof task.level === 'number' ? (t(HOUSE_LEVEL_LABELS[task.level]) || `#${task.level}`) : programText('home_next_level');
     }
     if (task.kind === 'action') {
         const label: string = t(DAILY_ACTION_LABELS[task.ref ?? '']) || (task.ref ?? '—');

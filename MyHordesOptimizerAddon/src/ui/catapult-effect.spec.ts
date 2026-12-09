@@ -81,6 +81,15 @@ describe('getCatapultEffectElement', () => {
         expect(el!.textContent).toContain(getI18N(catapult_effect_texts.radius_cross));
     });
 
+    it('regroupe zombies et kills dans un badge, le rayon dans une pastille', () => {
+        const effect: MhoCatapultEffect = { fate: 'Destroyed', killMin: 4, killMax: 10, radius: 'Cross' };
+        const el = getCatapultEffectElement(baseItem({ catapultEffect: effect }));
+
+        const kill_badge = el!.querySelector('img[src*="icons/small_zombie.gif"]')!.closest('.item');
+        expect(kill_badge!.textContent).toBe('4-10');
+        expect(el!.querySelector('.mho-pill')!.textContent).toBe(getI18N(catapult_effect_texts.radius_cross));
+    });
+
     it('affiche la répulsion en minutes sans icône zombie', () => {
         const effect: MhoCatapultEffect = { fate: 'Destroyed', repelSeconds: 300, radius: 'Cross' };
         const el = getCatapultEffectElement(baseItem({ catapultEffect: effect }));

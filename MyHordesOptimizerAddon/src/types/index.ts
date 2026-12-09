@@ -258,8 +258,15 @@ export interface MapZone {
     [key: string]: any;
 }
 
+/** Zones d'âmes de `GET Fetcher/map`, en coordonnées absolues. */
+export interface SoulZonesDTO {
+    zones: { x: number; y: number; cells: ApiMapPoint[] }[];
+    foundCells: ApiMapPoint[];
+}
+
 export interface ApiMap {
     townId?: number;
+    soulZones?: SoulZonesDTO | null;
     towns?: any[];
     zones?: MapZone[];
     cells?: any[];
@@ -301,6 +308,8 @@ export interface ApiExpeditionOrder {
     targetUserId?: number | null;
     /** Autre expédition du jour à attendre, à la place d'un citoyen */
     targetExpeditionId?: number | null;
+    /** Place d'expédition à attendre (`id` d'un `ApiExpeditionCitizen`), à la place d'un citoyen */
+    targetExpeditionCitizenId?: number | null;
     /** Nom de l'expédition à attendre ; `null` pour une expédition sans nom */
     targetExpeditionLabel?: string | null;
     /** Précision libre d'une consigne typée, en texte brut */

@@ -2,7 +2,7 @@ import { lang, repo_img_hordes_url } from '../config/constants';
 import { item_action_effects_texts as t } from '../i18n/texts';
 import type { I18nLabel, MhoActionOutcome, MhoChargeChance, MhoItem, MhoItemActionEffects, MhoItemSummary } from '../types';
 import { getI18N } from '../utils/i18n';
-import { createResultBadge } from './catapult-effect';
+import { createPill, createResultBadge } from './catapult-effect';
 
 /** Crée une ligne de section. */
 function createRow(): HTMLDivElement {
@@ -18,12 +18,16 @@ function addText(row: HTMLElement, value: string): void {
     row.appendChild(span);
 }
 
-/** Ajoute une icône brute (chemin relatif au dépôt d'images) à la ligne et la renvoie. */
-function addIcon(row: HTMLElement, img: string): HTMLImageElement {
+/** Crée une icône brute (chemin relatif au dépôt d'images). */
+function createIcon(img: string): HTMLImageElement {
     const icon: HTMLImageElement = document.createElement('img');
     icon.src = repo_img_hordes_url + img;
-    row.appendChild(icon);
     return icon;
+}
+
+/** Ajoute une icône brute à la ligne et la renvoie. */
+function addIcon(row: HTMLElement, img: string): HTMLImageElement {
+    return row.appendChild(createIcon(img));
 }
 
 /** Ajoute l'icône d'un objet dans un badge `.item`. */
@@ -52,25 +56,28 @@ function actionLabel(effect: MhoItemActionEffects): string {
     return getI18N(t.action_purify);
 }
 
-/** Ajoute le détail d'une issue d'action. */
+/** Badge d'une issue d'action : icône, valeur éventuelle, puis probabilité si elle n'est pas certaine. */
 function addOutcome(row: HTMLElement, item: MhoItem, outcome: MhoActionOutcome): void {
+    let badge: HTMLSpanElement;
     if (outcome.kind === 'Produced' && outcome.item) {
-        addItemBadge(row, outcome.item);
-        addText(row, `×${outcome.quantity ?? 1}`);
+        badge = createResultBadge(outcome.item.img, getI18N(outcome.item.label) ?? '', false, false);
+        if ((outcome.quantity ?? 1) > 1) addText(badge, `×${outcome.quantity}`);
     } else if (outcome.kind === 'Kill') {
-        addIcon(row, 'icons/small_zombie.gif');
+        badge = createResultBadge('icons/small_zombie.gif', '', false, false);
         const kills: number[] = [outcome.killMin, outcome.killMax].filter((k: number | null | undefined): k is number => k !== null && k !== undefined);
-        if (outcome.killMin === null && outcome.killMax === null) addText(row, getI18N(t.outcome_all_zombies));
-        else if (kills.length > 0) addText(row, kills.length === 2 && kills[0] !== kills[1] ? `${kills[0]}–${kills[1]}` : String(kills[0]));
+        if (outcome.killMin === null && outcome.killMax === null) addText(badge, getI18N(t.outcome_all_zombies));
+        else if (kills.length > 0) addText(badge, kills.length === 2 && kills[0] !== kills[1] ? `${kills[0]}–${kills[1]}` : String(kills[0]));
     } else if (outcome.kind === 'Broken') {
-        row.appendChild(createResultBadge(item.imgBroken ?? item.img, getI18N(item.label) ?? '', true, false));
-        addText(row, getI18N(t.outcome_broken));
+        badge = createResultBadge(item.imgBroken ?? item.img, getI18N(t.outcome_broken), true, false);
     } else if (outcome.kind === 'Transformed' && outcome.item) {
-        addItemBadge(row, outcome.item);
+        badge = createResultBadge(outcome.item.img, getI18N(outcome.item.label) ?? '', false, false);
     } else if (outcome.kind === 'Consumed') {
-        addText(row, getI18N(t.outcome_consumed));
+        badge = createResultBadge(item.img, getI18N(t.outcome_consumed), false, true);
+    } else {
+        return;
     }
-    addText(row, formatPercent(outcome.probability));
+    if (outcome.probability < 1) addText(badge, formatPercent(outcome.probability));
+    row.appendChild(badge);
 }
 
 /** Retient les entrées applicables : variantes liées à un chantier départagées par `appliesToTown`, à défaut le chantier supposé non construit. */
@@ -122,9 +129,10 @@ function buildNightwatchSections(item: MhoItem, effects: MhoItemActionEffects[])
 function buildBagSections(item: MhoItem): HTMLDivElement[] {
     const sections: HTMLDivElement[] = [];
     if (item.bagCapacityBonus) {
-        const row: HTMLDivElement = createRow();
-        addText(row, getI18N(t.bag_slots).replace('$n$', String(item.bagCapacityBonus)));
-        sections.push(row);
+        const tag: HTMLDivElement = document.createElement('div');
+        tag.classList.add('item-tag', 'mho-item-tag', 'mho-item-tag-no-img');
+        tag.textContent = getI18N(t.bag_slots).replace('$n$', String(item.bagCapacityBonus));
+        sections.push(tag);
     }
     if (item.bagExclusiveGroup && item.bagExclusiveGroup.length > 1) {
         const row: HTMLDivElement = createRow();
@@ -142,12 +150,12 @@ function buildActionSections(item: MhoItem, effects: MhoItemActionEffects[]): HT
         const row: HTMLDivElement = createRow();
         addText(row, actionLabel(effect));
         if (effect.viaLoadedForm) {
-            addText(row, getI18N(t.loaded_form));
-            addItemBadge(row, effect.viaLoadedForm);
+            row.appendChild(createResultBadge(effect.viaLoadedForm.img, `${getI18N(t.loaded_form)} ${getI18N(effect.viaLoadedForm.label) ?? ''}`, false, false));
         }
-        effect.outcomes
-            .filter((o: MhoActionOutcome): boolean => !(effect.kind === 'Open' && o.kind === 'Consumed') && !(has_charges && effect.kind === 'Attack' && o.kind === 'Transformed'))
-            .forEach((o: MhoActionOutcome): void => addOutcome(row, item, o));
+        const outcomes: MhoActionOutcome[] = effect.outcomes
+            .filter((o: MhoActionOutcome): boolean => !(effect.kind === 'Open' && o.kind === 'Consumed') && !(has_charges && effect.kind === 'Attack' && o.kind === 'Transformed'));
+        if (outcomes.length > 0) addIcon(row, 'emotes/arrowright.gif');
+        outcomes.forEach((o: MhoActionOutcome): void => addOutcome(row, item, o));
         return row;
     });
 }
@@ -200,8 +208,12 @@ function buildDigSections(item: MhoItem): HTMLDivElement[] {
     const band: I18nLabel = (DIG_BANDS.find((candidate: { floor: number }): boolean => percent >= candidate.floor) ?? DIG_BANDS[DIG_BANDS.length - 1]).label;
     const { hits, out_of } = digFraction(percent);
     const figure: string = (hits === 1 ? getI18N(t.dig_one) : getI18N(t.dig_many).replace('$hits$', String(hits))).replace('$n$', String(out_of));
+    const depleted: string = not_praf > 0 ? '' : ` ${getI18N(t.dig_depleted)}`;
+    const pill: HTMLSpanElement = createPill(`${getI18N(band)} · ${hits}/${out_of}${depleted}`);
+    pill.title = `${getI18N(t.dig_frequency)} ${getI18N(band)}, ${figure}${depleted}`;
+    pill.prepend(createIcon('building/small_dig.gif'));
     const row: HTMLDivElement = createRow();
-    addText(row, `${getI18N(t.dig_frequency)} ${getI18N(band)}, ${figure}${not_praf > 0 ? '' : ` ${getI18N(t.dig_depleted)}`}`);
+    row.appendChild(pill);
     return [row];
 }
 

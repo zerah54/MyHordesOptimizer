@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { state } from '../state';
-import { countInventoryObjects, getItemFromImg, resolveInventoryObjects } from './item-lookup';
+import { countInventoryObjects, getItemFromImg, readFloorObjects, resolveInventoryObjects } from './item-lookup';
 
 const known_item = { id: 42, img: 'item/known.png', label: { fr: 'Objet connu' } } as any;
 
@@ -86,5 +86,43 @@ describe('countInventoryObjects', () => {
 
     it('rend une liste vide pour un sol vide', () => {
         expect(countInventoryObjects([])).toEqual([]);
+    });
+});
+
+describe('readFloorObjects', () => {
+    function floor(...srcs: string[]): HTMLElement {
+        const ul = document.createElement('ul');
+        ul.className = 'inventory desert';
+        for (const src of srcs) {
+            const li = document.createElement('li');
+            li.className = 'item';
+            const img = document.createElement('img');
+            img.src = src;
+            li.appendChild(img);
+            ul.appendChild(li);
+        }
+        return ul;
+    }
+
+    it('compte les objets du sol quand tous sont reconnus', () => {
+        const result = readFloorObjects(floor('https://cdn.example/build/images/item/known.abc123.png', 'https://cdn.example/build/images/item/known.abc123.png'));
+
+        expect(result).toEqual([{ id: 42, isBroken: false, count: 2 }]);
+    });
+
+    it('renvoie un sol vide connu quand l\'inventaire est vide', () => {
+        expect(readFloorObjects(floor())).toEqual([]);
+    });
+
+    it('ne renvoie rien si un objet du sol n\'est pas reconnu, pour ne pas dater un sol incomplet', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+        const result = readFloorObjects(floor('https://cdn.example/build/images/item/known.abc123.png', 'https://cdn.example/build/images/item/unknown.abc123.png'));
+
+        expect(result).toBeUndefined();
+    });
+
+    it('ne renvoie rien si l\'inventaire du sol est absent de la page', () => {
+        expect(readFloorObjects(null)).toBeUndefined();
     });
 });

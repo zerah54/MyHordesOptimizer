@@ -186,6 +186,33 @@ describe('createBuildingsTab — affichage', (): void => {
         expect(stepTexts(tab)).toEqual(['Réparer entièrement Atelier']);
     });
 
+    it('la case « banni » du plan l\'emporte sur l\'état du jeu', (): void => {
+        const programs: ApiBuildingPlan['content']['programs'] = {
+            banned: [{ buildingId: 3, kind: 'repair', mode: 'finish', targetRemaining: 0 }],
+            regular: [{ buildingId: 2, kind: 'build', mode: 'finish', targetRemaining: 0 }]
+        };
+
+        const soon_banned: HTMLElement = createBuildingsTab(dataOf({ plan: planOf({ citizens: [{ userId: ME_ID, tasks: [], banned: true }], programs }), slavery_built: false }), vi.fn());
+        expect(stepTexts(soon_banned)).toEqual(['Réparer entièrement Atelier']);
+
+        const kept: HTMLElement = createBuildingsTab(dataOf({ plan: planOf({ citizens: [{ userId: ME_ID, tasks: [], banned: false }], programs }), me: meOf({ isShunned: true }) }), vi.fn());
+        expect(stepTexts(kept)).toHaveLength(1);
+        expect(stepTexts(kept)).not.toContain('Réparer entièrement Atelier');
+    });
+
+    it('consigne globale : ligne cochable à sa place, note, sans PA à 0, coche partagée task_<id>', (): void => {
+        const task: PlanTask = { id: 'g1', kind: 'free', label: 'Porter de l\'eau', pa: 0 };
+        const plan: ApiBuildingPlan = planWith([], [{ buildingId: 2, kind: 'build', mode: 'finish', targetRemaining: 0 }, { kind: 'task', task, note: 'avant midi' }]);
+
+        const tab: HTMLElement = createBuildingsTab(dataOf({ plan }), vi.fn());
+        expect(stepTexts(tab)).toEqual(['Pompe à eau', 'Porter de l\'eau — avant midi']);
+        expect(checkboxes(tab)[0].checked).toBe(false);
+
+        const done: HTMLElement = createBuildingsTab(dataOf({ plan, me: meOf({ dailyActions: [{ day: DAY, actionKey: 'task_g1' }] }) }), vi.fn());
+        expect(checkboxes(done)[0].checked).toBe(true);
+        expect(done.querySelector('ol > li.done')).not.toBeNull();
+    });
+
     it('consigne relevée : cochée, repère « relevé en jeu » ; maison relevée non modifiable si la ville a une API externe', (): void => {
         const plan: ApiBuildingPlan = planWith([{ id: 'a', kind: 'action', ref: 'trash', pa: 1 }, { id: 'h', kind: 'home', level: 1, pa: 2 }]);
         const me: ApiCitizen = meOf({ dailyActions: [{ day: DAY, actionKey: 'trash' }], home: { content: { houseLevel: 2 } } });
@@ -201,6 +228,29 @@ describe('createBuildingsTab — affichage', (): void => {
 
         const editable: HTMLElement = createBuildingsTab(dataOf({ plan, me, house_editable: true }), vi.fn());
         expect(checkboxes(editable)[1].disabled).toBe(false);
+    });
+
+    it('consigne globale de maison « niveau suivant » : statut selon mon niveau figé, coche propre sans gel', async (): Promise<void> => {
+        const task: PlanTask = { id: 'g1', kind: 'home', level: null, pa: 0 };
+        const me: ApiCitizen = meOf({ home: { content: { houseLevel: 3 } } });
+        const frozen: ApiBuildingPlan = planWith([], [{ kind: 'task', task, frozen: { [String(ME_ID)]: { level: 3, pa: 4 } } }]);
+        const frozen_tab: HTMLElement = createBuildingsTab(dataOf({ plan: frozen, me }), vi.fn());
+        const [reached]: HTMLInputElement[] = checkboxes(frozen_tab);
+        expect(reached.checked).toBe(true);
+        expect(stepTexts(frozen_tab)[0]).toContain('(4PA)');
+        const zero: ApiBuildingPlan = planWith([], [{ kind: 'task', task, frozen: { [String(ME_ID)]: { level: 3, pa: 0 } } }]);
+        expect(stepTexts(createBuildingsTab(dataOf({ plan: zero, me }), vi.fn()))[0]).not.toContain('PA');
+
+        const open: ApiBuildingPlan = planWith([], [{ kind: 'task', task }]);
+        const tab: HTMLElement = mounted(dataOf({ plan: open, me, house_editable: true }), vi.fn());
+        expect(stepTexts(tab)).toEqual(['Améliorer sa maison (niveau suivant)']);
+        const [box]: HTMLInputElement[] = checkboxes(tab);
+        expect(box.checked).toBe(false);
+        box.click();
+        await flush();
+
+        expect(saveHomeField).not.toHaveBeenCalled();
+        expect(saveDailyAction).toHaveBeenCalledWith('task_g1', true);
     });
 
     it('consigne sans id non relevée : case désactivée', (): void => {
@@ -330,7 +380,7 @@ describe('toggleTask', (): void => {
     it('amélioration à un seul niveau : écrit un booléen', async (): Promise<void> => {
         getCitizens.mockResolvedValue({ citizens: [meOf({ home: { content: { hasAlarm: true } } })] });
 
-        await toggleTask({ id: 'al', kind: 'homeUpgrade', ref: 'hasAlarm', pa: 1 }, meOf(), false, false);
+        await toggleTask({ id: 'al', kind: 'homeUpgrade', ref: 'hasAlarm', level: 1, pa: 1 }, meOf(), false, false);
 
         expect(saveHomeField).toHaveBeenCalledWith('hasAlarm', false);
     });
@@ -342,6 +392,16 @@ describe('toggleTask', (): void => {
 
         expect(saveHomeField).toHaveBeenCalledWith('houseLevel', 3);
         expect(saveDailyAction).not.toHaveBeenCalled();
+    });
+
+    it('maison ou amélioration sans niveau visé : coche propre, sans relecture ni écriture de la maison', async (): Promise<void> => {
+        await toggleTask({ id: 'h', kind: 'home', level: null, pa: 0 }, meOf(), false, true);
+        await toggleTask({ id: 'k', kind: 'homeUpgrade', ref: 'kitchenLevel', level: null, pa: 0 }, meOf(), false, true);
+
+        expect(getCitizens).not.toHaveBeenCalled();
+        expect(saveHomeField).not.toHaveBeenCalled();
+        expect(saveDailyAction).toHaveBeenCalledWith('task_h', false);
+        expect(saveDailyAction).toHaveBeenCalledWith('task_k', false);
     });
 
     it('citoyen introuvable à la relecture : rejette sans rien écrire', async (): Promise<void> => {
@@ -367,6 +427,54 @@ describe('toggleTask', (): void => {
     });
 });
 
+describe('createBuildingsTab — consignes figées', (): void => {
+    it('règle du niveau le plus haut : ma consigne Bunker garde ses PA, la globale « niveau suivant » s\'affiche sans PA', (): void => {
+        const own: PlanTask = { id: 'own', kind: 'home', level: 5, pa: 120 };
+        const global: PlanItem = { kind: 'task', task: { id: 'g', kind: 'home', level: null, pa: 0 }, frozen: { [String(ME_ID)]: { level: 3, pa: 30 } } };
+        const tab: HTMLElement = createBuildingsTab(dataOf({ plan: planWith([own], [global]) }), vi.fn());
+
+        expect(tab.querySelector('ul > li')?.textContent).toContain('(120PA)');
+        expect(stepTexts(tab)[0]).not.toContain('PA');
+    });
+
+    it('consigne figée omise : ni affichée ni comptée', (): void => {
+        const global: PlanItem = { kind: 'task', task: { id: 'g', kind: 'action', ref: 'home_crows', pa: 0 }, frozen: { [String(ME_ID)]: { pa: 0, omitted: true } } };
+        const data: BuildingsTabData = dataOf({ plan: planWith([], [global]) });
+
+        expect(stepTexts(createBuildingsTab(data, vi.fn()))).toEqual([]);
+        expect(buildingsTabCount(data)).toBeNull();
+    });
+
+    it('Fouiller les déchets globale : affichée en chaos seulement', async (): Promise<void> => {
+        const global: PlanItem = { kind: 'task', task: { id: 'g', kind: 'action', ref: 'trash', pa: 0 }, frozen: { [String(ME_ID)]: { count: 4, pa: 4 } } };
+        const data: BuildingsTabData = dataOf({ plan: planWith([], [global]) });
+        const { state } = await import('../state');
+        expect(stepTexts(createBuildingsTab(data, vi.fn()))).toEqual([]);
+
+        state.mh_user = { townDetails: { isChaos: true } } as typeof state.mh_user;
+        try {
+            expect(stepTexts(createBuildingsTab(data, vi.fn())).length).toBe(1);
+            expect(buildingsTabCount(data)).toBe('0/1');
+        } finally {
+            state.mh_user = undefined;
+        }
+    });
+});
+
+describe('Fouiller les déchets selon le bannissement en jeu', (): void => {
+    const global: PlanItem = { kind: 'task', task: { id: 'g', kind: 'action', ref: 'trash', pa: 0 } };
+
+    it('placé dans la poche des bannis par le plan sans être banni en jeu : absente hors chaos', (): void => {
+        const plan: ApiBuildingPlan = planOf({ citizens: [{ userId: ME_ID, tasks: [], banned: true }], programs: { banned: [global], regular: [] } });
+        expect(stepTexts(createBuildingsTab(dataOf({ plan, me: meOf({ isShunned: false }) }), vi.fn()))).toEqual([]);
+    });
+
+    it('banni en jeu, laissé dans la poche normale par le plan : affichée', (): void => {
+        const plan: ApiBuildingPlan = planOf({ citizens: [{ userId: ME_ID, tasks: [], banned: false }], programs: { banned: [], regular: [global] } });
+        expect(stepTexts(createBuildingsTab(dataOf({ plan, me: meOf({ isShunned: true }) }), vi.fn())).length).toBe(1);
+    });
+});
+
 describe('buildingsTabCount', (): void => {
     it('1 faite sur 2 → « 1/2 » ; aucune consigne → null', (): void => {
         const plan: ApiBuildingPlan = planWith([{ id: 'a', kind: 'action', ref: 'trash', pa: 1 }, { id: 'f', kind: 'free', label: 'Porter de l\'eau', pa: 1 }]);
@@ -374,6 +482,9 @@ describe('buildingsTabCount', (): void => {
 
         expect(buildingsTabCount(dataOf({ plan, me }))).toBe('1/2');
         expect(buildingsTabCount(dataOf({ plan: planWith([]) }))).toBeNull();
+        const global: PlanItem = { kind: 'task', task: { id: 'g', kind: 'free', label: 'X', pa: 0 } };
+        expect(buildingsTabCount(dataOf({ plan: planWith([], [global]), me: meOf({ dailyActions: [{ day: DAY, actionKey: 'task_g' }] }) }))).toBe('1/1');
+        expect(buildingsTabCount(dataOf({ plan: planWith([{ id: 'a', kind: 'free', label: 'Y', pa: 1 }], [global]) }))).toBe('0/2');
         expect(buildingsTabCount(dataOf({ plan: null }))).toBeNull();
         expect(buildingsTabCount(dataOf({ plan, me: undefined }))).toBeNull();
     });

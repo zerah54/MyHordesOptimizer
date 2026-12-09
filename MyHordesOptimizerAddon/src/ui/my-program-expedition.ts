@@ -128,7 +128,7 @@ function cellLabel(entry: RouteCellOrders, cells: readonly GridPoint[]): string 
 }
 
 /** Contenu d'une partie : titre, tableau, tracé puis toutes ses consignes case par case. */
-function createPart(part: ApiExpeditionPart, citizens: readonly ApiCitizen[], user_id: number, town: GridPoint | null, names: ReadonlyMap<number, string>): HTMLDivElement {
+function createPart(part: ApiExpeditionPart, citizens: readonly ApiCitizen[], user_id: number, town: GridPoint | null, names: ReadonlyMap<number, string>, expedition_parts: readonly ApiExpeditionPart[]): HTMLDivElement {
     const container: HTMLDivElement = document.createElement('div');
     if (part.label) {
         const title: HTMLHeadingElement = document.createElement('h2');
@@ -155,7 +155,7 @@ function createPart(part: ApiExpeditionPart, citizens: readonly ApiCitizen[], us
         label.classList.add('mho-program-expedition-cell');
         label.textContent = cellLabel(entry, cells);
         container.appendChild(label);
-        appendPassageGroups(container, entry.groups, user_id, names);
+        appendPassageGroups(container, entry.groups, user_id, names, expedition_parts);
     });
     return container;
 }
@@ -183,7 +183,7 @@ export function createExpeditionTab(expeditions: readonly ApiExpedition[], citiz
         content.replaceChildren();
         const parts: ApiExpeditionPart[] = mine[index].parts ?? [];
         parts.forEach((part: ApiExpeditionPart, part_index: number): void => {
-            content.appendChild(createPart(part, citizens, user_id, town, names));
+            content.appendChild(createPart(part, citizens, user_id, town, names, parts));
             if (part_index < parts.length - 1) content.appendChild(document.createElement('hr'));
         });
     };

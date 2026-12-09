@@ -1,4 +1,10 @@
 export const changelogs: Record<string, string> = {
+    '1.1.70': `
+        [Nouveauté] Paramètres : nouvelle option « Enregistrer les positions des âmes en tant que chaman »
+
+        [Amélioration] Infobulles d'objets : issues d'actions, effets de catapulte et fréquence de fouille en badges plus lisibles
+        [Amélioration] Mise à jour : une page MHO, BBH, Fata ou Gest'Hordes visible se recharge dès la mise à jour depuis MyHordes ; la carte et les infos de la case sont rafraîchies après une mise à jour
+        `,
     '1.1.69': `
         [Correction] Mise à jour des outils externes : l'option « Met à jour les informations issues des marqueurs de métiers » est de nouveau proposée pour MyHordes Optimiser (à cocher)
         `,

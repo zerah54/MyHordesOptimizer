@@ -1,4 +1,10 @@
 export const changelogs: Record<string, string> = {
+    '1.1.70': `
+        [Novedad] Parámetros: nueva opción « Grabar las posiciones de las almas como chamán »
+
+        [Mejora] Descripciones de objetos: resultados de acciones, efectos de catapulta y frecuencia de excavación en insignias más legibles
+        [Mejora] Actualización: una página MHO, BBH, Fata o Gest'Hordes visible se recarga en cuanto se actualiza desde MyHordes; el mapa y la información de la casilla se refrescan tras una actualización
+        `,
     '1.1.69': `
         [Corrección] Actualización de herramientas externas: la opción «Actualiza la información de los marcadores de trabajo» vuelve a estar disponible para MyHordes Optimiser (hay que marcarla)
         `,

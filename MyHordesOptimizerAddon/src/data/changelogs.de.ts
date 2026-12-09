@@ -1,4 +1,10 @@
 export const changelogs: Record<string, string> = {
+    '1.1.70': `
+        [Neu] Einstellungen: neue Option „Die Position der Seelen als Schamane aufzeichnen“
+
+        [Verbesserung] Gegenstands-Tooltips: Aktionsergebnisse, Katapulteffekte und Grabungshäufigkeit als besser lesbare Badges
+        [Verbesserung] Aktualisierung: Eine sichtbare MHO-, BBH-, Fata- oder Gest'Hordes-Seite wird sofort neu geladen, sobald von MyHordes aus aktualisiert wurde; Karte und Feldinfos werden nach einer Aktualisierung neu geladen
+        `,
     '1.1.69': `
         [Korrektur] Aktualisierung externer Tools: Die Option „Aktualisiert Informationen von Jobmarkierungen“ ist für MyHordes Optimiser wieder verfügbar (bitte aktivieren)
         `,

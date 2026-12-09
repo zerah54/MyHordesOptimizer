@@ -57,7 +57,7 @@ export function passageLabel(n: number, ap: number | null): string {
 }
 
 /** Ajoute à `container`, par passage : son étiquette (case traversée plusieurs fois), mes consignes et celles de toute la partie, puis celles des autres membres avec leur nom. */
-export function appendPassageGroups(container: HTMLElement, groups: readonly PassageOrders[], user_id: number, names: ReadonlyMap<number, string> | undefined): void {
+export function appendPassageGroups(container: HTMLElement, groups: readonly PassageOrders[], user_id: number, names: ReadonlyMap<number, string> | undefined, parts?: readonly ApiExpeditionPart[]): void {
     groups.forEach((group: PassageOrders): void => {
         if (group.passage !== null) {
             container.appendChild(createLine('mho-expedition-route-passage', passageLabel(group.passage, group.ap)));
@@ -65,13 +65,13 @@ export function appendPassageGroups(container: HTMLElement, groups: readonly Pas
         const mine: CellOrder[] = group.orders.filter((cell_order: CellOrder): boolean => cell_order.citizen_user_id === null || cell_order.citizen_user_id === user_id);
         const others: CellOrder[] = group.orders.filter((cell_order: CellOrder): boolean => cell_order.citizen_user_id !== null && cell_order.citizen_user_id !== user_id);
         mine.forEach((cell_order: CellOrder): void => {
-            container.appendChild(createOrderElement(cell_order.order, { citizen_names: names }));
+            container.appendChild(createOrderElement(cell_order.order, { citizen_names: names, parts }));
         });
         if (others.length > 0) {
             const others_block: HTMLDivElement = createLine('mho-expedition-route-others', getI18N(expedition_texts.other_members_orders) ?? '');
             others.forEach((cell_order: CellOrder): void => {
                 const owner: string = names?.get(cell_order.citizen_user_id) ?? '?';
-                others_block.appendChild(createOrderElement(cell_order.order, { citizen_names: names, owner_label: `— ${owner}` }));
+                others_block.appendChild(createOrderElement(cell_order.order, { citizen_names: names, parts, owner_label: `— ${owner}` }));
             });
             container.appendChild(others_block);
         }

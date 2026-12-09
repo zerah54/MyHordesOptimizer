@@ -72,26 +72,28 @@ export function getCatapultEffectElement(item: MhoItem): HTMLDivElement | null {
     }
 
     if (effect.repelSeconds != null) {
-        const repel_text: HTMLSpanElement = document.createElement('span');
-        repel_text.textContent = getI18N(catapult_effect_texts.repel).replace('$minutes$', String(Math.round(effect.repelSeconds / 60)));
-        row.appendChild(repel_text);
+        row.appendChild(createPill(getI18N(catapult_effect_texts.repel).replace('$minutes$', String(Math.round(effect.repelSeconds / 60)))));
     } else if (effect.killMin != null) {
-        const zombie_icon: HTMLImageElement = document.createElement('img');
-        zombie_icon.src = repo_img_hordes_url + 'icons/small_zombie.gif';
-        row.appendChild(zombie_icon);
-
+        const kill_badge: HTMLSpanElement = createResultBadge('icons/small_zombie.gif', '', false, false);
         const kill_count: HTMLSpanElement = document.createElement('span');
         kill_count.textContent = `${effect.killMin}-${effect.killMax}`;
-        row.appendChild(kill_count);
+        kill_badge.appendChild(kill_count);
+        row.appendChild(kill_badge);
     }
 
     if (hasZoneEffect) {
-        const zone_text: HTMLSpanElement = document.createElement('span');
-        zone_text.textContent = getI18N(catapult_effect_texts[radiusTextKey(effect.radius)]) ?? '';
-        row.appendChild(zone_text);
+        row.appendChild(createPill(getI18N(catapult_effect_texts[radiusTextKey(effect.radius)]) ?? ''));
     }
 
     return row;
+}
+
+/** Pastille de texte, pour une précision secondaire qui ne doit pas se mêler aux badges d'objets. */
+export function createPill(text: string): HTMLSpanElement {
+    const pill: HTMLSpanElement = document.createElement('span');
+    pill.classList.add('mho-pill');
+    pill.textContent = text;
+    return pill;
 }
 
 function radiusTextKey(radius: MhoCatapultEffect['radius']): 'radius_target' | 'radius_cross' | 'radius_square' {

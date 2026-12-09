@@ -1,36 +1,48 @@
 import { getRecipes } from '../api/recipes';
 import { mh_optimizer_window_id, repo_img_hordes_url } from '../config/constants';
+import type { I18nLabel, MhoRecipe } from '../types';
 import { getI18N } from '../utils/i18n';
 import { fixMhCompiledImg } from '../utils/misc';
 
-export function displayRecipes() {
-    getRecipes().then((recipes) => {
+/** Affiche l'onglet Recettes du wiki. */
+export function displayRecipes(): void {
+    getRecipes().then((recipes: MhoRecipe[]): void => {
         if (recipes) {
-            const tab_content = document.getElementById(mh_optimizer_window_id + '-tab-content');
-
-            const recipes_list = document.createElement('ul');
-            recipes_list.id = 'recipes-list';
-
-            tab_content.appendChild(recipes_list);
-
-            recipes.forEach((recipe, index) => {
-                if (index === 0 || recipes[index - 1].type.id !== recipe.type.id) {
-                    const category_text = document.createElement('span');
-                    category_text.innerText = getI18N(recipe.type.label);
-
-                    const category_container = document.createElement('div');
-                    category_container.classList.add('mho-category');
-                    category_container.classList.add('mho-header');
-                    category_container.appendChild(category_text);
-
-                    recipes_list.appendChild(category_container);
-                }
-
-                recipes_list.appendChild(getRecipeElement(recipe));
-            });
-
+            document.getElementById(mh_optimizer_window_id + '-tab-content')?.appendChild(buildRecipesList(recipes));
         }
     });
+}
+
+/** Liste des recettes : un titre puis un tableau par section, une recette par ligne. */
+export function buildRecipesList(recipes: MhoRecipe[]): HTMLDivElement {
+    const recipes_list: HTMLDivElement = document.createElement('div');
+    recipes_list.id = 'recipes-list';
+
+    let table: HTMLTableElement | null = null;
+    recipes.forEach((recipe: MhoRecipe, index: number): void => {
+        const type: { id: string; label: I18nLabel } | string = recipe.type;
+        const previous: { id: string; label: I18nLabel } | string | undefined = recipes[index - 1]?.type;
+        if (table === null || typeKey(previous) !== typeKey(type)) {
+            const category_text: HTMLSpanElement = document.createElement('span');
+            category_text.textContent = typeof type === 'string' ? type : getI18N(type.label);
+
+            const category_container: HTMLDivElement = document.createElement('div');
+            category_container.classList.add('mho-category', 'mho-header');
+            category_container.appendChild(category_text);
+            recipes_list.appendChild(category_container);
+
+            table = document.createElement('table');
+            table.classList.add('recipes');
+            recipes_list.appendChild(table);
+        }
+        table.appendChild(getRecipeElement(recipe));
+    });
+    return recipes_list;
+}
+
+/** Identifiant du type de recette, qu'il soit fourni seul ou avec son libellé. */
+function typeKey(type: { id: string } | string | undefined): string | undefined {
+    return typeof type === 'object' ? type.id : type;
 }
 
 /** Affiche une recette */

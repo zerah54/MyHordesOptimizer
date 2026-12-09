@@ -3,6 +3,7 @@ import { getRuins } from '../api/ruins';
 import { cell_informations_content_id, repo_img_hordes_url } from '../config/constants';
 import { texts } from '../i18n/texts';
 import { state } from '../state';
+import type { MhoItem, SoulZonesDTO } from '../types';
 import { getI18N } from '../utils/i18n';
 import { pageIsDesert } from '../utils/page';
 import { getCellDetailsByPosition } from '../utils/position';
@@ -13,6 +14,8 @@ import { ensureMhoSection, type MhoSection } from './mho-block';
 let is_loading_map: boolean = false;
 let is_loading_ruins: boolean = false;
 
+/** Objet « Âme errante » du référentiel, dont l'icône illustre la ligne zone d'âme */
+const SOUL_ITEM_UID: string = 'soul_blue_#00';
 const ICON_NOTE: string = 'icons/small_talk.gif';
 const ICON_BUILDING: string = 'icons/small_enter.gif';
 const ICON_RUIN_EXPLORABLE: string = 'icons/small_exploration.gif';
@@ -116,6 +119,20 @@ export function formatRemainingDigs(remaining: number | null | undefined): numbe
     return Math.max(0, Math.round(remaining ?? 0));
 }
 
+/**
+ * Indique si une case (coordonnées absolues) porte une âme trouvée ou se trouve dans une zone d'âme.
+ * @returns `'found'`, `'zone'`, ou `null` si rien
+ */
+export function soulInfoForCell(soul_zones: SoulZonesDTO | null | undefined, x: number, y: number): 'found' | 'zone' | null {
+    if (!soul_zones) {
+        return null;
+    }
+    if (soul_zones.foundCells?.some((c): boolean => c.x === x && c.y === y)) {
+        return 'found';
+    }
+    return soul_zones.zones?.some((z): boolean => z.cells.some((c): boolean => c.x === x && c.y === y)) ? 'zone' : null;
+}
+
 export function displayCellDetailsOnPage() {
     if (!state.mho_parameters.display_more_informations_from_mho || !pageIsDesert()) {
         /** Hors désert ou option décochée : plus rien à afficher, on arrête d'écouter la carte */
@@ -148,6 +165,15 @@ export function displayCellDetailsOnPage() {
             .then(() => displayCellDetailsOnPage())
             .catch(() => undefined)
             .finally(() => is_loading_map = false);
+    }
+
+    renderCellDetails();
+}
+
+/** Redessine le bloc « Informations complémentaires » avec la carte déjà chargée, sans la recharger. */
+export function renderCellDetails(): void {
+    if (!state.mho_parameters.display_more_informations_from_mho || !pageIsDesert()) {
+        return;
     }
 
     let cell = getCellDetailsByPosition();
@@ -253,7 +279,20 @@ export function displayCellDetailsOnPage() {
         }
     };
 
+    const insertSoulInfo = (cell): void => {
+        const info: 'found' | 'zone' | null = soulInfoForCell(state.map?.soulZones, cell.x, cell.y);
+        cell_informations.querySelector('#cell-soul')?.remove();
+        if (info === null) {
+            return;
+        }
+        const label: string = getI18N(info === 'found' ? texts.soul_here : texts.soul_zone);
+        const soul_item: MhoItem | undefined = state.items?.find((item: MhoItem): boolean => item.uid === SOUL_ITEM_UID);
+        createSubBlock(section.content, 'cell-soul', label, soul_item?.img ?? '');
+        cell_informations.querySelector('#cell-soul-content').textContent = label;
+    };
+
     const updateInformations = (cell) => {
+        insertSoulInfo(cell);
         insertCellNote(cell);
         insertCellDigs(cell);
         insertRuinDigs();

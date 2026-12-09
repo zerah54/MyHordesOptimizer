@@ -37,9 +37,12 @@ describe('HOME_DAILY_ACTIONS', () => {
         document.body.innerHTML = '';
     });
 
+    it('ne lit plus le bain sur la page maison : il est déduit de l\'état good_smell', () => {
+        expect(HOME_DAILY_ACTIONS.map((a: { key: string; icon: string }): string => a.key)).not.toContain('home_pool');
+    });
+
     it('associe chaque action de chantier à l\'icône de son action dans le jeu', () => {
         expect(HOME_DAILY_ACTIONS).toEqual([
-            { key: 'home_pool', icon: 'pool' },
             { key: 'home_shower', icon: 'shower' },
             { key: 'home_clean', icon: 'sort' },
             { key: 'home_rest', icon: 'rest' },
@@ -78,7 +81,7 @@ describe('dailyActionReport', () => {
     });
 
     it('n\'envoie rien si l\'action est absente de la page', () => {
-        expect(dailyActionReport('home_pool', undefined, 'dig')).toBeUndefined();
+        expect(dailyActionReport('home_shower', undefined, 'dig')).toBeUndefined();
     });
 });
 
@@ -88,20 +91,20 @@ describe('reportHomeDailyActions', () => {
     });
 
     it('envoie chaque action présente, même si l\'envoi d\'une autre échoue', async () => {
-        document.body.innerHTML = '<li class="heroic_action" disabled><img src="/build/images/actions/pool.gif"></li>'
+        document.body.innerHTML = '<li class="heroic_action" disabled><img src="/build/images/actions/shower.gif"></li>'
             + '<li class="heroic_action"><img src="/build/images/actions/lair.gif"></li>';
         const sent: string[] = [];
         const save = (key: string, done: boolean | undefined): Promise<void> | undefined => {
             if (done === undefined) return undefined;
             sent.push(`${key}:${done}`);
-            return key === 'home_pool' ? Promise.reject(new Error('500')) : Promise.resolve();
+            return key === 'home_shower' ? Promise.reject(new Error('500')) : Promise.resolve();
         };
 
         await expect(reportHomeDailyActions(save, 'vest')).resolves.toBeUndefined();
-        expect(sent).toEqual(['home_pool:true', 'home_crows:false']);
+        expect(sent).toEqual(['home_shower:true', 'home_crows:false']);
     });
 
-    it('lance les 9 envois avant qu\'aucun ne soit résolu, et se résout quand tous ont abouti', async () => {
+    it('lance les 8 envois avant qu\'aucun ne soit résolu, et se résout quand tous ont abouti', async () => {
         document.body.innerHTML = HOME_DAILY_ACTIONS.map((a) => `<li class="heroic_action"><img src="/build/images/actions/${a.icon}.gif"></li>`).join('');
         const resolvers: (() => void)[] = [];
         const save = vi.fn((): Promise<void> => new Promise<void>((resolve) => { resolvers.push(resolve); }));
@@ -110,7 +113,7 @@ describe('reportHomeDailyActions', () => {
         const promise: Promise<void> = reportHomeDailyActions(save, 'vest').then(() => { finished = true; });
         await Promise.resolve();
 
-        expect(save).toHaveBeenCalledTimes(9);
+        expect(save).toHaveBeenCalledTimes(8);
         expect(finished).toBe(false);
         resolvers.forEach((resolve) => resolve());
         await promise;
