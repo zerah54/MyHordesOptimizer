@@ -266,6 +266,9 @@
             <trans-unit id="9019892187269718023" datatype="html">
                 <source>Nord-Ouest</source>
             </trans-unit>
+            <trans-unit id="6761235423933818701" datatype="html">
+                <source>affinée</source>
+            </trans-unit>
             <trans-unit id="6761414145427080237" datatype="html">
                 <source>serveur Discord</source>
             </trans-unit>
@@ -313,6 +316,9 @@
             </trans-unit>
             <trans-unit id="8791531627537755298" datatype="html">
                 <source>Un objet a été ajouté à la liste de courses</source>
+            </trans-unit>
+            <trans-unit id="8798193074380516311" datatype="html">
+                <source>Épuisement de la zone</source>
             </trans-unit>
             <trans-unit id="9183541610990237036" datatype="html">
                 <source>Trouvaille</source>
@@ -587,6 +593,9 @@
             <trans-unit id="448375099647022744" datatype="html">
                 <source>&lt;p&gt;Si vous êtes incarné, le menu de votre avatar donne accès à votre citoyen : états et potions, sac, actions quotidiennes du jour, actions héroïques et améliorations de la maison. Chaque modification est enregistrée aussitôt. Le niveau d&apos;habitation vient de MyHordes et ne se modifie pas, sauf en ville privée sans accès à l&apos;API.&lt;/p&gt;</source>
             </trans-unit>
+            <trans-unit id="4488439852102100841" datatype="html">
+                <source>Réparer avec</source>
+            </trans-unit>
             <trans-unit id="449230230776959998" datatype="html">
                 <source>Lier un tracé privé</source>
             </trans-unit>
@@ -658,9 +667,6 @@
             </trans-unit>
             <trans-unit id="6713813306186507025" datatype="html">
                 <source>Pharmacie</source>
-            </trans-unit>
-            <trans-unit id="6714658251630603726" datatype="html">
-                <source>Jours du scénario</source>
             </trans-unit>
             <trans-unit id="671486430006220164" datatype="html">
                 <source>Cliquer pour renommer</source>
@@ -857,6 +863,9 @@
             <trans-unit id="5129057750239082787" datatype="html">
                 <source>Maisons citoyens</source>
             </trans-unit>
+            <trans-unit id="370744268027473218" datatype="html">
+                <source>Balisage</source>
+            </trans-unit>
             <trans-unit id="370917987951639261" datatype="html">
                 <source>Dupliquer les consignes générales </source>
             </trans-unit>
@@ -982,6 +991,9 @@
             </trans-unit>
             <trans-unit id="3448462145758383019" datatype="html">
                 <source>Total</source>
+            </trans-unit>
+            <trans-unit id="3451553724684890180" datatype="html">
+                <source>Eau perdue</source>
             </trans-unit>
             <trans-unit id="3457078116249609297" datatype="html">
                 <source>O</source>
@@ -1166,9 +1178,6 @@
             <trans-unit id="4893719607784277279" datatype="html">
                 <source>le groupe</source>
             </trans-unit>
-            <trans-unit id="4895554764332598662" datatype="html">
-                <source>Clic : détail de la zone · Ctrl + molette : zoom · glisser : se déplacer</source>
-            </trans-unit>
             <trans-unit id="4897275022402974936" datatype="html">
                 <source>Dupliquer la pré-ville</source>
             </trans-unit>
@@ -1213,9 +1222,6 @@
             </trans-unit>
             <trans-unit id="4097260909045543703" datatype="html">
                 <source>terminer</source>
-            </trans-unit>
-            <trans-unit id="4097643986726192622" datatype="html">
-                <source>&lt;p&gt;Pour chaque jour, la direction de la régénération, le niveau du scrutateur et le taux de régénération, avec leur répartition en graphiques.&lt;/p&gt;</source>
             </trans-unit>
             <trans-unit id="5829380065548494521" datatype="html">
                 <source>Rechercher</source>
@@ -1300,6 +1306,9 @@
             </trans-unit>
             <trans-unit id="725742421171098229" datatype="html">
                 <source>Copier depuis le jour</source>
+            </trans-unit>
+            <trans-unit id="725757138343032287" datatype="html">
+                <source>Veille d&apos;hier</source>
             </trans-unit>
             <trans-unit id="7261119053991584864" datatype="html">
                 <source>Goule</source>
@@ -1387,6 +1396,9 @@
             </trans-unit>
             <trans-unit id="2620609293516381198" datatype="html">
                 <source>Chaussures interdites</source>
+            </trans-unit>
+            <trans-unit id="2625664925166570929" datatype="html">
+                <source>&lt;p&gt;Le type de carte, dans la barre d&apos;outils sur grand écran ou dans « Affichage » sinon, choisit ce que représente la couleur des cases ; la légende de « Affichage » suit le type choisi :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Fouilles&lt;/strong&gt; : les fouilles restantes estimées, en « Moyenne » ou au « Maximum ». La légende reprend les paliers du jeu : zone épuisée (0), presque épuisée (1 à 2), à moitié vide (3 à 6), abondante (7 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Danger&lt;/strong&gt; : le niveau de danger, seulement pour les cases visitées aujourd&apos;hui ; les autres sont grisées. La légende reprend les termes du jeu : aucun zombie, zombies isolés (1 à 2), meute (3 à 5), horde (6 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Balisage&lt;/strong&gt; : le niveau de balisage relevé par un éclaireur (secteur peu connu, partiellement repéré, connu, totalement balisé), connu seulement pour les cases mises à jour par un éclaireur avec l&apos;extension ; les autres sont grisées. Le coin bas droite montre les zombies, ou l&apos;estimation d&apos;un éclaireur quand elle est plus récente ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Décharge&lt;/strong&gt; : le nombre d&apos;objets au sol ou la défense qu&apos;ils apporteraient à la décharge, selon le mode d&apos;affichage.&lt;/li&gt; &lt;/ul&gt;</source>
             </trans-unit>
             <trans-unit id="263282012627842863" datatype="html">
                 <source>Toutes les saisons</source>
@@ -1565,6 +1577,9 @@
             <trans-unit id="840203584573577405" datatype="html">
                 <source>Une fois l&apos;installation faite, rafraîchissez la page du jeu : un bouton MyHordes Optimizer apparaît dans le bandeau en haut de la page. Voir le tutoriel « Prise en main » pour la suite.</source>
             </trans-unit>
+            <trans-unit id="8407468840306428216" datatype="html">
+                <source>Ajouter au repérage</source>
+            </trans-unit>
             <trans-unit id="8415875870300524706" datatype="html">
                 <source>Lien</source>
             </trans-unit>
@@ -1612,6 +1627,9 @@
             </trans-unit>
             <trans-unit id="3976541439106448791" datatype="html">
                 <source>liée</source>
+            </trans-unit>
+            <trans-unit id="3976653222984876922" datatype="html">
+                <source>objets dans le groupe</source>
             </trans-unit>
             <trans-unit id="1163439985107240214" datatype="html">
                 <source>Niveau</source>
@@ -1681,9 +1699,6 @@
             </trans-unit>
             <trans-unit id="5996920886739228753" datatype="html">
                 <source>rien ne manque</source>
-            </trans-unit>
-            <trans-unit id="3597555039511505792" datatype="html">
-                <source>Repérer des objets</source>
             </trans-unit>
             <trans-unit id="3599320612586882011" datatype="html">
                 <source>Sans expédition</source>
@@ -1763,9 +1778,6 @@
             <trans-unit id="5321496244290516968" datatype="html">
                 <source>Supprimer la sélection</source>
             </trans-unit>
-            <trans-unit id="532391467800936303" datatype="html">
-                <source>Niveau relevé par un éclaireur lors d&apos;une mise à jour faite avec l&apos;extension. Plus le secteur est connu, moins on risque d&apos;être repéré en y entrant.</source>
-            </trans-unit>
             <trans-unit id="5328689595244053126" datatype="html">
                 <source>Répartition de l&apos;attaque J<x id="INTERPOLATION" equiv-text="{{ chartDay() }}"/></source>
             </trans-unit>
@@ -1789,9 +1801,6 @@
             </trans-unit>
             <trans-unit id="5366910513642532377" datatype="html">
                 <source>Couleur de surlignage</source>
-            </trans-unit>
-            <trans-unit id="5367905287012372629" datatype="html">
-                <source>Verdict</source>
             </trans-unit>
             <trans-unit id="5369300264539350682" datatype="html">
                 <source>Haut droite</source>
@@ -2237,9 +2246,6 @@
             <trans-unit id="1078748911595288262" datatype="html">
                 <source>Debout sur les remparts de la ville, vous êtes très confiant quant à l’issue de cette soirée. Vous ne mourrez pas aujourd&apos;hui !</source>
             </trans-unit>
-            <trans-unit id="2891923341232420157" datatype="html">
-                <source>objets correspondent</source>
-            </trans-unit>
             <trans-unit id="2896336955237338610" datatype="html">
                 <source>Vue en colonnes : une par champ</source>
             </trans-unit>
@@ -2354,6 +2360,9 @@
             <trans-unit id="6014923275411407635" datatype="html">
                 <source>Consulter la banque</source>
             </trans-unit>
+            <trans-unit id="6017918478544788154" datatype="html">
+                <source>Défense de la nuit</source>
+            </trans-unit>
             <trans-unit id="6019139638926667991" datatype="html">
                 <source>Ajouter au sac</source>
             </trans-unit>
@@ -2395,6 +2404,9 @@
             </trans-unit>
             <trans-unit id="5833055296319952035" datatype="html">
                 <source>Métier</source>
+            </trans-unit>
+            <trans-unit id="5840223107431384827" datatype="html">
+                <source>Réparer des objets ×<x id="count" equiv-text="task.count ?? 0"/></source>
             </trans-unit>
             <trans-unit id="5841102214560008169" datatype="html">
                 <source>Retirer le filtre par ressource</source>
@@ -2627,8 +2639,8 @@
             <trans-unit id="3764708127311802515" datatype="html">
                 <source>Pour les <x id="emote" equiv-text="emote"/> <x id="pool" equiv-text="poolLabel(pool)"/></source>
             </trans-unit>
-            <trans-unit id="2565276430680693432" datatype="html">
-                <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones du scrutateur&lt;/strong&gt; : choisissez une ou plusieurs directions sur la rose des vents pour tracer la limite des zones de régénération correspondantes (une direction cochée est foncée, une direction décochée grise ; le point central coche ou décoche tout) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones en distance&lt;/strong&gt; : « Ajouter une zone » trace la limite d&apos;une distance en km ou en PA (en PA, « Aller / Retour » divise la distance par deux). Chaque zone ajoutée se retire avec sa corbeille.&lt;/li&gt; &lt;/ul&gt;</source>
+            <trans-unit id="3767307262267972260" datatype="html">
+                <source>Quelqu&apos;un modifie ce jour : réessayez dans un instant</source>
             </trans-unit>
             <trans-unit id="2060351673278410245" datatype="html">
                 <source>À cocher seulement si la défense actuelle compte encore l&apos;évolution : le jeu la retire déjà dès qu&apos;il manque des pamplemousses ou de l&apos;eau.</source>
@@ -2684,6 +2696,9 @@
             <trans-unit id="5447700533739193369" datatype="html">
                 <source>Nouvelle proposition</source>
             </trans-unit>
+            <trans-unit id="5145812836071269927" datatype="html">
+                <source>Réparer des objets</source>
+            </trans-unit>
             <trans-unit id="5151896715637532132" datatype="html">
                 <source>Dupliquer l&apos;expédition</source>
             </trans-unit>
@@ -2726,6 +2741,9 @@
             <trans-unit id="9201198932056179343" datatype="html">
                 <source>Consignes perso</source>
             </trans-unit>
+            <trans-unit id="9201969957360211057" datatype="html">
+                <source>Cassés en banque et dans les sacs</source>
+            </trans-unit>
             <trans-unit id="9209837568459563747" datatype="html">
                 <source>Défense prévue</source>
             </trans-unit>
@@ -2734,9 +2752,6 @@
             </trans-unit>
             <trans-unit id="2088460061889087003" datatype="html">
                 <source>Ramasse un objet de défense de zone</source>
-            </trans-unit>
-            <trans-unit id="2094803825930133108" datatype="html">
-                <source>Niveau d&apos;éclaireur</source>
             </trans-unit>
             <trans-unit id="209509023303698782" datatype="html">
                 <source>PV visés</source>
@@ -2755,9 +2770,6 @@
             </trans-unit>
             <trans-unit id="718068350898796239" datatype="html">
                 <source>Compétences</source>
-            </trans-unit>
-            <trans-unit id="7185080488993296429" datatype="html">
-                <source>Proposition retenue pour ce jour</source>
             </trans-unit>
             <trans-unit id="7186662439143171626" datatype="html">
                 <source>Abandonnée</source>
@@ -2785,6 +2797,9 @@
             </trans-unit>
             <trans-unit id="4937605142880264151" datatype="html">
                 <source>Consignes de l&apos;expédition</source>
+            </trans-unit>
+            <trans-unit id="9200435230058444652" datatype="html">
+                <source>Pré-remplir</source>
             </trans-unit>
             <trans-unit id="8387602136843548693" datatype="html">
                 <source>Pas de consigne.</source>
@@ -2924,9 +2939,6 @@
             <trans-unit id="4698710885251116272" datatype="html">
                 <source>Défense de la veille</source>
             </trans-unit>
-            <trans-unit id="4923971453013298091" datatype="html">
-                <source>Exploration :</source>
-            </trans-unit>
             <trans-unit id="4925802602232672219" datatype="html">
                 <source>Jour précédent</source>
             </trans-unit>
@@ -2954,6 +2966,9 @@
             <trans-unit id="2946654520146782781" datatype="html">
                 <source>Aucun score pour l&apos;instant.</source>
             </trans-unit>
+            <trans-unit id="8168765646794661881" datatype="html">
+                <source>Retour</source>
+            </trans-unit>
             <trans-unit id="8174236246751730214" datatype="html">
                 <source>Abondance (fouineur)</source>
             </trans-unit>
@@ -2978,14 +2993,14 @@
             <trans-unit id="5822621800437511210" datatype="html">
                 <source>Joueur</source>
             </trans-unit>
-            <trans-unit id="3647538513212743037" datatype="html">
-                <source>Exploration (éclaireur)</source>
-            </trans-unit>
             <trans-unit id="5703896214700267815" datatype="html">
                 <source>Expéditions du jour</source>
             </trans-unit>
             <trans-unit id="5712320245580483957" datatype="html">
                 <source>Groupe</source>
+            </trans-unit>
+            <trans-unit id="57179149937293005" datatype="html">
+                <source>Agréable parfum</source>
             </trans-unit>
             <trans-unit id="5719673896715763931" datatype="html">
                 <source>État final résultant</source>
@@ -3025,6 +3040,9 @@
             </trans-unit>
             <trans-unit id="4775457159140691206" datatype="html">
                 <source>Dégâts du réacteur</source>
+            </trans-unit>
+            <trans-unit id="4253272836823876102" datatype="html">
+                <source>Gazette</source>
             </trans-unit>
             <trans-unit id="4254054450644204728" datatype="html">
                 <source>Choisir des chantiers</source>
@@ -3104,6 +3122,9 @@
             <trans-unit id="8542203874152236504" datatype="html">
                 <source>Purifier</source>
             </trans-unit>
+            <trans-unit id="8547589654384332932" datatype="html">
+                <source>Régénération</source>
+            </trans-unit>
             <trans-unit id="860520604015615548" datatype="html">
                 <source>Fréquence en fouille</source>
             </trans-unit>
@@ -3130,9 +3151,6 @@
             </trans-unit>
             <trans-unit id="14069247069340560" datatype="html">
                 <source>La consigne n&apos;a pas pu être cochée.</source>
-            </trans-unit>
-            <trans-unit id="1412286568326056892" datatype="html">
-                <source>seront ajoutés</source>
             </trans-unit>
             <trans-unit id="1419855788041859223" datatype="html">
                 <source>Aucun zombie</source>
@@ -3278,17 +3296,11 @@
             <trans-unit id="3425367071066107827" datatype="html">
                 <source>Danger</source>
             </trans-unit>
-            <trans-unit id="5770070285046196861" datatype="html">
-                <source>Ajout avancé</source>
-            </trans-unit>
             <trans-unit id="5772039798624090843" datatype="html">
                 <source>Consommer</source>
             </trans-unit>
             <trans-unit id="5774600331666856188" datatype="html">
                 <source>Cette proposition a été supprimée</source>
-            </trans-unit>
-            <trans-unit id="577664839739965914" datatype="html">
-                <source>Exploration</source>
             </trans-unit>
             <trans-unit id="5776935694997739286" datatype="html">
                 <source>Aucun veilleur dans cette proposition.</source>
@@ -3304,6 +3316,9 @@
             </trans-unit>
             <trans-unit id="1639616087451032547" datatype="html">
                 <source>Meilleurs scores</source>
+            </trans-unit>
+            <trans-unit id="164070763127932350" datatype="html">
+                <source>Veille de <x id="name" equiv-text="row.name"/> au jour <x id="day" equiv-text="column.day"/></source>
             </trans-unit>
             <trans-unit id="5557109916159305360" datatype="html">
                 <source>Fouilles restantes</source>
@@ -3467,6 +3482,9 @@
             <trans-unit id="5908620986304850507" datatype="html">
                 <source>Niveau suivant de chacun</source>
             </trans-unit>
+            <trans-unit id="5908659931541666860" datatype="html">
+                <source>Votes</source>
+            </trans-unit>
             <trans-unit id="5909537349952143751" datatype="html">
                 <source>Statistiques</source>
             </trans-unit>
@@ -3497,11 +3515,8 @@
             <trans-unit id="2817526764921380680" datatype="html">
                 <source><x id="group" equiv-text="group"/> : niveau inconnu</source>
             </trans-unit>
-            <trans-unit id="2819338853255017504" datatype="html">
-                <source>Niveau de fouilles</source>
-            </trans-unit>
-            <trans-unit id="4911639145773607603" datatype="html">
-                <source>&lt;p&gt;« Mettre à jour MyHordes Optimizer » envoie la carte, la ville et les citoyens lus dans l&apos;API de MyHordes. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case (taches de sang) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos&lt;/strong&gt; : en chaos, l&apos;API de MyHordes ne donne plus le détail de votre case ; il est alors lu dans la page (zombies, zone épuisée, objets au sol) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions héroïques&lt;/strong&gt; : depuis le désert ou votre maison, les actions disponibles ou utilisées, les charges de l&apos;appareil photo et, dans le désert, le PEF ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Améliorations de la maison&lt;/strong&gt; : depuis la page des améliorations uniquement (niveaux et clôture) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Détail de mon sac et de ceux de mon escorte&lt;/strong&gt; : votre sac depuis n&apos;importe quelle page où le bouton est présent, ceux de vos escortés depuis le désert ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Contenu de mon coffre&lt;/strong&gt; : depuis votre maison ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;États&lt;/strong&gt; : tous vos états, sauf goule ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions quotidiennes&lt;/strong&gt; : depuis votre maison (bain, douche, ménage, sieste) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Enregistrer les fouilles réussies&lt;/strong&gt; : depuis le désert (voir plus bas) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet MyHordes Optimizer ouvert dans la même fenêtre du navigateur quand vous y revenez ; une saisie non enregistrée sur cet onglet est perdue.&lt;/li&gt; &lt;/ul&gt;</source>
+            <trans-unit id="4284473995823742070" datatype="html">
+                <source>&lt;p&gt;« Mettre à jour MyHordes Optimizer » envoie la carte, la ville et les citoyens lus dans l&apos;API de MyHordes. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case (taches de sang) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos&lt;/strong&gt; : en chaos, l&apos;API de MyHordes ne donne plus le détail de votre case ; il est alors lu dans la page (zombies, zone épuisée, objets au sol) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions héroïques&lt;/strong&gt; : depuis le désert ou votre maison, les actions disponibles ou utilisées, les charges de l&apos;appareil photo et, dans le désert, le PEF ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Améliorations de la maison&lt;/strong&gt; : depuis la page des améliorations uniquement (niveaux et clôture) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Détail de mon sac et de ceux de mon escorte&lt;/strong&gt; : votre sac depuis n&apos;importe quelle page où le bouton est présent, ceux de vos escortés depuis le désert ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Contenu de mon coffre&lt;/strong&gt; : depuis votre maison ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;États&lt;/strong&gt; : tous vos états, sauf goule ; « Agréable parfum » coche aussi le bain du jour ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Actions quotidiennes&lt;/strong&gt; : depuis votre maison (douche, ménage, sieste…) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Enregistrer les fouilles réussies&lt;/strong&gt; : depuis le désert (voir plus bas) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet MyHordes Optimizer ouvert dans la même fenêtre du navigateur quand vous y revenez ; une saisie non enregistrée sur cet onglet est perdue.&lt;/li&gt; &lt;/ul&gt;</source>
             </trans-unit>
             <trans-unit id="4912499806565760107" datatype="html">
                 <source>Recherche</source>
@@ -3529,9 +3544,6 @@
             </trans-unit>
             <trans-unit id="3684500265697292670" datatype="html">
                 <source>Terminer</source>
-            </trans-unit>
-            <trans-unit id="3692816612821949314" datatype="html">
-                <source>&lt;p&gt;Le bouton « Affichage » ouvre les réglages. « Type de carte » choisit ce que représente la couleur des cases :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Fouilles&lt;/strong&gt; : les fouilles restantes estimées, en « Moyenne » ou au « Maximum ». La légende reprend les paliers du jeu : zone épuisée (0), presque épuisée (1 à 2), à moitié vide (3 à 6), abondante (7 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Danger&lt;/strong&gt; : le niveau de danger, seulement pour les cases visitées aujourd&apos;hui ; les autres sont grisées. La légende reprend les termes du jeu : aucun zombie, zombies isolés (1 à 2), meute (3 à 5), horde (6 et plus) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Exploration&lt;/strong&gt; : le niveau d&apos;exploration relevé par un éclaireur (secteur peu connu, partiellement repéré, connu, totalement balisé), connu seulement pour les cases mises à jour par un éclaireur avec l&apos;extension ; les autres sont grisées. Le coin bas droite montre les zombies, ou l&apos;estimation d&apos;un éclaireur quand elle est plus récente.&lt;/li&gt; &lt;/ul&gt;</source>
             </trans-unit>
             <trans-unit id="3696553302854150474" datatype="html">
                 <source>serveur Discord de MyHordes Optimizer</source>
@@ -3740,6 +3752,9 @@
             <trans-unit id="8974477364724596344" datatype="html">
                 <source>Minimum affiné</source>
             </trans-unit>
+            <trans-unit id="8974602700660764821" datatype="html">
+                <source>Gérer mes groupes</source>
+            </trans-unit>
             <trans-unit id="8123671989207993223" datatype="html">
                 <source>Supprimer ce groupe ?</source>
             </trans-unit>
@@ -3947,6 +3962,9 @@
             <trans-unit id="2259099841659819243" datatype="html">
                 <source>Défense projetée</source>
             </trans-unit>
+            <trans-unit id="6642184721136488808" datatype="html">
+                <source><x id="label" equiv-text="label"/> niv. <x id="level" equiv-text="evolution.level"/></source>
+            </trans-unit>
             <trans-unit id="6644537022376016073" datatype="html">
                 <source>Quitter le plein écran</source>
             </trans-unit>
@@ -4028,8 +4046,14 @@
             <trans-unit id="5557579667181288319" datatype="html">
                 <source>Différenciel de la banque</source>
             </trans-unit>
+            <trans-unit id="3304346231802915519" datatype="html">
+                <source>Balisage :</source>
+            </trans-unit>
             <trans-unit id="3306653448503878069" datatype="html">
                 <source>Prises dans le puits</source>
+            </trans-unit>
+            <trans-unit id="6970943254211398214" datatype="html">
+                <source>Actions sur le jour</source>
             </trans-unit>
             <trans-unit id="6979229305792650313" datatype="html">
                 <source>Mêmes destinations, chemin recalculé avec le potentiel du jour</source>
@@ -4045,6 +4069,9 @@
             </trans-unit>
             <trans-unit id="1010971657496305969" datatype="html">
                 <source>Blessé (PA max réduit)</source>
+            </trans-unit>
+            <trans-unit id="1014140136227767989" datatype="html">
+                <source>Repérer</source>
             </trans-unit>
             <trans-unit id="1017903844644425791" datatype="html">
                 <source>La banque couvre tout.</source>
@@ -4109,14 +4136,8 @@
             <trans-unit id="4327667225550865527" datatype="html">
                 <source>&lt;p&gt;Traduit un texte du jeu dans les quatre langues, à partir des fichiers de traduction de MyHordes. Options : &lt;strong&gt;language&lt;/strong&gt; (langue du texte), &lt;strong&gt;text-to-translate&lt;/strong&gt;, &lt;strong&gt;only-exact-match&lt;/strong&gt; (vrai par défaut : seulement les textes identiques), private-msg. Plusieurs résultats se parcourent avec « Précédent » et « Suivant ».&lt;/p&gt;</source>
             </trans-unit>
-            <trans-unit id="4328738626502194147" datatype="html">
-                <source>Direction</source>
-            </trans-unit>
             <trans-unit id="3871339894578304208" datatype="html">
                 <source>objets</source>
-            </trans-unit>
-            <trans-unit id="3877095303685712752" datatype="html">
-                <source>Taux</source>
             </trans-unit>
             <trans-unit id="3882680170400751903" datatype="html">
                 <source>Fonds de cases</source>
@@ -4141,6 +4162,9 @@
             </trans-unit>
             <trans-unit id="1582827818701532129" datatype="html">
                 <source>débloqué</source>
+            </trans-unit>
+            <trans-unit id="1590597620405044765" datatype="html">
+                <source>Aucun groupe.</source>
             </trans-unit>
             <trans-unit id="159096515925853997" datatype="html">
                 <source>&lt;p&gt;Trois sortes de notes, visibles de vous seul : sur une ville, sur un joueur (dans toutes les villes) et sur un citoyen dans une ville donnée. On les retrouve dans l&apos;annuaire, les profils et la liste des morts de « Citoyens », et dans le jeu avec l&apos;extension (option « Notes privées sur les villes et les joueurs »).&lt;/p&gt;</source>
@@ -4171,9 +4195,6 @@
             </trans-unit>
             <trans-unit id="1713443424103602280" datatype="html">
                 <source>tâches et expédition au-delà des PA de base</source>
-            </trans-unit>
-            <trans-unit id="1713820069440865328" datatype="html">
-                <source>Scrutateur</source>
             </trans-unit>
             <trans-unit id="1720465908124743358" datatype="html">
                 <source>Détaillé</source>
@@ -4394,6 +4415,9 @@
             <trans-unit id="5281938868222344363" datatype="html">
                 <source>Quantité manquante</source>
             </trans-unit>
+            <trans-unit id="5283571404936953587" datatype="html">
+                <source>Chercher un objet, un bâtiment ou un citoyen sur la carte</source>
+            </trans-unit>
             <trans-unit id="5293628888276700423" datatype="html">
                 <source>Aucune enregistrée</source>
             </trans-unit>
@@ -4496,9 +4520,6 @@
             <trans-unit id="7328309388777868152" datatype="html">
                 <source>Banni</source>
             </trans-unit>
-            <trans-unit id="1604747146693464368" datatype="html">
-                <source>Retenir pour ce jour</source>
-            </trans-unit>
             <trans-unit id="1610201751434297017" datatype="html">
                 <source>Cette liste a été générée à partir du site MyHordes Optimizer. Vous pouvez la retrouver en suivant [link=<x id="PH" equiv-text="environment.website_url"/>my-town/wishlist]ce lien[/link]</source>
             </trans-unit>
@@ -4586,6 +4607,9 @@
             <trans-unit id="3288823150837483175" datatype="html">
                 <source>Couleur du texte</source>
             </trans-unit>
+            <trans-unit id="3289050273117924804" datatype="html">
+                <source>Attaque réelle</source>
+            </trans-unit>
             <trans-unit id="2390777307787612036" datatype="html">
                 <source>Descendre du vélo</source>
             </trans-unit>
@@ -4637,6 +4661,9 @@
             <trans-unit id="6636912229609448537" datatype="html">
                 <source>Utilisateur inconnu</source>
             </trans-unit>
+            <trans-unit id="6637799666110834380" datatype="html">
+                <source>entre le jour <x id="since" equiv-text="day.evolutionsSinceDay"/> et le jour <x id="day" equiv-text="day.day"/></source>
+            </trans-unit>
             <trans-unit id="4304232948816896349" datatype="html">
                 <source>Stock restant</source>
             </trans-unit>
@@ -4685,14 +4712,8 @@
             <trans-unit id="1683013333674263118" datatype="html">
                 <source>Proposition</source>
             </trans-unit>
-            <trans-unit id="168341857244116347" datatype="html">
-                <source>Enregistrer aussi dans mes groupes</source>
-            </trans-unit>
             <trans-unit id="1687689412386216543" datatype="html">
                 <source>Par défaut</source>
-            </trans-unit>
-            <trans-unit id="1695316518456794332" datatype="html">
-                <source>objets à la liste</source>
             </trans-unit>
             <trans-unit id="1697440968338564215" datatype="html">
                 <source>Les ressources ne sont calculées que pour aujourd&apos;hui et les jours à venir.</source>
@@ -4850,9 +4871,6 @@
             <trans-unit id="5229076476869461152" datatype="html">
                 <source>PV avant → après / PV max</source>
             </trans-unit>
-            <trans-unit id="5229155696901680937" datatype="html">
-                <source>Ajout avancé…</source>
-            </trans-unit>
             <trans-unit id="6304154521414539936" datatype="html">
                 <source>Script / Extension</source>
             </trans-unit>
@@ -4897,12 +4915,6 @@
             </trans-unit>
             <trans-unit id="5851560788527570644" datatype="html">
                 <source>Notifications</source>
-            </trans-unit>
-            <trans-unit id="585281428036254522" datatype="html">
-                <source>Propositions du jour</source>
-            </trans-unit>
-            <trans-unit id="3793098118530753303" datatype="html">
-                <source>Objets de survie</source>
             </trans-unit>
             <trans-unit id="3793819955692174765" datatype="html">
                 <source>Site</source>
@@ -4984,9 +4996,6 @@
             </trans-unit>
             <trans-unit id="7749009362496984194" datatype="html">
                 <source>Tour des Gardiens :</source>
-            </trans-unit>
-            <trans-unit id="3084598934941552518" datatype="html">
-                <source>Veilleurs par jour</source>
             </trans-unit>
             <trans-unit id="3086550859257174909" datatype="html">
                 <source>Investissez vos PA par paires de PA pour ne rien perdre.</source>
@@ -5239,6 +5248,9 @@
             </trans-unit>
             <trans-unit id="1762744125595516692" datatype="html">
                 <source>Actions sur le scénario</source>
+            </trans-unit>
+            <trans-unit id="1562702317701895984" datatype="html">
+                <source>Chercher sur la carte…</source>
             </trans-unit>
             <trans-unit id="1569331568164081073" datatype="html">
                 <source>Nombre d&apos;objets de défense installés sur la case</source>
@@ -5513,6 +5525,9 @@
             <trans-unit id="6495513619527181073" datatype="html">
                 <source>/aa (/anti-abus)</source>
             </trans-unit>
+            <trans-unit id="649664731915893990" datatype="html">
+                <source>&lt;ul&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones du scrutateur&lt;/strong&gt; : trace la limite entre les zones de régénération ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Afficher les zones en distance&lt;/strong&gt; : « Ajouter une zone » trace la limite d&apos;une distance en km ou en PA (en PA, « Aller / Retour » divise la distance par deux). Chaque zone ajoutée se retire avec sa corbeille.&lt;/li&gt; &lt;/ul&gt;</source>
+            </trans-unit>
             <trans-unit id="6498344886129719228" datatype="html">
                 <source>Ce qui entre en ville</source>
             </trans-unit>
@@ -5750,9 +5765,6 @@
             <trans-unit id="7740622019663573400" datatype="html">
                 <source>Lire la liste</source>
             </trans-unit>
-            <trans-unit id="7741595606863557085" datatype="html">
-                <source>Grisé : déjà dans la liste pour cette zone. Barré : retiré à la main (clic sur l&apos;icône pour retirer ou remettre).</source>
-            </trans-unit>
             <trans-unit id="7745390044882644493" datatype="html">
                 <source>Simulation 1</source>
             </trans-unit>
@@ -5807,6 +5819,9 @@
             <trans-unit id="7448527258168728306" datatype="html">
                 <source>En tant qu&apos;application (recommandé)</source>
             </trans-unit>
+            <trans-unit id="5076656428261469244" datatype="html">
+                <source>Cassés en banque</source>
+            </trans-unit>
             <trans-unit id="5084956189590550738" datatype="html">
                 <source>Vous êtes envoyé sur MyHordes, qui vous demande d&apos;autoriser MyHordes Optimizer à lire vos informations de jeu.</source>
             </trans-unit>
@@ -5833,6 +5848,9 @@
             </trans-unit>
             <trans-unit id="8571712139466622830" datatype="html">
                 <source>&lt;p&gt;« Mettre à jour Fata Morgana » envoie votre carte à Fata Morgana. Sous-options :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Enregistrer le nombre de zombies tués&lt;/strong&gt; : depuis le désert, quand des zombies ont été tués sur la case ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Met à jour les informations issues des marqueurs de métiers&lt;/strong&gt; : depuis le désert, le relevé du fouineur (abondance de la zone et cases voisines épuisées) ou de l&apos;éclaireur (niveau d&apos;exploration et zombies des cases voisines) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mise à jour même quand la ville est en Chaos ou quand le quota est dépassé&lt;/strong&gt; : la case est lue dans la page à chaque mise à jour ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Rafraîchir l&apos;onglet après la mise à jour&lt;/strong&gt; : recharge l&apos;onglet Fata Morgana ouvert dans la même fenêtre du navigateur.&lt;/li&gt; &lt;/ul&gt;</source>
+            </trans-unit>
+            <trans-unit id="8575241297747115483" datatype="html">
+                <source>Nouveau groupe</source>
             </trans-unit>
             <trans-unit id="8583345730754863690" datatype="html">
                 <source>La dévastation implique toujours le chaos en jeu</source>
@@ -6020,6 +6038,9 @@
             <trans-unit id="8248895111587460156" datatype="html">
                 <source>Outils externes</source>
             </trans-unit>
+            <trans-unit id="4403509950701334463" datatype="html">
+                <source>estimée</source>
+            </trans-unit>
             <trans-unit id="4414670864448586892" datatype="html">
                 <source>Terrorisé(e)</source>
             </trans-unit>
@@ -6179,6 +6200,9 @@
             <trans-unit id="7032534635716264026" datatype="html">
                 <source>votre ville actuelle</source>
             </trans-unit>
+            <trans-unit id="4346671763609053099" datatype="html">
+                <source>Avec une scie</source>
+            </trans-unit>
             <trans-unit id="4902063701425237331" datatype="html">
                 <source>&lt;p&gt;Les commandes /suggestion et /bug transmettent vos idées et vos problèmes à l&apos;équipe. Vous pouvez aussi venir en parler sur le <x id="link" equiv-text="support_link"/>.&lt;/p&gt;</source>
             </trans-unit>
@@ -6295,6 +6319,9 @@
             </trans-unit>
             <trans-unit id="4453660283289554845" datatype="html">
                 <source>Points clean</source>
+            </trans-unit>
+            <trans-unit id="4454205698771341315" datatype="html">
+                <source>&lt;p&gt;Une ligne par jour : l&apos;attaque, la défense, l&apos;eau perdue, les morts annoncés par la gazette, l&apos;évolution des chantiers et la régénération (direction et taux), avec des liens vers la banque et la carte du jour. Les graphiques de régénération sont dans le panneau replié sous le tableau.&lt;/p&gt;</source>
             </trans-unit>
             <trans-unit id="4462281700049194836" datatype="html">
                 <source>passer la nuit</source>
