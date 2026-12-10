@@ -498,6 +498,10 @@
         <source>Expédition <x id="index" equiv-text="index + 1"/></source>
         <target state="translated">Expedition <x id="index" equiv-text="index + 1"/></target>
       </trans-unit>
+      <trans-unit id="4726374550469016043" datatype="html">
+        <source>Bouclier sanglé</source>
+        <target state="translated">Shield strapped</target>
+      </trans-unit>
       <trans-unit id="2048685656055115262" datatype="html" approved="yes">
         <source>Alarme rudimentaire</source>
         <target state="final">Rudimentary Alarm</target>
@@ -582,6 +586,10 @@
         <source>Ouvrir</source>
         <target state="translated">Open</target>
       </trans-unit>
+      <trans-unit id="7687163923993277811" datatype="html">
+        <source>Chantiers construits et détruits</source>
+        <target state="translated">Buildings built and destroyed</target>
+      </trans-unit>
       <trans-unit id="7688265553248864164" datatype="html" approved="yes">
         <source>Clôture</source>
         <target state="final">Fence</target>
@@ -605,10 +613,6 @@
       <trans-unit id="8263357425236059440" datatype="html" approved="yes">
         <source>Habitant</source>
         <target state="final">Resident</target>
-      </trans-unit>
-      <trans-unit id="899743098389024874" datatype="html">
-        <source>Risque</source>
-        <target state="translated">Risk</target>
       </trans-unit>
       <trans-unit id="8998140217207259342" datatype="html" approved="yes">
         <source>Rassasié(e)</source>
@@ -637,6 +641,10 @@
       <trans-unit id="6203258847922648703" datatype="html" approved="yes">
         <source>Déf/PA</source>
         <target state="final">Def/AP</target>
+      </trans-unit>
+      <trans-unit id="6204026997352631486" datatype="html">
+        <source><x id="orders" equiv-text="orders"/> consigne</source>
+        <target state="translated"><x id="orders" equiv-text="orders"/> instruction</target>
       </trans-unit>
       <trans-unit id="620816206243790081" datatype="html" approved="yes">
         <source>Ordre conseillé</source>
@@ -689,6 +697,10 @@
       <trans-unit id="624810507052110132" datatype="html">
         <source>B7</source>
         <target state="needs-translation">B7</target>
+      </trans-unit>
+      <trans-unit id="651620965148686726" datatype="html">
+        <source><x id="cells" equiv-text="cells"/> case</source>
+        <target state="translated"><x id="cells" equiv-text="cells"/> zone</target>
       </trans-unit>
       <trans-unit id="6518032478600962138" datatype="html" approved="yes">
         <source>Titre</source>
@@ -1066,6 +1078,10 @@
         <source>{VAR_PLURAL, plural, =0 {consigne faite} =1 {consigne faite} other {consignes faites}}</source>
         <target state="final">{VAR_PLURAL, plural, =0 {completed instruction} =1 {completed instruction} other {completed instructions}}</target>
       </trans-unit>
+      <trans-unit id="4612866237792345801" datatype="html">
+        <source>Bouclier antiémeute</source>
+        <target state="translated">Riot Shield</target>
+      </trans-unit>
       <trans-unit id="4613338085351943838" datatype="html">
         <source>Stock</source>
         <target state="needs-translation">Stock</target>
@@ -1381,6 +1397,10 @@
       <trans-unit id="4019970245844189228" datatype="html" approved="yes">
         <source>Épuisée</source>
         <target state="final">Depleted</target>
+      </trans-unit>
+      <trans-unit id="5030890056292755502" datatype="html">
+        <source><x id="orders" equiv-text="orders"/> consignes</source>
+        <target state="translated"><x id="orders" equiv-text="orders"/> instructions</target>
       </trans-unit>
       <trans-unit id="5034770844421218826" datatype="html" approved="yes">
         <source>Reprendre sa version </source>
@@ -1707,6 +1727,10 @@
       <trans-unit id="662531320591450278" datatype="html">
         <source>Le scénario « <x id="name" equiv-text="simulation.name"/> » sera supprimé pour toute la ville.</source>
         <target state="translated">The scenario “<x id="name" equiv-text="simulation.name"/>” will be deleted for the whole town.</target>
+      </trans-unit>
+      <trans-unit id="6627632025917126827" datatype="html">
+        <source>Trier les citoyens</source>
+        <target state="translated">Sort citizens</target>
       </trans-unit>
       <trans-unit id="5014035869366510083" datatype="html">
         <source>Prêt</source>
@@ -2100,6 +2124,10 @@
         <source>Retour en ville compris</source>
         <target state="final">Return to town included</target>
       </trans-unit>
+      <trans-unit id="882910087838996550" datatype="html">
+        <source>{VAR_PLURAL, plural, =0 {ville sélectionnée} =1 {ville sélectionnée} other {villes sélectionnées}}</source>
+        <target state="needs-translation">{VAR_PLURAL, plural, =0 {ville sélectionnée} =1 {ville sélectionnée} other {villes sélectionnées}}</target>
+      </trans-unit>
       <trans-unit id="840203584573577405" datatype="html" approved="yes">
         <source>Une fois l&apos;installation faite, rafraîchissez la page du jeu : un bouton MyHordes Optimizer apparaît dans le bandeau en haut de la page. Voir le tutoriel « Prise en main » pour la suite.</source>
         <target state="final">Once the installation is done, refresh the game page: a MyHordes Optimizer button appears in the banner at the top of the page. See the "Getting started" tutorial for what comes next.</target>
@@ -2324,10 +2352,6 @@
         <source>Nouveau thème</source>
         <target state="final">New theme</target>
       </trans-unit>
-      <trans-unit id="1941717768262017001" datatype="html">
-        <source>Créer une proposition</source>
-        <target state="translated">Create a proposal</target>
-      </trans-unit>
       <trans-unit id="1947929888826955734" datatype="html">
         <source>Imposé : la ville est déjà en chaos, ou un jour précédent le prévoit</source>
         <target state="translated">Forced: the town is already in chaos, or an earlier day plans it</target>
@@ -2347,10 +2371,6 @@
       <trans-unit id="865009627287350310" datatype="html" approved="yes">
         <source>Saison / phase</source>
         <target state="final">Season / phase</target>
-      </trans-unit>
-      <trans-unit id="921212915965919197" datatype="html" approved="yes">
-        <source><x id="INTERPOLATION" equiv-text="{{ selectedIds().size }}"/> ville(s) sélectionnée(s)</source>
-        <target state="final"><x id="INTERPOLATION" equiv-text="{{ selectedIds().size }}"/> town(s) selected</target>
       </trans-unit>
       <trans-unit id="5317507283587519022" datatype="html" approved="yes">
         <source>Filtrer sur la corrélation <x id="INTERPOLATION" equiv-text="{{ row.entry.correlationId }}"/></source>
@@ -2511,10 +2531,6 @@
       <trans-unit id="8207036891462136434" datatype="html" approved="yes">
         <source>Importer la ville</source>
         <target state="final">Import the town</target>
-      </trans-unit>
-      <trans-unit id="8207776670487846129" datatype="html">
-        <source>Quantité attribuée supérieure au disponible :</source>
-        <target state="translated">Assigned quantity exceeds the available:</target>
       </trans-unit>
       <trans-unit id="690346267619052282" datatype="html" approved="yes">
         <source>Supprimer la ville</source>
@@ -2851,9 +2867,17 @@
         <source>Général</source>
         <target state="final">General</target>
       </trans-unit>
+      <trans-unit id="8278396477389290584" datatype="html">
+        <source>Construits</source>
+        <target state="translated">Built</target>
+      </trans-unit>
       <trans-unit id="7287080792595569200" datatype="html" approved="yes">
         <source>Sac</source>
         <target state="final">Rucksack</target>
+      </trans-unit>
+      <trans-unit id="7935174694424040836" datatype="html">
+        <source>Survie</source>
+        <target state="translated">Survival</target>
       </trans-unit>
       <trans-unit id="7940703119007747886" datatype="html" approved="yes">
         <source>faites</source>
@@ -3142,6 +3166,10 @@
       <trans-unit id="6865685675148426670" datatype="html">
         <source><x id="START_TAG_MHO_ICON_AP" ctype="x-mho_icon_ap" equiv-text="&lt;mho-icon-ap/&gt;"/><x id="CLOSE_TAG_MHO_ICON_AP" ctype="x-mho_icon_ap" equiv-text="&lt;mho-icon-ap/&gt;"/> de base par citoyen </source>
         <target state="translated">Base <x id="START_TAG_MHO_ICON_AP" ctype="x-mho_icon_ap" equiv-text="&lt;mho-icon-ap/&gt;"/><x id="CLOSE_TAG_MHO_ICON_AP" ctype="x-mho_icon_ap" equiv-text="&lt;mho-icon-ap/&gt;"/> per citizen</target>
+      </trans-unit>
+      <trans-unit id="6010824646572954360" datatype="html">
+        <source>Chance de survie</source>
+        <target state="translated">Survival chance</target>
       </trans-unit>
       <trans-unit id="6014071753888969123" datatype="html" approved="yes">
         <source>Revenir à la valeur du site</source>
@@ -3767,6 +3795,10 @@
         <source>citoyens</source>
         <target state="final">citizens</target>
       </trans-unit>
+      <trans-unit id="1751355774847710822" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {objet en manque} other {objets en manque}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {item missing} other {items missing}}</target>
+      </trans-unit>
       <trans-unit id="1753191297685148420" datatype="html" approved="yes">
         <source>Ajouter un membre à l&apos;expédition</source>
         <target state="final">Add a spot to the expedition</target>
@@ -3806,6 +3838,10 @@
       <trans-unit id="5873164972753503062" datatype="html">
         <source>Tracés non prêts</source>
         <target state="translated">Routes not ready</target>
+      </trans-unit>
+      <trans-unit id="5875220145401005855" datatype="html">
+        <source>Estimée :</source>
+        <target state="translated">Estimated:</target>
       </trans-unit>
       <trans-unit id="5877715604390460271" datatype="html" approved="yes">
         <source>Supprimer la source</source>
@@ -5859,10 +5895,6 @@
         <source>&lt;p&gt;Dans « Affichage », « Coins des cases » choisit l&apos;information de chacun des quatre coins, pour le type de carte affiché. Le réglage se présente comme une case coupée en quatre : cliquez sur le quart du coin à changer, puis choisissez dans la liste : note, citoyens présents, points de contrôle, zombies (en italique quand c&apos;est l&apos;estimation d&apos;un éclaireur plus récente), zombies tués, fouilles restantes, fouilles réussies enregistrées, zone excavée, objets au sol, distance en km ou en PA, ancienneté de la mise à jour. « Réinitialiser » rétablit la disposition d&apos;origine.&lt;/p&gt;</source>
         <target state="final">&lt;p&gt;In "Display", "Zone corners" chooses the information for each of the four corners, for the displayed map type. The setting looks like a zone cut into four: click the quarter of the corner to change, then choose from the list: note, citizens present, control points, zombies (in italics when it is a more recent scout estimate), zombies killed, remaining digs, saved successful digs, dug zone, items on the ground, distance in km or in AP, update age. "Reset" restores the original layout.&lt;/p&gt;</target>
       </trans-unit>
-      <trans-unit id="4296483565858463621" datatype="html">
-        <source>Risque prévu / réel</source>
-        <target state="translated">Planned / actual risk</target>
-      </trans-unit>
       <trans-unit id="4298022949483528697" datatype="html">
         <source>Âmes purifiées</source>
         <target state="translated">Purified souls</target>
@@ -6090,6 +6122,10 @@
       <trans-unit id="8701043475922733927" datatype="html" approved="yes">
         <source>Citoyens visés :</source>
         <target state="final">Targeted citizens:</target>
+      </trans-unit>
+      <trans-unit id="8704481519066818349" datatype="html">
+        <source>Alphabétique</source>
+        <target state="translated">Alphabetical</target>
       </trans-unit>
       <trans-unit id="8707066062626377945" datatype="html" approved="yes">
         <source>Morts en moyenne</source>
@@ -6483,10 +6519,6 @@
         <source>Tutoriels</source>
         <target state="final">Tutorials</target>
       </trans-unit>
-      <trans-unit id="5218059928791227805" datatype="html" approved="yes">
-        <source><x id="orders" equiv-text="orders"/> consigne(s) sur <x id="cells" equiv-text="cells"/> case(s)</source>
-        <target state="final"><x id="orders" equiv-text="orders"/> instruction(s) on <x id="cells" equiv-text="cells"/> zone(s)</target>
-      </trans-unit>
       <trans-unit id="5222230073969796438" datatype="html" approved="yes">
         <source> Le détail ci-dessous simule le facteur comme en jeu (retiré à chaque nuit). Entre parenthèses : deux simulations séparées à facteur figé au minimum et au maximum, pour isoler le hasard de répartition entre citoyens. </source>
         <target state="final"> The details below simulate the factor as in the game (removed every night). In parentheses: two separate simulations with the factor frozen at the minimum and at the maximum, to isolate the randomness of distribution among citizens. </target>
@@ -6530,6 +6562,10 @@
       <trans-unit id="7427530606342815304" datatype="html" approved="yes">
         <source>Nom de la proposition</source>
         <target state="final">Proposal name</target>
+      </trans-unit>
+      <trans-unit id="7428737936263421781" datatype="html">
+        <source>Survie prévue / réelle</source>
+        <target state="translated">Planned / actual survival</target>
       </trans-unit>
       <trans-unit id="7428765988736394679" datatype="html" approved="yes">
         <source>+<x id="ap" equiv-text="preview.ap"/> PA · <x id="fresh" equiv-text="preview.fresh"/> non épuisées</source>
@@ -6978,6 +7014,10 @@
       <trans-unit id="701657741578057392" datatype="html" approved="yes">
         <source>Cliquez une case de la carte pour y aller. Sur écran tactile : touchez une case pour voir le chemin, touchez-la une seconde fois pour l&apos;ajouter.</source>
         <target state="final">Click a zone on the map to go there. On a touch screen: touch a zone to see the path, touch it a second time to add it. </target>
+      </trans-unit>
+      <trans-unit id="7020942225329500094" datatype="html">
+        <source>Bouclier en main</source>
+        <target state="translated">Shield in hand</target>
       </trans-unit>
       <trans-unit id="7021829487792198770" datatype="html" approved="yes">
         <source>&lt;p&gt;Dans la messagerie de votre maison, quand vous joignez un premier objet à un message dont le titre et le texte sont vides, un titre et un texte courts sont remplis pour vous : le message peut partir tel quel.&lt;/p&gt;</source>
@@ -7531,6 +7571,10 @@
         <source>Citoyens tués</source>
         <target state="final">Citizens killed</target>
       </trans-unit>
+      <trans-unit id="1995297055942634641" datatype="html">
+        <source>Détruits</source>
+        <target state="translated">Destroyed</target>
+      </trans-unit>
       <trans-unit id="836616707846327731" datatype="html" approved="yes">
         <source>Rang</source>
         <target state="final">Rank</target>
@@ -7915,6 +7959,10 @@
         <source>Bouclier équipé</source>
         <target state="final">Shield equipped</target>
       </trans-unit>
+      <trans-unit id="659289450183154445" datatype="html">
+        <source><x id="cells" equiv-text="cells"/> cases</source>
+        <target state="translated"><x id="cells" equiv-text="cells"/> zones</target>
+      </trans-unit>
       <trans-unit id="442015766088287592" datatype="html" approved="yes">
         <source>Peu courant</source>
         <target state="final">Uncommon</target>
@@ -8098,6 +8146,10 @@
       <trans-unit id="3377151606096021511" datatype="html" approved="yes">
         <source>Simulateur</source>
         <target state="final">Simulator</target>
+      </trans-unit>
+      <trans-unit id="3379425907352418206" datatype="html">
+        <source><x id="orders" equiv-text="orders_label"/> sur <x id="cells" equiv-text="cells_label"/></source>
+        <target state="translated"><x id="orders" equiv-text="orders_label"/> on <x id="cells" equiv-text="cells_label"/></target>
       </trans-unit>
       <trans-unit id="33820007719956079" datatype="html" approved="yes">
         <source>Se cacher plus tôt</source>
