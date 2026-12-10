@@ -374,6 +374,9 @@
             <trans-unit id="4724380695413906645" datatype="html">
                 <source>Expédition <x id="index" equiv-text="index + 1"/></source>
             </trans-unit>
+            <trans-unit id="4726374550469016043" datatype="html">
+                <source>Bouclier sanglé</source>
+            </trans-unit>
             <trans-unit id="2048685656055115262" datatype="html">
                 <source>Alarme rudimentaire</source>
             </trans-unit>
@@ -437,6 +440,9 @@
             <trans-unit id="7359182511958867754" datatype="html">
                 <source>Ouvrir</source>
             </trans-unit>
+            <trans-unit id="7687163923993277811" datatype="html">
+                <source>Chantiers construits et détruits</source>
+            </trans-unit>
             <trans-unit id="7688265553248864164" datatype="html">
                 <source>Clôture</source>
             </trans-unit>
@@ -454,9 +460,6 @@
             </trans-unit>
             <trans-unit id="8263357425236059440" datatype="html">
                 <source>Habitant</source>
-            </trans-unit>
-            <trans-unit id="899743098389024874" datatype="html">
-                <source>Risque</source>
             </trans-unit>
             <trans-unit id="8998140217207259342" datatype="html">
                 <source>Rassasié(e)</source>
@@ -478,6 +481,9 @@
             </trans-unit>
             <trans-unit id="6203258847922648703" datatype="html">
                 <source>Déf/PA</source>
+            </trans-unit>
+            <trans-unit id="6204026997352631486" datatype="html">
+                <source><x id="orders" equiv-text="orders"/> consigne</source>
             </trans-unit>
             <trans-unit id="620816206243790081" datatype="html">
                 <source>Ordre conseillé</source>
@@ -517,6 +523,9 @@
             </trans-unit>
             <trans-unit id="624810507052110132" datatype="html">
                 <source>B7</source>
+            </trans-unit>
+            <trans-unit id="651620965148686726" datatype="html">
+                <source><x id="cells" equiv-text="cells"/> case</source>
             </trans-unit>
             <trans-unit id="6518032478600962138" datatype="html">
                 <source>Titre</source>
@@ -800,6 +809,9 @@
             <trans-unit id="4611321954093629479" datatype="html">
                 <source>{VAR_PLURAL, plural, =0 {consigne faite} =1 {consigne faite} other {consignes faites}}</source>
             </trans-unit>
+            <trans-unit id="4612866237792345801" datatype="html">
+                <source>Bouclier antiémeute</source>
+            </trans-unit>
             <trans-unit id="4613338085351943838" datatype="html">
                 <source>Stock</source>
             </trans-unit>
@@ -1036,6 +1048,9 @@
             </trans-unit>
             <trans-unit id="4019970245844189228" datatype="html">
                 <source>Épuisée</source>
+            </trans-unit>
+            <trans-unit id="5030890056292755502" datatype="html">
+                <source><x id="orders" equiv-text="orders"/> consignes</source>
             </trans-unit>
             <trans-unit id="5034770844421218826" datatype="html">
                 <source>Reprendre sa version </source>
@@ -1279,6 +1294,9 @@
             </trans-unit>
             <trans-unit id="662531320591450278" datatype="html">
                 <source>Le scénario « <x id="name" equiv-text="simulation.name"/> » sera supprimé pour toute la ville.</source>
+            </trans-unit>
+            <trans-unit id="6627632025917126827" datatype="html">
+                <source>Trier les citoyens</source>
             </trans-unit>
             <trans-unit id="5014035869366510083" datatype="html">
                 <source>Prêt</source>
@@ -1574,6 +1592,9 @@
             <trans-unit id="8827808372488131174" datatype="html">
                 <source>Retour en ville compris</source>
             </trans-unit>
+            <trans-unit id="882910087838996550" datatype="html">
+                <source>{VAR_PLURAL, plural, =0 {ville sélectionnée} =1 {ville sélectionnée} other {villes sélectionnées}}</source>
+            </trans-unit>
             <trans-unit id="840203584573577405" datatype="html">
                 <source>Une fois l&apos;installation faite, rafraîchissez la page du jeu : un bouton MyHordes Optimizer apparaît dans le bandeau en haut de la page. Voir le tutoriel « Prise en main » pour la suite.</source>
             </trans-unit>
@@ -1742,9 +1763,6 @@
             <trans-unit id="2857642044882264074" datatype="html">
                 <source>Nouveau thème</source>
             </trans-unit>
-            <trans-unit id="1941717768262017001" datatype="html">
-                <source>Créer une proposition</source>
-            </trans-unit>
             <trans-unit id="1947929888826955734" datatype="html">
                 <source>Imposé : la ville est déjà en chaos, ou un jour précédent le prévoit</source>
             </trans-unit>
@@ -1759,9 +1777,6 @@
             </trans-unit>
             <trans-unit id="865009627287350310" datatype="html">
                 <source>Saison / phase</source>
-            </trans-unit>
-            <trans-unit id="921212915965919197" datatype="html">
-                <source><x id="INTERPOLATION" equiv-text="{{ selectedIds().size }}"/> ville(s) sélectionnée(s)</source>
             </trans-unit>
             <trans-unit id="5317507283587519022" datatype="html">
                 <source>Filtrer sur la corrélation <x id="INTERPOLATION" equiv-text="{{ row.entry.correlationId }}"/></source>
@@ -1882,9 +1897,6 @@
             </trans-unit>
             <trans-unit id="8207036891462136434" datatype="html">
                 <source>Importer la ville</source>
-            </trans-unit>
-            <trans-unit id="8207776670487846129" datatype="html">
-                <source>Quantité attribuée supérieure au disponible :</source>
             </trans-unit>
             <trans-unit id="690346267619052282" datatype="html">
                 <source>Supprimer la ville</source>
@@ -2135,8 +2147,14 @@
             <trans-unit id="8277726543076335173" datatype="html">
                 <source>Général</source>
             </trans-unit>
+            <trans-unit id="8278396477389290584" datatype="html">
+                <source>Construits</source>
+            </trans-unit>
             <trans-unit id="7287080792595569200" datatype="html">
                 <source>Sac</source>
+            </trans-unit>
+            <trans-unit id="7935174694424040836" datatype="html">
+                <source>Survie</source>
             </trans-unit>
             <trans-unit id="7940703119007747886" datatype="html">
                 <source>faites</source>
@@ -2353,6 +2371,9 @@
             </trans-unit>
             <trans-unit id="6865685675148426670" datatype="html">
                 <source><x id="START_TAG_MHO_ICON_AP" ctype="x-mho_icon_ap" equiv-text="&lt;mho-icon-ap/&gt;"/><x id="CLOSE_TAG_MHO_ICON_AP" ctype="x-mho_icon_ap" equiv-text="&lt;mho-icon-ap/&gt;"/> de base par citoyen </source>
+            </trans-unit>
+            <trans-unit id="6010824646572954360" datatype="html">
+                <source>Chance de survie</source>
             </trans-unit>
             <trans-unit id="6014071753888969123" datatype="html">
                 <source>Revenir à la valeur du site</source>
@@ -2822,6 +2843,9 @@
             <trans-unit id="1735446748958096564" datatype="html">
                 <source>citoyens</source>
             </trans-unit>
+            <trans-unit id="1751355774847710822" datatype="html">
+                <source>{VAR_PLURAL, plural, =1 {objet en manque} other {objets en manque}}</source>
+            </trans-unit>
             <trans-unit id="1753191297685148420" datatype="html">
                 <source>Ajouter un membre à l&apos;expédition</source>
             </trans-unit>
@@ -2851,6 +2875,9 @@
             </trans-unit>
             <trans-unit id="5873164972753503062" datatype="html">
                 <source>Tracés non prêts</source>
+            </trans-unit>
+            <trans-unit id="5875220145401005855" datatype="html">
+                <source>Estimée :</source>
             </trans-unit>
             <trans-unit id="5877715604390460271" datatype="html">
                 <source>Supprimer la source</source>
@@ -4391,9 +4418,6 @@
             <trans-unit id="4293941797766451611" datatype="html">
                 <source>&lt;p&gt;Dans « Affichage », « Coins des cases » choisit l&apos;information de chacun des quatre coins, pour le type de carte affiché. Le réglage se présente comme une case coupée en quatre : cliquez sur le quart du coin à changer, puis choisissez dans la liste : note, citoyens présents, points de contrôle, zombies (en italique quand c&apos;est l&apos;estimation d&apos;un éclaireur plus récente), zombies tués, fouilles restantes, fouilles réussies enregistrées, zone excavée, objets au sol, distance en km ou en PA, ancienneté de la mise à jour. « Réinitialiser » rétablit la disposition d&apos;origine.&lt;/p&gt;</source>
             </trans-unit>
-            <trans-unit id="4296483565858463621" datatype="html">
-                <source>Risque prévu / réel</source>
-            </trans-unit>
             <trans-unit id="4298022949483528697" datatype="html">
                 <source>Âmes purifiées</source>
             </trans-unit>
@@ -4564,6 +4588,9 @@
             </trans-unit>
             <trans-unit id="8701043475922733927" datatype="html">
                 <source>Citoyens visés :</source>
+            </trans-unit>
+            <trans-unit id="8704481519066818349" datatype="html">
+                <source>Alphabétique</source>
             </trans-unit>
             <trans-unit id="8707066062626377945" datatype="html">
                 <source>Morts en moyenne</source>
@@ -4859,9 +4886,6 @@
             <trans-unit id="5212877493927146920" datatype="html">
                 <source>Tutoriels</source>
             </trans-unit>
-            <trans-unit id="5218059928791227805" datatype="html">
-                <source><x id="orders" equiv-text="orders"/> consigne(s) sur <x id="cells" equiv-text="cells"/> case(s)</source>
-            </trans-unit>
             <trans-unit id="5222230073969796438" datatype="html">
                 <source> Le détail ci-dessous simule le facteur comme en jeu (retiré à chaque nuit). Entre parenthèses : deux simulations séparées à facteur figé au minimum et au maximum, pour isoler le hasard de répartition entre citoyens. </source>
             </trans-unit>
@@ -4894,6 +4918,9 @@
             </trans-unit>
             <trans-unit id="7427530606342815304" datatype="html">
                 <source>Nom de la proposition</source>
+            </trans-unit>
+            <trans-unit id="7428737936263421781" datatype="html">
+                <source>Survie prévue / réelle</source>
             </trans-unit>
             <trans-unit id="7428765988736394679" datatype="html">
                 <source>+<x id="ap" equiv-text="preview.ap"/> PA · <x id="fresh" equiv-text="preview.fresh"/> non épuisées</source>
@@ -5230,6 +5257,9 @@
             </trans-unit>
             <trans-unit id="701657741578057392" datatype="html">
                 <source>Cliquez une case de la carte pour y aller. Sur écran tactile : touchez une case pour voir le chemin, touchez-la une seconde fois pour l&apos;ajouter.</source>
+            </trans-unit>
+            <trans-unit id="7020942225329500094" datatype="html">
+                <source>Bouclier en main</source>
             </trans-unit>
             <trans-unit id="7021829487792198770" datatype="html">
                 <source>&lt;p&gt;Dans la messagerie de votre maison, quand vous joignez un premier objet à un message dont le titre et le texte sont vides, un titre et un texte courts sont remplis pour vous : le message peut partir tel quel.&lt;/p&gt;</source>
@@ -5645,6 +5675,9 @@
             <trans-unit id="1990355517543678696" datatype="html">
                 <source>Citoyens tués</source>
             </trans-unit>
+            <trans-unit id="1995297055942634641" datatype="html">
+                <source>Détruits</source>
+            </trans-unit>
             <trans-unit id="836616707846327731" datatype="html">
                 <source>Rang</source>
             </trans-unit>
@@ -5933,6 +5966,9 @@
             <trans-unit id="6587759628378513879" datatype="html">
                 <source>Bouclier équipé</source>
             </trans-unit>
+            <trans-unit id="659289450183154445" datatype="html">
+                <source><x id="cells" equiv-text="cells"/> cases</source>
+            </trans-unit>
             <trans-unit id="442015766088287592" datatype="html">
                 <source>Peu courant</source>
             </trans-unit>
@@ -6070,6 +6106,9 @@
             </trans-unit>
             <trans-unit id="3377151606096021511" datatype="html">
                 <source>Simulateur</source>
+            </trans-unit>
+            <trans-unit id="3379425907352418206" datatype="html">
+                <source><x id="orders" equiv-text="orders_label"/> sur <x id="cells" equiv-text="cells_label"/></source>
             </trans-unit>
             <trans-unit id="33820007719956079" datatype="html">
                 <source>Se cacher plus tôt</source>
