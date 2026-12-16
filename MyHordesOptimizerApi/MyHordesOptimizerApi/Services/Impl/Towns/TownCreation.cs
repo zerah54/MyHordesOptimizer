@@ -73,7 +73,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Towns
                 .Where(citizen => !existingCitizenUserIds.Contains(citizen.IdUser))
                 .ToList();
             db.AddRange(distinctCitizens);
-            TownBankHistory.Record(db, town.IdTown, me.Map!.Days ?? town.Day, lastUpdate.IdLastUpdateInfo, bankItems);
+            TownBankHistory.Record(db, town.IdTown, me.Map!.Days ?? town.Day, lastUpdate.IdLastUpdateInfo, bankItems, me.Map.City?.Buildings);
             // Cadavres manquants (dédoublonnage + exclusion des existants ; PK (IdTown, IdUser))
             List<TownCadaver> distinctCadavers = cadavers
                 .GroupBy(cadaver => cadaver.IdUser)

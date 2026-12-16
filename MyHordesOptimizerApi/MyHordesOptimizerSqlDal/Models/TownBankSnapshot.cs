@@ -23,6 +23,10 @@ public partial class TownBankSnapshot
     [Column("contentHash", TypeName = "char(64)")]
     public string ContentHash { get; set; } = null!;
 
+    /// <summary>Dernière chance construite lors de cette version ; null = inconnu.</summary>
+    [Column("lastChanceBuilt")]
+    public bool? LastChanceBuilt { get; set; }
+
     [ForeignKey("IdLastUpdateInfo")]
     [InverseProperty("TownBankSnapshots")]
     public virtual LastUpdateInfo IdLastUpdateInfoNavigation { get; set; } = null!;

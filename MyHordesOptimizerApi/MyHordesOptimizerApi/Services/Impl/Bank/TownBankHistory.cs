@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
+using MyHordesOptimizerApi.Dtos.MyHordes;
 using MyHordesOptimizerApi.Models;
 
 namespace MyHordesOptimizerApi.Services.Impl.Bank
@@ -8,12 +9,16 @@ namespace MyHordesOptimizerApi.Services.Impl.Bank
     /// <summary>Point d'écriture et lectures de l'historique de la banque d'une ville.</summary>
     public static class TownBankHistory
     {
+        /// <summary>Uid MyHordes de la Dernière chance, qui détruit la banque dès sa construction.</summary>
+        public const string LastChanceUid = "small_lastchance_#00";
+
         /// <summary>
         /// Ajoute au contexte une nouvelle version si le contenu ou le jour a changé, et purge au passage
         /// les versions des jours écoulés. Pas de SaveChanges : l'appelant le fait dans sa transaction.
         /// </summary>
+        /// <param name="builtBuildings">Bâtiments construits de la même réponse MyHordes ; null si non demandés.</param>
         /// <returns>Vrai si une version est ajoutée.</returns>
-        public static bool Record(MhoContext db, int townId, int day, int idLastUpdateInfo, IEnumerable<TownBankItem> items)
+        public static bool Record(MhoContext db, int townId, int day, int idLastUpdateInfo, IEnumerable<TownBankItem> items, IEnumerable<MyHordesBuildingDto>? builtBuildings)
         {
             var lines = BankHistoryRules.Normalize(items);
             var hash = BankHistoryRules.Fingerprint(lines);
@@ -34,7 +39,17 @@ namespace MyHordesOptimizerApi.Services.Impl.Bank
                 }
             }
 
-            db.TownBankSnapshots.Add(new TownBankSnapshot { IdTown = townId, IdLastUpdateInfo = idLastUpdateInfo, Day = day, ContentHash = hash });
+            var lastChanceId = builtBuildings is null
+                ? null
+                : db.Buildings.Where(b => b.Uid == LastChanceUid).Select(b => (int?)(b.MhId ?? b.IdBuilding)).FirstOrDefault();
+            db.TownBankSnapshots.Add(new TownBankSnapshot
+            {
+                IdTown = townId,
+                IdLastUpdateInfo = idLastUpdateInfo,
+                Day = day,
+                ContentHash = hash,
+                LastChanceBuilt = BankHistoryRules.IsBuilt(builtBuildings, lastChanceId)
+            });
             db.TownBankItems.AddRange(lines.Select(l => new TownBankItem
             {
                 IdTown = townId,
@@ -64,7 +79,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Bank
         {
             return db.TownBankSnapshots.AsNoTracking()
                 .Where(s => s.IdTown == townId)
-                .Select(s => new SnapshotRef(s.IdLastUpdateInfo, s.Day, s.ContentHash))
+                .Select(s => new SnapshotRef(s.IdLastUpdateInfo, s.Day, s.ContentHash, s.LastChanceBuilt))
                 .ToList();
         }
     }

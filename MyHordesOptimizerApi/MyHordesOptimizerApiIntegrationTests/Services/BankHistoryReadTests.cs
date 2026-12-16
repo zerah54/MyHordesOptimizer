@@ -43,7 +43,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
         private static void Record(MhoContext db, int town, int day, int update, int count)
         {
-            TownBankHistory.Record(db, town, day, update, new List<TownBankItem> { new() { IdItem = FirstItemId(db), Count = count, IsBroken = false } });
+            TownBankHistory.Record(db, town, day, update, new List<TownBankItem> { new() { IdItem = FirstItemId(db), Count = count, IsBroken = false } }, null);
             db.SaveChanges();
         }
 
@@ -85,7 +85,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var (town, alive, _, _) = AttackTestSupport.SeedTown(db, 3);
             var u1 = NewUpdate(db, alive);
             var u2 = NewUpdate(db);
-            TownBankHistory.Record(db, town, 3, u1, new List<TownBankItem>());
+            TownBankHistory.Record(db, town, 3, u1, new List<TownBankItem>(), null);
             db.SaveChanges();
             Record(db, town, 3, u2, 5);
 

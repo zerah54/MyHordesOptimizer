@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using MyHordesOptimizerApi;
+using MyHordesOptimizerApi.Dtos.MyHordes;
 using MyHordesOptimizerApi.Models;
 using MyHordesOptimizerApi.Services.Impl.Bank;
 using MyHordesOptimizerApi.Services.Interfaces;
@@ -37,11 +38,38 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             return new List<TownBankItem> { new() { IdItem = itemId, Count = count, IsBroken = false } };
         }
 
-        private static bool Record(MhoContext db, int town, int day, int update, int count)
+        private static bool Record(MhoContext db, int town, int day, int update, int count, List<MyHordesBuildingDto>? built = null)
         {
-            var written = TownBankHistory.Record(db, town, day, update, Items(db, count));
+            var written = TownBankHistory.Record(db, town, day, update, Items(db, count), built);
             db.SaveChanges();
             return written;
+        }
+
+        [Fact]
+        public void Record_GardeLaBanqueAvantLaDerniereChanceApresLaPurge()
+        {
+            var db = NewContext();
+            var (town, _, _, _) = AttackTestSupport.SeedTown(db, 3);
+            var lastChance = db.Buildings.Single(b => b.Uid == TownBankHistory.LastChanceUid);
+            var without = new List<MyHordesBuildingDto>();
+            var with = new List<MyHordesBuildingDto> { new() { Id = lastChance.MhId ?? lastChance.IdBuilding } };
+            var u1 = NewUpdate(db);
+            var u2 = NewUpdate(db);
+            var u3 = NewUpdate(db);
+            var u4 = NewUpdate(db);
+            var u5 = NewUpdate(db);
+            Record(db, town, 3, u1, 2, without);
+            Record(NewContext(), town, 3, u2, 5, without);
+            Record(NewContext(), town, 3, u3, 0, with);
+            Record(NewContext(), town, 3, u4, 3, with);
+
+            Record(NewContext(), town, 4, u5, 3, with);
+
+            var verify = NewContext();
+            verify.TownBankSnapshots.Where(s => s.IdTown == town).OrderBy(s => s.IdLastUpdateInfo)
+                .Select(s => new { s.IdLastUpdateInfo, s.LastChanceBuilt }).ToList()
+                .Should().Equal(new { IdLastUpdateInfo = u2, LastChanceBuilt = (bool?)false }, new { IdLastUpdateInfo = u4, LastChanceBuilt = (bool?)true }, new { IdLastUpdateInfo = u5, LastChanceBuilt = (bool?)true });
+            TownBankHistory.VisibleVersions(verify, town).Select(v => v.IdLastUpdateInfo).Should().Equal(u2, u4, u5);
         }
 
         [Fact]

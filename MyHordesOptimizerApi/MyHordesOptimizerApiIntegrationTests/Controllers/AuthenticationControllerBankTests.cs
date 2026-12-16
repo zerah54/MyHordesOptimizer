@@ -53,7 +53,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
                 var previousUpdate = context.LastUpdateInfos.Add(new LastUpdateInfo { DateUpdate = DateTime.UtcNow }).Entity;
                 context.SaveChanges();
                 TownBankHistory.Record(context, -mapId, 1, previousUpdate.IdLastUpdateInfo,
-                    new List<TownBankItem> { new() { IdItem = item.IdItem, Count = 1, IsBroken = false } });
+                    new List<TownBankItem> { new() { IdItem = item.IdItem, Count = 1, IsBroken = false } }, null);
                 context.SaveChanges();
             }
 

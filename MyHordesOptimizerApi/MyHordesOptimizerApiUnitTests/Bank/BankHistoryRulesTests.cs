@@ -78,5 +78,63 @@ namespace MyHordesOptimizerApiUnitTests.Bank
 
             BankHistoryRules.VisibleVersions(existing, 4).Select(s => s.IdLastUpdateInfo).Should().Equal(1, 3);
         }
+
+        [Fact]
+        public void BeforeLastChance_DerniereVersionSansLeChantierAvantLaPremiereAvec()
+        {
+            var existing = new[] { new SnapshotRef(1, 3, "a", false), new SnapshotRef(2, 3, "b", false), new SnapshotRef(3, 3, "c", true), new SnapshotRef(4, 3, "d", true) };
+
+            BankHistoryRules.BeforeLastChance(existing).Should().Be(2);
+        }
+
+        [Fact]
+        public void BeforeLastChance_EtatInconnuIgnore()
+        {
+            var existing = new[] { new SnapshotRef(1, 3, "a", false), new SnapshotRef(2, 3, "b"), new SnapshotRef(3, 3, "c", true) };
+
+            BankHistoryRules.BeforeLastChance(existing).Should().Be(1);
+        }
+
+        [Fact]
+        public void BeforeLastChance_SansVersionAvantOuSansChantier_Null()
+        {
+            BankHistoryRules.BeforeLastChance(new[] { new SnapshotRef(1, 3, "a"), new SnapshotRef(2, 3, "b", true) }).Should().BeNull();
+            BankHistoryRules.BeforeLastChance(new[] { new SnapshotRef(1, 3, "a", false) }).Should().BeNull();
+        }
+
+        [Fact]
+        public void BeforeLastChance_StableApresPurgeDeLaPremiereVersionAvecLeChantier()
+        {
+            var existing = new[] { new SnapshotRef(2, 3, "b", false), new SnapshotRef(4, 3, "d", true) };
+
+            BankHistoryRules.BeforeLastChance(existing).Should().Be(2);
+        }
+
+        [Fact]
+        public void SnapshotsToPurge_GardeLaVersionAvantLaDerniereChance()
+        {
+            var existing = new[] { new SnapshotRef(1, 3, "a", false), new SnapshotRef(2, 3, "b", false), new SnapshotRef(3, 3, "c", true), new SnapshotRef(4, 3, "d", true), new SnapshotRef(5, 4, "e", true) };
+
+            BankHistoryRules.SnapshotsToPurge(existing, 4).Should().BeEquivalentTo(new[] { 1, 3 });
+        }
+
+        [Fact]
+        public void VisibleVersions_AfficheLaVersionAvantLaDerniereChance()
+        {
+            var existing = new[] { new SnapshotRef(1, 3, "a", false), new SnapshotRef(2, 3, "b", true), new SnapshotRef(3, 3, "c", true), new SnapshotRef(4, 4, "d", true) };
+
+            BankHistoryRules.VisibleVersions(existing, 4).Select(s => s.IdLastUpdateInfo).Should().Equal(1, 3, 4);
+        }
+
+        [Fact]
+        public void IsBuilt_ListeAbsenteOuChantierInconnu_Null_SinonPresence()
+        {
+            var built = new[] { new MyHordesOptimizerApi.Dtos.MyHordes.MyHordesBuildingDto { Id = 7 } };
+
+            BankHistoryRules.IsBuilt(null, 7).Should().BeNull();
+            BankHistoryRules.IsBuilt(built, null).Should().BeNull();
+            BankHistoryRules.IsBuilt(built, 7).Should().BeTrue();
+            BankHistoryRules.IsBuilt(built, 8).Should().BeFalse();
+        }
     }
 }

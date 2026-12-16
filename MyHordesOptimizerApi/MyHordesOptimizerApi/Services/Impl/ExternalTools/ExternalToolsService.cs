@@ -481,7 +481,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                         IdLastUpdateInfo = newLastUpdate!.IdLastUpdateInfo
                                     })
                                     .ToList();
-                                TownBankHistory.Record(dbContext, townId, me.Map.Days ?? townEntity.Day, newLastUpdate!.IdLastUpdateInfo, mappedBankItems);
+                                TownBankHistory.Record(dbContext, townId, me.Map.Days ?? townEntity.Day, newLastUpdate!.IdLastUpdateInfo, mappedBankItems, me.Map.City?.Buildings);
                             }
                             TownBuildingSync.Replace(dbContext, townId, newLastUpdate!.IdLastUpdateInfo, me.Map.City, Logger);
                             TownBuildingSync.ReplaceDefense(dbContext, townId, newLastUpdate.IdLastUpdateInfo, me.Map.City?.Defense);

@@ -435,7 +435,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                         // les valeurs en mémoire — potentiellement obsolètes si une autre tâche (ex. l'import
                         // pictos en fond) a modifié ce User entre son chargement et ce SaveChanges (lost update).
                         // Nouvelle version de banque si elle a changé
-                        TownBankHistory.Record(DbContext, existingTown.IdTown, myHordeMeResponse.Map.Days ?? existingTown.Day, lastUpdate.IdLastUpdateInfo, bankItems);
+                        TownBankHistory.Record(DbContext, existingTown.IdTown, myHordeMeResponse.Map.Days ?? existingTown.Day, lastUpdate.IdLastUpdateInfo, bankItems, myHordeMeResponse.Map.City?.Buildings);
                         // On maj les citoyens en place, sans jamais supprimer de ligne :
                         // le TownCitizen d'un mort est conservé (Dead = true) et le détail
                         // qui ne remonte pas de MH (maison, actions héroïques, statuts,
@@ -1422,7 +1422,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 var newTownlastUpdate = DbContext.LastUpdateInfos.First(x => x.IdLastUpdateInfo == newLastUpdate.IdLastUpdateInfo);
                 myHordeMeResponse.Map!.LastUpdateInfo = newTownlastUpdate;
                 var town = Mapper.Map<Town>(myHordeMeResponse, opts => { opts.SetDbContext(DbContext); opts.SetAllItems(allItems); });
-                TownBankHistory.Record(DbContext, town.IdTown, myHordeMeResponse.Map.Days ?? town.Day, newTownlastUpdate.IdLastUpdateInfo, town.TownBankItems);
+                TownBankHistory.Record(DbContext, town.IdTown, myHordeMeResponse.Map.Days ?? town.Day, newTownlastUpdate.IdLastUpdateInfo, town.TownBankItems, myHordeMeResponse.Map.City?.Buildings);
                 DbContext.SaveChanges();
                 transaction.Commit();
                 lastUpdateId = newTownlastUpdate.IdLastUpdateInfo;

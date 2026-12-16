@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using MyHordesOptimizerApi.Dtos.MyHordes;
 using MyHordesOptimizerApi.Models;
 
 namespace MyHordesOptimizerApi.Services.Impl.Bank
@@ -9,8 +10,8 @@ namespace MyHordesOptimizerApi.Services.Impl.Bank
     /// <summary>Ligne normalisée de la banque (sans valeur nulle).</summary>
     public sealed record BankLine(int IdItem, bool IsBroken, int Count);
 
-    /// <summary>Référence d'une version enregistrée de la banque.</summary>
-    public sealed record SnapshotRef(int IdLastUpdateInfo, int Day, string ContentHash);
+    /// <summary>Référence d'une version enregistrée de la banque ; LastChanceBuilt null = état du chantier inconnu.</summary>
+    public sealed record SnapshotRef(int IdLastUpdateInfo, int Day, string ContentHash, bool? LastChanceBuilt = null);
 
     /// <summary>Règles pures de l'historique de la banque.</summary>
     public static class BankHistoryRules
@@ -40,11 +41,12 @@ namespace MyHordesOptimizerApi.Services.Impl.Bank
             return latest is null || latest.ContentHash != hash || latest.Day != day;
         }
 
-        /// <summary>Ids des versions des jours écoulés (&lt; day) qui ne sont pas la dernière de leur jour.</summary>
+        /// <summary>Ids des versions des jours écoulés (&lt; day) qui ne sont ni la dernière de leur jour, ni celle d'avant la Dernière chance.</summary>
         public static IReadOnlyList<int> SnapshotsToPurge(IReadOnlyCollection<SnapshotRef> existing, int day)
         {
+            var kept = BeforeLastChance(existing);
             return existing
-                .Where(s => s.Day < day)
+                .Where(s => s.Day < day && s.IdLastUpdateInfo != kept)
                 .GroupBy(s => s.Day)
                 .SelectMany(g => g.OrderByDescending(s => s.IdLastUpdateInfo).Skip(1))
                 .Select(s => s.IdLastUpdateInfo)
@@ -59,11 +61,27 @@ namespace MyHordesOptimizerApi.Services.Impl.Bank
                 return new List<SnapshotRef>();
             }
             var currentDay = System.Math.Max(townDay, existing.Max(s => s.Day));
+            var kept = BeforeLastChance(existing);
             return existing
                 .GroupBy(s => s.Day)
-                .SelectMany(g => g.Key == currentDay ? g.ToList() : new List<SnapshotRef> { g.OrderByDescending(s => s.IdLastUpdateInfo).First() })
+                .SelectMany(g => g.Key == currentDay ? g.ToList() : g.Where(s => s.IdLastUpdateInfo == kept).Append(g.OrderByDescending(s => s.IdLastUpdateInfo).First()).Distinct())
                 .OrderBy(s => s.IdLastUpdateInfo)
                 .ToList();
+        }
+    
+        /// <summary>Id de la dernière version sans la Dernière chance précédant la première version qui l'a : la banque juste avant sa destruction.</summary>
+        public static int? BeforeLastChance(IReadOnlyCollection<SnapshotRef> existing)
+        {
+            var firstBuilt = existing.Where(s => s.LastChanceBuilt == true).Min(s => (int?)s.IdLastUpdateInfo);
+            return firstBuilt is null
+                ? null
+                : existing.Where(s => s.LastChanceBuilt == false && s.IdLastUpdateInfo < firstBuilt).Max(s => (int?)s.IdLastUpdateInfo);
+        }
+
+        /// <summary>Présence du bâtiment parmi les bâtiments construits ; null si la liste ou l'id du bâtiment est inconnu.</summary>
+        public static bool? IsBuilt(IEnumerable<MyHordesBuildingDto>? builtBuildings, int? buildingId)
+        {
+            return builtBuildings is null || buildingId is null ? null : builtBuildings.Any(b => b.Id == buildingId);
         }
     }
 }
