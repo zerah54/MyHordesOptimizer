@@ -4,6 +4,33 @@ import { CauseOfDeathDTO } from '../dto/cause-of-death.dto';
 import { CommonModel } from './_common.class';
 import { Dictionary } from './_types';
 
+const ADMIN_DEATH_ICON: string = 'emotes/crow.gif';
+
+/** Petite icône par cause de mort (clé : dtype = ref MyHordes) ; Unknown (10) volontairement absent. */
+const SMALL_ICONS: Readonly<Record<number, string>> = {
+    1: 'pictos/r_dwater.gif',
+    2: ADMIN_DEATH_ICON,
+    3: 'item/item_cyanure.gif',
+    4: 'pictos/r_dhang.gif',
+    5: 'pictos/r_doutsd.gif',
+    6: 'pictos/r_dcity.gif',
+    7: 'pictos/r_ddrug.gif',
+    8: 'pictos/r_dinfec.gif',
+    9: ADMIN_DEATH_ICON,
+    11: 'item/item_poison.gif',
+    12: 'pictos/r_cannib.gif',
+    13: 'status/status_ghoul.gif',
+    14: 'status/status_ghoul.gif',
+    15: 'building/small_fleshcage.gif',
+    16: 'pictos/r_paques.gif',
+    17: 'item/item_trapma.gif',
+    18: 'item/item_soul_red.gif',
+    19: 'pictos/r_dnucl.gif',
+    20: ADMIN_DEATH_ICON,
+    21: ADMIN_DEATH_ICON,
+    22: 'item/item_pet_dog.gif',
+};
+
 export class CauseOfDeath extends CommonModel<CauseOfDeathDTO> {
     private dtype!: number;
     private ref?: string;
@@ -29,6 +56,11 @@ export class CauseOfDeath extends CommonModel<CauseOfDeathDTO> {
     /** Libellé localisé de la cause de mort, en nettoyant les libellés au format ICU. */
     public getLabel(): string {
         return this.getLocalized(this.label);
+    }
+
+    /** Petite icône de la cause (chemin relatif au dépôt d'images MyHordes), null si aucune. */
+    public getSmallIcon(): string | null {
+        return SMALL_ICONS[this.dtype] ?? null;
     }
 
     /** Description localisée de la cause de mort, en nettoyant les descriptions au format ICU. */

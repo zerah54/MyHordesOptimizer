@@ -34,10 +34,9 @@
             </th>
             <td mat-cell *matCellDef="let row" class="deaths">
                 @for (death of row.deaths; track $index) {
-                    <span class="dead">
-                        @if (death.cause?.icon) {
-                            <img [src]="HORDES_IMG_REPO + 'death/' + death.cause.icon + '.jpg'" [alt]="death.cause.getLabel()"
-                                 [title]="death.cause.getLabel()"/>
+                    <span class="dead" [matTooltip]="death.cause?.getLabel() ?? ''">
+                        @if (death.cause?.getSmallIcon(); as icon) {
+                            <img [src]="HORDES_IMG_REPO + icon" [alt]="death.cause?.getLabel() ?? ''"/>
                         }
                         {{ death.name }}
                     </span>

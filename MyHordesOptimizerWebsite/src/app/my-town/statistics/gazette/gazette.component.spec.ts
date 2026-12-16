@@ -131,16 +131,17 @@ describe('GazetteComponent', (): void => {
         });
     });
 
-    it('shows each death with the cause icon and label', async (): Promise<void> => {
+    it('shows each death with the small cause icon and the cause in a tooltip', async (): Promise<void> => {
         const harness: RouterTestingHarness = await mount([makeDay(6, {
             deaths: [{ userId: 1, name: 'Zerah', causeOfDeath: { dtype: 1, ref: 'thirst', icon: 'thirst', label: { fr: 'Déshydratation', en: 'Déshydratation', de: 'Déshydratation', es: 'Déshydratation' } } }]
         })]);
 
         const death: HTMLElement = cell(rows(harness)[0], 'deaths');
-        const img: HTMLImageElement = death.querySelector('img') as HTMLImageElement;
         expect(death.textContent).toContain('Zerah');
-        expect(img.getAttribute('src')?.endsWith('death/thirst.jpg')).toBe(true);
-        expect(img.alt).toBe('Déshydratation');
+        expect(death.querySelector('img')?.getAttribute('src')?.endsWith('pictos/r_dwater.gif')).toBe(true);
+        const tooltip: MatTooltipHarness = await TestbedHarnessEnvironment.loader(harness.fixture).getHarness(MatTooltipHarness.with({ selector: '.dead' }));
+        await tooltip.show();
+        expect(await tooltip.getTooltipText()).toBe('Déshydratation');
     });
 
     it('shows the evolution with the building label and level, and its day range when it spans several days', async (): Promise<void> => {
