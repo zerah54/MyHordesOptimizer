@@ -140,7 +140,7 @@ export class TiptapEditorComponent implements ControlValueAccessor, AfterViewIni
             ],
             content: this.pendingContent,
             editable: !this._disabled,
-            onUpdate: ({ editor }): void => {
+            onUpdate: ({ editor }: { editor: Editor }): void => {
                 this.value = editor.getHTML();
                 this.empty = editor.isEmpty;
                 this.onChange(this.value);

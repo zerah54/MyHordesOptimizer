@@ -11,7 +11,7 @@ import { normalizeString } from '../../../_core/utilities/string.utils';
 export class IsCitizenInEntriesPipe implements PipeTransform {
     public transform(entries: Entry[], complete_citizen_list: CitizenInfo, reverse?: boolean): Citizen[] {
         const citizen_for_entry: Citizen[] = [];
-        let citizen_to_write: Citizen[] = [];
+        let citizen_to_write: Citizen[];
 
         entries.forEach((entry: Entry): void => {
             const citizen: Citizen | undefined = complete_citizen_list.citizens.find((citizen: Citizen): boolean => entry.entry?.indexOf(citizen.name) > -1);

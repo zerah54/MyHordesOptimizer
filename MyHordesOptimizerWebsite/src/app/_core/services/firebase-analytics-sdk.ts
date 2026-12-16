@@ -10,7 +10,7 @@ export interface FirebaseAnalyticsSdk {
 }
 
 /** Fournit le SDK Firebase Analytics réel par défaut ; substitué par un mock dans les tests */
-export const FIREBASE_ANALYTICS_SDK = new InjectionToken<FirebaseAnalyticsSdk>('FIREBASE_ANALYTICS_SDK', {
+export const FIREBASE_ANALYTICS_SDK: InjectionToken<FirebaseAnalyticsSdk> = new InjectionToken<FirebaseAnalyticsSdk>('FIREBASE_ANALYTICS_SDK', {
     providedIn: 'root',
     factory: (): FirebaseAnalyticsSdk => ({ getAnalytics, isSupported, logEvent })
 });

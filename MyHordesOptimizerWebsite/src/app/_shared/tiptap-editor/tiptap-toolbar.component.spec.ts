@@ -1,9 +1,10 @@
+import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ANIMATION_MODULE_TYPE } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatMenuHarness } from '@angular/material/menu/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
-import { MatTabGroupHarness } from '@angular/material/tabs/testing';
+import { MatTabGroupHarness, MatTabHarness } from '@angular/material/tabs/testing';
 import { By } from '@angular/platform-browser';
 import { Editor } from '@tiptap/core';
 import { Highlight } from '@tiptap/extension-highlight';
@@ -83,7 +84,7 @@ describe('TiptapToolbarComponent', (): void => {
     }
 
     async function selectOption(dataAction: string, optionText: string): Promise<void> {
-        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
         const select: MatSelectHarness = await loader.getHarness(MatSelectHarness.with({ selector: `[data-action="${dataAction}"]` }));
         await select.open();
         await select.clickOptions({ text: optionText });
@@ -211,7 +212,7 @@ describe('TiptapToolbarComponent', (): void => {
 
     it('inserts a MyHordes emote image when an emote is picked from the menu', async (): Promise<void> => {
         await setup();
-        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
         const trigger: MatMenuHarness = await loader.getHarness(MatMenuHarness.with({ selector: '[data-action="emote"]' }));
         await trigger.open();
 
@@ -224,13 +225,13 @@ describe('TiptapToolbarComponent', (): void => {
 
     it('groups the emote picker into tabs, starting with Émoticônes', async (): Promise<void> => {
         await setup();
-        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
         const trigger: MatMenuHarness = await loader.getHarness(MatMenuHarness.with({ selector: '[data-action="emote"]' }));
         await trigger.open();
 
         const tabGroup: MatTabGroupHarness = await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(MatTabGroupHarness);
-        const tabs = await tabGroup.getTabs();
-        const labels: string[] = await Promise.all(tabs.map((tab) => tab.getLabel()));
+        const tabs: MatTabHarness[] = await tabGroup.getTabs();
+        const labels: string[] = await Promise.all(tabs.map((tab: MatTabHarness) => tab.getLabel()));
 
         expect(labels).toContain('Émoticônes');
     });
@@ -253,7 +254,7 @@ describe('TiptapToolbarComponent', (): void => {
         realFixture.componentRef.setInput('editor', editor);
         realFixture.detectChanges();
 
-        const loader = TestbedHarnessEnvironment.loader(realFixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(realFixture);
         const trigger: MatMenuHarness = await loader.getHarness(MatMenuHarness.with({ selector: '[data-action="emote"]' }));
         await trigger.open();
 
@@ -261,7 +262,7 @@ describe('TiptapToolbarComponent', (): void => {
         tabs[3].click();
         realFixture.detectChanges();
 
-        await new Promise<void>((resolve) => setTimeout(resolve, 300));
+        await new Promise<void>((resolve: () => void) => setTimeout(resolve, 300));
         realFixture.detectChanges();
 
         expect(document.querySelector('.mho-tiptap-emote-menu')).not.toBeNull();
@@ -269,7 +270,7 @@ describe('TiptapToolbarComponent', (): void => {
 
     it('inserts a MyHordes icon from the "Icônes MyHordes" tab', async (): Promise<void> => {
         await setup();
-        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
         const trigger: MatMenuHarness = await loader.getHarness(MatMenuHarness.with({ selector: '[data-action="emote"]' }));
         await trigger.open();
         selectTab('Icônes MyHordes');
@@ -283,7 +284,7 @@ describe('TiptapToolbarComponent', (): void => {
 
     it('inserts a unicode emoji as plain text from the Emojis tab', async (): Promise<void> => {
         await setup();
-        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
         const trigger: MatMenuHarness = await loader.getHarness(MatMenuHarness.with({ selector: '[data-action="emote"]' }));
         await trigger.open();
         selectTab('Emojis');
@@ -302,7 +303,7 @@ describe('TiptapToolbarComponent', (): void => {
 
     it('shows the item referential in the Objets tab', async (): Promise<void> => {
         await setup();
-        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
         const trigger: MatMenuHarness = await loader.getHarness(MatMenuHarness.with({ selector: '[data-action="emote"]' }));
         await trigger.open();
         selectTab('Objets');
@@ -313,7 +314,7 @@ describe('TiptapToolbarComponent', (): void => {
 
     it('filters the Objets tab as the search field changes', async (): Promise<void> => {
         await setup();
-        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
         const trigger: MatMenuHarness = await loader.getHarness(MatMenuHarness.with({ selector: '[data-action="emote"]' }));
         await trigger.open();
         selectTab('Objets');
@@ -329,7 +330,7 @@ describe('TiptapToolbarComponent', (): void => {
 
     it('inserts an item image when an item is picked from the Objets tab', async (): Promise<void> => {
         await setup();
-        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
         const trigger: MatMenuHarness = await loader.getHarness(MatMenuHarness.with({ selector: '[data-action="emote"]' }));
         await trigger.open();
         selectTab('Objets');

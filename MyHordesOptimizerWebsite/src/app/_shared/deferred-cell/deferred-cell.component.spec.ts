@@ -7,7 +7,7 @@ import { DeferredCellComponent } from './deferred-cell.component';
 @Component({
     imports: [DeferredCellComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `<mho-deferred-cell [eager]="eager()"><span class="content">Contenu</span></mho-deferred-cell>`
+    template: '<mho-deferred-cell [eager]="eager()"><span class="content">Contenu</span></mho-deferred-cell>'
 })
 class DeferredCellHostComponent {
     public eager: WritableSignal<boolean> = signal(false);

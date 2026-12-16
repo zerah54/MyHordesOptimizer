@@ -16,7 +16,7 @@ export function contentForCopy(content: BuildingPlanContentDTO, built_ids: Reado
     const copy: BuildingPlanContentDTO = sanitizeContent(structuredClone(content));
     const keep = (item: PlanItemDTO): boolean => !isBuildingStep(item) || item.kind !== 'build' || !built_ids.has(item.buildingId);
     copy.programs = { banned: copy.programs.banned.filter(keep), regular: copy.programs.regular.filter(keep) };
-    const { basePlans: _day_specific, ...result } = freezePoolTasksForDay(copy, context, today, true);
+    const { basePlans: _day_specific, ...result }: BuildingPlanContentDTO = freezePoolTasksForDay(copy, context, today, true);
     return { ...result, validatedBudget: null };
 }
 
@@ -57,7 +57,7 @@ export function mergeCopiedParts(target: BuildingPlanContentDTO, copied: Buildin
     result.citizens = ids.map((user_id: number): PlanCitizenDTO => {
         const of = (content: BuildingPlanContentDTO): PlanCitizenDTO | undefined =>
             content.citizens.find((citizen: PlanCitizenDTO): boolean => citizen.userId === user_id);
-        const { tasks: _ignored, ...settings } = (parts.budget ? of(source) : of(result)) ?? { userId: user_id, tasks: [] };
+        const { tasks: _ignored, ...settings }: PlanCitizenDTO = (parts.budget ? of(source) : of(result)) ?? { userId: user_id, tasks: [] };
         return { ...settings, userId: user_id, tasks: (parts.programs ? of(source) : of(result))?.tasks ?? [] };
     });
     return result;

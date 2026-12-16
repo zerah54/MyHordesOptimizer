@@ -4,8 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { TownService } from '../../../_abstract_model/services/town.service';
-import { CitizenInfo } from '../../../_abstract_model/types/citizen-info.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
+import { CitizenInfo } from '../../../_abstract_model/types/citizen-info.class';
 import { TownDetails } from '../../../_abstract_model/types/town-details.class';
 import { setTown } from '../../../_core/utilities/localstorage.util';
 import { CitizensDispoComponent } from './citizens-dispo.component';

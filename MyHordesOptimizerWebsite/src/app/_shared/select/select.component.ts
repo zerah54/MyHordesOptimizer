@@ -1,10 +1,12 @@
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { CommonModule, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
+    afterNextRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
+    DestroyRef,
     ElementRef,
     inject,
     Input,
@@ -19,6 +21,7 @@ import {
     viewChild,
     WritableSignal
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, ControlValueAccessor, NgControl, UntypedFormControl, ValidationErrors, Validator, Validators } from '@angular/forms';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatOption, MatOptionModule } from '@angular/material/core';
@@ -131,7 +134,11 @@ export class SelectComponent<T> implements ControlValueAccessor, Validator, MatF
 
     public set disabled(value: boolean) {
         this._disabled = coerceBooleanProperty(value);
-        this._disabled ? this.form_control().disable() : this.form_control().enable();
+        if (this._disabled) {
+            this.form_control().disable();
+        } else {
+            this.form_control().enable();
+        }
         this.stateChanges.next();
     }
 
@@ -169,7 +176,7 @@ export class SelectComponent<T> implements ControlValueAccessor, Validator, MatF
     private readonly bind_value_pipe: BindValuePipe = new BindValuePipe();
 
     /** propagate changes into the custom form control */
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     private propagateChange = (_: unknown): void => {
         //no-empty
     };
@@ -180,6 +187,27 @@ export class SelectComponent<T> implements ControlValueAccessor, Validator, MatF
     public constructor() {
         if (this.ngControl !== null) {
             this.ngControl.valueAccessor = this;
+        }
+        const destroy_ref: DestroyRef = inject(DestroyRef);
+        afterNextRender((): void => {
+            const select: MatSelect | undefined = this.select();
+            select?._keyManager.change
+                .pipe(takeUntilDestroyed(destroy_ref))
+                .subscribe((index: number): void => this.keepOptionBelowSearch(select, index));
+        });
+    }
+
+    /** Material remet l'option active en haut du panneau : on la redescend sous le champ de recherche fixe. */
+    private keepOptionBelowSearch(select: MatSelect, index: number): void {
+        const panel: HTMLElement | undefined = select.panel?.nativeElement;
+        const header: HTMLElement | null | undefined = panel?.querySelector('.mho-search-form');
+        const option: MatOption | undefined = select.options.get(index);
+        if (!panel || !header || !option) {
+            return;
+        }
+        const top: number = option._getHostElement().offsetTop - header.offsetHeight;
+        if (panel.scrollTop > top) {
+            panel.scrollTop = top;
         }
     }
 

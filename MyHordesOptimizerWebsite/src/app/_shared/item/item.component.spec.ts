@@ -30,7 +30,7 @@ describe('ItemComponent — effet catapulte', () => {
     });
 
     function withCatapultEffect(overrides: Partial<CatapultEffect>): Item {
-        const item = new Item();
+        const item: Item = new Item();
         item.label = { fr: 'Bois' } as never;
         item.description = { fr: '' } as never;
         item.properties = [];
@@ -41,7 +41,7 @@ describe('ItemComponent — effet catapulte', () => {
         item.bank_count = 0;
         item.drop_rate_praf = 0;
         item.drop_rate_not_praf = 0;
-        const effect = new CatapultEffect();
+        const effect: CatapultEffect = new CatapultEffect();
         Object.assign(effect, overrides);
         item.catapult_effect = effect;
         return item;
@@ -60,7 +60,7 @@ describe('ItemComponent — effet catapulte', () => {
         const locale: string = (component as unknown as {
             locale: string;
         }).locale;
-        const morph_target = new ItemSummary();
+        const morph_target: ItemSummary = new ItemSummary();
         morph_target.uid = 'metal_bad_#00';
         morph_target.img = 'item/item_metal_bad.gif';
         morph_target.label = { [locale]: 'Mauvais métal' } as never;

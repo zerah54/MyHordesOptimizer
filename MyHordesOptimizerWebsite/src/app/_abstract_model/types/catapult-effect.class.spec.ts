@@ -12,7 +12,7 @@ describe('CatapultEffect', () => {
             radius: 'Cross'
         };
 
-        const model = new CatapultEffect(dto);
+        const model: CatapultEffect = new CatapultEffect(dto);
 
         expect(model.fate).toBe('Transformed');
         expect(model.morph_target?.uid).toBe('metal_bad_#00');
@@ -24,7 +24,7 @@ describe('CatapultEffect', () => {
     it('convertit un DTO sans objet obtenu (fate Intact)', () => {
         const dto: CatapultEffectDTO = { fate: 'Intact', morphTarget: null, killMin: null, killMax: null, repelSeconds: null, radius: null };
 
-        const model = new CatapultEffect(dto);
+        const model: CatapultEffect = new CatapultEffect(dto);
 
         expect(model.fate).toBe('Intact');
         expect(model.morph_target).toBeNull();
@@ -32,7 +32,7 @@ describe('CatapultEffect', () => {
 
     it('reconvertit le modèle en DTO', () => {
         const dto: CatapultEffectDTO = { fate: 'Broken', morphTarget: null, killMin: 0, killMax: 3, repelSeconds: null, radius: 'Target' };
-        const model = new CatapultEffect(dto);
+        const model: CatapultEffect = new CatapultEffect(dto);
 
         expect(model.modelToDto()).toEqual(dto);
     });

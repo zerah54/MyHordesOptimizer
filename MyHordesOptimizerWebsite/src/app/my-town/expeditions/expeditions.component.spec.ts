@@ -404,7 +404,7 @@ describe('ExpeditionsComponent', () => {
             internals.duplicateExpedition(Object.assign(new Expedition(), { id: 1, parts: [unlinked] }));
             internals.duplicateExpedition(Object.assign(new Expedition(), { id: 2, parts: [unlinked, linked] }));
 
-            expect(open_dialog.mock.calls.map(([, config]): boolean => config.data.hasRoute)).toEqual([false, true]);
+            expect(open_dialog.mock.calls.map(([, config]: [unknown, { data: ExpeditionDuplicateDialogData }]): boolean => config.data.hasRoute)).toEqual([false, true]);
         });
     });
 

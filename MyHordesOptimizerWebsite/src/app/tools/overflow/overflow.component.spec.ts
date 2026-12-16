@@ -199,7 +199,7 @@ describe('OverflowComponent', (): void => {
     it('défense par défaut énorme : personne ne meurt jamais (histogramme à 0 mort = 100%)', (): void => {
         component['home_defense'] = 999999;
         component['citizen_defenses'].set(component['citizen_defenses']()
-            .map((row) => ({ ...row, defense: 999999 })));
+            .map((row: { label: string; named: boolean; defense: number }) => ({ ...row, defense: 999999 })));
         component['iterations'] = 500;
         component['compute']();
 
@@ -364,12 +364,12 @@ describe('OverflowComponent', (): void => {
         const shared: {
             defense: number;
             count: number;
-        } | undefined = scenario.defense_groups.find((g) => g.defense === 10);
+        } | undefined = scenario.defense_groups.find((g: ScenarioResult['defense_groups'][number]) => g.defense === 10);
         expect(shared?.count).toBe(2);
         const solo: {
             defense: number;
             count: number;
-        } | undefined = scenario.defense_groups.find((g) => g.defense === 999999);
+        } | undefined = scenario.defense_groups.find((g: ScenarioResult['defense_groups'][number]) => g.defense === 999999);
         expect(solo?.count).toBe(1);
     });
 
@@ -378,7 +378,7 @@ describe('OverflowComponent', (): void => {
         component['compute']();
 
         const scenario: ScenarioResult = component['scenarios']()[0];
-        expect(scenario.defense_groups.every((g) => g.names.length === 0)).toBe(true);
+        expect(scenario.defense_groups.every((g: ScenarioResult['defense_groups'][number]) => g.names.length === 0)).toBe(true);
     });
 
     it('table "Par défense" : en mode "Ma ville", le groupe liste les noms des citoyens qui le composent', (): void => {
@@ -393,14 +393,14 @@ describe('OverflowComponent', (): void => {
 
         const http_mock: HttpTestingController = TestBed.inject(HttpTestingController);
 
-        const citizens_req: TestRequest = http_mock.expectOne((req) => req.url.includes('/Fetcher/citizens'));
+        const citizens_req: TestRequest = http_mock.expectOne((req: HttpRequest<unknown>) => req.url.includes('/Fetcher/citizens'));
         citizens_req.flush({
             citizens: {
                 '1': { id: 1, name: 'Alice', dead: false, jobUid: null, houseDefense: 10, home: { content: {} } }
             },
             lastUpdateInfo: {}
         });
-        const attack_req: TestRequest = http_mock.expectOne((req) => req.url.includes('/attaqueEstimation/AttackCalculation'));
+        const attack_req: TestRequest = http_mock.expectOne((req: HttpRequest<unknown>) => req.url.includes('/attaqueEstimation/AttackCalculation'));
         attack_req.flush(null, { status: 500, statusText: 'Server Error' });
         http_mock.expectOne((req: HttpRequest<unknown>): boolean => req.url.includes('/AttaqueEstimation/Refinement/'))
             .flush(null, { status: 500, statusText: 'Server Error' });
@@ -412,7 +412,7 @@ describe('OverflowComponent', (): void => {
         const scenario: ScenarioResult = town_component['scenarios']()[0];
         const group: {
             names: string[];
-        } | undefined = scenario.defense_groups.find((g) => g.names.length > 0);
+        } | undefined = scenario.defense_groups.find((g: ScenarioResult['defense_groups'][number]) => g.names.length > 0);
         expect(group?.names).toEqual(['Alice']);
     });
 
@@ -429,7 +429,7 @@ describe('OverflowComponent', (): void => {
         const http_mock: HttpTestingController = TestBed.inject(HttpTestingController);
 
         // Citoyen héroïque (jobUid 'shield' = Gardien) avec un renfort de niveau 6 (<=6, donc +6 direct) et pas de clôture.
-        const citizens_req: TestRequest = http_mock.expectOne((req) => req.url.includes('/Fetcher/citizens'));
+        const citizens_req: TestRequest = http_mock.expectOne((req: HttpRequest<unknown>) => req.url.includes('/Fetcher/citizens'));
         citizens_req.flush({
             citizens: {
                 '1': {
@@ -445,7 +445,7 @@ describe('OverflowComponent', (): void => {
         });
 
         // Estimation d'attaque non pertinente ici : erreur volontaire, absorbée par le catchError(() => of(null)) du composant.
-        const attack_req: TestRequest = http_mock.expectOne((req) => req.url.includes('/attaqueEstimation/AttackCalculation'));
+        const attack_req: TestRequest = http_mock.expectOne((req: HttpRequest<unknown>) => req.url.includes('/attaqueEstimation/AttackCalculation'));
         attack_req.flush(null, { status: 500, statusText: 'Server Error' });
         http_mock.expectOne((req: HttpRequest<unknown>): boolean => req.url.includes('/AttaqueEstimation/Refinement/'))
             .flush(null, { status: 500, statusText: 'Server Error' });

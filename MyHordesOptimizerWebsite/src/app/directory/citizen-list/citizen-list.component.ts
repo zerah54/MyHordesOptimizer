@@ -140,7 +140,7 @@ export class CitizenListComponent implements OnInit, AfterViewInit {
                 if (content === undefined) return;
                 this.noteService.saveUserNote(userId, content)
                     .pipe(takeUntilDestroyed(this.destroy_ref))
-                    .subscribe(() => this.userNotes.update((notes) => ({ ...notes, [userId]: { note: content } })));
+                    .subscribe(() => this.userNotes.update((notes: Dictionary<NoteDTO>) => ({ ...notes, [userId]: { note: content } })));
             });
     }
 

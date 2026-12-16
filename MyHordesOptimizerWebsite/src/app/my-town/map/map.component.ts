@@ -343,6 +343,9 @@ export class MapComponent implements OnInit, AfterViewInit {
         map_type: 'digs',
         dig_mode: 'average',
         trash_mode: 'nb',
+        trash_cut_animals: false,
+        trash_load_batteries: false,
+        trash_fill_water: false,
         show_scrut_zones: true,
         distances: [],
         zoom: MapComponent.ZOOM_DEFAULT,
@@ -395,7 +398,7 @@ export class MapComponent implements OnInit, AfterViewInit {
 
     private readonly built_buildings: BuiltBuildingsService = inject(BuiltBuildingsService);
     /** Évolutions de la Décharge, chargées à la première ouverture de la carte « Décharge ». */
-    protected readonly dump: Signal<DumpUpgrades> = toSignal(
+    protected readonly dump_upgrades: Signal<DumpUpgrades> = toSignal(
         toObservable(computed((): boolean => this.options().map_type === 'trash')).pipe(
             first((is_trash: boolean): boolean => is_trash),
             switchMap((): Observable<ReadonlyMap<string, number> | null> => this.built_buildings.builtLevels()),
@@ -403,6 +406,27 @@ export class MapComponent implements OnInit, AfterViewInit {
         ),
         { initialValue: NO_DUMP }
     );
+
+    /** Évolutions de la Décharge et transformations cochées ; la découpe exige la Boucherie. */
+    protected readonly dump: Signal<DumpUpgrades> = computed((): DumpUpgrades => {
+        const upgrades: DumpUpgrades = this.dump_upgrades();
+        const options: MapOptions = this.options();
+        return {
+            ...upgrades,
+            cut_animals: upgrades.butchery && options.trash_cut_animals,
+            load_batteries: options.trash_load_batteries,
+            fill_water: options.trash_fill_water
+        };
+    }, {
+        equal: (previous: DumpUpgrades, next: DumpUpgrades): boolean => {
+            return previous.level === next.level
+                && previous.humidified === next.humidified
+                && previous.butchery === next.butchery
+                && previous.cut_animals === next.cut_animals
+                && previous.load_batteries === next.load_batteries
+                && previous.fill_water === next.fill_water;
+        }
+    });
 
     /** Légende du type de carte affiché : paliers et libellés du jeu, `null` sans légende. */
     protected readonly legend: Signal<readonly MapLegendEntry[] | null> = computed((): readonly MapLegendEntry[] | null => mapLegend(this.options().map_type, this.options().trash_mode));
@@ -1415,6 +1439,12 @@ export interface MapOptions {
     map_type: MapType;
     dig_mode: 'max' | 'average';
     trash_mode: 'nb' | 'def';
+    /** Carte « Décharge » : animaux comptés découpés à la Boucherie. */
+    trash_cut_animals: boolean;
+    /** Carte « Décharge » : armes à piles comptées chargées. */
+    trash_load_batteries: boolean;
+    /** Carte « Décharge » : armes à eau comptées remplies. */
+    trash_fill_water: boolean;
     /** Filets entre les zones du scrutateur, toutes à la fois. */
     show_scrut_zones: boolean;
     distances: Distance[];

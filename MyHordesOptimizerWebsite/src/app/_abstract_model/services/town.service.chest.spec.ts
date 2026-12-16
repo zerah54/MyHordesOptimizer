@@ -1,5 +1,5 @@
-import { provideHttpClient, withXhr } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpRequest, provideHttpClient, withXhr } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { setTown } from '../../_core/utilities/localstorage.util';
@@ -29,7 +29,7 @@ describe('TownService — updateChest', (): void => {
 
         service.updateChest(citizen).subscribe();
 
-        const req = httpMock.expectOne((request) => request.url.includes('/ExternalTools/Chest'));
+        const req: TestRequest = httpMock.expectOne((request: HttpRequest<unknown>) => request.url.includes('/ExternalTools/Chest'));
         expect(req.request.method).toBe('POST');
         // updateChest POSTs a JSON.stringify'd body (like updateBag), so the mock receives a raw string.
         expect(JSON.parse(req.request.body as string)).toEqual(citizen.toCitizenChestDto());

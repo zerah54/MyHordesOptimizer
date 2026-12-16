@@ -1,7 +1,8 @@
-import { ANIMATION_MODULE_TYPE } from '@angular/core';
+import { ANIMATION_MODULE_TYPE, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatTooltip } from '@angular/material/tooltip';
 import { By } from '@angular/platform-browser';
+import type { Mock } from 'vitest';
 
 import { HORDES_IMG_REPO } from '../../../_abstract_model/const';
 import { HeaderWithToggleComponent } from './header-with-toggle.component';
@@ -62,7 +63,7 @@ describe('HeaderWithToggleComponent', (): void => {
         fixture.componentRef.setInput('headerTooltip', 'Favori');
         fixture.detectChanges();
 
-        const icon = fixture.debugElement.query(By.css('mat-icon.header-icon'));
+        const icon: DebugElement = fixture.debugElement.query(By.css('mat-icon.header-icon'));
         expect(icon.nativeElement.textContent.trim()).toBe('star');
         const tooltip: MatTooltip = icon.injector.get(MatTooltip);
         expect(tooltip.message).toBe('Favori');
@@ -112,7 +113,7 @@ describe('HeaderWithToggleComponent', (): void => {
 
     it('stops propagation of the filter icon click', (): void => {
         fixture.detectChanges();
-        const parentClickSpy = vi.fn();
+        const parentClickSpy: Mock = vi.fn();
         fixture.nativeElement.addEventListener('click', parentClickSpy);
 
         fixture.debugElement.query(By.css('.open-menu-icon')).nativeElement.click();

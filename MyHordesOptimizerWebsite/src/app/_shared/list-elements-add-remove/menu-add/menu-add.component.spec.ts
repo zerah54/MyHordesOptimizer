@@ -1,4 +1,4 @@
-import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, signal, WritableSignal } from '@angular/core';
+import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, DebugElement, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { By } from '@angular/platform-browser';
@@ -37,7 +37,7 @@ describe('MenuAddComponent', (): void => {
     let locale: string;
 
     function createCategory(id: number, order: number, labelText: string): Category {
-        const category = new Category();
+        const category: Category = new Category();
         category.id_category = id;
         category.ordering = order;
         category.label = { [locale]: labelText } as never;
@@ -45,7 +45,7 @@ describe('MenuAddComponent', (): void => {
     }
 
     function createItem(id: number, labelText: string, category: Category): Item {
-        const item = new Item();
+        const item: Item = new Item();
         item.id = id;
         item.uid = `item_${id}`;
         item.img = `item/item_${id}.gif`;
@@ -60,7 +60,7 @@ describe('MenuAddComponent', (): void => {
             providers: [{ provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' }]
         }).compileComponents();
         fixture = TestBed.createComponent(MenuAddHostComponent);
-        const menuAddDebugElement = fixture.debugElement.query(By.directive(MenuAddComponent));
+        const menuAddDebugElement: DebugElement = fixture.debugElement.query(By.directive(MenuAddComponent));
         locale = (menuAddDebugElement.componentInstance as unknown as {
             locale: string;
         }).locale;
@@ -187,7 +187,7 @@ describe('MenuAddComponent', (): void => {
     });
 
     it('groups items by category, showing the category label, when the list holds Item instances', (): void => {
-        const category = createCategory(1, 0, 'Nourriture');
+        const category: Category = createCategory(1, 0, 'Nourriture');
         fixture.componentInstance.lists = [{ label: 'Sac', list: [createItem(1, 'Pomme', category)] }];
         openMenu();
 
@@ -195,7 +195,7 @@ describe('MenuAddComponent', (): void => {
     });
 
     it('emits add with the item id when an item image is clicked (grouped view)', (): void => {
-        const category = createCategory(1, 0, 'Nourriture');
+        const category: Category = createCategory(1, 0, 'Nourriture');
         fixture.componentInstance.lists = [{ label: 'Sac', list: [createItem(7, 'Pomme', category)] }];
         openMenu();
 
@@ -207,7 +207,7 @@ describe('MenuAddComponent', (): void => {
     });
 
     it('filters items by the search term, case-insensitively', (): void => {
-        const category = createCategory(1, 0, 'Nourriture');
+        const category: Category = createCategory(1, 0, 'Nourriture');
         fixture.componentInstance.lists = [{ label: 'Sac', list: [createItem(1, 'Pomme', category), createItem(2, 'Poire', category)] }];
         openMenu();
 

@@ -41,7 +41,7 @@
                 <ul>
                     @for (category of (displayed_bank_items | itemsGroupByCategory); track $index) {
                         <div class="category">
-                            <h2>{{ category.category.label | localizedLabel:'Sans catégorie' }}</h2>
+                            <h2>{{ category.category.label | localizedLabel:'Sans catégorie' }} ({{ categoryTotal(category.items) }})</h2>
                             <div class="items">
                                 @for (bank_item of category.items; track $index) {
                                     <mho-item [item]="bank_item" selectable
@@ -65,7 +65,7 @@
                 <div class="bank">
                     @for (category of (displayed_bank_items | itemsGroupByCategory:'id'); track $index) {
                         <div class="category">
-                            <h2>{{ category.category.label | localizedLabel:'Sans catégorie' }}</h2>
+                            <h2>{{ category.category.label | localizedLabel:'Sans catégorie' }} ({{ categoryTotal(category.items) }})</h2>
                             <ul class="items">
                                 @for (bank_item of category.items; track $index) {
                                     <li class="item" (click)="detailed_item = bank_item"

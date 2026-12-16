@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Editor } from '@tiptap/core';
 import { of } from 'rxjs';
+import type { MockInstance } from 'vitest';
 
 import { ApiService } from '../../_abstract_model/services/api.service';
 import { TiptapEditorComponent } from './tiptap-editor.component';
@@ -62,7 +63,7 @@ describe('TiptapEditorComponent', (): void => {
 
     it('focuses the underlying editor on container click', async (): Promise<void> => {
         await setup();
-        const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus');
+        const focusSpy: MockInstance<typeof HTMLElement.prototype.focus> = vi.spyOn(HTMLElement.prototype, 'focus');
 
         component.onContainerClick();
         await new Promise<void>((resolve: () => void): void => { requestAnimationFrame(resolve); });
@@ -75,7 +76,7 @@ describe('TiptapEditorComponent', (): void => {
     it('does not steal focus from the toolbar when a container click originates there', async (): Promise<void> => {
         await setup();
         const editor: Editor = (component as unknown as { editor: () => Editor }).editor();
-        const focusCommandSpy = vi.spyOn(editor.commands, 'focus');
+        const focusCommandSpy: MockInstance<typeof editor.commands.focus> = vi.spyOn(editor.commands, 'focus');
         const toolbarSelect: HTMLElement | null = fixture.nativeElement.querySelector('[data-action="heading"]');
         expect(toolbarSelect).not.toBeNull();
 
@@ -168,7 +169,7 @@ describe('TiptapEditorComponent', (): void => {
         const editor: Editor | undefined = (component as unknown as {
             editor: () => Editor | undefined;
         }).editor();
-        const destroySpy = vi.spyOn(editor as Editor, 'destroy');
+        const destroySpy: MockInstance<typeof Editor.prototype.destroy> = vi.spyOn(editor as Editor, 'destroy');
         let completed: boolean = false;
         component.stateChanges.subscribe({ complete: (): boolean => completed = true });
 

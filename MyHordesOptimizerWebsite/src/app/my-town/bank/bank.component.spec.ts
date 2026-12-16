@@ -63,6 +63,18 @@ describe('BankComponent', (): void => {
         expect(rendered_items.length).toBe(2);
     });
 
+    it('affiche le total d objets à côté de l intitulé de chaque catégorie', (): void => {
+        const pelle: Item = makeItem(1, 'Pelle');
+        pelle.bank_count = 3;
+        const pioche: Item = makeItem(2, 'Pioche');
+        pioche.bank_count = 2;
+        flushBank([pelle, pioche, makeItem(3, 'Planche', 1)]);
+
+        const titles: string[] = Array.from(fixture.nativeElement.querySelectorAll('.category h2'))
+            .map((title: unknown): string => (<HTMLElement>title).textContent!.replace(/\s+/g, ' ').trim());
+        expect(titles).toEqual(['Catégorie 0 (5)', 'Catégorie 1 (1)']);
+    });
+
     it('applyFilters narrows displayed_bank_items by the typed filter text', (): void => {
         flushBank([makeItem(1, 'Pelle'), makeItem(2, 'Pioche')]);
 

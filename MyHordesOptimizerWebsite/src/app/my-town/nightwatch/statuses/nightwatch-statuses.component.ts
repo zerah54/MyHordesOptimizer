@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, InputSigna
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 
 import { HORDES_IMG_REPO } from '../../../_abstract_model/const';
+import { JobEnum } from '../../../_abstract_model/enum/job.enum';
 import { Imports } from '../../../_abstract_model/types/_types';
 import { CompactToggleComponent } from '../../../_shared/compact-toggle/compact-toggle.component';
 import { NightwatchStore } from '../nightwatch.store';
-import { StatusOption, statusOptions } from '../nightwatch-status-labels';
 import { STRAPPED_SHIELD_KEY } from '../nightwatch-status-chain.util';
-import { JobEnum } from '../../../_abstract_model/enum/job.enum';
+import { StatusOption, statusOptions } from '../nightwatch-status-labels';
 
 const material_modules: Imports = [MatButtonToggleModule];
 const components: Imports = [CompactToggleComponent];

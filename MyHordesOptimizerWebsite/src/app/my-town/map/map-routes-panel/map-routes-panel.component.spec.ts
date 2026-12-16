@@ -294,7 +294,7 @@ describe('MapRoutesPanelComponent', (): void => {
     }
 
     it('picks a personal colour from the menu', async (): Promise<void> => {
-        const { options, changes } = await openPersonalColorMenu({});
+        const { options, changes }: { options: HTMLButtonElement[]; changes: MapRoutePersonalColor[] } = await openPersonalColorMenu({});
 
         (optionWithText(options, 'Prune') as HTMLButtonElement).click();
 
@@ -302,7 +302,7 @@ describe('MapRoutesPanelComponent', (): void => {
     });
 
     it('goes back to the original colour when a personal one differs from it', async (): Promise<void> => {
-        const { options, changes } = await openPersonalColorMenu({ 'mho-1': 'plum' });
+        const { options, changes }: { options: HTMLButtonElement[]; changes: MapRoutePersonalColor[] } = await openPersonalColorMenu({ 'mho-1': 'plum' });
 
         expect(options[0].textContent).toContain('Couleur d\'origine');
         expect(optionWithText(options, 'Prune')?.getAttribute('aria-checked')).toBe('true');
@@ -312,14 +312,14 @@ describe('MapRoutesPanelComponent', (): void => {
     });
 
     it('hides the original colour when the route already shows it, and checks it in the palette', async (): Promise<void> => {
-        const { options } = await openPersonalColorMenu({});
+        const { options }: { options: HTMLButtonElement[]; changes: MapRoutePersonalColor[] } = await openPersonalColorMenu({});
 
         expect(optionWithText(options, 'Couleur d\'origine')).toBeUndefined();
         expect(optionWithText(options, 'Violet')?.getAttribute('aria-checked')).toBe('true');
     });
 
     it('hides the original colour when the personal colour equals it', async (): Promise<void> => {
-        const { options } = await openPersonalColorMenu({ 'mho-1': 'violet' });
+        const { options }: { options: HTMLButtonElement[]; changes: MapRoutePersonalColor[] } = await openPersonalColorMenu({ 'mho-1': 'violet' });
 
         expect(optionWithText(options, 'Couleur d\'origine')).toBeUndefined();
     });

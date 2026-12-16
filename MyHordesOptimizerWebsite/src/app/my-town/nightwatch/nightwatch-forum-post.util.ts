@@ -12,7 +12,7 @@ export interface ForumWatcher {
     job_icon: string;
     status_labels: string[];
     defense: number;
-    items: ReadonlyArray<ForumLine>;
+    items: readonly ForumLine[];
     /** Porte l'action « Discours rassurant multicolore », mise en rouge sur sa première ligne. */
     discourse: boolean;
     note: string | null;
@@ -21,11 +21,11 @@ export interface ForumWatcher {
 /** Données du message. */
 export interface ForumPostInput {
     instructions: string | null;
-    watchers: ReadonlyArray<ForumWatcher>;
+    watchers: readonly ForumWatcher[];
     total_defense: number;
     cost: CostSummary;
-    reparable_lines: ReadonlyArray<ForumLine>;
-    rechargeable_lines: ReadonlyArray<ForumLine>;
+    reparable_lines: readonly ForumLine[];
+    rechargeable_lines: readonly ForumLine[];
 }
 
 /**
@@ -74,7 +74,7 @@ function safe(value: number): number {
  * @param {ForumPostLabels} labels Libellés.
  * @returns {string[]} Lignes BBCode.
  */
-function itemLines(lines: ReadonlyArray<ForumLine>, labels: ForumPostLabels): string[] {
+function itemLines(lines: readonly ForumLine[], labels: ForumPostLabels): string[] {
     return lines.map((line: ForumLine): string => `${labels.arrow_emote} ${safe(line.qty)} ${line.label}`);
 }
 

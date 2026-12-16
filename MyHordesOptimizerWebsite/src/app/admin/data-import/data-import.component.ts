@@ -133,22 +133,22 @@ export class DataImportComponent implements OnInit {
 
     protected runImport(action: ImportAction): void {
         this.loadingMap.update((m: Record<number, boolean>) => ({ ...m, [action.key]: true }));
-        this.resultMap.update((m) => ({ ...m, [action.key]: null }));
+        this.resultMap.update((m: Record<string, 'success' | 'error' | null>) => ({ ...m, [action.key]: null }));
         action.fn()
             .pipe(
                 finalize(() => this.loadingMap.update((m: Record<number, boolean>) => ({ ...m, [action.key]: false }))),
                 catchError(() => {
-                    this.resultMap.update((m) => ({ ...m, [action.key]: 'error' }));
+                    this.resultMap.update((m: Record<string, 'success' | 'error' | null>) => ({ ...m, [action.key]: 'error' }));
                     return EMPTY;
                 }),
                 takeUntilDestroyed(this.destroy_ref)
             )
-            .subscribe(() => this.resultMap.update((m) => ({ ...m, [action.key]: 'success' })));
+            .subscribe(() => this.resultMap.update((m: Record<string, 'success' | 'error' | null>) => ({ ...m, [action.key]: 'success' })));
     }
 
     protected toggleSeasonFinished(seasonId: number, currentlyFinished: boolean): void {
         this.loadingFinish.update((m: Record<number, boolean>) => ({ ...m, [seasonId]: true }));
-        this.resultFinish.update((m) => ({ ...m, [seasonId]: null }));
+        this.resultFinish.update((m: Record<number, 'success' | 'error' | null>) => ({ ...m, [seasonId]: null }));
         const nextFinished: boolean = !currentlyFinished;
         const request$: Observable<void> = nextFinished
             ? this.adminService.finishSeason(seasonId)
@@ -157,13 +157,13 @@ export class DataImportComponent implements OnInit {
             .pipe(
                 finalize(() => this.loadingFinish.update((m: Record<number, boolean>) => ({ ...m, [seasonId]: false }))),
                 catchError(() => {
-                    this.resultFinish.update((m) => ({ ...m, [seasonId]: 'error' }));
+                    this.resultFinish.update((m: Record<number, 'success' | 'error' | null>) => ({ ...m, [seasonId]: 'error' }));
                     return EMPTY;
                 }),
                 takeUntilDestroyed(this.destroy_ref)
             )
             .subscribe(() => {
-                this.resultFinish.update((m) => ({ ...m, [seasonId]: 'success' }));
+                this.resultFinish.update((m: Record<number, 'success' | 'error' | null>) => ({ ...m, [seasonId]: 'success' }));
                 this.seasons.update((list: SeasonDTO[]) => list.map((s: SeasonDTO) => s.id === seasonId ? { ...s, isFinished: nextFinished } : s));
             });
     }

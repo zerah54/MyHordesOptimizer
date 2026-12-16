@@ -44,7 +44,7 @@ describe('NoteIconComponent', (): void => {
 
     it('emits clicked on button click', (): void => {
         fixture.detectChanges();
-        let emitted = false;
+        let emitted: boolean = false;
         fixture.componentInstance.clicked.subscribe((): void => { emitted = true; });
 
         fixture.debugElement.query(By.css('button')).nativeElement.click();

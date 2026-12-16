@@ -1,22 +1,23 @@
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { AccordionComponent, AccordionItem } from './accordion.component';
 
 function headers(fixture: ComponentFixture<AccordionComponent>): HTMLElement[] {
-    return fixture.debugElement.queryAll(By.css('.mho-accordion-item-header')).map((debugEl): HTMLElement => debugEl.nativeElement);
+    return fixture.debugElement.queryAll(By.css('.mho-accordion-item-header')).map((debugEl: DebugElement): HTMLElement => debugEl.nativeElement);
 }
 
 function contents(fixture: ComponentFixture<AccordionComponent>): HTMLElement[] {
-    return fixture.debugElement.queryAll(By.css('.mho-accordion-item-content')).map((debugEl): HTMLElement => debugEl.nativeElement);
+    return fixture.debugElement.queryAll(By.css('.mho-accordion-item-content')).map((debugEl: DebugElement): HTMLElement => debugEl.nativeElement);
 }
 
 function icons(fixture: ComponentFixture<AccordionComponent>): HTMLElement[] {
-    return fixture.debugElement.queryAll(By.css('mat-icon')).map((debugEl): HTMLElement => debugEl.nativeElement);
+    return fixture.debugElement.queryAll(By.css('mat-icon')).map((debugEl: DebugElement): HTMLElement => debugEl.nativeElement);
 }
 
 function items(fixture: ComponentFixture<AccordionComponent>): HTMLElement[] {
-    return fixture.debugElement.queryAll(By.css('.mho-accordion-item')).map((debugEl): HTMLElement => debugEl.nativeElement);
+    return fixture.debugElement.queryAll(By.css('.mho-accordion-item')).map((debugEl: DebugElement): HTMLElement => debugEl.nativeElement);
 }
 
 describe('AccordionComponent', (): void => {
@@ -45,7 +46,7 @@ describe('AccordionComponent', (): void => {
         fixture.componentRef.setInput('items', twoItems);
         fixture.detectChanges();
 
-        const headerTexts: string[] = headers(fixture).map((el): string => el.childNodes[0].textContent?.trim() ?? '');
+        const headerTexts: string[] = headers(fixture).map((el: HTMLElement): string => el.childNodes[0].textContent?.trim() ?? '');
         expect(headerTexts[0]).toBe('Titre 1');
         expect(headerTexts[1]).toBe('Titre 2');
     });

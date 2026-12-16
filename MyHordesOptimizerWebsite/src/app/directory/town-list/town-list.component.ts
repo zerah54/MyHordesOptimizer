@@ -278,7 +278,7 @@ export class TownListComponent implements OnInit, AfterViewInit {
         this.adminService.deleteTown(townId)
             .pipe(
                 finalize(() => this.deletingIds.update((s: Set<number>) => {
-                    const next = new Set(s);
+                    const next: Set<number> = new Set(s);
                     next.delete(townId);
                     return next;
                 })),
@@ -290,7 +290,7 @@ export class TownListComponent implements OnInit, AfterViewInit {
 
     protected importTown(townId: number): void {
         this.importingIds.update((s: Set<number>) => new Set([...s, townId]));
-        this.importResults.update((r) => ({ ...r, [townId]: null }));
+        this.importResults.update((r: Record<number, 'success' | 'error' | null>) => ({ ...r, [townId]: null }));
         this.adminService.importTown(townId)
             .pipe(
                 // On retire l'id de importingIds dans les handlers next/error (qui s'exécutent de façon
@@ -299,14 +299,14 @@ export class TownListComponent implements OnInit, AfterViewInit {
                 // malgré la réponse 200 et l'affichage du check).
                 catchError(() => {
                     this.stopImporting(townId);
-                    this.importResults.update(r => ({ ...r, [townId]: 'error' }));
+                    this.importResults.update((r: Record<number, 'success' | 'error' | null>) => ({ ...r, [townId]: 'error' }));
                     return EMPTY;
                 }),
                 takeUntilDestroyed(this.destroy_ref)
             )
             .subscribe(() => {
                 this.stopImporting(townId);
-                this.importResults.update((r) => ({ ...r, [townId]: 'success' }));
+                this.importResults.update((r: Record<number, 'success' | 'error' | null>) => ({ ...r, [townId]: 'success' }));
                 this.reload();
             });
     }
@@ -321,7 +321,7 @@ export class TownListComponent implements OnInit, AfterViewInit {
                 if (content === undefined) return;
                 this.noteService.saveTownNote(mapId, content)
                     .pipe(takeUntilDestroyed(this.destroy_ref))
-                    .subscribe(() => this.townNotes.update((notes) => ({ ...notes, [mapId]: { note: content } })));
+                    .subscribe(() => this.townNotes.update((notes: Dictionary<NoteDTO>) => ({ ...notes, [mapId]: { note: content } })));
             });
     }
 
@@ -337,7 +337,7 @@ export class TownListComponent implements OnInit, AfterViewInit {
                 if (content === undefined) return;
                 this.noteService.saveCitizenNote(playerId, mapId, content)
                     .pipe(takeUntilDestroyed(this.destroy_ref))
-                    .subscribe(() => this.citizenNotes.update((notes) => ({ ...notes, [mapId]: { note: content } })));
+                    .subscribe(() => this.citizenNotes.update((notes: Dictionary<NoteDTO>) => ({ ...notes, [mapId]: { note: content } })));
             });
     }
 
@@ -414,7 +414,7 @@ export class TownListComponent implements OnInit, AfterViewInit {
     /** Retire la ville de l'ensemble des imports en cours (masque le spinner du bouton). */
     private stopImporting(townId: number): void {
         this.importingIds.update((s: Set<number>) => {
-            const next = new Set(s);
+            const next: Set<number> = new Set(s);
             next.delete(townId);
             return next;
         });

@@ -1,6 +1,6 @@
 import { JobEnum } from '../../_abstract_model/enum/job.enum';
-import { CitizenExpedition } from '../../_abstract_model/types/citizen-expedition.class';
 import { Citizen } from '../../_abstract_model/types/citizen.class';
+import { CitizenExpedition } from '../../_abstract_model/types/citizen-expedition.class';
 import { CitizensForExpePipe } from './citizens-for-expe.pipe';
 
 function citizenWith(extra: Partial<Citizen>): Citizen {

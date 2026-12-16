@@ -255,3 +255,18 @@
     align-items: center;
     gap: 4px;
 }
+
+/* ---------------------------------------------------------------- mho-select */
+
+/* Le panneau vit dans l'overlay CDK, hors du composant : son style ne peut être que global.
+   Le champ de recherche reste en haut pendant que les options défilent. */
+.mho-select-panel.mat-mdc-select-panel:has(.mho-search-form) {
+    padding-top: 0;
+
+    .mho-search-form {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--mat-select-panel-background-color, var(--mat-sys-surface-container));
+    }
+}

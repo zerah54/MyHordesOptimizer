@@ -1,3 +1,4 @@
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import moment from 'moment';
@@ -55,7 +56,7 @@ describe('RecipesComponent', (): void => {
         recipes_subject.next([makeRecipe('Bois', 'Planche'), makeRecipe('Fer', 'Clou')]);
         fixture.detectChanges();
 
-        const rows = fixture.debugElement.queryAll(By.css('tr[mat-row]'));
+        const rows: DebugElement[] = fixture.debugElement.queryAll(By.css('tr[mat-row]'));
         expect(rows.length).toBe(2);
         expect(fixture.debugElement.nativeElement.textContent).toContain('Planche');
         expect(fixture.debugElement.nativeElement.textContent).toContain('Clou');
@@ -68,7 +69,7 @@ describe('RecipesComponent', (): void => {
         component['applyFilter']('clou');
         fixture.detectChanges();
 
-        const rows = fixture.debugElement.queryAll(By.css('tr[mat-row]'));
+        const rows: DebugElement[] = fixture.debugElement.queryAll(By.css('tr[mat-row]'));
         expect(rows.length).toBe(1);
         expect(fixture.debugElement.nativeElement.textContent).toContain('Clou');
         expect(fixture.debugElement.nativeElement.textContent).not.toContain('Planche');
@@ -81,7 +82,7 @@ describe('RecipesComponent', (): void => {
         recipes_subject.next([recipe]);
         fixture.detectChanges();
 
-        const provoking: HTMLElement[] = fixture.debugElement.queryAll(By.css('td div.provoking')).map((debug_element) => debug_element.nativeElement);
+        const provoking: HTMLElement[] = fixture.debugElement.queryAll(By.css('td div.provoking')).map((debug_element: DebugElement) => debug_element.nativeElement);
         expect(provoking.length).toBe(2);
         // jsdom ne calcule pas la mise en page : un affichage `inline-*` mettrait les deux copies côte à côte.
         provoking.forEach((element: HTMLElement) => expect(getComputedStyle(element).display).not.toMatch(/^inline/));

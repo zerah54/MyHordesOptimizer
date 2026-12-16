@@ -277,7 +277,7 @@ describe('SelectComponent', (): void => {
         host_fixture.detectChanges();
 
         const select_host: HTMLElement = host_fixture.debugElement.query(By.directive(SelectComponent)).nativeElement;
-        expect(host_fixture.debugElement.query(By.directive(MatSelect)).componentInstance.panelClass).toBe('job-select');
+        expect(host_fixture.debugElement.query(By.directive(MatSelect)).componentInstance.panelClass).toEqual(['mho-select-panel', 'job-select']);
         expect(select_host.classList.contains('floating')).toBe(false);
 
         host_fixture.destroy();
@@ -425,6 +425,30 @@ describe('SelectComponent', (): void => {
             open();
 
             expect(renderedOptions()).toEqual(['Alpha', 'Beta', 'Gamma']);
+        });
+    });
+
+    describe('recherche fixée en haut du panneau', (): void => {
+        it('garde l\'option active sous le champ de recherche en remontant au clavier', (): void => {
+            fixture.componentRef.setInput('options', Array.from({ length: 30 }, (_: unknown, index: number): string => `Option ${index}`));
+            fixture.componentRef.setInput('searchable', true);
+            fixture.detectChanges();
+            openPanel(fixture);
+
+            const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
+            const panel: HTMLElement = select.panel.nativeElement;
+            const header: HTMLElement = <HTMLElement>panel.querySelector('.mho-search-form');
+            const option: HTMLElement = select.options.get(20)!._getHostElement();
+            // jsdom ne calcule aucune mise en page : géométrie d'un panneau défilé vers le bas.
+            Object.defineProperty(header, 'offsetHeight', { value: 50 });
+            Object.defineProperty(panel, 'offsetHeight', { value: 275 });
+            Object.defineProperty(option, 'offsetTop', { value: 690 });
+            Object.defineProperty(option, 'offsetHeight', { value: 32 });
+            panel.scrollTop = 800;
+
+            select._keyManager.setActiveItem(20);
+
+            expect(panel.scrollTop).toBe(640);
         });
     });
 });

@@ -261,7 +261,7 @@ describe('WishlistComponent', (): void => {
             const result: WishlistInfo = testable.rowsToWishlist(testable.buildExcelRows(source.wishlist_items, source.groups));
 
             expect(result.groups.length).toBe(1);
-            const [group] = result.groups;
+            const [group]: WishlistGroup[] = result.groups;
             expect([group.name, group.count, group.zone_x_pa, group.depot.value.count]).toEqual(['B6', 30, 5, 1]);
             expect(result.membersOf(group.uid).map((row: WishlistItem): number => row.item.id).sort()).toEqual([1, 2]);
             expect(result.wishlist_items.filter((row: WishlistItem): boolean => row.group_uid === null).map((row: WishlistItem): number => row.item.id)).toEqual([3]);

@@ -35,9 +35,9 @@ describe('AttackRefinerService', (): void => {
                     submit: vi.fn(),
                     onSubmittedWorkDone: (): Promise<void> => Promise.resolve()
                 },
-                createCommandEncoder: vi.fn(() => ({
-                    beginComputePass: () => ({ setPipeline: () => undefined, setBindGroup: () => undefined, dispatchWorkgroups: () => undefined, end: () => undefined }),
-                    finish: () => ({})
+                createCommandEncoder: vi.fn((): object => ({
+                    beginComputePass: (): object => ({ setPipeline: (): undefined => undefined, setBindGroup: (): undefined => undefined, dispatchWorkgroups: (): undefined => undefined, end: (): undefined => undefined }),
+                    finish: (): object => ({})
                 }))
             },
             cntBuf: {},

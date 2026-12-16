@@ -19,7 +19,7 @@
  * commentaire) — un seul endroit à éditer pour tester une hypothèse alternative (config serveur
  * possiblement différente du dépôt local). Piloté aussi par estimations.component.ts.
  */
-export const GAME_ESTIM_CONFIG = {
+export const GAME_ESTIM_CONFIG: Record<'InitialShift' | 'Spread' | 'Variance' | 'OffsetMin' | 'OffsetMax', number> = {
     InitialShift: 10, // estimation.shift (dépôt: 10)
     Spread: 10,        // estimation.spread (dépôt: 10)
     Variance: 48,      // estimation.variance (dépôt: 48)

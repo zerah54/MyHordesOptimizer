@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { of } from 'rxjs';
-import type { MockedObject } from 'vitest';
+import type { MockedObject, MockInstance } from 'vitest';
 
 import { MINESWEEPER_THEME_KEY } from '../../_abstract_model/const';
 import { MinesweeperGameCompleted, MinesweeperGameStarted, MinesweeperService } from '../../_abstract_model/services/minesweeper.service';
@@ -374,7 +374,7 @@ describe('MinesweeperComponent', (): void => {
 
         it('ouvre la modale de classement avec le template et la difficulté courante', (): void => {
             const dialog: MatDialog = fixture.debugElement.injector.get(MatDialog);
-            const openSpy = vi.spyOn(dialog, 'open').mockReturnValue({} as MatDialogRef<unknown>);
+            const openSpy: MockInstance<MatDialog['open']> = vi.spyOn(dialog, 'open').mockReturnValue({} as MatDialogRef<unknown>);
 
             testable.openLeaderboard();
 

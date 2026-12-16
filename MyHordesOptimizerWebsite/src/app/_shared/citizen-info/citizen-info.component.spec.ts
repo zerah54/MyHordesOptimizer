@@ -6,7 +6,7 @@ import { Citizen } from '../../_abstract_model/types/citizen.class';
 import { CitizenInfoComponent } from './citizen-info.component';
 
 function newCitizen(overrides: Partial<Citizen>): Citizen {
-    const citizen = new Citizen();
+    const citizen: Citizen = new Citizen();
     citizen.id = 42;
     citizen.name = 'Bob';
     Object.assign(citizen, overrides);

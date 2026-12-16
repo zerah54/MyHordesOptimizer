@@ -90,7 +90,7 @@ describe('ExpeditionOrderEditorService', (): void => {
         await open(expedition_part);
 
         expect(updatePartOrders).toHaveBeenCalledTimes(1);
-        const [called_part, orders] = <[ExpeditionPart, ExpeditionOrder[]]>updatePartOrders.mock.calls[0];
+        const [called_part, orders]: [ExpeditionPart, ExpeditionOrder[]] = <[ExpeditionPart, ExpeditionOrder[]]>updatePartOrders.mock.calls[0];
         expect(called_part).toBe(expedition_part);
         expect(orders.map((o: ExpeditionOrder): string => o.text)).toEqual(['', 'Nouvelle']);
         expect(orders[1].id).toBeUndefined();
@@ -106,8 +106,8 @@ describe('ExpeditionOrderEditorService', (): void => {
 
         expect(updateCitizenOrders).toHaveBeenCalledTimes(2);
         const calls: [CitizenExpedition, ExpeditionOrder[]][] = <[CitizenExpedition, ExpeditionOrder[]][]>updateCitizenOrders.mock.calls;
-        const alice_orders: ExpeditionOrder[] = calls.find(([c]): boolean => c === alice)![1];
-        const bob_orders: ExpeditionOrder[] = calls.find(([c]): boolean => c === bob)![1];
+        const alice_orders: ExpeditionOrder[] = calls.find(([c]: [CitizenExpedition, ExpeditionOrder[]]): boolean => c === alice)![1];
+        const bob_orders: ExpeditionOrder[] = calls.find(([c]: [CitizenExpedition, ExpeditionOrder[]]): boolean => c === bob)![1];
         expect(alice_orders.map((o: ExpeditionOrder): string => o.text)).toEqual(['Existante', 'Ramasser']);
         expect(bob_orders.map((o: ExpeditionOrder): string => o.text)).toEqual(['Ramasser']);
         expect(alice_orders[1]).not.toBe(bob_orders[0]);
@@ -123,7 +123,7 @@ describe('ExpeditionOrderEditorService', (): void => {
         await open(expedition_part, existing);
 
         expect(updateCitizenOrders).toHaveBeenCalledTimes(1);
-        const [, orders] = <[CitizenExpedition, ExpeditionOrder[]]>updateCitizenOrders.mock.calls[0];
+        const [, orders]: [CitizenExpedition, ExpeditionOrder[]] = <[CitizenExpedition, ExpeditionOrder[]]>updateCitizenOrders.mock.calls[0];
         expect(orders.map((o: ExpeditionOrder): string => o.text)).toEqual(['Après']);
     });
 
@@ -139,8 +139,8 @@ describe('ExpeditionOrderEditorService', (): void => {
 
         expect(updateCitizenOrders).toHaveBeenCalledTimes(2);
         const calls: [CitizenExpedition, ExpeditionOrder[]][] = <[CitizenExpedition, ExpeditionOrder[]][]>updateCitizenOrders.mock.calls;
-        expect(calls.find(([c]): boolean => c === alice)![1]).toEqual([]);
-        expect(calls.find(([c]): boolean => c === bob)![1].map((o: ExpeditionOrder): string => o.text)).toEqual(['Après']);
+        expect(calls.find(([c]: [CitizenExpedition, ExpeditionOrder[]]): boolean => c === alice)![1]).toEqual([]);
+        expect(calls.find(([c]: [CitizenExpedition, ExpeditionOrder[]]): boolean => c === bob)![1].map((o: ExpeditionOrder): string => o.text)).toEqual(['Après']);
     });
 
     it('keeps the pass of an order moved to another owner', async (): Promise<void> => {

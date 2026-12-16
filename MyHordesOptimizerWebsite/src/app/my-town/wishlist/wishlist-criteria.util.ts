@@ -1,7 +1,7 @@
 import { UserWishlistGroupDTO } from '../../_abstract_model/dto/user-wishlist-group.dto';
 import { AddMenuGroup } from '../../_abstract_model/types/_types';
-import { ActionOutcome, ItemActionEffects } from '../../_abstract_model/types/item-action-effects.class';
 import { Item } from '../../_abstract_model/types/item.class';
+import { ActionOutcome, ItemActionEffects } from '../../_abstract_model/types/item-action-effects.class';
 
 /**
  * Critère d'appartenance : OU entre les valeurs d'un même critère.

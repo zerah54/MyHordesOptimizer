@@ -40,8 +40,6 @@
 //        CitizensLastUpdateDto GetCitizens(int townId);
 //        void UpdateCitizenLocation(int townId, int x, int y, IEnumerable<int> citizenId, int lastUpdateInfoId);
 
-//        void PatchCadaver(int townId, CadaversLastUpdateDto cadavers);
-//        CadaversLastUpdateDto GetCadavers(int townId);
 
 //        void AddItemToWishlist(int townId, int itemId, int userId, int zoneXPa);
 //        void PutWishList(int townId, int userId, IEnumerable<TownWishListItem> items);

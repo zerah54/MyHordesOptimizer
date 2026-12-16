@@ -224,6 +224,19 @@
                                 <mat-button-toggle value="def" i18n>Défense apportée</mat-button-toggle>
                             </mat-button-toggle-group>
                         </div>
+                        <div class="trash-transformations">
+                            @if (dump().butchery) {
+                                <mat-checkbox [checked]="options().trash_cut_animals" (change)="changeOptions('trash_cut_animals', $event.checked)">
+                                    <ng-container i18n>Animaux découpés</ng-container>
+                                </mat-checkbox>
+                            }
+                            <mat-checkbox [checked]="options().trash_load_batteries" (change)="changeOptions('trash_load_batteries', $event.checked)">
+                                <ng-container i18n>Armes à piles chargées</ng-container>
+                            </mat-checkbox>
+                            <mat-checkbox [checked]="options().trash_fill_water" (change)="changeOptions('trash_fill_water', $event.checked)">
+                                <ng-container i18n>Armes à eau remplies</ng-container>
+                            </mat-checkbox>
+                        </div>
                     }
                     <!-- Légende du type affiché, sous ses réglages : mêmes couleurs que les cases. -->
                     @if (legend(); as legend) {

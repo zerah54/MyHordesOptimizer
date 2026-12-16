@@ -722,3 +722,9 @@
     color: var(--mho-on-accent-soft);
     font-weight: 600;
 }
+
+/* Transformations simulées de la carte « Décharge », une par ligne. */
+.trash-transformations {
+    display: flex;
+    flex-direction: column;
+}

@@ -1,8 +1,8 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 import { Cell } from '../../_abstract_model/types/cell.class';
-import { ItemCountShort } from '../../_abstract_model/types/item-count-short.class';
 import { Item } from '../../_abstract_model/types/item.class';
+import { ItemCountShort } from '../../_abstract_model/types/item-count-short.class';
 import { Distance, DistanceBorderStyle } from './map.component';
 
 export interface DistanceColorOption {

@@ -1,3 +1,4 @@
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
@@ -27,7 +28,7 @@ describe('ConfirmDialogComponent', (): void => {
     it('shows the title when data.title is set', async (): Promise<void> => {
         await setup({ title: 'Confirmation', text: 'Êtes-vous sûr ?' });
 
-        const title = fixture.debugElement.query(By.css('h1'));
+        const title: DebugElement = fixture.debugElement.query(By.css('h1'));
         expect(title.nativeElement.textContent.trim()).toBe('Confirmation');
     });
 
@@ -46,7 +47,7 @@ describe('ConfirmDialogComponent', (): void => {
     it('renders a cancel button and a confirm button', async (): Promise<void> => {
         await setup({ title: '', text: 'text' });
 
-        const buttons: HTMLElement[] = fixture.debugElement.queryAll(By.css('button')).map((el): HTMLElement => el.nativeElement);
+        const buttons: HTMLElement[] = fixture.debugElement.queryAll(By.css('button')).map((el: DebugElement): HTMLElement => el.nativeElement);
         expect(buttons.length).toBe(2);
         expect(buttons[0].textContent?.trim()).toBe('Annuler');
         expect(buttons[1].textContent?.trim()).toBe('Valider');

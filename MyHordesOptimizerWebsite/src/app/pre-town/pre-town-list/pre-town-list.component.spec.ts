@@ -106,7 +106,7 @@ describe('PreTownListComponent', (): void => {
             expect(element().querySelector('.list-empty')).not.toBeNull();
         });
 
-        it("sur erreur, retire le spinner et affiche un message d'erreur", async (): Promise<void> => {
+        it('sur erreur, retire le spinner et affiche un message d\'erreur', async (): Promise<void> => {
             await createWith(null, true);
             expect(element().querySelector('.list-loading')).toBeNull();
             expect(element().querySelector('.list-error')).not.toBeNull();

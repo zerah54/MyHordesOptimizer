@@ -469,7 +469,22 @@ describe('MapComponent', (): void => {
         fixture.detectChanges();
 
         expect(built_levels).toHaveBeenCalledTimes(1);
-        expect(drawMapStub().dump()).toEqual({ level: 2, humidified: false });
+        expect(drawMapStub().dump()).toEqual({ ...NO_DUMP, level: 2 });
+    });
+
+    it('passes the checked transformations to the cells, animals only with the Butchery', (): void => {
+        const built_levels: Mock = vi.spyOn(TestBed.inject(BuiltBuildingsService), 'builtLevels');
+        const options: string = JSON.stringify({ map_type: 'trash', trash_cut_animals: true, trash_load_batteries: true, trash_fill_water: false });
+        built_levels.mockReturnValue(of(new Map<string, number>()));
+        localStorage.setItem('MAP_OPTIONS', options);
+        create();
+        fixture.detectChanges();
+        expect(drawMapStub().dump()).toEqual({ ...NO_DUMP, load_batteries: true });
+
+        built_levels.mockReturnValue(of(new Map<string, number>([['item_meat_#00', 0]])));
+        create();
+        fixture.detectChanges();
+        expect(drawMapStub().dump()).toEqual({ ...NO_DUMP, butchery: true, cut_animals: true, load_batteries: true });
     });
 
     it('restores a stored corner layout and fills the corners it does not know with their default', (): void => {

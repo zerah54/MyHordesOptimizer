@@ -13,12 +13,12 @@ import { ItemDetailsPipe } from '../../../../_core/pipes/item-details.pipe';
 import { ItemImgPipe } from '../../../../_core/pipes/item-img.pipe';
 import { CitizenInfoComponent } from '../../../../_shared/citizen-info/citizen-info.component';
 import { IconApComponent } from '../../../../_shared/icon-ap/icon-ap.component';
+import { InventoryOrderPipe } from '../../../../_shared/inventory/inventory-order.pipe';
 import { LastUpdateComponent } from '../../../../_shared/last-update/last-update.component';
 import { MapCellOrdersComponent } from '../../map-orders/map-cell-orders/map-cell-orders.component';
 import { NO_SPOTTED_ITEMS, SpottedItemsFirstPipe } from '../../map-spotted-items';
 import { DigLevelLabelPipe } from '../map-cell/pipes/dig-level.pipe';
 import { RuinInCell } from '../map-cell-details/ruin-in-cell.pipe';
-import { InventoryOrderPipe } from '../../../../_shared/inventory/inventory-order.pipe';
 
 @Component({
     selector: 'mho-map-cell-tooltip',

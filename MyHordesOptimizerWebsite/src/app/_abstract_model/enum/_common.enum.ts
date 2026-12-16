@@ -111,7 +111,4 @@ export abstract class CommonEnum {
 
 }
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-export interface CommonEnumData {
-}
+export type CommonEnumData = Record<never, never>;

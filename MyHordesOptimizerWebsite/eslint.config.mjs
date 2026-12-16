@@ -53,6 +53,7 @@ export default tseslint.config(
             "simple-import-sort/imports": "error",
             "object-curly-spacing": ["warn", "always"],
             eqeqeq: ["error", "always"],
+            "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true }],
             "@typescript-eslint/no-inferrable-types": "off",
             "@typescript-eslint/explicit-function-return-type": "error",
             "@typescript-eslint/explicit-member-accessibility": "error",

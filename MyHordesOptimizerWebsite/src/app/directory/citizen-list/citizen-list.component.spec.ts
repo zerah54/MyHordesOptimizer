@@ -5,7 +5,7 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject } from 'rxjs';
-import type { MockedObject } from 'vitest';
+import type { MockedObject, MockInstance } from 'vitest';
 
 import { CitizenListQuery } from '../../_abstract_model/dto/citizen-list-page.dto';
 import { NoteDTO } from '../../_abstract_model/dto/note.dto';
@@ -84,7 +84,7 @@ describe('CitizenListComponent', (): void => {
         afterEach((): void => setUser(null));
 
         it('navigue vers /profile/:id au clic sur une ligne', (): void => {
-            const navigateSpy = vi.spyOn(router, 'navigate');
+            const navigateSpy: MockInstance<Router['navigate']> = vi.spyOn(router, 'navigate');
             testable.onRowClick({ id: 42 } as CitizenListItem);
             expect(navigateSpy).toHaveBeenCalledWith(['/profile', 42]);
         });

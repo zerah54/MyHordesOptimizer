@@ -1,8 +1,8 @@
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { setTown } from '../../_core/utilities/localstorage.util';
 
+import { setTown } from '../../_core/utilities/localstorage.util';
 import { StatusDTO } from '../dto/status.dto';
 import { StatusEnum } from '../enum/status.enum';
 import { Citizen } from '../types/citizen.class';

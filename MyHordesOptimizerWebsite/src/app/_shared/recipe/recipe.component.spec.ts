@@ -1,3 +1,4 @@
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -12,7 +13,7 @@ describe('RecipeComponent', (): void => {
     let locale: string;
 
     function createItem(id: number, labelText: string): Item {
-        const item = new Item();
+        const item: Item = new Item();
         item.id = id;
         item.uid = `item_${id}`;
         item.img = `item/item_${id}.gif`;
@@ -21,14 +22,14 @@ describe('RecipeComponent', (): void => {
     }
 
     function createResult(item: Item, probability: number): RecipeResultItem {
-        const result = new RecipeResultItem();
+        const result: RecipeResultItem = new RecipeResultItem();
         result.item = item;
         result.probability = probability;
         return result;
     }
 
     function createRecipe(overrides: Partial<Recipe>): Recipe {
-        const recipe = new Recipe();
+        const recipe: Recipe = new Recipe();
         recipe.components = overrides.components ?? [];
         recipe.result = overrides.result ?? [];
         recipe.provoking = overrides.provoking;
@@ -46,12 +47,12 @@ describe('RecipeComponent', (): void => {
     });
 
     it('renders one component entry (icon + label) per item of recipe().components', (): void => {
-        const wood = createItem(1, 'Bois');
-        const nail = createItem(2, 'Clou');
+        const wood: Item = createItem(1, 'Bois');
+        const nail: Item = createItem(2, 'Clou');
         fixture.componentRef.setInput('recipe', createRecipe({ components: [wood, nail] }));
         fixture.detectChanges();
 
-        const items: HTMLLIElement[] = fixture.debugElement.queryAll(By.css('.components li')).map((debugElement) => debugElement.nativeElement);
+        const items: HTMLLIElement[] = fixture.debugElement.queryAll(By.css('.components li')).map((debugElement: DebugElement) => debugElement.nativeElement);
         expect(items.length).toBe(2);
         expect(items[0].querySelector('img')?.src).toContain(HORDES_IMG_REPO + wood.img);
         expect(items[0].textContent).toContain('Bois');
@@ -59,12 +60,12 @@ describe('RecipeComponent', (): void => {
     });
 
     it('marks the component matching recipe().provoking with the provoking class', (): void => {
-        const wood = createItem(1, 'Bois');
-        const nail = createItem(2, 'Clou');
+        const wood: Item = createItem(1, 'Bois');
+        const nail: Item = createItem(2, 'Clou');
         fixture.componentRef.setInput('recipe', createRecipe({ components: [wood, nail], provoking: nail }));
         fixture.detectChanges();
 
-        const items: HTMLLIElement[] = fixture.debugElement.queryAll(By.css('.components li')).map((debugElement) => debugElement.nativeElement);
+        const items: HTMLLIElement[] = fixture.debugElement.queryAll(By.css('.components li')).map((debugElement: DebugElement) => debugElement.nativeElement);
         expect(items[0].classList.contains('provoking')).toBe(false);
         expect(items[1].classList.contains('provoking')).toBe(true);
     });
@@ -85,7 +86,7 @@ describe('RecipeComponent', (): void => {
     });
 
     it('renders one result entry (icon + label) per item of recipe().result', (): void => {
-        const plank = createItem(3, 'Planche');
+        const plank: Item = createItem(3, 'Planche');
         fixture.componentRef.setInput('recipe', createRecipe({ result: [createResult(plank, 1)] }));
         fixture.detectChanges();
 
@@ -95,7 +96,7 @@ describe('RecipeComponent', (): void => {
     });
 
     it('hides the probability percentage when probability is 1', (): void => {
-        const plank = createItem(3, 'Planche');
+        const plank: Item = createItem(3, 'Planche');
         fixture.componentRef.setInput('recipe', createRecipe({ result: [createResult(plank, 1)] }));
         fixture.detectChanges();
 
@@ -103,7 +104,7 @@ describe('RecipeComponent', (): void => {
     });
 
     it('shows the probability as a percentage when probability is not 1', (): void => {
-        const plank = createItem(3, 'Planche');
+        const plank: Item = createItem(3, 'Planche');
         fixture.componentRef.setInput('recipe', createRecipe({ result: [createResult(plank, 0.5)] }));
         fixture.detectChanges();
 
@@ -113,12 +114,12 @@ describe('RecipeComponent', (): void => {
     });
 
     it('renders several results independently, each with its own probability display', (): void => {
-        const plank = createItem(3, 'Planche');
-        const nail = createItem(4, 'Clou tordu');
+        const plank: Item = createItem(3, 'Planche');
+        const nail: Item = createItem(4, 'Clou tordu');
         fixture.componentRef.setInput('recipe', createRecipe({ result: [createResult(plank, 1), createResult(nail, 0.25)] }));
         fixture.detectChanges();
 
-        const results: HTMLLIElement[] = fixture.debugElement.queryAll(By.css('.results li')).map((debugElement) => debugElement.nativeElement);
+        const results: HTMLLIElement[] = fixture.debugElement.queryAll(By.css('.results li')).map((debugElement: DebugElement) => debugElement.nativeElement);
         expect(results.length).toBe(2);
         expect(results[0].querySelector('small')).toBeNull();
         expect(results[1].querySelector('small')?.textContent).toContain('25');

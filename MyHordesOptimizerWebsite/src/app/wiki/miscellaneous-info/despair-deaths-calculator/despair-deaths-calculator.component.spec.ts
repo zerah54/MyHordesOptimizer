@@ -1,3 +1,4 @@
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
@@ -27,7 +28,7 @@ describe('DespairDeathsCalculatorComponent', (): void => {
     });
 
     it('renders one .day block per entry in days', (): void => {
-        const blocks = fixture.debugElement.queryAll(By.css('.day'));
+        const blocks: DebugElement[] = fixture.debugElement.queryAll(By.css('.day'));
         expect(blocks.length).toBe(1);
     });
 
@@ -37,7 +38,7 @@ describe('DespairDeathsCalculatorComponent', (): void => {
 
         component['rebuildElements']();
 
-        const days = component['days'];
+        const days: { day: string; nb_night_dead_zombies: number | null; nb_killed_zombies: number | null; nb_zombies: number | null; nb_pdc: number | null }[] = component['days'];
         expect(days.length).toBe(3);
         // floor(max(0, (5 + 0 - 1) / 2)) = 2
         expect(days[1].nb_night_dead_zombies).toBe(2);
@@ -54,7 +55,7 @@ describe('DespairDeathsCalculatorComponent', (): void => {
         component['rebuildElements']();
         fixture.detectChanges();
 
-        const blocks = fixture.debugElement.queryAll(By.css('.day'));
+        const blocks: DebugElement[] = fixture.debugElement.queryAll(By.css('.day'));
         expect(blocks.length).toBe(3);
     });
 

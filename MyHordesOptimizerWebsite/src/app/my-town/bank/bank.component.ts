@@ -110,6 +110,11 @@ export class BankComponent implements OnInit {
         this.content_requests.next(null);
     }
 
+    /** Nombre total d'objets en banque pour une catégorie. */
+    protected categoryTotal(items: Item[]): number {
+        return items.reduce((total: number, item: Item): number => total + item.bank_count, 0);
+    }
+
     /** Sélectionne la dernière version d'un jour (repris dans l'URL) et charge son contenu. */
     protected selectDay(day: number): void {
         const of_day: BankVersion[] = this.versions().filter((version: BankVersion): boolean => version.day === day);

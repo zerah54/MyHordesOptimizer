@@ -1,7 +1,8 @@
 import { TownDTO } from '../dto/town.dto';
 import { CommonModel, dtoToModelArray, modelToDtoArray } from './_common.class';
 import { Cell } from './cell.class';
-import { SoulZones, toSoulZones } from './soul-zones.class';
+import { MapRoutePoint } from './map-route.class';
+import { SoulZone, SoulZones, toSoulZones } from './soul-zones.class';
 
 export class Town extends CommonModel<TownDTO> {
 
@@ -37,8 +38,8 @@ export class Town extends CommonModel<TownDTO> {
             day: this.day,
             cells: modelToDtoArray(this.cells),
             soulZones: this.soul_zones === null ? null : {
-                zones: this.soul_zones.zones.map((z) => ({ x: z.x, y: z.y, cells: z.cells.map((c) => ({ x: c.x, y: c.y })) })),
-                foundCells: this.soul_zones.found_cells.map((c) => ({ x: c.x, y: c.y }))
+                zones: this.soul_zones.zones.map((z: SoulZone) => ({ x: z.x, y: z.y, cells: z.cells.map((c: MapRoutePoint) => ({ x: c.x, y: c.y })) })),
+                foundCells: this.soul_zones.found_cells.map((c: MapRoutePoint) => ({ x: c.x, y: c.y }))
             }
         };
     }

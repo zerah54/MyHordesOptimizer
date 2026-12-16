@@ -1,6 +1,6 @@
+import { NightwatchItemDefDTO, NightwatchReferentialDTO } from './nightwatch.types';
 import { compareTotals, compareWatchers, WatcherGap } from './nightwatch-compare.util';
 import { NightwatchContext, PlannedWatcher, RealWatcher } from './nightwatch-model.util';
-import { NightwatchItemDefDTO, NightwatchReferentialDTO } from './nightwatch.types';
 
 const ARMORY: string = 'small_armor_#00';
 const DOOR: number = 10;

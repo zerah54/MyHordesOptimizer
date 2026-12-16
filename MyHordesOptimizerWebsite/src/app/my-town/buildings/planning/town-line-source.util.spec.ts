@@ -1,6 +1,6 @@
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
-import { CitizenRef } from './plan-evaluation.util';
 import { BuildingPlanContentDTO, emptyPlanContent, PlanTownLineDTO } from './plan.types';
+import { CitizenRef } from './plan-evaluation.util';
 import { resolveTownLinePa, sourcePa } from './town-line-source.util';
 
 /** Citoyen de test, avec un niveau de Coin sieste (nul = pas de données de maison). */

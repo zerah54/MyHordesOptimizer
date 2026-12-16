@@ -1,4 +1,5 @@
 // `as const` : c'est cette liste qui définit l'union MapThemeToken.
+// eslint-disable-next-line @typescript-eslint/typedef -- `as const` : le littéral définit l'union MapThemeToken
 const TOKENS = [
     'map-l0',
     'map-l1',

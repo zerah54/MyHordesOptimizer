@@ -1,5 +1,5 @@
 import { provideHttpClient, withXhr } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
@@ -36,7 +36,7 @@ describe('CitizenDayStateService', (): void => {
 
         service.simulate(starting_state, steps).subscribe((trace: CitizenStateTrace) => (result = trace));
 
-        const req = httpMock.expectOne(`${environment.api_url}/CitizenState/CitizenDay`);
+        const req: TestRequest = httpMock.expectOne(`${environment.api_url}/CitizenState/CitizenDay`);
         expect(req.request.method).toBe('POST');
         expect(JSON.parse(req.request.body)).toEqual({
             startingState: {
@@ -65,7 +65,7 @@ describe('CitizenDayStateService', (): void => {
 
         service.simulate(starting_state, []).subscribe({ complete: (): boolean => (completed = true) });
 
-        const req = httpMock.expectOne(`${environment.api_url}/CitizenState/CitizenDay`);
+        const req: TestRequest = httpMock.expectOne(`${environment.api_url}/CitizenState/CitizenDay`);
         req.flush({
             startingState: { ap: 6, sp: 0, wounded: false, isEclaireur: false, hasBike: false, hasShoes: false, walkingDistance: 0, isDead: false, statuses: [] },
             steps: []
@@ -79,7 +79,7 @@ describe('CitizenDayStateService', (): void => {
 
         service.getItemsWithStateImpact().subscribe((uids: string[]) => (result = uids));
 
-        const req = httpMock.expectOne(`${environment.api_url}/CitizenState/ItemsWithStateImpact`);
+        const req: TestRequest = httpMock.expectOne(`${environment.api_url}/CitizenState/ItemsWithStateImpact`);
         expect(req.request.method).toBe('GET');
         req.flush(['bandage_#00', 'eat_6ap_#00']);
 
@@ -99,7 +99,7 @@ describe('CitizenDayStateService', (): void => {
             complete: (): boolean => (completed = true)
         });
 
-        const req = httpMock.expectOne(`${environment.api_url}/CitizenState/RankOrders`);
+        const req: TestRequest = httpMock.expectOne(`${environment.api_url}/CitizenState/RankOrders`);
         expect(req.request.method).toBe('POST');
         expect(JSON.parse(req.request.body)).toEqual({
             startingState: {

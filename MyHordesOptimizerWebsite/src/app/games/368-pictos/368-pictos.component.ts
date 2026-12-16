@@ -238,10 +238,9 @@ export class PictosGameComponent implements OnInit {
 
         // Mark horizontal groups
         for (let i: number = 0; i < 6; i++) {
-            let count: number = 1;
             for (let j: number = 0; j < 6; j++) {
                 if (board[ i ][ j ] !== undefined) {
-                    count = 1;
+                    let count: number = 1;
                     const current_picto: number | undefined = board[ i ][ j ]?.id;
                     while (j + 1 < 6 && board[ i ][ j + 1 ]?.id === current_picto) {
                         count++;
@@ -258,10 +257,9 @@ export class PictosGameComponent implements OnInit {
 
         // Mark vertical groups
         for (let j: number = 0; j < 6; j++) {
-            let count: number = 1;
             for (let i: number = 0; i < 6; i++) {
                 if (board[ i ][ j ] !== undefined) {
-                    count = 1;
+                    let count: number = 1;
                     const current_picto: number | undefined = board[ i ][ j ]?.id;
                     while (i + 1 < 6 && board[ i + 1 ][ j ]?.id === current_picto) {
                         count++;

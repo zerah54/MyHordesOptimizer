@@ -13,7 +13,7 @@ import { Item } from '../../../_abstract_model/types/item.class';
 import { Ruin } from '../../../_abstract_model/types/ruin.class';
 import { TownContextService } from '../../../_core/services/town-context.service';
 import { getOwnTown, town, user } from '../../../_core/utilities/localstorage.util';
-import { sitePage, SitePage } from '../../../_core/utilities/site-pages';
+import { SitePage, sitePage } from '../../../_core/utilities/site-pages';
 import { ProgramMenuService } from '../../../my-town/program/program-menu.service';
 import { buildSidenavLinks, resolveSidenavLabel, resolveSidenavPath, SidenavLinks, townBasePath } from '../../menu/sidenav-links';
 import {

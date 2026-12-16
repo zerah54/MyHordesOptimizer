@@ -1,4 +1,4 @@
-import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component } from '@angular/core';
+import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { By } from '@angular/platform-browser';
@@ -30,7 +30,7 @@ describe('MenuRemoveComponent', (): void => {
     let locale: string;
 
     function createItem(id: number, labelText: string): Item {
-        const item = new Item();
+        const item: Item = new Item();
         item.id = id;
         item.uid = `item_${id}`;
         item.img = `item/item_${id}.gif`;
@@ -44,7 +44,7 @@ describe('MenuRemoveComponent', (): void => {
             providers: [{ provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' }]
         }).compileComponents();
         fixture = TestBed.createComponent(MenuRemoveHostComponent);
-        const menuRemoveDebugElement = fixture.debugElement.query(By.directive(MenuRemoveComponent));
+        const menuRemoveDebugElement: DebugElement = fixture.debugElement.query(By.directive(MenuRemoveComponent));
         locale = (menuRemoveDebugElement.componentInstance as unknown as {
             locale: string;
         }).locale;

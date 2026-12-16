@@ -1,7 +1,7 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { NavigationEnd, Router } from '@angular/router';
+import { Event, NavigationEnd, Router } from '@angular/router';
 import { Analytics } from 'firebase/analytics';
 import { FirebaseApp } from 'firebase/app';
 import { filter } from 'rxjs';
@@ -39,7 +39,7 @@ export class AnalyticsService {
 
         this.router.events
             .pipe(
-                filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+                filter((event: Event): event is NavigationEnd => event instanceof NavigationEnd),
                 takeUntilDestroyed(this.destroy_ref)
             )
             .subscribe((event: NavigationEnd): void => {

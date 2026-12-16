@@ -56,7 +56,7 @@ describe('Item', (): void => {
             openedWith: [{ uid: 'parcel_tool_#00', img: '', imgBroken: null, label: {} }]
         }));
 
-        expect(item.modelToDto().openedWith?.map((summary) => summary.uid)).toEqual(['parcel_tool_#00']);
+        expect(item.modelToDto().openedWith?.map((summary: ItemSummaryDTO) => summary.uid)).toEqual(['parcel_tool_#00']);
     });
 
     it('maps the open cost and success rate when the container has no tool but a risk of failure', (): void => {

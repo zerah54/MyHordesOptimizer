@@ -4,9 +4,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
+import { CitizenStateDTO } from '../../_abstract_model/dto/citizen-state.dto';
 import { ApiService } from '../../_abstract_model/services/api.service';
 import { CitizenDayStateService } from '../../_abstract_model/services/citizen-day-state.service';
 import { CitizenState } from '../../_abstract_model/types/citizen-state.class';
+import { CitizenStateStep } from '../../_abstract_model/types/citizen-state-step.class';
 import { CitizenStateStepResult, CitizenStateTrace } from '../../_abstract_model/types/citizen-state-trace.class';
 import { Item } from '../../_abstract_model/types/item.class';
 import { RankedOrder } from '../../_abstract_model/types/ranked-order.class';
@@ -199,7 +201,7 @@ describe('StateManagerComponent', (): void => {
         const fresh$: Subject<RankedOrder[]> = new Subject<RankedOrder[]>();
         state_service.rankOrders.mockReturnValueOnce(stale$).mockReturnValueOnce(fresh$);
         component['items'] = [item1, item2];
-        const final_state = { ap: 6, sp: 0, wounded: false, isEclaireur: false, hasBike: false, hasShoes: false, walkingDistance: 0, isDead: false, statuses: [] };
+        const final_state: CitizenStateDTO = { ap: 6, sp: 0, wounded: false, isEclaireur: false, hasBike: false, hasShoes: false, walkingDistance: 0, isDead: false, statuses: [] };
 
         component['addToBag'](1); // 1er appel réseau -> stale$
         component['addToBag'](2); // 2e appel réseau -> fresh$, doit annuler l'abonnement à stale$
@@ -277,7 +279,7 @@ describe('StateManagerComponent', (): void => {
         expect(component['canDismountBike']()).toBe(false);
         expect(component['canMountBike']()).toBe(false); // vélo déjà utilisé aujourd'hui, pas de remontée
 
-        expect(component['steps'].map((entry) => entry.step.type)).toEqual(['mount_bike', 'dismount_bike']);
+        expect(component['steps'].map((entry: { step: CitizenStateStep }) => entry.step.type)).toEqual(['mount_bike', 'dismount_bike']);
     });
 
     it('addEquipShoesStep : chausser les baskets n\'est possible qu\'une fois', (): void => {
@@ -314,7 +316,7 @@ describe('StateManagerComponent', (): void => {
 
         component['addMoveStep'](true);
 
-        const sent_state = vi.mocked(state_service.simulate).mock.lastCall![0];
+        const sent_state: CitizenState = vi.mocked(state_service.simulate).mock.lastCall![0];
         expect(sent_state.has_shield).toBe(true);
         expect(sent_state.has_defence_cp_item).toBe(true);
         expect(sent_state.is_guide).toBe(true);
@@ -330,7 +332,7 @@ describe('StateManagerComponent', (): void => {
 
         component['addMoveStep'](true);
 
-        const sent_state = vi.mocked(state_service.simulate).mock.lastCall![0];
+        const sent_state: CitizenState = vi.mocked(state_service.simulate).mock.lastCall![0];
         expect(sent_state.is_role_ghoul).toBe(true);
     });
 
@@ -365,7 +367,7 @@ describe('StateManagerComponent', (): void => {
 
         component['addMoveStep'](true);
 
-        const sent_state = vi.mocked(state_service.simulate).mock.lastCall![0];
+        const sent_state: CitizenState = vi.mocked(state_service.simulate).mock.lastCall![0];
         expect(sent_state.statuses).toContain('wound1');
         expect(sent_state.statuses).not.toContain('tg_meta_wound'); // tag interne sans icône, redondant (Remove purge toute la famille)
     });

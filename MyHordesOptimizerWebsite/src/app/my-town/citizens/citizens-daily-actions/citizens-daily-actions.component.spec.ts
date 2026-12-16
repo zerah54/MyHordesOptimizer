@@ -1,15 +1,16 @@
-import { provideHttpClient, withXhr } from '@angular/common/http';
+import { HttpRequest, provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
+import type { MockInstance } from 'vitest';
 
 import { DailyActionEnum } from '../../../_abstract_model/enum/daily-action.enum';
 import { HomeEnum } from '../../../_abstract_model/enum/home.enum';
 import { BuiltBuildingsService } from '../../../_abstract_model/services/built-buildings.service';
 import { TownService } from '../../../_abstract_model/services/town.service';
-import { CitizenInfo } from '../../../_abstract_model/types/citizen-info.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
+import { CitizenInfo } from '../../../_abstract_model/types/citizen-info.class';
 import { DailyAction } from '../../../_abstract_model/types/daily-action.class';
 import { Home } from '../../../_abstract_model/types/home.class';
 import { UpdateInfo } from '../../../_abstract_model/types/update-info.class';
@@ -87,10 +88,10 @@ describe('CitizensDailyActionsComponent', (): void => {
     it('saveDailyAction forces a synchronous refresh after the HTTP call resolves', (): void => {
         const citizen: Citizen = makeCitizen(42, 'Alice');
         const httpMock: HttpTestingController = TestBed.inject(HttpTestingController);
-        const refreshSpy = vi.spyOn(testable.change_detector_ref, 'detectChanges');
+        const refreshSpy: MockInstance<ChangeDetectorRef['detectChanges']> = vi.spyOn(testable.change_detector_ref, 'detectChanges');
 
         testable.saveDailyAction(citizen, 'home_shower', true, 5);
-        httpMock.expectOne((request) => request.url.includes('/dailyAction/')).flush({});
+        httpMock.expectOne((request: HttpRequest<unknown>) => request.url.includes('/dailyAction/')).flush({});
 
         expect(refreshSpy).toHaveBeenCalled();
         expect(citizen.daily_actions.length).toBe(1);

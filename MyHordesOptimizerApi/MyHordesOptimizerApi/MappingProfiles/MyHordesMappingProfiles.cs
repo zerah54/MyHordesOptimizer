@@ -19,8 +19,7 @@ namespace MyHordesOptimizerApi.MappingProfiles
                 .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
                 .ForMember(dest => dest.MyHordesMap, opt => opt.MapFrom(src => src))
                 .ForMember(dest => dest.Citizens, opt => opt.MapFrom<TownCitizensResolver>())
-                .ForMember(dest => dest.Bank, opt => opt.MapFrom<TownBankResolver>())
-                .ForMember(dest => dest.Cadavers, opt => opt.MapFrom<TownCadaversResolver>());
+                .ForMember(dest => dest.Bank, opt => opt.MapFrom<TownBankResolver>());
 
             CreateMap<MyHordesUserDto, CitizenDto>()
                 .ForMember(dest => dest.NombreJourHero, opt => opt.Ignore());

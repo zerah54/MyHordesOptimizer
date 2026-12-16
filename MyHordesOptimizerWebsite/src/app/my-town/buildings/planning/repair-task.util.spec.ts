@@ -3,7 +3,7 @@ import { Building } from '../../../_abstract_model/types/building.class';
 import { Citizen } from '../../../_abstract_model/types/citizen.class';
 import { Item } from '../../../_abstract_model/types/item.class';
 import { NightwatchItemDefDTO, NightwatchPlanDTO } from '../../nightwatch/nightwatch.types';
-import { emptyPlanContent, PlanItemDTO, PlanTaskDTO, TownBuildingStateDTO } from './plan.types';
+import { BuildingPlanContentDTO, emptyPlanContent, PlanItemDTO, PlanTaskDTO, TownBuildingStateDTO } from './plan.types';
 import {
     brokenInBags,
     brokenInBank,
@@ -56,8 +56,8 @@ describe('repair-task.util', (): void => {
         });
 
         it('terminée dans la poche avant la consigne seulement', (): void => {
-            const content = { ...emptyPlanContent(), programs: { banned: [], regular: [build(7), task, build(8)] } };
-            const after = { ...emptyPlanContent(), programs: { banned: [], regular: [task, build(7)] } };
+            const content: BuildingPlanContentDTO = { ...emptyPlanContent(), programs: { banned: [], regular: [build(7), task, build(8)] } };
+            const after: BuildingPlanContentDTO = { ...emptyPlanContent(), programs: { banned: [], regular: [task, build(7)] } };
 
             expect(manufactureBefore(content, 'regular', 1, { id: 7, built: false })).toBe(true);
             expect(manufactureBefore(after, 'regular', 0, { id: 7, built: false })).toBe(false);
@@ -65,13 +65,13 @@ describe('repair-task.util', (): void => {
         });
 
         it('une étape laissée en cours ne compte pas', (): void => {
-            const content = { ...emptyPlanContent(), programs: { banned: [], regular: [{ ...build(7), mode: 'leave' as const, targetRemaining: 5 }, task] } };
+            const content: BuildingPlanContentDTO = { ...emptyPlanContent(), programs: { banned: [], regular: [{ ...build(7), mode: 'leave' as const, targetRemaining: 5 } as PlanItemDTO, task] } };
 
             expect(manufactureBefore(content, 'regular', 1, { id: 7, built: false })).toBe(false);
         });
 
         it('terminée dans une poche : construite les jours suivants', (): void => {
-            const content = { ...emptyPlanContent(), programs: { banned: [build(7)], regular: [] } };
+            const content: BuildingPlanContentDTO = { ...emptyPlanContent(), programs: { banned: [build(7)], regular: [] } };
 
             expect(manufactureAfter({ id: 7, built: false }, content)).toEqual({ id: 7, built: true });
             expect(manufactureAfter({ id: 7, built: false }, emptyPlanContent())).toEqual({ id: 7, built: false });
@@ -79,7 +79,7 @@ describe('repair-task.util', (): void => {
         });
 
         it('référence tirée du référentiel et de l état synchronisé', (): void => {
-            const buildings = [{ id: 7, uid: MANUFACTURE_UID }, { id: 8, uid: 'other' }] as Building[];
+            const buildings: Building[] = [{ id: 7, uid: MANUFACTURE_UID }, { id: 8, uid: 'other' }] as Building[];
 
             expect(manufactureRefOf(buildings, [{ buildingId: 7, isBuilt: true } as TownBuildingStateDTO])).toEqual({ id: 7, built: true });
             expect(manufactureRefOf(buildings, [])).toEqual({ id: 7, built: false });
@@ -93,7 +93,7 @@ describe('repair-task.util', (): void => {
 
     describe('repairKitNeeds', (): void => {
         it('kits verts des consignes de réparation des deux poches', (): void => {
-            const content = {
+            const content: BuildingPlanContentDTO = {
                 ...emptyPlanContent(),
                 programs: { banned: [{ kind: 'task' as const, task: repair({ kit: 'green', count: 2 }) }], regular: [{ kind: 'task' as const, task: repair({ kit: 'green', count: 3 }) }, { kind: 'task' as const, task: repair() }] }
             };

@@ -1,6 +1,6 @@
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, input, InputSignal, output, OutputEmitterRef } from '@angular/core';
+import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, DebugElement, input, InputSignal, output, OutputEmitterRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogClose } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
@@ -198,7 +198,7 @@ describe('MapUpdateComponent', (): void => {
 
         selectTabByLabel('Fouilles');
 
-        const digsStub: MapUpdateDigsStubComponent = fixture.debugElement.query((de) => de.componentInstance instanceof MapUpdateDigsStubComponent).componentInstance;
+        const digsStub: MapUpdateDigsStubComponent = fixture.debugElement.query((de: DebugElement) => de.componentInstance instanceof MapUpdateDigsStubComponent).componentInstance;
         expect(digsStub.digs().length).toBe(1);
         expect(digsStub.digs()[0].digger_id).toBe(1);
     });
@@ -208,7 +208,7 @@ describe('MapUpdateComponent', (): void => {
         create({ cell, all_citizens: [], all_ruins: [] });
         fixture.detectChanges();
 
-        const cellStub: MapUpdateCellStubComponent = fixture.debugElement.query((de) => de.componentInstance instanceof MapUpdateCellStubComponent).componentInstance;
+        const cellStub: MapUpdateCellStubComponent = fixture.debugElement.query((de: DebugElement) => de.componentInstance instanceof MapUpdateCellStubComponent).componentInstance;
         const replacement: Cell = newCell({ displayed_x: 5, displayed_y: 6 });
         cellStub.cellChange.emit(replacement);
         fixture.detectChanges();
@@ -224,7 +224,7 @@ describe('MapUpdateComponent', (): void => {
 
         selectTabByLabel('Citoyens');
 
-        const citizensStub: MapUpdateCitizensStubComponent = fixture.debugElement.query((de) => de.componentInstance instanceof MapUpdateCitizensStubComponent).componentInstance;
+        const citizensStub: MapUpdateCitizensStubComponent = fixture.debugElement.query((de: DebugElement) => de.componentInstance instanceof MapUpdateCitizensStubComponent).componentInstance;
         const other: Citizen = newCitizen(2, 'Bob');
         citizensStub.citizensChange.emit([citizen, other]);
         fixture.detectChanges();
@@ -286,7 +286,7 @@ describe('MapUpdateComponent', (): void => {
         vi.spyOn(townService, 'saveCell').mockReturnValue(of(newCell()).pipe(delay(1)));
         fixture.detectChanges();
 
-        const cellStub: MapUpdateCellStubComponent = fixture.debugElement.query((de) => de.componentInstance instanceof MapUpdateCellStubComponent).componentInstance;
+        const cellStub: MapUpdateCellStubComponent = fixture.debugElement.query((de: DebugElement) => de.componentInstance instanceof MapUpdateCellStubComponent).componentInstance;
         cellStub.cellChange.emit(newCell({ displayed_x: 1, displayed_y: 2, nb_zombie: 7 }));
         fixture.detectChanges();
 
@@ -297,7 +297,7 @@ describe('MapUpdateComponent', (): void => {
         fixture.detectChanges();
 
         const closeDirectives: MatDialogClose[] = fixture.debugElement.queryAll(By.directive(MatDialogClose))
-            .map((de) => de.injector.get(MatDialogClose));
+            .map((de: DebugElement) => de.injector.get(MatDialogClose));
         expect(closeDirectives.length).toBe(2);
         closeDirectives.forEach((directive: MatDialogClose) => {
             expect(directive.dialogResult).not.toBe(original);
@@ -311,7 +311,7 @@ describe('MapUpdateComponent', (): void => {
         const save: HTMLButtonElement = fixture.nativeElement.querySelector('button[mat-raised-button]');
         expect(save.disabled).toBe(false);
 
-        const cellStub: MapUpdateCellStubComponent = fixture.debugElement.query((de) => de.componentInstance instanceof MapUpdateCellStubComponent).componentInstance;
+        const cellStub: MapUpdateCellStubComponent = fixture.debugElement.query((de: DebugElement) => de.componentInstance instanceof MapUpdateCellStubComponent).componentInstance;
         cellStub.cellChange.emit(newCell({ scout_zone_level: 2, scout_visits: 7 }));
         fixture.detectChanges();
 
@@ -324,7 +324,7 @@ describe('MapUpdateComponent', (): void => {
         fixture.detectChanges();
 
         const closeDirectives: MatDialogClose[] = fixture.debugElement.queryAll(By.directive(MatDialogClose))
-            .map((de) => de.injector.get(MatDialogClose));
+            .map((de: DebugElement) => de.injector.get(MatDialogClose));
         closeDirectives.forEach((directive: MatDialogClose) => {
             expect(directive.dialogResult).toBe(original);
         });

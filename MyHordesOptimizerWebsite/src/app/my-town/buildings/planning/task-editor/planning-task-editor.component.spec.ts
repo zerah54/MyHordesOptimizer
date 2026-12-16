@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DailyActionEnum } from '../../../../_abstract_model/enum/daily-action.enum';
 import { UNKNOWN_HERO_SKILL_LEVELS } from '../../../../_abstract_model/types/hero-skill-levels';
-import { CitizenRef, HomeLevelRef } from '../plan-evaluation.util';
 import { BuildingPlanContentDTO, emptyPlanContent, PlanTaskDTO, PlanTaskKind } from '../plan.types';
+import { CitizenRef, HomeLevelRef } from '../plan-evaluation.util';
 import { PlanningStore } from '../planning.store';
 import { createFakeStore, FAKE_CITIZENS, FakePlanningStore } from '../planning.store.fake';
 import { PlanningTaskEditorComponent } from './planning-task-editor.component';

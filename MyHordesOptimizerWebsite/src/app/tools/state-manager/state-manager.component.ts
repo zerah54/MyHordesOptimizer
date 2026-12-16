@@ -17,7 +17,7 @@ import { CitizenDayStateService } from '../../_abstract_model/services/citizen-d
 import { Imports, ListForAddRemove } from '../../_abstract_model/types/_types';
 import { CitizenState } from '../../_abstract_model/types/citizen-state.class';
 import { CitizenStateStep } from '../../_abstract_model/types/citizen-state-step.class';
-import { CitizenStateTrace } from '../../_abstract_model/types/citizen-state-trace.class';
+import { CitizenStateStepResult, CitizenStateTrace } from '../../_abstract_model/types/citizen-state-trace.class';
 import { Item } from '../../_abstract_model/types/item.class';
 import { RankedOrder } from '../../_abstract_model/types/ranked-order.class';
 import { CompactStepperComponent } from '../../_shared/compact-stepper/compact-stepper.component';
@@ -326,7 +326,7 @@ export class StateManagerComponent implements OnInit {
 
     /** Vrai si le vélo n'a pas encore été utilisé aujourd'hui : ni monté au départ, ni monté puis descendu dans la séquence. */
     protected canMountBike(): boolean {
-        const equipment = this.currentEquipment();
+        const equipment: { has_bike: boolean; has_shoes: boolean; bike_used: boolean; has_defence_cp_item: boolean; is_role_ghoul: boolean } = this.currentEquipment();
         return !equipment.has_bike && !equipment.bike_used;
     }
 
@@ -450,7 +450,7 @@ export class StateManagerComponent implements OnInit {
             .subscribe((trace: CitizenStateTrace) => {
                 this.computed_starting_state.set(trace.starting_state);
                 let previous: CitizenState = trace.starting_state;
-                this.rows.set(trace.steps.map((result, index) => {
+                this.rows.set(trace.steps.map((result: CitizenStateStepResult, index: number) => {
                     const entry: StepEntry | undefined = this.steps[index];
                     const state: CitizenState = result.state_after;
                     const row: TraceRow = {

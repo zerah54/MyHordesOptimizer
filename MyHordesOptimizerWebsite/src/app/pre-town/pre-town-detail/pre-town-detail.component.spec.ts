@@ -347,7 +347,7 @@ describe('PreTownDetailComponent', (): void => {
             return fixture;
         }
 
-        it(`une réponse tardive de l'ancien id n'écrase pas la nouvelle pré-ville et ne marque pas l'ancien id comme vu`, async (): Promise<void> => {
+        it('une réponse tardive de l\'ancien id n\'écrase pas la nouvelle pré-ville et ne marque pas l\'ancien id comme vu', async (): Promise<void> => {
             const fixture: ComponentFixture<PreTownDetailComponent> = await openFiveThenSix();
             first.next(preTown(true, 5));
             first.complete();
@@ -357,7 +357,7 @@ describe('PreTownDetailComponent', (): void => {
             expect(service.markSeen).toHaveBeenCalledWith(6);
         });
 
-        it(`une erreur tardive de l'ancien id ne ramène pas à la liste`, async (): Promise<void> => {
+        it('une erreur tardive de l\'ancien id ne ramène pas à la liste', async (): Promise<void> => {
             const fixture: ComponentFixture<PreTownDetailComponent> = await openFiveThenSix();
             first.error(new Error('403'));
             fixture.detectChanges();
@@ -387,7 +387,7 @@ describe('PreTownDetailComponent', (): void => {
             expect(el(fixture).querySelector('.duplicate-button')).toBeNull();
         });
 
-        it("« Lier » : simule, affiche nom et comptes, et ne lie qu'après confirmation", async (): Promise<void> => {
+        it('« Lier » : simule, affiche nom et comptes, et ne lie qu\'après confirmation', async (): Promise<void> => {
             service.previewLink.mockReturnValue(of(PREVIEW));
             service.link.mockReturnValue(of({ added: 12, skipped: 3, skippedNotes: 2 }));
             const fixture: ComponentFixture<PreTownDetailComponent> = await create(of(preTown(true)));
@@ -402,7 +402,7 @@ describe('PreTownDetailComponent', (): void => {
             expect(service.get).toHaveBeenCalledTimes(2);
         });
 
-        it("« Lier » refusé dans le dialogue : link n'est pas appelé", async (): Promise<void> => {
+        it('« Lier » refusé dans le dialogue : link n\'est pas appelé', async (): Promise<void> => {
             dialog_result = false;
             service.previewLink.mockReturnValue(of(PREVIEW));
             const fixture: ComponentFixture<PreTownDetailComponent> = await create(of(preTown(true)));
@@ -431,7 +431,7 @@ describe('PreTownDetailComponent', (): void => {
             expect(service.get).toHaveBeenCalledTimes(2);
         });
 
-        it("« Délier » refusé : unlink n'est pas appelé", async (): Promise<void> => {
+        it('« Délier » refusé : unlink n\'est pas appelé', async (): Promise<void> => {
             dialog_result = false;
             const fixture: ComponentFixture<PreTownDetailComponent> = await create(of({ ...preTown(true), isLinked: true, canUnlink: true }));
             click(fixture, '.unlink-button');
@@ -449,7 +449,7 @@ describe('PreTownDetailComponent', (): void => {
             expect(router.navigate).toHaveBeenCalledWith(['/pre-town', 9]);
         });
 
-        it("« Dupliquer » : l'alias proposé ne dépasse jamais 64 caractères", async (): Promise<void> => {
+        it('« Dupliquer » : l\'alias proposé ne dépasse jamais 64 caractères', async (): Promise<void> => {
             dialog_result = undefined;
             const fixture: ComponentFixture<PreTownDetailComponent> = await create(of({ ...preTown(true), alias: 'A'.repeat(64) }));
             click(fixture, '.duplicate-button');
@@ -459,7 +459,7 @@ describe('PreTownDetailComponent', (): void => {
             expect(proposed.startsWith('AAAA')).toBe(true);
         });
 
-        it("« Dupliquer » annulé : rien n'est créé", async (): Promise<void> => {
+        it('« Dupliquer » annulé : rien n\'est créé', async (): Promise<void> => {
             dialog_result = undefined;
             const fixture: ComponentFixture<PreTownDetailComponent> = await create(of(preTown(true)));
             click(fixture, '.duplicate-button');

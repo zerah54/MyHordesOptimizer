@@ -1,4 +1,4 @@
-import { ANIMATION_MODULE_TYPE } from '@angular/core';
+import { ANIMATION_MODULE_TYPE, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { By } from '@angular/platform-browser';
@@ -19,7 +19,7 @@ describe('ListElementAddRemoveComponent', (): void => {
 
     /** Objet minimal, id/label/actions/properties par défaut sans effet sur le calcul de PA. */
     function createItem(id: number, labelText: string = 'Objet'): Item {
-        const item = new Item();
+        const item: Item = new Item();
         item.id = id;
         item.uid = `item_${id}`;
         item.img = `item/item_${id}.gif`;
@@ -64,7 +64,7 @@ describe('ListElementAddRemoveComponent', (): void => {
     }
 
     it('renders one image per element of currentList, with its src and title', (): void => {
-        const item = createItem(1, 'Bois');
+        const item: Item = createItem(1, 'Bois');
         setInputs({ currentList: [item] });
         fixture.detectChanges();
 
@@ -174,7 +174,7 @@ describe('ListElementAddRemoveComponent', (): void => {
     });
 
     it('shows the AP-in-bag counter computed from countAvailableAp when currentList holds items', (): void => {
-        const water = createItem(1, 'Eau');
+        const water: Item = createItem(1, 'Eau');
         water.properties = [Property.IS_WATER];
         setInputs({ currentList: [water], lists: [{ label: 'Sac', list: [water] }] });
         fixture.detectChanges();
@@ -190,24 +190,24 @@ describe('ListElementAddRemoveComponent', (): void => {
     });
 
     it('shows the header add-remove controls (remove before add) when label is set and not readonly', (): void => {
-        const item = createItem(1);
+        const item: Item = createItem(1);
         setInputs({ label: 'Sac', currentList: [item], readonly: false });
         fixture.detectChanges();
 
         const triggers: HTMLImageElement[] = fixture.debugElement.queryAll(By.css('.label .add-remove img'))
-            .map((debugElement) => debugElement.nativeElement as HTMLImageElement);
+            .map((debugElement: DebugElement) => debugElement.nativeElement as HTMLImageElement);
         expect(triggers.length).toBe(2);
         expect(triggers[0].src).toContain('small_less.gif');
         expect(triggers[1].src).toContain('small_more.gif');
     });
 
     it('shows the footer add-remove controls (add before remove) when label is empty and not readonly', (): void => {
-        const item = createItem(1);
+        const item: Item = createItem(1);
         setInputs({ label: '', currentList: [item], readonly: false });
         fixture.detectChanges();
 
         const triggers: HTMLImageElement[] = fixture.debugElement.queryAll(By.css('.editable-container .add-remove img'))
-            .map((debugElement) => debugElement.nativeElement as HTMLImageElement);
+            .map((debugElement: DebugElement) => debugElement.nativeElement as HTMLImageElement);
         expect(triggers.length).toBe(2);
         expect(triggers[0].src).toContain('small_more.gif');
         expect(triggers[1].src).toContain('small_less.gif');
@@ -225,7 +225,7 @@ describe('ListElementAddRemoveComponent', (): void => {
         fixture.detectChanges();
 
         const triggers: HTMLImageElement[] = fixture.debugElement.queryAll(By.css('.label .add-remove img'))
-            .map((debugElement) => debugElement.nativeElement as HTMLImageElement);
+            .map((debugElement: DebugElement) => debugElement.nativeElement as HTMLImageElement);
         expect(triggers.length).toBe(1);
         expect(triggers[0].src).toContain('small_more.gif');
     });
@@ -235,7 +235,7 @@ describe('ListElementAddRemoveComponent', (): void => {
         setInputs({ label: 'Sac', addLabel: 'Ajouter un objet', lists });
         fixture.detectChanges();
 
-        const addImg = fixture.debugElement.query(By.css('img[src*="small_more.gif"]'));
+        const addImg: DebugElement = fixture.debugElement.query(By.css('img[src*="small_more.gif"]'));
         const trigger: MatMenuTrigger = addImg.injector.get(MatMenuTrigger);
         const menuAdd: MenuAddComponent = fixture.debugElement.query(By.directive(MenuAddComponent)).componentInstance;
         expect(trigger.menu).toBe(menuAdd.menu());
@@ -243,11 +243,11 @@ describe('ListElementAddRemoveComponent', (): void => {
     });
 
     it('wires the remove trigger to menu-remove\'s menu with the remove label, list and empty label', (): void => {
-        const item = createItem(1);
+        const item: Item = createItem(1);
         setInputs({ label: 'Sac', currentList: [item], removeLabel: 'Retirer un objet', emptyLabel: 'Tout vider' });
         fixture.detectChanges();
 
-        const removeImg = fixture.debugElement.query(By.css('img[src*="small_less.gif"]'));
+        const removeImg: DebugElement = fixture.debugElement.query(By.css('img[src*="small_less.gif"]'));
         const trigger: MatMenuTrigger = removeImg.injector.get(MatMenuTrigger);
         const menuRemove: MenuRemoveComponent = fixture.debugElement.query(By.directive(MenuRemoveComponent)).componentInstance;
         expect(trigger.menu).toBe(menuRemove.menu());

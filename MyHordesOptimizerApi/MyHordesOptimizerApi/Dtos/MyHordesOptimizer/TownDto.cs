@@ -13,8 +13,6 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer
 
         public BankLastUpdateDto? Bank { get; set; }
 
-        public CadaversLastUpdateDto? Cadavers { get; set; }
-
         public WishListLastUpdateDto WishList { get; set; } = null!;
     }
 }

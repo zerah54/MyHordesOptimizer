@@ -417,7 +417,7 @@ export class AttackRefinerService {
             }
             state.scanned += leftover.count;
             progress();
-            await new Promise<void>((resolve): void => {
+            await new Promise<void>((resolve: () => void): void => {
                 setTimeout(resolve);
             });
         }
@@ -470,7 +470,7 @@ export class AttackRefinerService {
     // --- Boucle GPU ---
 
     private async runGpuScan(observed: Int32Array, params: RefinerParams, q_last: number, pairs: OffsetPair[], queue: SeedChunkQueue, state: ScanState, progress: () => void): Promise<void> {
-        let ctx: GpuScanContext | null = null;
+        let ctx: GpuScanContext;
         try {
             ctx = await this.createGpuContext(observed);
         } catch (error) {
@@ -647,7 +647,7 @@ export class AttackRefinerService {
     }
 
     private scanTileOnWorker(worker: Worker, observed: Int32Array, params: RefinerParams, chunk: SeedChunk): Promise<ScanTileResponse> {
-        return new Promise<ScanTileResponse>((resolve, reject): void => {
+        return new Promise<ScanTileResponse>((resolve: (value: ScanTileResponse) => void, reject: (reason?: unknown) => void): void => {
             worker.onmessage = (event: MessageEvent<ScanTileResponse>): void => resolve(event.data);
             worker.onerror = (event: ErrorEvent): void => reject(new Error(event.message || 'Erreur du worker de scan'));
             const request: ScanTileRequest = { observed, params, first_seed: chunk.first, count: chunk.count };

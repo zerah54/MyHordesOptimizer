@@ -1,5 +1,6 @@
 import { CommonModule, formatNumber } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -9,11 +10,22 @@ import { Router } from '@angular/router';
 import moment from 'moment';
 
 import { Misc } from '../../_abstract_model/interfaces';
+import { ApiService } from '../../_abstract_model/services/api.service';
 import { Imports } from '../../_abstract_model/types/_types';
+import { Item } from '../../_abstract_model/types/item.class';
 import { TownDetails } from '../../_abstract_model/types/town-details.class';
 import { ColumnIdPipe } from '../../_core/pipes/column-id.pipe';
 import { getMaxAttack, getMinAttack } from '../../_core/utilities/estimations.util';
 import { getTown } from '../../_core/utilities/localstorage.util';
+import { localizedLabel } from '../../_core/utilities/string.utils';
+import {
+    DUMP_TRANSFORMATIONS,
+    dumpItemDefense,
+    DumpTransformation,
+    DumpTransformationKind,
+    DumpUpgrades,
+    NO_DUMP
+} from '../../my-town/map/draw-map/map-cell/pipes/trash-value.pipe';
 import { DespairDeathsCalculatorComponent } from './despair-deaths-calculator/despair-deaths-calculator.component';
 import { IsTodayMiscRowPipe } from './miscellaneous-info.pipe';
 
@@ -35,6 +47,16 @@ export class MiscellaneousInfoComponent {
 
     private readonly locale: string = moment.locale();
     protected readonly my_town: TownDetails | null = getTown();
+    /** Décharge de référence du tableau des transformations : niveau maximal atteignable. */
+    private readonly reference_dump: DumpUpgrades = { ...NO_DUMP, level: 2 };
+    /** Libellés des actions du jeu (Ouvrir, Découper, Assembler, Remplir). */
+    private readonly action_labels: Readonly<Record<DumpTransformationKind, string>> = {
+        can: $localize`Ouvrir`,
+        cut: $localize`Découper`,
+        battery: $localize`Assembler`,
+        water: $localize`Remplir`
+    };
+    private readonly dump_table: MatTableDataSource<{ [key: string]: number | string | null }> = new MatTableDataSource<{ [key: string]: number | string | null }>([]);
 
     protected misc: Misc[] = [
         {
@@ -142,8 +164,49 @@ export class MiscellaneousInfoComponent {
                     clean: (i <= 3 ? 0 : parseFloat((Math.round((Math.round(Math.pow(i, 1.5)) * Math.pow(10, 0)) + (0.0001)) / Math.pow(10, 0)).toFixed(0)))
                 };
             }))
+        },
+        {
+            header: $localize`Décharge`,
+            description: $localize`Défense par objet, Décharge au niveau 2 sans humidification.`,
+            highlight_day: false,
+            columns: [
+                { id: 'item', header: $localize`Objet` },
+                { id: 'action', header: $localize`Action` },
+                { id: 'before', header: $localize`Avant` },
+                { id: 'after', header: $localize`Après` }
+            ],
+            table: this.dump_table
         }
     ];
+
+    public constructor() {
+        inject(ApiService).getItems()
+            .pipe(takeUntilDestroyed())
+            .subscribe((items: Item[]): void => {
+                this.dump_table.data = this.dumpTransformationRows(items);
+            });
+    }
+
+    /**
+     * Lignes du tableau des transformations avant de jeter à la Décharge, pour les objets connus du référentiel.
+     * @param {Item[]} items Référentiel des objets.
+     * @returns {{ [key: string]: number | string | null }[]} Lignes.
+     */
+    private dumpTransformationRows(items: Item[]): { [key: string]: number | string | null }[] {
+        const by_uid: Map<string, Item> = new Map(items.map((item: Item): [string, Item] => [item.uid, item]));
+        return DUMP_TRANSFORMATIONS.flatMap((transformation: DumpTransformation): { [key: string]: number | string | null }[] => {
+            const from: Item | undefined = by_uid.get(transformation.from);
+            const to: Item | undefined = by_uid.get(transformation.to);
+            if (!from || !to) return [];
+            const action: string = this.action_labels[transformation.kind];
+            return [{
+                item: localizedLabel(from.label, this.locale),
+                action: transformation.kind === 'cut' ? `${action} (${transformation.count} × ${localizedLabel(to.label, this.locale)})` : action,
+                before: dumpItemDefense(from, this.reference_dump),
+                after: dumpItemDefense(to, this.reference_dump) * transformation.count
+            }];
+        });
+    }
 
     private openDespairDeathCalculator(): void {
         this.dialog.open(DespairDeathsCalculatorComponent);
