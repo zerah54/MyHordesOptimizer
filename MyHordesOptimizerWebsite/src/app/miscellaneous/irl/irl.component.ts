@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, OnInit, Signal, untracked, viewChild } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, OnInit, PLATFORM_ID, Signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -30,6 +30,7 @@ export class IrlComponent implements OnInit {
 
     private readonly container: Signal<ElementRef> = viewChild.required<ElementRef>('hordiens');
     private readonly theme_service: ThemeService = inject(ThemeService);
+    private readonly is_browser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
     private readonly charts_theming: ChartsThemingService = inject(ChartsThemingService);
 
     private people: IrlPeople[] = people;
@@ -83,7 +84,10 @@ export class IrlComponent implements OnInit {
     }
 
     public ngOnInit(): void {
-        this.start();
+        // Le graphe se dessine sur un canevas : rien à prérendre.
+        if (this.is_browser) {
+            this.start();
+        }
     }
 
     private start(): void {

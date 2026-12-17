@@ -16,6 +16,8 @@ export interface TutorialSection {
 export interface TutorialPage {
     title: string;
     lead?: string;
+    /** Description pour les moteurs de recherche (160 caractères au plus), à défaut de `lead` assez court. */
+    description?: string;
     sections: TutorialSection[];
 }
 

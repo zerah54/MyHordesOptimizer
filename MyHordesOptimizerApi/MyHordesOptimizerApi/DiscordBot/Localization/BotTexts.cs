@@ -81,6 +81,9 @@ namespace MyHordesOptimizerApi.DiscordBot.Localization
         public required string AttackSentByDirectMessage { get; init; }
         public required Func<string, string> AttackError { get; init; }
 
+        /// <summary>Suggestion de ville : id MyHordes, nom, saison (si connue) et jour.</summary>
+        public required Func<int, string, int?, int, string> AttackTownChoice { get; init; }
+
         // ------------------------------------------------------------------ /instructions
 
         public required string InstructionsDraftNotFound { get; init; }
@@ -123,6 +126,54 @@ namespace MyHordesOptimizerApi.DiscordBot.Localization
         public required string FeedbackBugTitleLabel { get; init; }
         public required string FeedbackBugDetailsLabel { get; init; }
         public required string FeedbackBugPosted { get; init; }
+        public required string FeedbackToolLabel { get; init; }
+        public required string FeedbackSeverityLabel { get; init; }
+        public required string FeedbackPlatformLabel { get; init; }
+        public required string FeedbackToolSite { get; init; }
+        public required string FeedbackToolScript { get; init; }
+        public required string FeedbackToolExtension { get; init; }
+        public required string FeedbackToolBot { get; init; }
+        public required string FeedbackSeverityBlocking { get; init; }
+        public required string FeedbackSeverityAnnoying { get; init; }
+        public required string FeedbackSeverityMinor { get; init; }
+        public required string FeedbackPlatformMobile { get; init; }
+        public required string FeedbackPlatformOther { get; init; }
+        // ------------------------------------------------------------------ « Traduire les termes du jeu »
+
+        public required string GameTermsTitle { get; init; }
+        public required string GameTermsNone { get; init; }
+
+        // ------------------------------------------------------------------ /item
+
+        public required Func<string, string> ItemNotFound { get; init; }
+        public required string ItemSiteLink { get; init; }
+        public required string ItemHeavy { get; init; }
+        public required Func<int, string> ItemDeco { get; init; }
+        public required Func<int, string> ItemDefense { get; init; }
+        public required Func<int, string> ItemWatchSurvival { get; init; }
+        public required Func<string, string> ItemCatapult { get; init; }
+        public required string ItemIntact { get; init; }
+        public required string ItemBroken { get; init; }
+        public required string ItemDestroyed { get; init; }
+        public required string ItemRecipes { get; init; }
+        public required string ItemDigFrequency { get; init; }
+        public required string ItemDigNotDepleted { get; init; }
+        public required string ItemDigDepleted { get; init; }
+        public required string ItemNotDiggable { get; init; }
+        public required string ItemRuins { get; init; }
+        public required string ItemOpening { get; init; }
+        public required Func<string, string> ItemOpenedBy { get; init; }
+        public required string ItemOpensFree { get; init; }
+        /// <summary>Coût d'une tentative d'ouverture sans outil : PA, puis chance de réussite déjà mise en forme.</summary>
+        public required Func<int, string, string> ItemOpenCost { get; init; }
+        public required Func<string, string> ItemOpens { get; init; }
+        public required string ItemActionOpen { get; init; }
+        public required string ItemActionSlaughter { get; init; }
+        public required string ItemActionPurify { get; init; }
+        public required string ItemActionAttack { get; init; }
+        public required string ItemActionNightwatch { get; init; }
+        public required string ItemAllZombies { get; init; }
+        public required Func<int, string> ItemMore { get; init; }
 
         // ------------------------------------------------------------------ /faq
 

@@ -1,7 +1,7 @@
 /** Identifiant d'une page (ou d'une rubrique) du site. */
 export type SitePageId =
     | 'town' | 'townReturn' | 'townMap' | 'townBank' | 'townCitizens' | 'townWishlist' | 'townStats' | 'townExpeditions'
-    | 'townBuildings' | 'townNightwatch' | 'townCampings' | 'townProgram'
+    | 'townBuildings' | 'townNightwatch' | 'townCampings' | 'townProgram' | 'townGroupCity' | 'townGroupOrganization'
     | 'tools' | 'toolsCamping' | 'toolsProbabilities' | 'toolsOverflow' | 'toolsStateManager'
     | 'directory' | 'directoryCitizens' | 'directoryTowns'
     | 'wiki' | 'wikiItems' | 'wikiRecipes' | 'wikiHeroSkills' | 'wikiRuins' | 'wikiBuildings' | 'wikiMiscellaneousInfo' | 'wikiPrivateTowns'
@@ -34,40 +34,42 @@ export function sitePage(id: SitePageId): SitePage {
  */
 function sitePages(): Record<SitePageId, SitePage> {
     return {
-        town: { label: $localize`Ma ville`, icon: undefined },
-        townReturn: { label: $localize`Revenir à ma ville`, icon: undefined },
-        townMap: { label: $localize`Carte`, icon: undefined },
-        townBank: { label: $localize`Banque`, icon: undefined },
-        townCitizens: { label: $localize`Citoyens`, icon: undefined },
-        townWishlist: { label: $localize`Liste de courses`, icon: undefined },
-        townStats: { label: $localize`Statistiques`, icon: undefined },
-        townExpeditions: { label: $localize`Expéditions`, icon: undefined },
-        townBuildings: { label: $localize`Chantiers`, icon: undefined },
-        townNightwatch: { label: $localize`Veilles`, icon: undefined },
-        townCampings: { label: $localize`Campings`, icon: undefined },
-        townProgram: { label: $localize`Mon programme`, icon: undefined },
-        tools: { label: $localize`Outils`, icon: undefined },
-        toolsCamping: { label: $localize`Camping`, icon: undefined },
-        toolsProbabilities: { label: $localize`Chances de survie`, icon: undefined },
-        toolsOverflow: { label: $localize`Simulateur de débordement`, icon: undefined },
-        toolsStateManager: { label: $localize`Gestionnaire d'état`, icon: undefined },
-        directory: { label: $localize`Annuaire`, icon: undefined },
-        directoryCitizens: { label: $localize`Citoyens`, icon: undefined },
-        directoryTowns: { label: $localize`Villes`, icon: undefined },
-        wiki: { label: $localize`Wiki`, icon: undefined },
-        wikiItems: { label: $localize`Objets`, icon: undefined },
-        wikiRecipes: { label: $localize`Recettes`, icon: undefined },
-        wikiHeroSkills: { label: $localize`Pouvoirs`, icon: undefined },
+        town: { label: $localize`Ma ville`, icon: 'towntypes/remote.gif' },
+        townReturn: { label: $localize`Revenir à ma ville`, icon: 'emotes/arrowleft.gif' },
+        townMap: { label: $localize`Carte`, icon: 'icons/item_map.gif' },
+        townBank: { label: $localize`Banque`, icon: 'item/item_safe.gif' },
+        townCitizens: { label: $localize`Citoyens`, icon: 'icons/small_human.gif' },
+        townWishlist: { label: $localize`Liste de courses`, icon: 'item/item_cart.gif' },
+        townStats: { label: $localize`Statistiques`, icon: 'item/item_lens.gif' },
+        townExpeditions: { label: $localize`Expéditions`, icon: 'emotes/explo.gif' },
+        townBuildings: { label: $localize`Chantiers`, icon: 'emotes/build.gif' },
+        townNightwatch: { label: $localize`Veilles`, icon: 'emotes/watch.gif' },
+        townCampings: { label: $localize`Campings`, icon: 'emotes/camp.gif' },
+        townProgram: { label: $localize`Mon programme`, icon: 'icons/planner.gif' },
+        townGroupCity: { label: $localize`Ville`, icon: undefined },
+        townGroupOrganization: { label: $localize`Organisation`, icon: undefined },
+        tools: { label: $localize`Outils`, icon: 'item/item_wrench.gif' },
+        toolsCamping: { label: $localize`Camping`, icon: 'emotes/camp.gif' },
+        toolsProbabilities: { label: $localize`Chances de survie`, icon: 'forum/dice100.png' },
+        toolsOverflow: { label: $localize`Simulateur de débordement`, icon: 'emotes/def.gif' },
+        toolsStateManager: { label: $localize`Gestionnaire d'état`, icon: 'status/status_tired.gif' },
+        directory: { label: $localize`Annuaire`, icon: 'icons/small_archive.gif' },
+        directoryCitizens: { label: $localize`Citoyens`, icon: 'emotes/human.gif' },
+        directoryTowns: { label: $localize`Villes`, icon: 'icons/small_world.gif' },
+        wiki: { label: $localize`Wiki`, icon: 'item/item_rp_book.gif' },
+        wikiItems: { label: $localize`Objets`, icon: 'emotes/bag.gif' },
+        wikiRecipes: { label: $localize`Recettes`, icon: 'emotes/refine.gif' },
+        wikiHeroSkills: { label: $localize`Pouvoirs`, icon: 'emotes/hero.gif' },
         // « Bâtiments » désigne les bâtiments d'EXTÉRIEUR (les ruines) ; les constructions en ville portent leur nom
         // du jeu, « Chantiers », pour que les deux pages ne soient pas homonymes.
-        wikiRuins: { label: $localize`Bâtiments`, icon: undefined },
-        wikiBuildings: { label: $localize`Chantiers`, icon: undefined },
-        wikiMiscellaneousInfo: { label: $localize`Informations diverses`, icon: undefined },
-        wikiPrivateTowns: { label: $localize`Villes privées`, icon: undefined },
-        tutorials: { label: $localize`Tutoriels`, icon: undefined },
-        games: { label: $localize`Mini-Jeux`, icon: undefined },
-        games368Pictos: { label: $localize`368 Pictos`, icon: undefined },
-        gamesMinesweeper: { label: $localize`Démineur`, icon: undefined },
-        preTowns: { label: $localize`Mes pré-villes`, icon: undefined }
+        wikiRuins: { label: $localize`Bâtiments`, icon: 'emotes/ruin.gif' },
+        wikiBuildings: { label: $localize`Chantiers`, icon: 'emotes/build.gif' },
+        wikiMiscellaneousInfo: { label: $localize`Informations diverses`, icon: 'item/item_rp_sheets.gif' },
+        wikiPrivateTowns: { label: $localize`Villes privées`, icon: 'item/item_chair.gif' },
+        tutorials: { label: $localize`Tutoriels`, icon: 'item/item_rp_scroll.gif' },
+        games: { label: $localize`Mini-Jeux`, icon: 'item/item_game_box.gif' },
+        games368Pictos: { label: $localize`368 Pictos`, icon: 'pictos/r_cdhwin.gif' },
+        gamesMinesweeper: { label: $localize`Démineur`, icon: 'emotes/death.gif' },
+        preTowns: { label: $localize`Mes pré-villes`, icon: 'towntypes/custom.gif' }
     };
 }

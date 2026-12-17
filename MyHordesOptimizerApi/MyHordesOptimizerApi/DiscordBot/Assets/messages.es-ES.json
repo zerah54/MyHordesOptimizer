@@ -170,5 +170,20 @@
         "description": "Verdadero si el mensaje no debe ser visto por todos"
       }
     }
+  },
+  "Translate game terms": {
+    "name": "Traducir términos del juego"
+  },
+  "item": {
+    "name": "objeto",
+    "description": "Ficha de un objeto: propiedades, recetas, obtención y acciones",
+    "item": {
+      "name": "objeto",
+      "description": "El objeto buscado"
+    },
+    "private-msg": {
+      "name": "mensaje-privado",
+      "description": "Verdadero si el mensaje no debe ser visto por todos"
+    }
   }
 }

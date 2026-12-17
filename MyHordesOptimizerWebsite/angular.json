@@ -81,7 +81,9 @@
                   "inlineCritical": false
                 },
                 "fonts": true
-              }
+              },
+              "server": "src/main.server.ts",
+              "outputMode": "static"
             },
             "development": {
               "optimization": false,
@@ -128,7 +130,9 @@
                   "inlineCritical": false
                 },
                 "fonts": true
-              }
+              },
+              "server": "src/main.server.ts",
+              "outputMode": "static"
             }
           },
           "defaultConfiguration": "production"

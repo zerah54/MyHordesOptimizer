@@ -6,6 +6,7 @@ using Discord;
 using Discord.Interactions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MyHordesOptimizerApi.DiscordBot.Autocomplete;
 using MyHordesOptimizerApi.DiscordBot.Enums;
 using MyHordesOptimizerApi.DiscordBot.Localization;
 using MyHordesOptimizerApi.DiscordBot.Utility;
@@ -47,7 +48,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
 
         [SlashCommand(name: "recipe", description: "Find the recipe for an item and the recipes that lead to it")]
         public async Task RecipeAsync(
-            [Summary(name: "text", description: "Searched text")]
+            [Summary(name: "text", description: "Searched text"), Autocomplete(typeof(RecipeAutocompleteHandler))]
             string searchValue,
             [Summary(name: "language", description: "The language of the searched text")]
             Locales locale,

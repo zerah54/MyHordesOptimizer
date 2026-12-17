@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 
+import { ROUTE_DESCRIPTION_KEY } from '../_core/services/seo-title-strategy';
 import { TUTORIAL_ROUTE_DATA_KEY, TutorialPage } from './_model/tutorial.model';
 import { DISCORD_BOT_COMMANDS } from './content/discord-bot/commands.content';
 import { DISCORD_BOT_INSTALLATION } from './content/discord-bot/installation.content';
@@ -34,7 +35,7 @@ function tutorialRoute(path: string, section: string, page: TutorialPage): Route
     return {
         path,
         component: TutorialPageComponent,
-        data: { [TUTORIAL_ROUTE_DATA_KEY]: page },
+        data: { [TUTORIAL_ROUTE_DATA_KEY]: page, [ROUTE_DESCRIPTION_KEY]: page.description ?? page.lead?.replace(/<[^>]+>/g, '') },
         title: pageTitle(section, page.title)
     };
 }
@@ -62,7 +63,8 @@ export default [
             {
                 path: 'first-use',
                 component: TutoSiteFirstUseComponent,
-                title: pageTitle(SITE, $localize`Première utilisation`)
+                title: pageTitle(SITE, $localize`Première utilisation`),
+                data: { [ROUTE_DESCRIPTION_KEY]: $localize`Relier MyHordes Optimizer à votre compte MyHordes, en trois étapes, pour ouvrir les pages de votre ville.` }
             },
             tutorialRoute('my-town', SITE, SITE_MY_TOWN),
             tutorialRoute('tools', SITE, SITE_TOOLS),

@@ -1,4 +1,8 @@
-<div class="app-menu">
+<div class="app-menu" [style.width.px]="width()">
+    <div class="menu-resizer" role="separator" aria-orientation="vertical"
+         aria-label="Redimensionner le menu" i18n-aria-label
+         (pointerdown)="startResize($event)" (pointermove)="resize($event)"
+         (pointerup)="endResize()" (pointercancel)="endResize()"></div>
     <!-- Pastille de ville sous 600 px : la barre d'en-tête n'a plus la place de l'afficher. -->
     <mho-town-chip placement="menu"/>
     <mat-list>
@@ -92,21 +96,30 @@
 
 <ng-template #routeLink let-route>
     @if (route.displayed && route.authorized()) {
-        <a mat-list-item routerLinkActive="link-selected"
-           [routerLinkActiveOptions]="{exact : true}" [routerLink]="resolvePath(route)"
-           (click)="route.expanded = !route.expanded; toggleDisplayChildren(route)" [class]="`lvl-${route.lvl}`">
-            <div style="width: 100%;">
-                @if (route.children && route.children.length > 0) {
-                    <mat-icon>{{ route.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
-                }
-                @if (route.icon) {
-                    <img class="page-icon" [src]="HORDES_IMG_REPO + route.icon" alt="">
-                }
-                {{ resolveLabel(route) }}
-                @if (route.spoil) {
-                    <span class="spoil" matTooltip="Cette page peut contenir des spoils de la saison 19" i18n-matTooltip>Spoil S19</span>
-                }
-            </div>
-        </a>
+        @if (route.heading) {
+            <div class="menu-heading" role="heading" aria-level="3">{{ route.label }}</div>
+        } @else {
+            <a mat-list-item routerLinkActive="link-selected"
+               [routerLinkActiveOptions]="{exact : true}" [routerLink]="resolvePath(route)"
+               (click)="route.expanded = !route.expanded; toggleDisplayChildren(route)" [class]="`lvl-${route.lvl}`">
+                <div class="menu-link">
+                    <span class="chevron-slot">
+                        @if (route.children && route.children.length > 0) {
+                            <mat-icon class="chevron">{{ route.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                        }
+                    </span>
+                    <span class="icon-slot">
+                        @if (route.icon) {
+                            <img class="page-icon" [src]="HORDES_IMG_REPO + route.icon" alt="">
+                        }
+                    </span>
+                    <span #label class="label"
+                          (mouseenter)="label.title = label.scrollWidth > label.clientWidth ? resolveLabel(route) : ''">{{ resolveLabel(route) }}</span>
+                    @if (route.spoil) {
+                        <span class="spoil" matTooltip="Cette page peut contenir des spoils de la saison 19" i18n-matTooltip>Spoil S19</span>
+                    }
+                </div>
+            </a>
+        }
     }
 </ng-template>

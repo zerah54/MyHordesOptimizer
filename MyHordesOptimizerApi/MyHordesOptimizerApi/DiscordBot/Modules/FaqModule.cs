@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Discord;
 using Discord.Interactions;
@@ -24,10 +25,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 .WithUrl("https://myhordes-optimizer.web.app")
                 .WithStyle(ButtonStyle.Link);
             
-            var components = new ComponentBuilder()
-                .WithButton(goToWebsite);
-            
-            await RespondAsync(components: components.Build(), ephemeral: privateMsg);
+            await RespondAsync(components: MhoCard.Build(null, null, buttons: [goToWebsite]), ephemeral: privateMsg, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
         }
 
         [SlashCommand(name: "addon", description: "Displays the links for the extension and script MyHordes Optimizer")]
@@ -62,14 +60,8 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 .WithUrl("https://github.com/zerah54/MyHordesOptimizer/raw/main/Scripts/Tampermonkey/my_hordes_optimizer.user.js")
                 .WithStyle(ButtonStyle.Link);
 
-            // Ajout des composants dans l'ordre d'affichage souhaité
-            var components = new ComponentBuilder()
-                .WithButton(scriptTutorial)
-                .WithButton(chromeAddon)
-                .WithButton(firefoxAddon)
-                .WithButton(scriptInstall);
-
-            await RespondAsync(components: components.Build(), ephemeral: privateMsg);
+            await RespondAsync(components: MhoCard.Build(null, null, buttons: [scriptTutorial, chromeAddon, firefoxAddon, scriptInstall]),
+                ephemeral: privateMsg, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
         }
 
         [SlashCommand(name: "become-ghoul", description: "Different ways to turn into a ghoul")]
@@ -86,12 +78,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 texts.FaqValueLine(texts.ItemHumanFlesh, 5),
                 texts.FaqValueLine(texts.ItemTravellersCorpse, 90));
 
-            var embedBuilder = new EmbedBuilder()
-                .WithTitle(texts.FaqGhoulTitle)
-                .WithDescription(description)
-                .WithColor(DiscordBotConsts.MhoColorPink);
-
-            await RespondAsync(embed: embedBuilder.Build(), ephemeral: privateMsg);
+            await RespondAsync(components: MhoCard.Build(texts.FaqGhoulTitle, description), ephemeral: privateMsg, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
         }
         
         [SlashCommand(name: "mse", description: "Probabilities of effects of unlabeled drugs")]
@@ -108,12 +95,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 texts.FaqValueLine(texts.FaqMseGivesApAndAddiction(7), 20),
                 texts.FaqValueLine(texts.FaqMseNoEffect, 20));
 
-            var embedBuilder = new EmbedBuilder()
-                .WithTitle(texts.FaqMseTitle)
-                .WithDescription(description)
-                .WithColor(DiscordBotConsts.MhoColorPink);
-
-            await RespondAsync(embed: embedBuilder.Build(), ephemeral: privateMsg);
+            await RespondAsync(components: MhoCard.Build(texts.FaqMseTitle, description), ephemeral: privateMsg, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
         }
         
         [SlashCommand(name: "discord-cheat-sheet", description: "List of Discord shaping shortcuts")]
@@ -162,20 +144,14 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 completeDescription += $"{description.Key}\n{description.Value}";
             });
                 
-            var embedBuilder = new EmbedBuilder()
-                .WithDescription(completeDescription)
-                .WithColor(DiscordBotConsts.MhoColorPink);
-            
-            fields.ForEach((field) =>
-            {
-                var fieldBuilder = new EmbedFieldBuilder()
-                    .WithName(field.Key)
-                    .WithValue(field.Value)
-                    .WithIsInline(true);
-                embedBuilder.AddField(fieldBuilder);
-            });
+            // Sans colonnes en Components V2 : la syntaxe, puis son rendu sur sa propre ligne (citations et blocs
+            // de code ne s'affichent qu'en début de ligne).
+            IEnumerable<string> lines = fields
+                .Where(field => field.Key != "\u200b\n")
+                .Select(field => $"{field.Key}\n{field.Value.TrimEnd('\n')}");
+            completeDescription += string.Join("\n\n", lines);
 
-            await RespondAsync(embed: embedBuilder.Build(), ephemeral: privateMsg);
+            await RespondAsync(components: MhoCard.Build(null, completeDescription), ephemeral: privateMsg, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
         }
         
         
@@ -237,12 +213,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                     break;
             }
 
-            var embedBuilder = new EmbedBuilder()
-                .WithTitle(texts.FaqCampingTitle)
-                .WithDescription(description)
-                .WithColor(DiscordBotConsts.MhoColorPink);
-
-            await RespondAsync(embed: embedBuilder.Build(), ephemeral: privateMsg);
+            await RespondAsync(components: MhoCard.Build(texts.FaqCampingTitle, description), ephemeral: privateMsg, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
         }
 
     }

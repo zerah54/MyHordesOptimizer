@@ -112,99 +112,97 @@ $pink: (
     compass-on-center: (#6B0C36, #6B0C36),
 );
 
-/// Thèmes saisonniers : mono-mode (Noël clair, Halloween sombre), ThemeService force le
-/// `color-scheme`. Une couleur par jeton, émise par `mono-tokens()`. Passer l'un d'eux en bi-mode
-/// revient à en écrire les paires (clair, sombre) et à le retirer de `FORCED_SCHEMES`.
-/// Vérifié : texte ≥ 13,5:1, texte atténué ≥ 6,3:1, accent ≥ 4,9:1 sur chaque surface ; texte de
-/// la barre ≥ 5,9:1, bouton de la barre ≥ 5,6:1.
+/// Thèmes saisonniers. Vérifié : texte ≥ 12,8:1, texte atténué ≥ 5,8:1, accent ≥ 5,5:1 sur chaque
+/// surface ; texte de la barre ≥ 7:1, bouton de la barre ≥ 5,6:1.
 $noel: (
-    bg: #EEF5EE,
-    surface: #FAFDF9,
-    surface-2: #FFFFFF,
-    surface-3: #E3EFE3,
-    nav-bg: #E6F2E6,
-    topbar-bg: #1F5F24,
-    topbar-fg: #FFFFFF,
-    topbar-muted: #CFE8D0,
-    topbar-chip: rgba(255, 255, 255, 0.12),
-    topbar-line: #174A1B,
-    topbar-btn-bg: #C62828,
-    topbar-btn-fg: #FFFFFF,
-    topbar-logo-bg: transparent,
-    line: #D3E4D3,
-    line-strong: #A9C4AA,
-    text: #1A1C19,
-    text-muted: #48594A,
+    bg: (#EEF5EE, #0E1A10),
+    surface: (#FAFDF9, #16261A),
+    surface-2: (#FFFFFF, #1D3022),
+    surface-3: (#E3EFE3, #122016),
+    nav-bg: (#E6F2E6, #0B150D),
+    topbar-bg: (#1F5F24, #0F3313),
+    topbar-fg: (#FFFFFF, #FFFFFF),
+    topbar-muted: (#CFE8D0, #CFE8D0),
+    topbar-chip: (rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.10)),
+    topbar-line: (#174A1B, #0A240D),
+    topbar-btn-bg: (#C62828, #C62828),
+    topbar-btn-fg: (#FFFFFF, #FFFFFF),
+    topbar-logo-bg: (transparent, transparent),
+    line: (#D3E4D3, #2C4430),
+    line-strong: (#A9C4AA, #4A6A4E),
+    text: (#1A1C19, #F1F7F0),
+    text-muted: (#48594A, #B5CBB6),
     // Vert sapin et rouge : l'accent secondaire colore la sélection de la carte et de la rose.
-    accent: #2A7030,
-    on-accent: #FFFFFF,
-    accent-soft: rgba(42, 112, 48, 0.10),
-    on-accent-soft: #1F5F24,
-    accent-2: #C62828,
-    hover: rgba(26, 28, 25, 0.05),
-    field-bg: #FFFFFF,
-    well: #EAF3EA,
-    well-line: rgba(42, 112, 48, 0.16),
-    danger: #B3261E,
-    success: #2A7030,
-    success-soft: rgba(42, 112, 48, 0.12),
-    warning: #8A5700,
-    map-unknown: #E0EBE0,
-    map-hatch: rgba(26, 28, 25, 0.08),
-    shadow-color: rgba(20, 50, 20, 0.14),
-    brand-strong: #C62828,
+    accent: (#2A7030, #81C784),
+    on-accent: (#FFFFFF, #0B2A0E),
+    accent-soft: (rgba(42, 112, 48, 0.10), rgba(129, 199, 132, 0.16)),
+    on-accent-soft: (#1F5F24, #A5D6A7),
+    accent-2: (#C62828, #FF8A80),
+    hover: (rgba(26, 28, 25, 0.05), rgba(129, 199, 132, 0.07)),
+    field-bg: (#FFFFFF, #0F1C12),
+    well: (#EAF3EA, #0C170E),
+    well-line: (rgba(42, 112, 48, 0.16), rgba(129, 199, 132, 0.12)),
+    danger: (#B3261E, #FF8A80),
+    success: (#2A7030, #81C784),
+    success-soft: (rgba(42, 112, 48, 0.12), rgba(129, 199, 132, 0.18)),
+    warning: (#8A5700, #FFB74D),
+    map-unknown: (#E0EBE0, #1F3323),
+    map-hatch: (rgba(26, 28, 25, 0.08), rgba(129, 199, 132, 0.07)),
+    shadow-color: (rgba(20, 50, 20, 0.14), rgba(0, 0, 0, 0.55)),
+    brand-strong: (#C62828, #C62828),
     // Rose des vents : cardinales rouges, diagonales vert sapin.
-    compass-off-card: #B7BAB6,
-    compass-off-diag: #D6D9D5,
-    compass-off-center: #5D605C,
-    compass-on-card: #C62828,
-    compass-on-diag: #2A7030,
-    compass-on-center: #1F5F24,
+    compass-off-card: (#B7BAB6, #D3DDD3),
+    compass-off-diag: (#D6D9D5, #93A394),
+    compass-off-center: (#5D605C, #5E6E60),
+    compass-on-card: (#C62828, #C62828),
+    compass-on-diag: (#2A7030, #2A7030),
+    compass-on-center: (#1F5F24, #1F5F24),
 );
 
 $halloween: (
-    bg: #171717,
-    surface: #242424,
-    surface-2: #2E2E2E,
-    surface-3: #1D1D1D,
-    nav-bg: #121212,
-    topbar-bg: #0B0B0B,
-    topbar-fg: #FF8A50,
-    topbar-muted: #C2ADA3,
-    topbar-chip: rgba(255, 138, 80, 0.10),
-    topbar-line: #1F1F1F,
-    topbar-btn-bg: #FF5722,
-    topbar-btn-fg: #1A0A00,
-    topbar-logo-bg: transparent,
-    line: #3A3A3A,
-    line-strong: #5A5A5A,
-    text: #FFFFFF,
-    text-muted: #C7B8B0,
+    bg: (#FBF1E8, #171717),
+    surface: (#FFFAF5, #242424),
+    surface-2: (#FFFFFF, #2E2E2E),
+    surface-3: (#F6E4D6, #1D1D1D),
+    nav-bg: (#F7E8DC, #121212),
+    // Barre noire et orange dans les deux modes : c'est l'identité du thème.
+    topbar-bg: (#1F1F1F, #0B0B0B),
+    topbar-fg: (#FF8A50, #FF8A50),
+    topbar-muted: (#C2ADA3, #C2ADA3),
+    topbar-chip: (rgba(255, 138, 80, 0.10), rgba(255, 138, 80, 0.10)),
+    topbar-line: (#2A2A2A, #1F1F1F),
+    topbar-btn-bg: (#FF5722, #FF5722),
+    topbar-btn-fg: (#1A0A00, #1A0A00),
+    topbar-logo-bg: (transparent, transparent),
+    line: (#EBD9CB, #3A3A3A),
+    line-strong: (#D4B9A5, #5A5A5A),
+    text: (#231A15, #FFFFFF),
+    text-muted: (#6B5248, #C7B8B0),
     // Orange citrouille et violet.
-    accent: #FF7043,
-    on-accent: #1A0A00,
-    accent-soft: rgba(255, 112, 67, 0.16),
-    on-accent-soft: #FFAB91,
-    accent-2: #B388FF,
-    hover: rgba(255, 112, 67, 0.07),
-    field-bg: #1B1B1B,
-    well: #121212,
-    well-line: rgba(255, 112, 67, 0.12),
-    danger: #FF8A80,
-    success: #81C784,
-    success-soft: rgba(129, 199, 132, 0.18),
-    warning: #FFB74D,
-    map-unknown: #2A2A2A,
-    map-hatch: rgba(255, 112, 67, 0.07),
-    shadow-color: rgba(0, 0, 0, 0.60),
-    brand-strong: #BF360C,
+    accent: (#A6300A, #FF7043),
+    on-accent: (#FFFFFF, #1A0A00),
+    accent-soft: (rgba(166, 48, 10, 0.10), rgba(255, 112, 67, 0.16)),
+    on-accent-soft: (#8A2808, #FFAB91),
+    accent-2: (#6A1B9A, #B388FF),
+    hover: (rgba(166, 48, 10, 0.05), rgba(255, 112, 67, 0.07)),
+    field-bg: (#FFFFFF, #1B1B1B),
+    well: (#F8EADF, #121212),
+    well-line: (rgba(166, 48, 10, 0.14), rgba(255, 112, 67, 0.12)),
+    danger: (#B3261E, #FF8A80),
+    success: (#2E7D32, #81C784),
+    success-soft: (rgba(46, 125, 50, 0.12), rgba(129, 199, 132, 0.18)),
+    warning: (#7F5000, #FFB74D),
+    map-unknown: (#F0E0D3, #2A2A2A),
+    map-hatch: (rgba(35, 26, 21, 0.08), rgba(255, 112, 67, 0.07)),
+    shadow-color: (rgba(80, 30, 10, 0.14), rgba(0, 0, 0, 0.60)),
+    brand-strong: (#BF360C, #BF360C),
     // Rose des vents : citrouille.
-    compass-off-card: #D8D8D8,
-    compass-off-diag: #9C9C9C,
-    compass-off-center: #666666,
-    compass-on-card: #BF360C,
-    compass-on-diag: #762107,
-    compass-on-center: #762107,
+    compass-off-card: (#BDB5B0, #D8D8D8),
+    compass-off-diag: (#DBD5D1, #9C9C9C),
+    compass-off-center: (#6A5D57, #666666),
+    compass-on-card: (#BF360C, #BF360C),
+    compass-on-diag: (#762107, #762107),
+    compass-on-center: (#762107, #762107),
 );
 
 /// Échelle de la carte : sémantique, identique pour toutes les familles (seul le mode change).
@@ -268,24 +266,16 @@ $chart-scale: (
     @return light-dark(#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
 }
 
-/// Émet les propriétés `--mho-*` d'une famille.
+/// Émet les propriétés `--mho-*` d'une famille. Elle doit couvrir tous les jetons de `$brown`,
+/// émis sur <html> : un oubli laisserait passer la couleur brune, d'où l'erreur de compilation.
 @mixin tokens($family) {
-    @each $name, $pair in $family {
-        --mho-#{$name}: #{_light-dark($pair)};
-    }
-}
-
-/// Émet les propriétés `--mho-*` d'une famille mono-mode (une couleur par jeton). Elle doit
-/// couvrir tous les jetons de `$brown`, émis sur <html> : un oubli laisserait passer la couleur
-/// brune sous le thème saisonnier, d'où l'erreur de compilation.
-@mixin mono-tokens($family) {
     @each $name in map.keys($brown) {
         @if not map.has-key($family, $name) {
-            @error 'Jeton --mho-#{$name} absent de la famille mono-mode.';
+            @error 'Jeton --mho-#{$name} absent de la famille.';
         }
     }
-    @each $name, $value in $family {
-        --mho-#{$name}: #{$value};
+    @each $name, $pair in $family {
+        --mho-#{$name}: #{_light-dark($pair)};
     }
 }
 

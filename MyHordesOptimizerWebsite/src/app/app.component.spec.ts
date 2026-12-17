@@ -1,14 +1,17 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClient, withXhr } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, input, InputSignal, output, OutputEmitterRef } from '@angular/core';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, input, InputSignal, output, OutputEmitterRef, PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSidenavContainer } from '@angular/material/sidenav';
 import { provideRouter } from '@angular/router';
 import moment from 'moment';
 import type { Mock } from 'vitest';
 
+import { environment } from '../environments/environment';
+import { ApiAvailabilityService } from './_core/services/api-availability.service';
 import { LoadingOverlayService } from './_core/services/loading-overlay.service';
+import { ThemeFamily, ThemeService } from './_core/services/theme.service';
 import { AppComponent } from './app.component';
 import { HeaderComponent } from './structure/header/header.component';
 import { MenuComponent } from './structure/menu/menu.component';
@@ -110,5 +113,62 @@ describe('AppComponent', (): void => {
         fixture.detectChanges();
 
         expect(fixture.nativeElement.querySelector('.mho-loading')).toBeNull();
+    });
+
+    it('shows the unavailability banner only while the API is unavailable', (): void => {
+        create();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+
+        TestBed.inject(ApiAvailabilityService).reportFailure((): void => { });
+        TestBed.inject(HttpTestingController).expectOne(`${environment.api_url}/health`).flush('', { status: 503, statusText: 'KO' });
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    });
+});
+
+describe('AppComponent (décor saisonnier)', (): void => {
+    let original_locale: string;
+
+    /**
+     * Rend l'application sur la plateforme donnée, avec le thème de Noël choisi.
+     * @param {string} platform `browser` ou `server` (prérendu).
+     * @returns {HTMLElement} Élément racine rendu.
+     */
+    async function renderWithNoel(platform: string): Promise<HTMLElement> {
+        await TestBed.configureTestingModule({
+            imports: [AppComponent],
+            providers: [
+                provideRouter([]), provideHttpClient(withXhr()), provideHttpClientTesting(),
+                { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
+                { provide: PLATFORM_ID, useValue: platform },
+                { provide: ThemeService, useValue: { family: signal<ThemeFamily>('noel') } }
+            ]
+        })
+            .overrideComponent(AppComponent, {
+                remove: { imports: [HeaderComponent, MenuComponent] },
+                add: { imports: [HeaderStubComponent, MenuStubComponent] }
+            })
+            .compileComponents();
+        const fixture: ComponentFixture<AppComponent> = TestBed.createComponent(AppComponent);
+        fixture.detectChanges();
+        return fixture.nativeElement;
+    }
+
+    beforeEach((): void => {
+        original_locale = moment.locale();
+    });
+
+    afterEach((): void => {
+        moment.locale(original_locale);
+    });
+
+    it('shows the seasonal decor in the browser', async (): Promise<void> => {
+        expect((await renderWithNoel('browser')).querySelector('.lightrope')).not.toBeNull();
+    });
+
+    it('leaves it out of prerendered pages, whose season is the build date', async (): Promise<void> => {
+        expect((await renderWithNoel('server')).querySelector('.lightrope')).toBeNull();
     });
 });

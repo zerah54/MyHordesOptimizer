@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Discord;
 using Discord.Interactions;
@@ -44,7 +45,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 }
 
                 string description = texts.AntiAbuseStarted(DiscordTimerRules.DescribeTarget(result.Target, privateMsg, texts));
-                await ModifyOriginalResponseAsync(props => props.Embed = BuildConfirmation(texts, description, dueAt, reason: null));
+                await ModifyOriginalResponseAsync(props => SetConfirmation(props, texts, description, dueAt, reason: null));
             }
             catch (Exception e)
             {
@@ -92,7 +93,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 }
 
                 string description = texts.TimerScheduled(DiscordTimerRules.DescribeTarget(result.Target, privateMsg, texts));
-                await ModifyOriginalResponseAsync(props => props.Embed = BuildConfirmation(texts, description, dueAt, reason));
+                await ModifyOriginalResponseAsync(props => SetConfirmation(props, texts, description, dueAt, reason));
             }
             catch (Exception e)
             {
@@ -101,19 +102,18 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             }
         }
 
-        private static Embed BuildConfirmation(BotTexts texts, string description, DateTime dueAtUtc, string? reason)
+        private static void SetConfirmation(MessageProperties props, BotTexts texts, string description, DateTime dueAtUtc, string? reason)
         {
-            EmbedBuilder embedBuilder = new EmbedBuilder()
-                .WithDescription(description)
-                .WithColor(DiscordBotConsts.MhoColorPink);
-
+            List<(string Name, string Value)> fields = new();
             if (reason is not null)
             {
-                embedBuilder.AddField(texts.TimerReasonField, reason);
+                fields.Add((texts.TimerReasonField, reason));
             }
-            embedBuilder.AddField(texts.TimerExpirationField, $"<t:{DiscordTimerRules.ToUnixSeconds(dueAtUtc)}:R>");
+            fields.Add((texts.TimerExpirationField, $"<t:{DiscordTimerRules.ToUnixSeconds(dueAtUtc)}:R>"));
 
-            return embedBuilder.Build();
+            props.Components = MhoCard.Build(null, description, fields);
+            props.Flags = MhoCard.Flags;
+            props.AllowedMentions = MhoCard.NoMentions;
         }
 
         // [SlashCommand("alarm", "Programme une alerte pour une heure donnée")]

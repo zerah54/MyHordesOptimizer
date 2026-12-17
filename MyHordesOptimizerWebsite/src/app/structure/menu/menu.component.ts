@@ -11,7 +11,9 @@ import {
     model,
     ModelSignal,
     OnInit,
-    Signal
+    Signal,
+    signal,
+    WritableSignal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -33,6 +35,7 @@ import { AdminService } from '../../_abstract_model/services/admin.service';
 import { Imports } from '../../_abstract_model/types/_types';
 import { ThemeFamily, ThemeMode, ThemePreference, ThemeService } from '../../_core/services/theme.service';
 import { TownContextService } from '../../_core/services/town-context.service';
+import { browserStorage } from '../../_core/utilities/localstorage.util';
 import { ProgramMenuService } from '../../my-town/program/program-menu.service';
 import { ThanksComponent } from '../../thanks/thanks.component';
 import { TownChipComponent } from '../header/town-chip/town-chip.component';
@@ -51,6 +54,11 @@ const material_modules: Imports = [MatButtonModule, MatButtonToggleModule, MatDi
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MenuComponent implements OnInit {
+    private static readonly WIDTH_STORAGE_KEY: string = 'MENU_WIDTH';
+    private static readonly WIDTH_DEFAULT: number = 248;
+    /** La citrouille d'Halloween (ombre de 175 px + marges des actions) doit tenir. */
+    private static readonly WIDTH_MIN: number = 220;
+    private static readonly WIDTH_MAX: number = 480;
     public sidenavContainer: ModelSignal<MatSidenavContainer> = model.required();
     /** Conservé pour `checkIsAdmin()` : c'est ce menu qui déclenche la vérification au
      *  démarrage, l'entrée Administration ayant rejoint le menu utilisateur de l'en-tête. */
@@ -92,6 +100,9 @@ export class MenuComponent implements OnInit {
     /** L'url des images de hordes */
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
     private readonly destroy_ref: DestroyRef = inject(DestroyRef);
+    /** Largeur du volet, réglable par sa poignée et conservée d'une visite à l'autre. */
+    protected readonly width: WritableSignal<number> = signal(MenuComponent.storedWidth());
+    private resize_origin: MenuResizeOrigin | null = null;
 
     public ngOnInit(): void {
         /** Si il y a une langue enregistrée, on l'utilise, sinon on utilise le français */
@@ -154,7 +165,7 @@ export class MenuComponent implements OnInit {
         if (route.children && route.children.length > 0) {
             route.children?.forEach((child: SidenavLinks) => {
                 child.displayed = route.expanded || false;
-                if (!child.displayed) {
+                if (child.heading || !child.displayed) {
                     child.expanded = child.displayed;
                 }
                 this.toggleDisplayChildren(child);
@@ -185,7 +196,7 @@ export class MenuComponent implements OnInit {
      */
     protected changeLanguage(new_language: Language): void {
         this.site_language = new_language;
-        localStorage.setItem('mho-locale', new_language.code);
+        browserStorage()?.setItem('mho-locale', new_language.code);
         setTimeout(() => {
             this.reloadPage();
         });
@@ -205,6 +216,35 @@ export class MenuComponent implements OnInit {
     /** Résout le libellé : la section ville prend le nom de la ville observée en mode observateur. */
     protected resolveLabel(route: SidenavLinks): string {
         return resolveSidenavLabel(route, this.town_context);
+    }
+
+    /** Début du glisser de la poignée du volet. */
+    protected startResize(event: PointerEvent): void {
+        event.preventDefault();
+        (<HTMLElement>event.currentTarget).setPointerCapture?.(event.pointerId);
+        this.resize_origin = { x: event.clientX, width: this.width() };
+    }
+
+    /** Le volet est à gauche : tirer vers la droite l'élargit. Enregistré seulement au lâcher. */
+    protected resize(event: PointerEvent): void {
+        const origin: MenuResizeOrigin | null = this.resize_origin;
+        if (origin === null) return;
+        const max: number = Math.min(MenuComponent.WIDTH_MAX, Math.round(window.innerWidth / 2));
+        this.width.set(Math.min(max, Math.max(MenuComponent.WIDTH_MIN, Math.round(origin.width + event.clientX - origin.x))));
+    }
+
+    protected endResize(): void {
+        if (this.resize_origin === null) return;
+        this.resize_origin = null;
+        browserStorage()?.setItem(MenuComponent.WIDTH_STORAGE_KEY, String(this.width()));
+    }
+
+    /** Largeur enregistrée, ou celle par défaut si elle est absente ou hors bornes. */
+    private static storedWidth(): number {
+        const stored: number = Number(browserStorage()?.getItem(MenuComponent.WIDTH_STORAGE_KEY) ?? NaN);
+        return Number.isFinite(stored) && stored >= MenuComponent.WIDTH_MIN && stored <= MenuComponent.WIDTH_MAX
+            ? Math.round(stored)
+            : MenuComponent.WIDTH_DEFAULT;
     }
 
     private resizeSidenav(): void {
@@ -238,6 +278,11 @@ export class MenuComponent implements OnInit {
 
 
 
+}
+
+interface MenuResizeOrigin {
+    x: number;
+    width: number;
 }
 
 interface Language {

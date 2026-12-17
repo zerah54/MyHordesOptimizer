@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Discord;
 using Discord.Interactions;
@@ -6,6 +8,7 @@ using Discord.WebSocket;
 using Microsoft.Extensions.Logging;
 using MyHordesOptimizerApi.Configuration.Interfaces;
 using MyHordesOptimizerApi.DiscordBot.Localization;
+using MyHordesOptimizerApi.DiscordBot.Utility;
 
 namespace MyHordesOptimizerApi.DiscordBot.Modules
 {
@@ -36,7 +39,9 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             {
                 await RespondWithModalAsync(BuildModal("suggestion_modal", texts.FeedbackSuggestionModalTitle,
                     SuggestionModal.TitleInputId, texts.FeedbackSuggestionTitleLabel,
-                    SuggestionModal.DetailsInputId, texts.FeedbackSuggestionDetailsLabel));
+                    SuggestionModal.DetailsInputId, texts.FeedbackSuggestionDetailsLabel)
+                    .AddSelectMenu(texts.FeedbackToolLabel, BuildSelect(FeedbackChoices.ToolInputId, FeedbackChoices.Tools, texts))
+                    .Build());
             }
             catch (Exception e)
             {
@@ -48,13 +53,8 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
         [ModalInteraction(customId: "suggestion_modal")]
         public async Task OnSuggestionModalValidationAsync(SuggestionModal suggestionModal)
         {
-            await DeferAsync(ephemeral: true);
-            var msg = $"{suggestionModal.SuggestionDetails}\n\n-- {Context.User.Mention}";
-            await _discordSocketClient.GetGuild(_configuration.SupportGuildId)
-                .GetForumChannel(_configuration.SuggestionsChannelId)
-                .CreatePostAsync(title: suggestionModal.SuggestionTitle, text: msg);
-            var originalResponse = Context.Interaction.GetOriginalResponseAsync();
-            await originalResponse.Result.ModifyAsync(properties => properties.Content = Context.Interaction.Texts().FeedbackSuggestionPosted);
+            await PublishAsync(_configuration.SuggestionsChannelId, suggestionModal.SuggestionTitle,
+                suggestionModal.SuggestionDetails, Context.Interaction.Texts().FeedbackSuggestionPosted);
         }
         
         [SlashCommand(name: "bug", description: "Report a bug")]
@@ -65,7 +65,11 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             {
                 await RespondWithModalAsync(BuildModal("bug_modal", texts.FeedbackBugModalTitle,
                     BugModal.TitleInputId, texts.FeedbackBugTitleLabel,
-                    BugModal.DetailsInputId, texts.FeedbackBugDetailsLabel));
+                    BugModal.DetailsInputId, texts.FeedbackBugDetailsLabel)
+                    .AddSelectMenu(texts.FeedbackToolLabel, BuildSelect(FeedbackChoices.ToolInputId, FeedbackChoices.Tools, texts))
+                    .AddSelectMenu(texts.FeedbackSeverityLabel, BuildSelect(FeedbackChoices.SeverityInputId, FeedbackChoices.Severities, texts))
+                    .AddSelectMenu(texts.FeedbackPlatformLabel, BuildSelect(FeedbackChoices.PlatformInputId, FeedbackChoices.Platforms, texts))
+                    .Build());
             }
             catch (Exception e)
             {
@@ -77,20 +81,60 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
         [ModalInteraction(customId: "bug_modal")]
         public async Task OnBugModalValidationAsync(BugModal bugModal)
         {
+            await PublishAsync(_configuration.BugsChannelId, bugModal.BugTitle, bugModal.BugDetails, Context.Interaction.Texts().FeedbackBugPosted);
+        }
+
+        /// <summary>
+        /// Publie le retour dans le forum puis le confirme à son auteur ; en cas d'échec, l'auteur est prévenu.
+        /// </summary>
+        private async Task PublishAsync(ulong forumChannelId, string title, string details, string postedMessage)
+        {
             await DeferAsync(ephemeral: true);
-            var msg = $"{bugModal.BugDetails}\n\n-- {Context.User.Mention}";
-            await _discordSocketClient.GetGuild(_configuration.SupportGuildId)
-                .GetForumChannel(_configuration.BugsChannelId)
-                .CreatePostAsync(title: bugModal.BugTitle, text: msg);
-            var originalResponse = Context.Interaction.GetOriginalResponseAsync();
-            await originalResponse.Result.ModifyAsync(p => p.Content  = Context.Interaction.Texts().FeedbackBugPosted);
+            try
+            {
+                await CreatePostAsync(forumChannelId, title, $"{details}\n\n-- {Context.User.Mention}");
+                await ModifyOriginalResponseAsync(props => props.Content = postedMessage);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Publication du retour impossible");
+                await Context.Interaction.SendEphemeralAsync(Context.Interaction.Texts().GenericError(e.Message), isDeferredEphemeral: true);
+            }
+        }
+
+        /// <summary>
+        /// Crée le post du forum, avec pour tags les choix fermés du formulaire (cf. <see cref="FeedbackChoices"/>).
+        /// </summary>
+        private async Task CreatePostAsync(ulong forumChannelId, string title, string text)
+        {
+            SocketForumChannel forum = _discordSocketClient.GetGuild(_configuration.SupportGuildId).GetForumChannel(forumChannelId);
+            List<string> selectedValues = ((SocketModal)Context.Interaction).Data.Components
+                .Where(component => component.Type == ComponentType.SelectMenu)
+                .SelectMany(component => component.Values ?? [])
+                .ToList();
+            IReadOnlyList<ulong> tagIds = FeedbackChoices.ResolveTagIds(forum.Tags.Select(tag => (tag.Id, tag.Name)), selectedValues);
+            if (tagIds.Count < selectedValues.Count)
+            {
+                _logger.LogWarning("Tags absents du forum {Forum} pour les choix {Choices} : post créé sans eux", forum.Name, string.Join(", ", selectedValues));
+            }
+            ForumTag[] tags = forum.Tags.Where(tag => tagIds.Contains(tag.Id)).ToArray();
+            await forum.CreatePostAsync(title: title, text: text, tags: tags);
+        }
+
+        private static SelectMenuBuilder BuildSelect(string customId, IEnumerable<FeedbackChoice> choices, BotTexts texts)
+        {
+            return new SelectMenuBuilder()
+                .WithCustomId(customId)
+                .WithMinValues(1)
+                .WithMaxValues(1)
+                .WithOptions(choices.Select(choice => new SelectMenuOptionBuilder(choice.Label(texts), choice.Value)).ToList());
         }
 
         /// <summary>
         /// Formulaire titre + détails dans la langue de l'auteur. Les identifiants des champs sont ceux que lisent
         /// <see cref="SuggestionModal"/> et <see cref="BugModal"/> à la soumission.
         /// </summary>
-        private static Modal BuildModal(string customId, string title, string titleInputId, string titleLabel, string detailsInputId, string detailsLabel)
+        private static ModalBuilder BuildModal(string customId, string title, string titleInputId, string titleLabel, string detailsInputId, string detailsLabel)
         {
             return new ModalBuilder()
                 .WithTitle(title)
@@ -98,8 +142,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 .AddTextInput(titleLabel, titleInputId, TextInputStyle.Short, placeholder: titleLabel,
                     maxLength: FeedbackModalLimits.TitleMaxLength, required: true)
                 .AddTextInput(detailsLabel, detailsInputId, TextInputStyle.Paragraph, placeholder: detailsLabel,
-                    maxLength: FeedbackModalLimits.DetailsMaxLength, required: true)
-                .Build();
+                    maxLength: FeedbackModalLimits.DetailsMaxLength, required: true);
         }
     }
 

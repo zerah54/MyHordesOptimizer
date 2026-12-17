@@ -20,7 +20,7 @@ import { GLOBAL_SEARCH_DIRECTORY_DEBOUNCE_MS, GlobalSearchService } from './glob
 import { GlobalSearchEntry, GlobalSearchGroup, GlobalSearchGroupId } from './global-search.util';
 
 function makeItem(id: number, label: string): Item {
-    return Object.assign(new Item(), { id, img: 'item.gif', label: { [moment.locale()]: label } });
+    return Object.assign(new Item(), { id, uid: `item${id}_#00`, img: 'item.gif', label: { [moment.locale()]: label } });
 }
 
 function makeTown(town_id: number): TownDetails {

@@ -1,4 +1,11 @@
 :host {
+    /* Géométrie d'une entrée : l'intertitre s'aligne sur le libellé de niveau 1 qui en découle. */
+    $indent-step: 10px;
+    $indent-base: 8px;
+    $chevron-slot: 18px;
+    $icon-slot: 16px;
+    $icon-gap: 8px;
+
     display: contents;
 
     .app-menu {
@@ -6,9 +13,29 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        width: 248px;
+        position: relative;
         overflow: hidden;
         background: var(--mho-nav-bg);
+
+        /* Poignée de largeur : inutile quand le menu passe en surimpression (sous 600 px). */
+        .menu-resizer {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            z-index: 2;
+            width: 6px;
+            cursor: col-resize;
+            touch-action: none;
+
+            &:hover, &:active {
+                background-color: var(--mho-accent-soft);
+            }
+
+            @media (max-width: 599.98px) {
+                display: none;
+            }
+        }
 
         /* Pastille de ville : dans la barre d'en-tête à partir de 600 px. */
         mho-town-chip {
@@ -26,35 +53,48 @@
             flex-direction: column;
             gap: 2px;
 
+            /* Intertitre de rubrique (« Ville », « Organisation ») : aligné sur les libellés de niveau 1. */
+            .menu-heading {
+                flex: 0 0 auto;
+                height: 24px;
+                display: flex;
+                align-items: flex-end;
+                padding-left: $indent-base + $indent-step + $chevron-slot + $icon-gap + $icon-slot + $icon-gap;
+                font-size: 10.5px;
+                font-weight: 600;
+                color: var(--mho-text-muted);
+            }
+
             /* Même raison que les entrées : un `mat-divider` de 1 px n'a rien à céder. */
             mat-divider {
                 flex: 0 0 auto;
             }
 
-            /* Entrée de menu : 34 px, icône puis libellé, l'entrée active en pilule. */
+            /* Entrée de menu : 32 px, icône puis libellé, l'entrée active en pilule. */
             .mat-mdc-list-item {
                 --mat-list-list-item-leading-space: 10px;
                 --mat-list-list-item-trailing-space: 10px;
-                --mat-list-list-item-one-line-container-height: 34px;
+                --mat-list-list-item-one-line-container-height: 32px;
 
                 /* `flex-shrink: 0` obligatoire : dans une colonne flex, les enfants se compriment
                    AVANT que le `overflow-y: auto` du parent n'entre en jeu. Sans ça, un écran court
                    — un téléphone — écrase les 22 entrées jusqu'à les rendre illisibles au lieu de
                    faire défiler la liste. */
                 flex: 0 0 auto;
-                height: 34px;
+                height: 32px;
                 border-radius: 8px;
                 text-decoration: none;
                 font-size: 13.5px;
                 font-weight: 500;
                 color: var(--mho-text);
 
-                div {
+                .menu-link {
+                    width: 100%;
                     display: flex;
                     flex-direction: row;
                     justify-content: flex-start;
                     align-items: center;
-                    gap: 8px;
+                    gap: $icon-gap;
                 }
 
                 &:hover {
@@ -69,9 +109,9 @@
                 }
 
                 /* Un seul niveau d'indentation par palier : au-delà, le libellé n'a plus de place. */
-                @for $i from 1 through 10 {
+                @for $i from 0 through 10 {
                     &.lvl-#{$i} {
-                        padding-left: #{8 + $i * 10}px;
+                        padding-left: $indent-base + $i * $indent-step;
                     }
                 }
 
@@ -85,9 +125,24 @@
                     color: var(--mho-text-muted);
                 }
 
-                .page-icon {
-                    vertical-align: middle;
-                    margin-inline-end: 0.25em;
+                /* Colonne réservée même sans icône : les libellés restent alignés. */
+                .chevron-slot {
+                    flex: 0 0 $chevron-slot;
+                    display: flex;
+                }
+
+                .icon-slot {
+                    flex: 0 0 $icon-slot;
+                    display: flex;
+                    justify-content: center;
+                }
+
+                /* Un libellé trop long (traductions) s'abrège au lieu d'être rogné. */
+                .label {
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
                 }
 
                 .mat-icon {

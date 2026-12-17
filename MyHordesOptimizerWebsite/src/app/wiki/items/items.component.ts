@@ -3,8 +3,9 @@ import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, Elemen
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { Router } from '@angular/router';
+import { ActivatedRouteSnapshot, Event, NavigationEnd, Router } from '@angular/router';
 import moment from 'moment';
+import { filter, map, startWith } from 'rxjs';
 
 import { Action } from '../../_abstract_model/enum/action.enum';
 import { Property } from '../../_abstract_model/enum/property.enum';
@@ -13,11 +14,11 @@ import { Imports } from '../../_abstract_model/types/_types';
 import { Item } from '../../_abstract_model/types/item.class';
 import { ItemsGroupByCategoryPipe } from '../../_core/pipes/items-group-by-category.pipe';
 import { LocalizedLabelPipe } from '../../_core/pipes/localized-label.pipe';
-import { DEEP_LINK_PARAMS, deepLinkTargets } from '../../_core/utilities/deep-link.util';
 import { normalizeString } from '../../_core/utilities/string.utils';
 import { FilterFieldComponent } from '../../_shared/filter-field/filter-field.component';
 import { ItemComponent } from '../../_shared/item/item.component';
 import { SelectComponent } from '../../_shared/select/select.component';
+import { CATALOGUE_PATH, ITEM_ROUTE_PARAM, itemPageCommands, itemSlug } from './item-route';
 
 const angular_common: Imports = [CommonModule, FormsModule];
 const components: Imports = [FilterFieldComponent, ItemComponent, SelectComponent];
@@ -48,7 +49,7 @@ export class ItemsComponent implements OnInit {
      * Objet montré dans le panneau de droite. Le catalogue est une grille : déplier une fiche
      * sur place pousserait tous les objets suivants vers le bas, et la place manquerait pour
      * tout ce que la fiche contient (recettes, ouverture, catapulte, propriétés).
-     * Signal : un lien profond (`?item=`) l'ouvre depuis un abonnement, hors de tout événement du gabarit.
+     * Signal : l'URL (`wiki/items/:item`) l'ouvre depuis un abonnement, hors de tout événement du gabarit.
      */
     protected readonly detailed_item: WritableSignal<Item | undefined> = signal(undefined);
 
@@ -60,14 +61,28 @@ export class ItemsComponent implements OnInit {
     private readonly router: Router = inject(Router);
     private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
     private readonly injector: Injector = inject(Injector);
-    /** Objet demandé par un lien profond, en attente du catalogue. */
-    private requested_item_id: number | null = null;
+    /** Slug de l'objet demandé par l'URL, en attente du catalogue : `null` = aucune fiche, `undefined` = rien en attente. */
+    private requested_slug: string | null | undefined = undefined;
+    /** La prochaine fiche ouverte vient d'un clic sur sa tuile, déjà à l'écran. */
+    private opened_by_click: boolean = false;
 
     public ngOnInit(): void {
-        deepLinkTargets(this.router, DEEP_LINK_PARAMS.item)
-            .pipe(takeUntilDestroyed(this.destroy_ref))
-            .subscribe((id: number): void => {
-                this.requested_item_id = id;
+        // Relu à chaque fin de navigation : rechercher deux fois le même objet doit le remontrer.
+        this.router.events
+            .pipe(
+                filter((event: Event): event is NavigationEnd => event instanceof NavigationEnd),
+                startWith(null),
+                map((): string | null => {
+                    let route: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
+                    while (route.firstChild !== null) {
+                        route = route.firstChild;
+                    }
+                    return route.paramMap.get(ITEM_ROUTE_PARAM);
+                }),
+                takeUntilDestroyed(this.destroy_ref)
+            )
+            .subscribe((slug: string | null): void => {
+                this.requested_slug = slug;
                 this.openRequestedItem();
             });
 
@@ -113,25 +128,50 @@ export class ItemsComponent implements OnInit {
         const detailed_item: Item | undefined = this.detailed_item();
         if (detailed_item && !filtered.includes(detailed_item)) {
             this.detailed_item.set(undefined);
+            void this.router.navigate([CATALOGUE_PATH], { replaceUrl: true });
         }
     }
 
     /**
-     * Ouvre la fiche demandée par un lien profond (`/wiki/items?item=42`) et amène sa tuile à
+     * Ouvre la fiche d'un objet choisi dans le catalogue et passe à son URL.
+     * @param {Item} item Objet choisi.
+     */
+    protected selectItem(item: Item): void {
+        this.detailed_item.set(item);
+        // Sans uid, pas de page : la fiche s'ouvre sur place.
+        if (itemSlug(item.uid) === '') {
+            return;
+        }
+        this.opened_by_click = true;
+        this.router.navigate(itemPageCommands(item), { replaceUrl: true })
+            .then((navigated: boolean): void => {
+                if (!navigated) {
+                    this.opened_by_click = false;
+                }
+            })
+            .catch((): void => {
+                this.opened_by_click = false;
+            });
+    }
+
+    /**
+     * Ouvre la fiche demandée par l'URL (`/wiki/items/water`) et amène sa tuile à
      * l'écran. Un filtre en cours n'est pas levé : la fiche s'affiche de toute façon dans le
      * panneau, et vider le champ de filtre sous les yeux de l'utilisateur serait plus surprenant.
      */
     private openRequestedItem(): void {
-        if (this.requested_item_id === null || !this.items) {
+        if (this.requested_slug === undefined || !this.items) {
             return;
         }
-        const requested_id: number = this.requested_item_id;
-        this.requested_item_id = null;
-        const item: Item | undefined = this.items.find((candidate: Item): boolean => candidate.id === requested_id);
-        if (!item) {
-            return;
-        }
+        const slug: string | null = this.requested_slug;
+        this.requested_slug = undefined;
+        const opened_by_click: boolean = this.opened_by_click;
+        this.opened_by_click = false;
+        const item: Item | undefined = slug === null ? undefined : this.items.find((candidate: Item): boolean => itemSlug(candidate.uid) === slug);
         this.detailed_item.set(item);
+        if (!item || opened_by_click) {
+            return;
+        }
         afterNextRender({
             read: (): void => {
                 this.host.nativeElement.querySelector<HTMLElement>('.catalog .mho-item.selected')?.scrollIntoView?.({ block: 'center' });

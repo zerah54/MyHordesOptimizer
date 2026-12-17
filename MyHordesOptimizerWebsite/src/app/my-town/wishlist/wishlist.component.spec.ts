@@ -132,6 +132,21 @@ describe('WishlistComponent', (): void => {
         expect(row_ids).toEqual(header_ids);
     });
 
+    it('signale les coffres par l\'icône des cartons du jeu', async (): Promise<void> => {
+        const testable: TestableComponent = fixture.componentInstance as unknown as TestableComponent;
+        const dto: WishlistItemDTO = { ...buildRowDto(1, 0, 5), chestCount: 2, chestCitizens: ['Bob'] };
+        testable.wishlist_info.set(new WishlistInfo({ wishList: [dto], lastUpdateInfo: null }));
+        fixture.detectChanges();
+        for (const block of await fixture.getDeferBlocks()) {
+            await block.render(DeferBlockState.Complete);
+        }
+        fixture.detectChanges();
+
+        const icon: HTMLImageElement | null = (fixture.nativeElement as HTMLElement).querySelector('img.bag-citizens-icon[src$="item_home_box.gif"]');
+
+        expect(icon).not.toBeNull();
+    });
+
     it('précède du tag d\'emote les objets qui en ont un, au format forum', (): void => {
         const testable: TestableComponent = fixture.componentInstance as unknown as TestableComponent;
         const http: HttpTestingController = TestBed.inject(HttpTestingController);

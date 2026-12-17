@@ -30,6 +30,19 @@ import {
 import { PlanDefenseService } from '../../my-town/buildings/planning/plan-defense.service';
 import { OverflowComponent, ScenarioResult } from './overflow.component';
 
+/** Itérations Monte-Carlo dès la création : les 10 000 par défaut, multipliées par le calcul inverse, font dépasser le délai des tests. */
+const TEST_ITERATIONS: number = 200;
+
+/**
+ * Crée le composant avec {@link TEST_ITERATIONS} itérations, avant son premier calcul.
+ * @returns la fixture, pas encore rendue
+ */
+function createLightFixture(): ComponentFixture<OverflowComponent> {
+    const created: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+    created.componentInstance['iterations'] = TEST_ITERATIONS;
+    return created;
+}
+
 describe('OverflowComponent', (): void => {
     let fixture: ComponentFixture<OverflowComponent>;
     let component: OverflowComponent;
@@ -71,7 +84,7 @@ describe('OverflowComponent', (): void => {
                 { provide: PlanDefenseService, useValue: { projectedDefense: (plan_id: number): Observable<number | null> => of(projected.get(plan_id) ?? null) } }
             ]
         });
-        fixture = TestBed.createComponent(OverflowComponent);
+        fixture = createLightFixture();
         component = fixture.componentInstance;
         fixture.detectChanges();
     });
@@ -387,7 +400,7 @@ describe('OverflowComponent', (): void => {
             is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
         }));
 
-        const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+        const town_fixture: ComponentFixture<OverflowComponent> = createLightFixture();
         const town_component: OverflowComponent = town_fixture.componentInstance;
         town_fixture.detectChanges();
 
@@ -422,7 +435,7 @@ describe('OverflowComponent', (): void => {
             is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
         }));
 
-        const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+        const town_fixture: ComponentFixture<OverflowComponent> = createLightFixture();
         const town_component: OverflowComponent = town_fixture.componentInstance;
         town_fixture.detectChanges();
 
@@ -467,7 +480,7 @@ describe('OverflowComponent', (): void => {
                 town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
                 is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
             }));
-            const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+            const town_fixture: ComponentFixture<OverflowComponent> = createLightFixture();
             town_fixture.detectChanges();
 
             const http_mock: HttpTestingController = TestBed.inject(HttpTestingController);
@@ -591,7 +604,7 @@ describe('OverflowComponent', (): void => {
                 town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
                 is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
             }));
-            const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+            const town_fixture: ComponentFixture<OverflowComponent> = createLightFixture();
             const town_component: OverflowComponent = town_fixture.componentInstance;
             town_fixture.detectChanges();
             flushTown(town_fixture);
@@ -610,7 +623,7 @@ describe('OverflowComponent', (): void => {
                 town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
                 is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
             }));
-            const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+            const town_fixture: ComponentFixture<OverflowComponent> = createLightFixture();
             town_fixture.detectChanges();
             flushTown(town_fixture);
 
@@ -638,7 +651,7 @@ describe('OverflowComponent', (): void => {
                 town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
                 is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
             }));
-            const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+            const town_fixture: ComponentFixture<OverflowComponent> = createLightFixture();
             town_fixture.detectChanges();
             flushTown(town_fixture, house_level);
             return town_fixture.componentInstance;
@@ -756,7 +769,7 @@ describe('OverflowComponent', (): void => {
                 town_id: 1, town_x: 0, town_y: 0, town_max_x: 40, town_max_y: 40,
                 is_chaos: false, is_devaste: false, day: 5, town_type: 'primary', has_external_api: null
             }));
-            const town_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+            const town_fixture: ComponentFixture<OverflowComponent> = createLightFixture();
             const town_component: OverflowComponent = town_fixture.componentInstance;
             town_fixture.detectChanges();
             flushTown(town_fixture);
@@ -913,7 +926,7 @@ describe('OverflowComponent', (): void => {
             expect(component['applySnapshot'](valid_snapshot)).toBe(true);
             const snapshot: Record<string, unknown> = component['toSnapshot']();
 
-            const other_fixture: ComponentFixture<OverflowComponent> = TestBed.createComponent(OverflowComponent);
+            const other_fixture: ComponentFixture<OverflowComponent> = createLightFixture();
             other_fixture.detectChanges();
             other_fixture.componentInstance['applySnapshot'](snapshot);
 

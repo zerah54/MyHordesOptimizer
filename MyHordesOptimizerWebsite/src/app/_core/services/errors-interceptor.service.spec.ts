@@ -5,8 +5,9 @@ import { of } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { AuthenticationService } from '../../_abstract_model/services/authentication.service';
+import { ApiAvailabilityService } from './api-availability.service';
 import { errorInterceptor } from './errors-interceptor.service';
-import { SILENT_ERROR_STATUS } from './http-context-tokens';
+import { BYPASS_ERROR, SILENT_ERROR_STATUS } from './http-context-tokens';
 import { SnackbarService } from './snackbar.service';
 
 describe('errorInterceptor', (): void => {
@@ -14,6 +15,7 @@ describe('errorInterceptor', (): void => {
     let http_mock: HttpTestingController;
     let authentication_service_spy: MockedObject<AuthenticationService>;
     let snackbar_spy: MockedObject<SnackbarService>;
+    let availability_spy: MockedObject<ApiAvailabilityService>;
 
     beforeEach((): void => {
         authentication_service_spy = {
@@ -23,12 +25,18 @@ describe('errorInterceptor', (): void => {
             errorSnackbar: vi.fn().mockName('SnackbarService.errorSnackbar')
         } as unknown as MockedObject<SnackbarService>;
 
+        availability_spy = {
+            reportFailure: vi.fn().mockName('ApiAvailabilityService.reportFailure'),
+            reportSuccess: vi.fn().mockName('ApiAvailabilityService.reportSuccess')
+        } as unknown as MockedObject<ApiAvailabilityService>;
+
         TestBed.configureTestingModule({
             providers: [
                 provideHttpClient(withXhr(), withInterceptors([errorInterceptor])),
                 provideHttpClientTesting(),
                 { provide: AuthenticationService, useValue: authentication_service_spy },
-                { provide: SnackbarService, useValue: snackbar_spy }
+                { provide: SnackbarService, useValue: snackbar_spy },
+                { provide: ApiAvailabilityService, useValue: availability_spy }
             ]
         });
 
@@ -143,5 +151,49 @@ describe('errorInterceptor', (): void => {
         http_mock.expectOne('/test').flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
 
         expect(authentication_service_spy.getMe).toHaveBeenCalled();
+    });
+
+    it.each([0, 502, 503, 504])('sur %i, délègue à la sonde de disponibilité sans snackbar et propage l\'erreur', (status: number): void => {
+        let received: unknown;
+        http_client.get('/test').subscribe({ error: (error: unknown): void => { received = error; } });
+
+        http_mock.expectOne('/test').flush('', { status, statusText: 'KO' });
+
+        expect(availability_spy.reportFailure).toHaveBeenCalledTimes(1);
+        expect(snackbar_spy.errorSnackbar).not.toHaveBeenCalled();
+        expect((received as HttpErrorResponse).status).toBe(status);
+    });
+
+    it('le rappel transmis à la sonde affiche la snackbar d\'erreur', (): void => {
+        http_client.get('/test').subscribe({ error: (): void => { } });
+        http_mock.expectOne('/test').flush('', { status: 503, statusText: 'KO' });
+
+        availability_spy.reportFailure.mock.calls[0][0]();
+
+        expect(snackbar_spy.errorSnackbar).toHaveBeenCalledTimes(1);
+    });
+
+    it('sur 500, ne sollicite pas la sonde de disponibilité', (): void => {
+        http_client.get('/test').subscribe({ error: (): void => { } });
+
+        http_mock.expectOne('/test').flush('boom', { status: 500, statusText: 'KO' });
+
+        expect(availability_spy.reportFailure).not.toHaveBeenCalled();
+    });
+
+    it('signale une réponse réussie au suivi de disponibilité', (): void => {
+        http_client.get('/test').subscribe();
+
+        http_mock.expectOne('/test').flush('ok');
+
+        expect(availability_spy.reportSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('avec BYPASS_ERROR, ne sollicite pas la sonde', (): void => {
+        http_client.get('/test', { context: new HttpContext().set(BYPASS_ERROR, true) }).subscribe({ error: (): void => { } });
+
+        http_mock.expectOne('/test').flush('', { status: 503, statusText: 'KO' });
+
+        expect(availability_spy.reportFailure).not.toHaveBeenCalled();
     });
 });

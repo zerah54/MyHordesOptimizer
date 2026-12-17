@@ -2,6 +2,7 @@
 using Discord;
 using Discord.Interactions;
 using Microsoft.Extensions.Logging;
+using MyHordesOptimizerApi.DiscordBot.Autocomplete;
 using MyHordesOptimizerApi.DiscordBot.Enums;
 using MyHordesOptimizerApi.DiscordBot.Localization;
 using MyHordesOptimizerApi.DiscordBot.Utility;
@@ -26,7 +27,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
 
         [SlashCommand(name: "glossary", description: "Definitions associated with a given text")]
         public async Task GlossaryAsync(
-            [Summary(name: "text", description: "Searched text")]
+            [Summary(name: "text", description: "Searched text"), Autocomplete(typeof(GlossaryAutocompleteHandler))]
             string searchValue,
             [Summary(name: "language", description: "The language of the searched text")]
             Locales? locale = null,
@@ -49,12 +50,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                     description += $"{glossaryEntry.Definition}\n";
                 }
 
-                var embedBuilder = new EmbedBuilder()
-                    .WithTitle(searchValue)
-                    .WithDescription(description)
-                    .WithColor(DiscordBotConsts.MhoColorPink);
-
-                await RespondAsync(embed: embedBuilder.Build(), ephemeral: privateMsg);
+                await RespondAsync(components: MhoCard.Build(searchValue, description), ephemeral: privateMsg, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
             }
         }
     }

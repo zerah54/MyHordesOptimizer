@@ -145,13 +145,24 @@ describe('BankComponent', (): void => {
         expect(navigate.mock.lastCall?.[0].toString()).toBe('/?day=3');
     });
 
-    it('le sélecteur de version est masqué sur un jour écoulé', (): void => {
-        open([makeVersion(2, 10), makeVersion(2, 11), makeVersion(3, 12)]);
+    it('le sélecteur de version est masqué sur un jour écoulé à une seule version', (): void => {
+        open([makeVersion(2, 10), makeVersion(3, 11), makeVersion(3, 12)]);
         vi.spyOn(townService, 'getBankVersion').mockReturnValue(of(bankOf([makeItem(1, 'Pelle')])));
         (fixture.componentInstance as unknown as { selectDay(day: number): void }).selectDay(2);
         fixture.detectChanges();
 
         expect(fixture.nativeElement.querySelector('mho-version-selector')).toBeNull();
+    });
+
+    it('un jour écoulé à plusieurs versions (avant la Dernière chance) propose ses versions', (): void => {
+        open([makeVersion(2, 10), makeVersion(2, 11), makeVersion(3, 12)]);
+        vi.spyOn(townService, 'getBankVersion').mockReturnValue(of(bankOf([makeItem(1, 'Pelle')])));
+        (fixture.componentInstance as unknown as { selectDay(day: number): void }).selectDay(2);
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('mho-version-selector')).not.toBeNull();
+        const day_versions: { id: number }[] = (fixture.componentInstance as unknown as { selected_day_versions(): { id: number }[] }).selected_day_versions();
+        expect(day_versions.map((version: { id: number }): number => version.id)).toEqual([10, 11]);
     });
 
     it('changer de jour charge la dernière version de ce jour et garde les filtres', (): void => {

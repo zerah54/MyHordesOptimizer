@@ -1,7 +1,9 @@
-<div class="mho-main" [class.noel]="family() === 'noel'">
+<div class="mho-main" [class.noel]="decor() === 'noel'">
     <mho-header #header (changeSidenavStatus)="sidenav.toggle()"></mho-header>
 
-    @if (family() === 'noel') {
+    <mho-api-unavailable-banner/>
+
+    @if (decor() === 'noel') {
         <ul class="lightrope">
             @for (i of [].constructor(50); track $index) {
                 <li></li>
@@ -9,7 +11,7 @@
         </ul>
     }
 
-    @if (family() === 'halloween') {
+    @if (decor() === 'halloween') {
         <div class="web-spider">
             <div class="web">
                 <img [ngSrc]="'img/halloween/spider-web.png'" height="1000" width="1000">
@@ -44,7 +46,7 @@
 
     @if (is_loading()) {
         <div class="mho-loading">
-            @switch (family()) {
+            @switch (decor()) {
                 @case ('halloween') {
                     <div class="ghost-container">
                         <div class="ghost animate-hover">

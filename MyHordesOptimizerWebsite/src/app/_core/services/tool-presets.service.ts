@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { TOOL_PRESETS_KEY_PREFIX } from '../../_abstract_model/const';
+import { browserStorage } from '../utilities/localstorage.util';
 
 /** Configuration nommée d'un outil, telle que {@link ToolPresetsService} la range dans le `localStorage`. */
 export interface ToolPreset {
@@ -15,7 +16,7 @@ export class ToolPresetsService {
     /** Presets de l'outil, dans l'ordre d'enregistrement ; vide si le stockage est absent ou corrompu. */
     public list(tool: string): ToolPreset[] {
         try {
-            const stored: unknown = JSON.parse(localStorage.getItem(TOOL_PRESETS_KEY_PREFIX + tool) ?? '[]');
+            const stored: unknown = JSON.parse(browserStorage()?.getItem(TOOL_PRESETS_KEY_PREFIX + tool) ?? '[]');
             return Array.isArray(stored) ? stored.filter((entry: unknown): entry is ToolPreset => this.isPreset(entry)) : [];
         } catch {
             return [];
@@ -45,7 +46,7 @@ export class ToolPresetsService {
 
     private write(tool: string, presets: ToolPreset[]): boolean {
         try {
-            localStorage.setItem(TOOL_PRESETS_KEY_PREFIX + tool, JSON.stringify(presets));
+            browserStorage()?.setItem(TOOL_PRESETS_KEY_PREFIX + tool, JSON.stringify(presets));
             return true;
         } catch {
             return false;

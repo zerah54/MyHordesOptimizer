@@ -6,10 +6,8 @@
 @use 'spiders';
 @use 'ghost';
 
-/// Halloween : mono-mode sombre (ThemeService force `color-scheme`). Couleurs : `tokens.$halloween`.
+/// Halloween. Couleurs : `tokens.$halloween`.
 @mixin halloween-theme() {
-    color-scheme: dark;
-
     @include mat.theme((
         color: (
             primary: mat.$orange-palette,
@@ -17,7 +15,7 @@
             theme-type: color-scheme,
         ),
     ));
-    @include tokens.mono-tokens(tokens.$halloween);
+    @include tokens.tokens(tokens.$halloween);
     // Ré-inclus : les variables émises par mat.theme() ci-dessus ont une spécificité supérieure.
     @include tokens.material-overrides();
 }

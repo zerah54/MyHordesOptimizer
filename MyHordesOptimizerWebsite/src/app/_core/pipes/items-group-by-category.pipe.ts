@@ -3,6 +3,7 @@ import moment from 'moment';
 
 import { Category } from '../../_abstract_model/types/category.class';
 import { Item } from '../../_abstract_model/types/item.class';
+import { compareInventoryItems } from '../../_shared/inventory/inventory-order.util';
 import { groupBy } from '../utilities/array.util';
 import { localizedLabel, normalizeString } from '../utilities/string.utils';
 
@@ -14,7 +15,13 @@ export class ItemsGroupByCategoryPipe implements PipeTransform {
 
     private locale: string = moment.locale();
 
-    public transform(items: Item[], order_by?: 'id'): CategoryWithItem[] {
+    /**
+     * Regroupe les objets par catégorie, catégories dans l'ordre du jeu.
+     * @param {Item[]} items Objets (triés sur place).
+     * @param {'inventory'} order_by `inventory` : objets dans l'ordre de la banque du jeu ; sinon par libellé.
+     * @returns {CategoryWithItem[]} Groupes.
+     */
+    public transform(items: Item[], order_by?: 'inventory'): CategoryWithItem[] {
         items = items.sort((item_a: Item, item_b: Item) => {
             return normalizeString(localizedLabel(item_a.label, this.locale))
                 .localeCompare(normalizeString(localizedLabel(item_b.label, this.locale)));
@@ -36,11 +43,9 @@ export class ItemsGroupByCategoryPipe implements PipeTransform {
             return ordering_a - ordering_b;
         });
 
-        if (order_by) {
+        if (order_by === 'inventory') {
             categories.forEach((category: CategoryWithItem): void => {
-                category.items
-                    .sort((item_a: Item, item_b: Item) => item_a.id - item_b.id)
-                    .sort((item_a: Item, item_b: Item) => (item_b.img ?? '').localeCompare(item_a.img ?? ''));
+                category.items.sort((item_a: Item, item_b: Item): number => compareInventoryItems(item_a, item_b) || item_b.bank_count - item_a.bank_count);
             });
         }
         return categories;

@@ -2,6 +2,7 @@ import { TutorialPage } from '../../_model/tutorial.model';
 
 export const DISCORD_BOT_COMMANDS: TutorialPage = {
     title: $localize`Commandes`,
+    description: $localize`Les commandes du bot Discord de MyHordes Optimizer et leurs options, en anglais et en français.`,
     lead: $localize`Les commandes sont données sous leur nom anglais, puis français ; les options sous leur nom anglais (sur un Discord en français : message-privé, texte, langue, jour…). Beaucoup de commandes ont l'option <strong>private-msg</strong> : la réponse n'est alors visible que de vous, ou vous est envoyée en message privé (il faut accepter les messages privés du bot). Le bot répond dans la langue de votre Discord (français, anglais, allemand ou espagnol ; anglais pour les autres langues).`,
     sections: [
         {

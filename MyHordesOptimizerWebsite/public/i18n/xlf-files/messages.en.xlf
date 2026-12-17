@@ -178,6 +178,10 @@
                 <source>Supprimer la perte</source>
                 <target state="translated">Delete loss</target>
             </trans-unit>
+            <trans-unit id="2104541154230639490" datatype="html">
+                <source>Tous les objets de MyHordes et leur fiche : catégorie, actions possibles et recettes qui les utilisent ou les produisent.</source>
+                <target state="translated">All MyHordes items and their sheet: category, possible actions and the recipes that use or produce them.</target>
+            </trans-unit>
             <trans-unit id="2130218545856934012" datatype="html" approved="yes">
                 <source>≈ 1 fouille réussie sur</source>
                 <target state="final">≈ 1 successful dig out of</target>
@@ -562,6 +566,10 @@
                 <source>Cave-laboratoire</source>
                 <target state="final">Laboratory</target>
             </trans-unit>
+            <trans-unit id="1463480272142135698" datatype="html">
+                <source>Les pages « Ma ville » : carte, banque, citoyens, liste de courses, statistiques et expéditions de votre ville.</source>
+                <target state="translated">The “My town” pages: map, bank, citizens, shopping list, statistics and expeditions of your town.</target>
+            </trans-unit>
             <trans-unit id="146461236892581489" datatype="html">
                 <source>Palier 1</source>
                 <target state="translated">Level 1</target>
@@ -693,6 +701,14 @@
             <trans-unit id="6239752302360900837" datatype="html">
                 <source>Liste d&apos;objets</source>
                 <target state="translated">List of items</target>
+            </trans-unit>
+            <trans-unit id="6245299261107990483" datatype="html">
+                <source>Une nouvelle version de MyHordes Optimizer est disponible</source>
+                <target state="translated">A new version of MyHordes Optimizer is available</target>
+            </trans-unit>
+            <trans-unit id="6247988853848163005" datatype="html">
+                <source>Outils pour MyHordes : carte, chantiers, expéditions, veilles, liste de courses, wiki des objets et des recettes, simulateurs et script d&apos;aide au jeu.</source>
+                <target state="translated">Tools for MyHordes: map, construction sites, expeditions, watches, shopping list, item and recipe wiki, simulators and a game helper script.</target>
             </trans-unit>
             <trans-unit id="624810507052110132" datatype="html">
                 <source>B7</source>
@@ -1018,6 +1034,14 @@
                 <source><x id="INTERPOLATION" equiv-text="{{ truncated.label }}"/> : <x id="INTERPOLATION_1" equiv-text="{{ truncated.shown }}"/> premiers résultats sur <x id="INTERPOLATION_2" equiv-text="{{ truncated.total }}"/>, précisez la recherche pour voir les autres.</source>
                 <target state="translated"><x id="INTERPOLATION" equiv-text="{{ truncated.label }}"/> : first <x id="INTERPOLATION_1" equiv-text="{{ truncated.shown }}"/> results out of <x id="INTERPOLATION_2" equiv-text="{{ truncated.total }}"/>, refine the search to see the others.</target>
             </trans-unit>
+            <trans-unit id="1500669509376805258" datatype="html">
+                <source>Armes à eau remplies</source>
+                <target state="translated">Filled water weapons</target>
+            </trans-unit>
+            <trans-unit id="1504392085698880622" datatype="html">
+                <source>Gestionnaire d&apos;état pour MyHordes : trouvez le meilleur ordre de consommation pour gérer vos statuts.</source>
+                <target state="translated">State manager for MyHordes: find the best consumption order to manage your statuses.</target>
+            </trans-unit>
             <trans-unit id="1506111629266597692" datatype="html" approved="yes">
                 <source>Responsable de la catapulte</source>
                 <target state="final">Catapult operator</target>
@@ -1206,6 +1230,14 @@
                 <source>Modification</source>
                 <target state="final">Modification</target>
             </trans-unit>
+            <trans-unit id="51111541031592919" datatype="html">
+                <source>Calculateur de camping pour MyHordes : estimez vos chances de survivre à la nuit dehors selon la case, votre métier et vos objets.</source>
+                <target state="translated">Camping calculator for MyHordes: estimate your chances of surviving the night outside depending on the zone, your job and your items.</target>
+            </trans-unit>
+            <trans-unit id="5114140566769902053" datatype="html">
+                <source>Remplir</source>
+                <target state="translated">Fill</target>
+            </trans-unit>
             <trans-unit id="5126474225746363594" datatype="html">
                 <source>Eau</source>
                 <target state="translated">Water</target>
@@ -1321,6 +1353,10 @@
             <trans-unit id="6466285442381999468" datatype="html" approved="yes">
                 <source>Gestionnaire d&apos;état</source>
                 <target state="final">State manager</target>
+            </trans-unit>
+            <trans-unit id="6467317565909514270" datatype="html">
+                <source>Avant</source>
+                <target state="translated">Before</target>
             </trans-unit>
             <trans-unit id="6469475012487458342" datatype="html" approved="yes">
                 <source>&lt;p&gt;Choisissez la saison (et sa phase), puis filtrez par identifiant, nom, type, langue ou état depuis les en-têtes. Colonnes : identifiant, langue, nom, taille, type, score, citoyens (vivants / morts), état (normal, chaos, dévasté, terminée). La liste se trie et se parcourt par pages.&lt;/p&gt; &lt;p&gt;Pour les villes où vous avez été citoyen, la colonne « Note » porte votre note privée sur la ville. Un clic sur une ville l&apos;ouvre en observation.&lt;/p&gt;</source>
@@ -1658,6 +1694,10 @@
                 <source>Sac</source>
                 <target state="final">Rucksack</target>
             </trans-unit>
+            <trans-unit id="7287271011626339631" datatype="html">
+                <source>Les pouvoirs des héros de MyHordes et leurs effets.</source>
+                <target state="translated">The hero powers of MyHordes and their effects.</target>
+            </trans-unit>
             <trans-unit id="6010824646572954360" datatype="html">
                 <source>Chance de survie</source>
                 <target state="translated">Survival chance</target>
@@ -1949,6 +1989,10 @@
             <trans-unit id="5996920886739228753" datatype="html">
                 <source>rien ne manque</source>
                 <target state="translated">nothing is missing</target>
+            </trans-unit>
+            <trans-unit id="1186992933010335264" datatype="html">
+                <source>Simulateur de débordement pour MyHordes : comparez l&apos;attaque estimée à la défense de la ville pour prévoir les zombies qui entreront.</source>
+                <target state="translated">Overflow simulator for MyHordes: compare the estimated attack with the town defence to foresee how many zombies will get in.</target>
             </trans-unit>
             <trans-unit id="1190504220509127147" datatype="html" approved="yes">
                 <source>Citoyen <x id="PH" equiv-text="index + 1"/></source>
@@ -2386,6 +2430,10 @@
                 <source><x id="INTERPOLATION" equiv-text="{{ [pictos_to_rescue - pictos_rescued(), 0] | max }}"/> pictos restants</source>
                 <target state="final"><x id="INTERPOLATION" equiv-text="{{ [pictos_to_rescue - pictos_rescued(), 0] | max }}"/> pictos remaining</target>
             </trans-unit>
+            <trans-unit id="8899117877294945467" datatype="html">
+                <source>Compte et préférences sur MyHordes Optimizer : connexion avec MyHordes et réglages du site.</source>
+                <target state="translated">Account and preferences on MyHordes Optimizer: logging in with MyHordes and site settings.</target>
+            </trans-unit>
             <trans-unit id="8899726745077474249" datatype="html" approved="yes">
                 <source>Défi du jour</source>
                 <target state="final">Daily challenge</target>
@@ -2549,6 +2597,10 @@
             <trans-unit id="4129029123609442128" datatype="html">
                 <source>+1 objet de défense</source>
                 <target state="translated">+1 defense item</target>
+            </trans-unit>
+            <trans-unit id="4138265848071071417" datatype="html">
+                <source>Les mini-jeux de MyHordes Optimizer : 368 Pictos et le démineur, jouables dans le navigateur.</source>
+                <target state="translated">The MyHordes Optimizer mini-games: 368 Pictos and Minesweeper, playable in the browser.</target>
             </trans-unit>
             <trans-unit id="4138795500458027363" datatype="html">
                 <source>Modification refusée : en cours de modification par <x id="pseudo" equiv-text="holderName(state, citizens) ?? &apos;?&apos;"/></source>
@@ -3118,6 +3170,10 @@
                 <source>Agréable parfum</source>
                 <target state="translated">Pleasant aroma</target>
             </trans-unit>
+            <trans-unit id="5718183227837267512" datatype="html">
+                <source>MyHordes Optimizer est momentanément indisponible. Nouvelle tentative automatique en cours.</source>
+                <target state="translated">MyHordes Optimizer is temporarily unavailable. Retrying automatically.</target>
+            </trans-unit>
             <trans-unit id="5719673896715763931" datatype="html" approved="yes">
                 <source>État final résultant</source>
                 <target state="final">Resulting final state</target>
@@ -3461,6 +3517,10 @@
             <trans-unit id="5199154911984332382" datatype="html">
                 <source>Gratuit demain si ≤</source>
                 <target state="translated">Free tomorrow if ≤</target>
+            </trans-unit>
+            <trans-unit id="2011526895870247148" datatype="html">
+                <source>Les bâtiments de l&apos;Outre-Monde de MyHordes : distance, objets à y fouiller et places de camping.</source>
+                <target state="translated">The buildings of the MyHordes World Beyond: distance, items to search for and camping spots.</target>
             </trans-unit>
             <trans-unit id="2012623995194870112" datatype="html" approved="yes">
                 <source>Cellule</source>
@@ -4018,6 +4078,10 @@
                 <source>Erreur pendant l&apos;affinage</source>
                 <target state="final">Error during refinement</target>
             </trans-unit>
+            <trans-unit id="550519049200780521" datatype="html">
+                <source>Tous les chantiers de MyHordes : ressources et PA nécessaires, défense apportée et arbre de construction.</source>
+                <target state="translated">All MyHordes construction sites: resources and AP needed, defence provided and construction tree.</target>
+            </trans-unit>
             <trans-unit id="5523309194396993467" datatype="html" approved="yes">
                 <source>Dévastée</source>
                 <target state="final">Devastated</target>
@@ -4221,6 +4285,10 @@
             <trans-unit id="3520759538347525799" datatype="html" approved="yes">
                 <source>{VAR_PLURAL, plural, =1 {1 consigne :} other {<x id="INTERPOLATION"/> consignes :}}</source>
                 <target state="translated">{VAR_PLURAL, plural, =1 {1 instruction:} other {<x id="INTERPOLATION"/> instructions:}}</target>
+            </trans-unit>
+            <trans-unit id="3521527944725451869" datatype="html">
+                <source>Les commandes du bot Discord de MyHordes Optimizer et leurs options, en anglais et en français.</source>
+                <target state="translated">The MyHordes Optimizer Discord bot commands and their options, in English and French.</target>
             </trans-unit>
             <trans-unit id="3526440829143898001" datatype="html" approved="yes">
                 <source>Les commandes sont données sous leur nom anglais, puis français ; les options sous leur nom anglais (sur un Discord en français : message-privé, texte, langue, jour…). Beaucoup de commandes ont l&apos;option &lt;strong&gt;private-msg&lt;/strong&gt; : la réponse n&apos;est alors visible que de vous, ou vous est envoyée en message privé (il faut accepter les messages privés du bot). Le bot répond dans la langue de votre Discord (français, anglais, allemand ou espagnol ; anglais pour les autres langues).</source>
@@ -4470,6 +4538,10 @@
                 <source>L&apos;enregistrement a échoué. Réessayez dans un instant.</source>
                 <target state="final">Saving failed. Please try again in a moment.</target>
             </trans-unit>
+            <trans-unit id="6959143095802090338" datatype="html">
+                <source>La carte des joueurs de MyHordes dans la vraie vie, ville par ville.</source>
+                <target state="translated">The real-life map of MyHordes players, town by town.</target>
+            </trans-unit>
             <trans-unit id="7871769022996000968" datatype="html" approved="yes">
                 <source>Options d&apos;escorte par défaut</source>
                 <target state="final">Default escort options</target>
@@ -4578,6 +4650,10 @@
                 <source>La banque couvre tout.</source>
                 <target state="translated">The bank covers everything.</target>
             </trans-unit>
+            <trans-unit id="1025222139715378781" datatype="html">
+                <source>Les options de création des villes privées de MyHordes et leurs valeurs selon le type de ville.</source>
+                <target state="translated">The creation options of MyHordes private towns and their values by town type.</target>
+            </trans-unit>
             <trans-unit id="1032727218264502196" datatype="html" approved="yes">
                 <source>Téléscope</source>
                 <target state="final">Telescope</target>
@@ -4617,6 +4693,10 @@
             <trans-unit id="6523739183800669938" datatype="html" approved="yes">
                 <source>Utilisation des chantiers</source>
                 <target state="final">Construction site usage</target>
+            </trans-unit>
+            <trans-unit id="6528993397462691188" datatype="html">
+                <source>Options « Améliorations de l&apos;interface » : recherches, tris et petits outils ajoutés aux pages du jeu.</source>
+                <target state="translated">“Interface improvements” options: searches, sorting and small tools added to the game pages.</target>
             </trans-unit>
             <trans-unit id="1664998378502542622" datatype="html" approved="yes">
                 <source>Ont pris le télescope</source>
@@ -4705,6 +4785,10 @@
             <trans-unit id="159096515925853997" datatype="html" approved="yes">
                 <source>&lt;p&gt;Trois sortes de notes, visibles de vous seul : sur une ville, sur un joueur (dans toutes les villes) et sur un citoyen dans une ville donnée. On les retrouve dans l&apos;annuaire, les profils et la liste des morts de « Citoyens », et dans le jeu avec l&apos;extension (option « Notes privées sur les villes et les joueurs »).&lt;/p&gt;</source>
                 <target state="final">&lt;p&gt;Three kinds of notes, visible only to you: on a town, on a player (in all towns) and on a citizen in a given town. They can be found in the directory, the profiles and the list of the dead under &quot;Citizens&quot;, and in the game with the extension (&quot;Private notes on towns and players&quot; option).&lt;/p&gt;</target>
+            </trans-unit>
+            <trans-unit id="1593487004300420140" datatype="html">
+                <source>Organisation</source>
+                <target state="translated">Organization</target>
             </trans-unit>
             <trans-unit id="1597997976750926004" datatype="html">
                 <source>Niveau actuel :</source>
@@ -4873,6 +4957,10 @@
             <trans-unit id="6551202102690545315" datatype="html">
                 <source>Tout replier</source>
                 <target state="translated">Collapse all</target>
+            </trans-unit>
+            <trans-unit id="6558196736928047824" datatype="html">
+                <source>Défense par objet, Décharge au niveau 2 sans humidification.</source>
+                <target state="translated">Defence per item, Garbage Dump at level 2 without Dump Upgrade.</target>
             </trans-unit>
             <trans-unit id="6566416674718528586" datatype="html" approved="yes">
                 <source>Nouvelle consigne sur <x id="INTERPOLATION" equiv-text="{{ data.cell_label }}"/></source>
@@ -5366,6 +5454,10 @@
                 <source>Ramasser un objet de défense de zone </source>
                 <target state="final">Pick up a zone defense object </target>
             </trans-unit>
+            <trans-unit id="2542697773452661376" datatype="html">
+                <source>Relier MyHordes Optimizer à votre compte MyHordes, en trois étapes, pour ouvrir les pages de votre ville.</source>
+                <target state="translated">Link MyHordes Optimizer to your MyHordes account, in three steps, to open your town pages.</target>
+            </trans-unit>
             <trans-unit id="2549002466054602831" datatype="html">
                 <source>prévu, non vérifié</source>
                 <target state="translated">planned, unverified</target>
@@ -5470,6 +5562,10 @@
                 <source>Valider</source>
                 <target state="final">Submit</target>
             </trans-unit>
+            <trans-unit id="4004495140100550880" datatype="html">
+                <source>Après</source>
+                <target state="translated">After</target>
+            </trans-unit>
             <trans-unit id="4019970245844189228" datatype="html">
                 <source>Épuisée</source>
                 <target state="translated">Depleted</target>
@@ -5522,6 +5618,10 @@
                 <source>Filtrer</source>
                 <target state="final">Filter</target>
             </trans-unit>
+            <trans-unit id="7574213254216146517" datatype="html">
+                <source>Informations diverses sur MyHordes : actions sur les objets, calculateur de morts par désespoir et autres données utiles.</source>
+                <target state="translated">Miscellaneous MyHordes information: item actions, despair deaths calculator and other useful data.</target>
+            </trans-unit>
             <trans-unit id="7575458120113095745" datatype="html" approved="yes">
                 <source>Cassé</source>
                 <target state="final">Broken</target>
@@ -5573,6 +5673,10 @@
             <trans-unit id="4893719607784277279" datatype="html" approved="yes">
                 <source>le groupe</source>
                 <target state="final">the group</target>
+            </trans-unit>
+            <trans-unit id="4894825440807428113" datatype="html">
+                <source>Simulez les chances de survie dans MyHordes : morts et survivants en moyenne, et issue la plus probable.</source>
+                <target state="translated">Simulate survival chances in MyHordes: average dead and survivors, and the most likely outcome.</target>
             </trans-unit>
             <trans-unit id="4897275022402974936" datatype="html">
                 <source>Dupliquer la pré-ville</source>
@@ -5734,6 +5838,10 @@
                 <source>Modifié</source>
                 <target state="translated">Modified</target>
             </trans-unit>
+            <trans-unit id="4315150921158282137" datatype="html">
+                <source>Redimensionner le menu</source>
+                <target state="translated">Resize the menu</target>
+            </trans-unit>
             <trans-unit id="4315455391205252512" datatype="html">
                 <source> Réinitialiser </source>
                 <target state="translated"> Reset </target>
@@ -5741,6 +5849,10 @@
             <trans-unit id="4322254668478976610" datatype="html" approved="yes">
                 <source>Identifiant d&apos;app externe</source>
                 <target state="final">External app ID</target>
+            </trans-unit>
+            <trans-unit id="5923815347227644947" datatype="html">
+                <source>Toutes les recettes de MyHordes : assemblages, transformations et ouvertures d&apos;objets, avec leurs ingrédients et leurs résultats.</source>
+                <target state="translated">All MyHordes recipes: item assemblies, transformations and openings, with their ingredients and results.</target>
             </trans-unit>
             <trans-unit id="5925476828699666766" datatype="html" approved="yes">
                 <source>Identifiant externe pour les app</source>
@@ -6033,6 +6145,10 @@
             <trans-unit id="2705040458732181614" datatype="html">
                 <source>Mon tracé</source>
                 <target state="translated">My route</target>
+            </trans-unit>
+            <trans-unit id="2710222228238033512" datatype="html">
+                <source>Animaux découpés</source>
+                <target state="translated">Carved animals</target>
             </trans-unit>
             <trans-unit id="2726332745287687610" datatype="html" approved="yes">
                 <source>Estimation d&apos;un éclaireur : entre <x id="min" equiv-text="cell.scout_estimation_min"/> et <x id="max" equiv-text="cell.scout_estimation_max"/> zombies</source>
@@ -6678,6 +6794,10 @@
                 <source>Investissez vos PA par paires de PA pour ne rien perdre.</source>
                 <target state="translated">Invest your AP in pairs so nothing is lost.</target>
             </trans-unit>
+            <trans-unit id="3088294892453886554" datatype="html">
+                <source>Quatre calculateurs pour MyHordes, utilisables sans compte : camping, chances de survie, débordement et gestion d&apos;état.</source>
+                <target state="translated">Four calculators for MyHordes, usable without an account: camping, survival chances, overflow and state management.</target>
+            </trans-unit>
             <trans-unit id="7508106374158857656" datatype="html" approved="yes">
                 <source>Merci à CrazyUnicorn, qui nous fait profiter de ses talents pour l&apos;ergonomie du site.</source>
                 <target state="final">Thank you to CrazyUnicorn, who used his talents for the site ergonomic.</target>
@@ -6817,6 +6937,10 @@
             <trans-unit id="3558056213699138106" datatype="html" approved="yes">
                 <source>R4</source>
                 <target state="final">R4</target>
+            </trans-unit>
+            <trans-unit id="3558790760197264651" datatype="html">
+                <source>Armes à piles chargées</source>
+                <target state="translated">Loaded battery weapons</target>
             </trans-unit>
             <trans-unit id="3564340647113423295" datatype="html" approved="yes">
                 <source>&lt;p&gt;Sur la page de la banque, un compteur liste vos prises, chacune avec son compte à rebours de 15 minutes, et le nombre de prises restantes (5, ou 10 en chaos). Il prévient quand la prochaine prise déclencherait l&apos;anti-abus. Le bouton « + » ajoute un compteur à la main, par exemple pour une prise faite ailleurs ; une prise que le script n&apos;a pas su attribuer apparaît comme « Prise incertaine ».&lt;/p&gt; &lt;p&gt;Au puits, une ration supplémentaire prise ajoute sa ligne.&lt;/p&gt;</source>
@@ -7238,6 +7362,10 @@
                 <source>Repousse les zombies pendant</source>
                 <target state="final">Repels zombies for</target>
             </trans-unit>
+            <trans-unit id="277933183635615185" datatype="html">
+                <source>Mettre à jour MyHordes Optimizer, Gest&apos;Hordes et Fata Morgana en un clic depuis le jeu, avec le script ou l&apos;extension.</source>
+                <target state="translated">Update MyHordes Optimizer, Gest&apos;Hordes and Fata Morgana in one click from the game, with the script or the extension.</target>
+            </trans-unit>
             <trans-unit id="2050475074867925102" datatype="html" approved="yes">
                 <source>Ajouter une note</source>
                 <target state="final">Add a note</target>
@@ -7321,6 +7449,10 @@
             <trans-unit id="1829565820083732582" datatype="html" approved="yes">
                 <source>Ville en chaos </source>
                 <target state="final">Town in chaos </target>
+            </trans-unit>
+            <trans-unit id="9215989736398002155" datatype="html">
+                <source>Assembler</source>
+                <target state="translated">Load</target>
             </trans-unit>
             <trans-unit id="9216117865911519658" datatype="html">
                 <source>Action</source>
@@ -7482,6 +7614,10 @@
                 <source>Aligner a gauche</source>
                 <target state="final">Align left</target>
             </trans-unit>
+            <trans-unit id="800638913792548125" datatype="html">
+                <source>Recharger</source>
+                <target state="translated">Reload</target>
+            </trans-unit>
             <trans-unit id="8007458421319879300" datatype="html" approved="yes">
                 <source>Probabilité</source>
                 <target state="final">Probability</target>
@@ -7613,6 +7749,10 @@
             <trans-unit id="4944068895012096244" datatype="html">
                 <source>Source de la défense</source>
                 <target state="translated">Defense source</target>
+            </trans-unit>
+            <trans-unit id="4945274197734831010" datatype="html">
+                <source>368 Pictos : un jeu de casse-tête avec les pictos de MyHordes, jouable dans le navigateur.</source>
+                <target state="translated">368 Pictos: a puzzle game with MyHordes pictos, playable in the browser.</target>
             </trans-unit>
             <trans-unit id="4945794230367496950" datatype="html" approved="yes">
                 <source>Avertissement en cas d&apos;inactivité</source>
@@ -7914,6 +8054,10 @@
                 <source>Compétences et camping</source>
                 <target state="translated">Skills and camping</target>
             </trans-unit>
+            <trans-unit id="3384614605120242754" datatype="html">
+                <source>Un démineur aux couleurs de MyHordes, jouable dans le navigateur.</source>
+                <target state="translated">A minesweeper in MyHordes colours, playable in the browser.</target>
+            </trans-unit>
             <trans-unit id="3387197750091991711" datatype="html">
                 <source>Quitter</source>
                 <target state="translated">Leave</target>
@@ -8162,9 +8306,9 @@
                 <source>Aucun niveau à atteindre</source>
                 <target state="translated">No level to reach</target>
             </trans-unit>
-            <trans-unit id="5963154118817481493" datatype="html" approved="yes">
-                <source>&lt;p&gt;En bas du menu :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Langue&lt;/strong&gt; : English, Français, Español, Deutsch. La page se recharge ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Thème&lt;/strong&gt; : Par défaut, Rose, Brun. En saison, le thème Noël (du 1er au 25 décembre) ou Halloween (du 15 octobre au 1er novembre) s&apos;ajoute, et « Par défaut » l&apos;utilise ; Noël est toujours clair, Halloween toujours sombre ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mode&lt;/strong&gt; : clair, sombre, ou selon le système.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Ces choix sont mémorisés dans votre navigateur. Le pied du menu mène aussi au Discord, à Crowdin (pour traduire le site) et aux remerciements.&lt;/p&gt;</source>
-                <target state="final">&lt;p&gt;At the bottom of the menu:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Language&lt;/strong&gt;: English, Français, Español, Deutsch. The page reloads;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Theme&lt;/strong&gt;: Default, Pink, Brown. In season, the Christmas theme (from December 1 to 25) or Halloween (from October 15 to November 1) is added, and &quot;Default&quot; uses it; Christmas is always light, Halloween always dark;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mode&lt;/strong&gt;: light, dark, or according to the system.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;These choices are remembered in your browser. The bottom of the menu also leads to the Discord, to Crowdin (to translate the site) and to the acknowledgments.&lt;/p&gt;</target>
+            <trans-unit id="2893241893572438478" datatype="html" approved="yes">
+                <source>&lt;p&gt;En bas du menu :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Langue&lt;/strong&gt; : English, Français, Español, Deutsch. La page se recharge ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Thème&lt;/strong&gt; : Par défaut, Rose, Brun. En saison, le thème Noël (du 1er au 25 décembre) ou Halloween (du 15 octobre au 1er novembre) s&apos;ajoute, et « Par défaut » l&apos;utilise ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mode&lt;/strong&gt; : clair, sombre, ou selon le système.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Ces choix sont mémorisés dans votre navigateur. Le pied du menu mène aussi au Discord, à Crowdin (pour traduire le site) et aux remerciements.&lt;/p&gt;</source>
+                <target state="translated">&lt;p&gt;At the bottom of the menu:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Language&lt;/strong&gt;: English, Français, Español, Deutsch. The page reloads;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Theme&lt;/strong&gt;: Default, Pink, Brown. In season, the Christmas theme (from December 1 to 25) or Halloween (from October 15 to November 1) is added, and &quot;Default&quot; uses it;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mode&lt;/strong&gt;: light, dark, or according to the system.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;These choices are remembered in your browser. The bottom of the menu also leads to the Discord, to Crowdin (to translate the site) and to the acknowledgments.&lt;/p&gt;</target>
             </trans-unit>
             <trans-unit id="4973431553928297885" datatype="html" approved="yes">
                 <source>Résultats de la recherche</source>
@@ -8237,6 +8381,10 @@
             <trans-unit id="3985324212762051582" datatype="html">
                 <source>Copier depuis le jour…</source>
                 <target state="translated">Copy from day…</target>
+            </trans-unit>
+            <trans-unit id="3987836256994581396" datatype="html">
+                <source>Installer MyHordes Optimizer dans votre navigateur, sous forme d&apos;extension (recommandé) ou de script.</source>
+                <target state="translated">Install MyHordes Optimizer in your browser, as an extension (recommended) or as a script.</target>
             </trans-unit>
             <trans-unit id="3991402486708715978" datatype="html">
                 <source>Autres expéditions</source>

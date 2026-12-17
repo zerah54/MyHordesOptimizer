@@ -1,6 +1,6 @@
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -8,6 +8,7 @@ import {
     inject,
     OnDestroy,
     OnInit,
+    PLATFORM_ID,
     Signal,
     signal,
     TemplateRef,
@@ -40,7 +41,7 @@ import {
 import { Imports } from '../../_abstract_model/types/_types';
 import { CounterFromDatePipe, DiffBetweenDatesPipe } from '../../_core/utilities/date.util';
 import { createDelayedLoadingController, DelayedLoadingController } from '../../_core/utilities/delayed-loading.util';
-import { user } from '../../_core/utilities/localstorage.util';
+import { browserStorage, user } from '../../_core/utilities/localstorage.util';
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
 import { MinesweeperHistoryComponent } from './game-history/minesweeper-history.component';
 import { MinesweeperLeaderboardComponent } from './leaderboard/minesweeper-leaderboard.component';
@@ -71,6 +72,7 @@ export class MinesweeperComponent implements OnInit, OnDestroy {
     private board_initialized: WritableSignal<boolean> = signal(false);
 
     private readonly minesweeperService: MinesweeperService = inject(MinesweeperService);
+    private readonly is_browser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
     protected readonly board_loading: WritableSignal<boolean> = signal(false);
     private readonly board_loading_controller: DelayedLoadingController = createDelayedLoadingController((loading: boolean) => this.board_loading.set(loading));
     protected readonly board_error: WritableSignal<boolean> = signal(false);
@@ -102,12 +104,12 @@ export class MinesweeperComponent implements OnInit, OnDestroy {
     protected readonly mine_counter_digits: WritableSignal<number> = signal(this.selected_size().mines.toString().length);
 
     /** Thème du plateau : `myhordes` (jetons du thème du site, icônes du jeu en CSS pur) ou `legacy` (Windows). Persisté en localStorage. */
-    protected selected_theme: WritableSignal<MinesweeperTheme> = signal(localStorage.getItem(MINESWEEPER_THEME_KEY) === 'legacy' ? 'legacy' : 'myhordes');
+    protected selected_theme: WritableSignal<MinesweeperTheme> = signal(browserStorage()?.getItem(MINESWEEPER_THEME_KEY) === 'legacy' ? 'legacy' : 'myhordes');
     private preloadLinks: WritableSignal<HTMLLinkElement[]> = signal([]);
 
     /** Niveau de zoom des cellules, en pourcentage (100 = taille normale, pas de plafond). Persisté en localStorage. */
     protected readonly zoom_level: WritableSignal<number> = signal(
-        Math.max(100, Number(localStorage.getItem(MINESWEEPER_ZOOM_KEY)) || 100)
+        Math.max(100, Number(browserStorage()?.getItem(MINESWEEPER_ZOOM_KEY)) || 100)
     );
 
     private readonly boardAndControlsTemplate: Signal<TemplateRef<unknown>> = viewChild.required('boardAndControlsTemplate');
@@ -126,6 +128,9 @@ export class MinesweeperComponent implements OnInit, OnDestroy {
     public ngOnInit(): void {
         this.resetGame();
         this.refreshChallengesToday();
+        if (!this.is_browser) {
+            return;
+        }
 
         // Les icônes du thème Hordes sont des `background-image` CSS, chargés à l'apparition du premier
         // élément concerné : sans préchargement, le premier drapeau clignoterait. Les deux thèmes sont
@@ -187,17 +192,17 @@ export class MinesweeperComponent implements OnInit, OnDestroy {
     /** Applique le thème du plateau (`legacy` si coché, `myhordes` sinon) et le mémorise en localStorage. */
     protected changeTheme(legacy: boolean): void {
         this.selected_theme.set(legacy ? 'legacy' : 'myhordes');
-        localStorage.setItem(MINESWEEPER_THEME_KEY, this.selected_theme());
+        browserStorage()?.setItem(MINESWEEPER_THEME_KEY, this.selected_theme());
     }
 
     protected increaseZoom(): void {
         this.zoom_level.update((zoom: number) => zoom + 10);
-        localStorage.setItem(MINESWEEPER_ZOOM_KEY, this.zoom_level().toString());
+        browserStorage()?.setItem(MINESWEEPER_ZOOM_KEY, this.zoom_level().toString());
     }
 
     protected decreaseZoom(): void {
         this.zoom_level.update((zoom: number) => Math.max(100, zoom - 10));
-        localStorage.setItem(MINESWEEPER_ZOOM_KEY, this.zoom_level().toString());
+        browserStorage()?.setItem(MINESWEEPER_ZOOM_KEY, this.zoom_level().toString());
     }
 
     protected openFullscreen(): void {

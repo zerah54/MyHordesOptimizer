@@ -635,6 +635,15 @@ describe('CitizensListComponent — compétences S, U, P, E, R', (): void => {
         expect(root.querySelector('.hero-skills-band')).toBeNull();
     });
 
+    it('titre la colonne des coffres avec l\'icône des cartons du jeu', async (): Promise<void> => {
+        localStorage.setItem(CITIZENS_LIST_DISPLAY_MODE_KEY, 'columns');
+        const root: HTMLElement = await renderList();
+
+        const header: HTMLImageElement | null = root.querySelector('th.mat-column-coffre img');
+
+        expect(header?.getAttribute('src')?.endsWith('item/item_home_box.gif')).toBe(true);
+    });
+
     it('sac : emplacements selon le SUPER Endurant (Maître : 4 + 3)', async (): Promise<void> => {
         await renderList();
 

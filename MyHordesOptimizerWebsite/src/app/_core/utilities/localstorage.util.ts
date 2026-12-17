@@ -16,6 +16,14 @@ import { TokenWithMe } from '../../_abstract_model/types/token-with-me.class';
 import { TownDetails } from '../../_abstract_model/types/town-details.class';
 import { isValidToken } from './token.util';
 
+/**
+ * Stockage local du navigateur, absent pendant le prérendu.
+ * @returns {Storage | null} `localStorage`, ou `null` hors navigateur.
+ */
+export function browserStorage(): Storage | null {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+}
+
 /** État de session en mémoire : dérivé de la dernière réponse de /Authentication/Token, remis à
  * zéro à chaque rechargement de page — jamais persisté, sur le même principe que `observed_town`
  * ci-dessous. Signal (et non simple variable) pour que les consommateurs construits avant la
@@ -41,11 +49,11 @@ export function getUserId(): number | null {
 }
 
 export function getExternalAppId(): string | null {
-    return localStorage.getItem(EXTERNAL_APP_ID_KEY);
+    return browserStorage()?.getItem(EXTERNAL_APP_ID_KEY) ?? null;
 }
 
 export function setExternalAppId(id: string | null): void {
-    localStorage.setItem(EXTERNAL_APP_ID_KEY, id ? id : '');
+    browserStorage()?.setItem(EXTERNAL_APP_ID_KEY, id ? id : '');
 }
 
 /** Ville observée (mode observateur) : quand définie, elle remplace la ville du localStorage pour tous les consommateurs de getTown(). Gérée exclusivement par TownContextService. */
@@ -78,7 +86,7 @@ export function getOwnTown(): TownDetails | null {
 export const town: Signal<TownDetails | null> = computed(() => observed_town() ?? current_town());
 
 export function getItemsWithExpirationDate(): Item[] {
-    const local_storage: string | null = localStorage.getItem(ITEMS_KEY) || '';
+    const local_storage: string | null = browserStorage()?.getItem(ITEMS_KEY) || '';
     const element_with_expiration: ElementWithExpiration<ItemDTO[]> = local_storage ? JSON.parse(local_storage) : undefined;
     if (!element_with_expiration || moment(element_with_expiration.expire_at).isBefore(moment())) {
         return [];
@@ -92,11 +100,11 @@ export function setItemsWithExpirationDate(items: Item[]): void {
         expire_at: moment().utc().tz('Europe/Paris').endOf('day'),
         element: modelToDtoArray(items)
     };
-    localStorage.setItem(ITEMS_KEY, JSON.stringify(element_with_expiration));
+    browserStorage()?.setItem(ITEMS_KEY, JSON.stringify(element_with_expiration));
 }
 
 export function getBankWithExpirationDate(): BankInfo | undefined {
-    const local_storage: string | null = localStorage.getItem(BANK_KEY) || '';
+    const local_storage: string | null = browserStorage()?.getItem(BANK_KEY) || '';
     const element_with_expiration: ElementWithExpiration<BankInfoDTO> = local_storage ? JSON.parse(local_storage) : undefined;
     if (!element_with_expiration || moment(element_with_expiration.expire_at).isBefore(moment())) {
         return undefined;
@@ -110,11 +118,11 @@ export function setBankWithExpirationDate(bank: BankInfo): void {
         expire_at: moment().utc().tz('Europe/Paris').endOf('day'),
         element: bank.modelToDto()
     };
-    localStorage.setItem(BANK_KEY, JSON.stringify(element_with_expiration));
+    browserStorage()?.setItem(BANK_KEY, JSON.stringify(element_with_expiration));
 }
 
 export function getRuinsWithExpirationDate(): Ruin[] {
-    const local_storage: string | null = localStorage.getItem(RUINS_KEY) || '';
+    const local_storage: string | null = browserStorage()?.getItem(RUINS_KEY) || '';
     const element_with_expiration: ElementWithExpiration<RuinDTO[]> = local_storage ? JSON.parse(local_storage) : undefined;
     if (!element_with_expiration || moment(element_with_expiration.expire_at).isBefore(moment())) {
         return [];
@@ -128,12 +136,12 @@ export function setRuinsWithExpirationDate(items: Ruin[]): void {
         expire_at: moment().utc().tz('Europe/Paris').endOf('day'),
         element: modelToDtoArray(items)
     };
-    localStorage.setItem(RUINS_KEY, JSON.stringify(element_with_expiration));
+    browserStorage()?.setItem(RUINS_KEY, JSON.stringify(element_with_expiration));
 }
 
 
 export function getTokenWithMeWithExpirationDate(): TokenWithMe | null {
-    const local_storage: string | null = localStorage.getItem(TOKEN_KEY) || '';
+    const local_storage: string | null = browserStorage()?.getItem(TOKEN_KEY) || '';
     const element_with_expiration: ElementWithExpiration<TokenWithMeDTO> = local_storage ? JSON.parse(local_storage) : undefined;
     if (!element_with_expiration) return null;
     if (!isValidToken(new TokenWithMe(element_with_expiration.element))) {
@@ -149,9 +157,9 @@ export function setTokenWithMeWithExpirationDate(token?: TokenWithMe): void {
             expire_at: moment(token.token.valid_to),
             element: token.modelToDto()
         };
-        localStorage.setItem(TOKEN_KEY, JSON.stringify(element_with_expiration));
+        browserStorage()?.setItem(TOKEN_KEY, JSON.stringify(element_with_expiration));
     } else {
-        localStorage.removeItem(TOKEN_KEY);
+        browserStorage()?.removeItem(TOKEN_KEY);
     }
 }
 

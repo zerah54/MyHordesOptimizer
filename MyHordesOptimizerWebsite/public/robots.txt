@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /profile/
+Disallow: /my-town/
+Disallow: /town/
+Disallow: /pre-town/
+Disallow: /directory/
+Disallow: /login
+
+Sitemap: https://myhordes-optimizer.web.app/sitemap.xml

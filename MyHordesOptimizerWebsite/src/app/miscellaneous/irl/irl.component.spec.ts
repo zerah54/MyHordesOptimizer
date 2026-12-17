@@ -129,7 +129,6 @@ describe('IrlComponent', (): void => {
     });
 
     it('re-reads the tokens and recolours the graph when the theme changes', (): void => {
-        // Famille fixée : en saison, Halloween et Noël forcent le mode, qui ne changerait alors rien.
         const theme: ThemeService = TestBed.inject(ThemeService);
         theme.setPreference('brown');
         fixture.detectChanges();

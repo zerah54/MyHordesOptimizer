@@ -18,7 +18,7 @@ import { GlobalSearchComponent } from './global-search.component';
 import { GLOBAL_SEARCH_DIRECTORY_DEBOUNCE_MS, GlobalSearchService } from './global-search.service';
 
 function makeItem(id: number, label: string): Item {
-    return Object.assign(new Item(), { id, img: `item/item_${id}.gif`, label: { [moment.locale()]: label } });
+    return Object.assign(new Item(), { id, uid: `item${id}_#00`, img: `item/item_${id}.gif`, label: { [moment.locale()]: label } });
 }
 
 function makeBuilding(id: number, label: string): Building {
@@ -145,11 +145,11 @@ describe('GlobalSearchComponent', (): void => {
 
     it('n\'affiche aucun pictogramme devant une page sans icône', async (): Promise<void> => {
         await createComponent();
-        await type('banque');
+        await type('prise en main');
 
-        const bank: HTMLElement | undefined = options().find((option: HTMLElement): boolean => option.querySelector('.label')?.textContent?.trim() === 'Banque');
-        expect(bank).toBeDefined();
-        expect(bank?.querySelector('.well mat-icon, .well img')).toBeNull();
+        const tutorial: HTMLElement | undefined = options().find((option: HTMLElement): boolean => option.querySelector('.label')?.textContent?.trim() === 'Prise en main');
+        expect(tutorial).toBeDefined();
+        expect(tutorial?.querySelector('.well mat-icon, .well img')).toBeNull();
     });
 
     it('moves the active option with the arrows, wrapping around, and opens it with Enter', async (): Promise<void> => {
@@ -176,7 +176,7 @@ describe('GlobalSearchComponent', (): void => {
 
         options()[0].click();
 
-        expect(navigate).toHaveBeenCalledWith(['/wiki/items'], { queryParams: { item: 44 } });
+        expect(navigate).toHaveBeenCalledWith(['/wiki/items/item44'], { queryParams: undefined });
     });
 
     it('says so when nothing matches', async (): Promise<void> => {

@@ -8,6 +8,7 @@ using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using MyHordesOptimizerApi.DiscordBot.Autocomplete;
 using MyHordesOptimizerApi.DiscordBot.Enums;
 using MyHordesOptimizerApi.DiscordBot.Localization;
 using MyHordesOptimizerApi.DiscordBot.Utility;
@@ -59,7 +60,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
         }
 
         /// <summary>
-        /// Affiche la page demandée par un bouton de pagination (custom id : cf. <see cref="CreateComponents"/>).
+        /// Affiche la page demandée par un bouton de pagination (custom id : cf. <see cref="CreateButtons"/>).
         /// La recherche est relue dans le cache : si elle a expiré, ou si le bouton date de l'ancien format (qui
         /// portait la langue et le texte recherché), l'auteur du clic reçoit un message éphémère, dans sa langue.
         /// Les boutons restent dans la langue de l'auteur de la recherche : le message est commun.
@@ -79,13 +80,14 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
 
             // Les boutons ne visent que des pages existantes : la borne ne protège que d'un custom id forgé.
             int shownPage = Math.Min(page, search.Translations.Count - 1);
-            Embed embed = BuildPageEmbed(search, shownPage);
-            MessageComponent components = CreateComponents(arguments[1], shownPage, search.Translations.Count, BotTexts.For(search.AuthorLocale));
+            MessageComponent shown = BuildPage(search, shownPage,
+                CreateButtons(arguments[1], shownPage, search.Translations.Count, BotTexts.For(search.AuthorLocale)));
             // La recherche est en mémoire : le message est modifié en réponse directe, sans différer l'interaction.
             await interaction.UpdateAsync(props =>
             {
-                props.Embed = embed;
-                props.Components = components;
+                props.Components = shown;
+                props.Flags = MhoCard.Flags;
+                props.AllowedMentions = MhoCard.NoMentions;
             });
         }
 
@@ -93,7 +95,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
         public async Task TranslateAsync(
             [Summary(name: "language", description: "The language of the source text")]
             Locales locale,
-            [Summary(name: "text-to-translate", description: "The text to be translated")]
+            [Summary(name: "text-to-translate", description: "The text to be translated"), Autocomplete(typeof(TranslationAutocompleteHandler))]
             string searchValue,
             [Summary(name: "only-exact-match", description: "If true and there are exact results, only exact results are returned")]
             bool onlyExactMatch = true,
@@ -120,26 +122,24 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                     return;
                 }
 
-                Embed firstPage = BuildPageEmbed(search, 0);
                 // Pas de boutons pour une page unique : seule une recherche à parcourir est gardée en cache.
-                MessageComponent? components = search.Translations.Count > 1
-                    ? CreateComponents(StoreSearch(search), 0, search.Translations.Count, texts)
+                ButtonBuilder[]? buttons = search.Translations.Count > 1
+                    ? CreateButtons(StoreSearch(search), 0, search.Translations.Count, texts)
                     : null;
+                MessageComponent firstPage = BuildPage(search, 0, buttons);
 
                 if (privateMsg)
                 {
-                    await Context.User.SendMessageAsync(embed: firstPage, components: components);
-                }
-                else if (components is null)
-                {
-                    await ModifyOriginalResponseAsync(props => { props.Embed = firstPage; });
+                    IDMChannel directMessages = await Context.User.CreateDMChannelAsync();
+                    await directMessages.SendMessageAsync(components: firstPage, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
                 }
                 else
                 {
                     await ModifyOriginalResponseAsync(props =>
                     {
-                        props.Embed = firstPage;
-                        props.Components = components;
+                        props.Components = firstPage;
+                        props.Flags = MhoCard.Flags;
+                        props.AllowedMentions = MhoCard.NoMentions;
                     });
                 }
             }
@@ -182,10 +182,10 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
         }
 
         /// <summary>
-        /// Construit l'embed d'une page (une traduction par page), à la demande : une recherche large peut compter
+        /// Construit une page (une traduction par page), à la demande : une recherche large peut compter
         /// des centaines de résultats, dont seuls ceux consultés sont mis en forme.
         /// </summary>
-        private static Embed BuildPageEmbed(TranslationSearch search, int page)
+        private static MessageComponent BuildPage(TranslationSearch search, int page, ButtonBuilder[]? buttons)
         {
             TranslationDto translation = search.Translations[page].Value;
             // Une langue peut être vide : chaîne allemande pas encore traduite.
@@ -195,12 +195,8 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 $":flag_es: {FormatTranslation(translation.Es.FirstOrDefault() ?? "—")}\n" +
                 $":flag_fr: {FormatTranslation(translation.Fr.FirstOrDefault() ?? "—")}\n";
 
-            return new EmbedBuilder()
-                .WithTitle($"{search.Header} ({page + 1} / {search.Translations.Count})")
-                // Les quatre versions d'un texte long du jeu peuvent dépasser les 4096 caractères d'une description.
-                .WithDescription(Truncate(description, EmbedBuilder.MaxDescriptionLength))
-                .WithColor(DiscordBotConsts.MhoColorPink)
-                .Build();
+            // Les quatre versions d'un texte long du jeu peuvent dépasser la limite : MhoCard tronque.
+            return MhoCard.Build($"{search.Header} ({page + 1} / {search.Translations.Count})", description, buttons: buttons);
         }
 
         private static string FormatTranslation(string translation)
@@ -226,7 +222,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
         /// Boutons de pagination. Custom id : "{préfixe}{page visée}:{identifiant de la recherche}", soit une
         /// cinquantaine de caractères au plus quel que soit le texte recherché.
         /// </summary>
-        private static MessageComponent CreateComponents(string searchId, int page, int pageCount, BotTexts texts)
+        private static ButtonBuilder[] CreateButtons(string searchId, int page, int pageCount, BotTexts texts)
         {
             ButtonBuilder previous = new ButtonBuilder()
                 .WithCustomId($"{PreviousCustomIdPrefix}{Math.Max(0, page - 1)}:{searchId}")
@@ -240,10 +236,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 .WithDisabled(page >= pageCount - 1)
                 .WithStyle(ButtonStyle.Primary);
 
-            return new ComponentBuilder()
-                .WithButton(previous)
-                .WithButton(next)
-                .Build();
+            return [previous, next];
         }
 
         private static string Truncate(string value, int maxLength)

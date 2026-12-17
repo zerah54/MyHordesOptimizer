@@ -6,7 +6,7 @@ import { MapThemeActiveDTO, MapThemeDTO, MapThemesDTO } from '../../_abstract_mo
 import { MapThemeService } from '../../_abstract_model/services/map-theme.service';
 import { MapThemeColors } from '../../_abstract_model/types/map-theme.class';
 import { mapThemeVariables } from '../map-theme/map-theme-variables';
-import { getExternalAppId, getTokenWithMeWithExpirationDate, getUserId } from '../utilities/localstorage.util';
+import { browserStorage, getExternalAppId, getTokenWithMeWithExpirationDate, getUserId } from '../utilities/localstorage.util';
 
 interface MapThemeCache {
     user_id: number;
@@ -113,7 +113,7 @@ export class MapThemeStateService {
         }
         const cache: MapThemeCache | null = getExternalAppId() ? this.readCache() : null;
         if (cache === null || (stored_id !== null && cache.user_id !== stored_id)) {
-            this.safeStorage((): void => localStorage.removeItem(MAP_THEME_CACHE_KEY));
+            this.safeStorage((): void => browserStorage()?.removeItem(MAP_THEME_CACHE_KEY));
             return;
         }
         this.base = cache.variables;
@@ -131,7 +131,7 @@ export class MapThemeStateService {
         this.loaded_user_id = user_id;
         if (this.cache_user_id !== user_id) {
             this.base = {};
-            this.safeStorage((): void => localStorage.removeItem(MAP_THEME_CACHE_KEY));
+            this.safeStorage((): void => browserStorage()?.removeItem(MAP_THEME_CACHE_KEY));
             this.render();
         }
         this.cache_user_id = user_id;
@@ -159,7 +159,7 @@ export class MapThemeStateService {
         const user_id: number | null = getUserId();
         if (user_id !== null) {
             const cache: MapThemeCache = { user_id, variables: this.base };
-            this.safeStorage((): void => localStorage.setItem(MAP_THEME_CACHE_KEY, JSON.stringify(cache)));
+            this.safeStorage((): void => browserStorage()?.setItem(MAP_THEME_CACHE_KEY, JSON.stringify(cache)));
         }
     }
 
@@ -178,7 +178,7 @@ export class MapThemeStateService {
     /** Copie locale lisible, sans contrôle d'utilisateur ; `null` si absente ou illisible. */
     private readCache(): MapThemeCache | null {
         try {
-            const cache: MapThemeCache | null = JSON.parse(localStorage.getItem(MAP_THEME_CACHE_KEY) ?? 'null');
+            const cache: MapThemeCache | null = JSON.parse(browserStorage()?.getItem(MAP_THEME_CACHE_KEY) ?? 'null');
             if (cache !== null && typeof cache.user_id === 'number' && typeof cache.variables === 'object' && cache.variables !== null) {
                 return cache;
             }

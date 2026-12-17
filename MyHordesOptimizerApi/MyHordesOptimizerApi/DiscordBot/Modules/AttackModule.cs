@@ -6,6 +6,7 @@ using Discord;
 using Discord.Interactions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MyHordesOptimizerApi.DiscordBot.Autocomplete;
 using MyHordesOptimizerApi.DiscordBot.Localization;
 using MyHordesOptimizerApi.DiscordBot.Utility;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Estimations;
@@ -29,7 +30,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
 
         [SlashCommand(name: "get", description: "Retrieves the calculated estimate and saved list of estimates for the chosen day and town")]
         public async Task GetAttackAsync(
-            [Summary(name: "town-id", description: "The identifier of the town for which you want the estimate")]
+            [Summary(name: "town-id", description: "The identifier of the town for which you want the estimate"), Autocomplete(typeof(TownAutocompleteHandler))]
             int townId,
             [Summary(name: "day", description: "The day you want the estimate for")]
             int day,
@@ -46,22 +47,30 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
 
                 var resultForDay = estimationService.CalculateAttack(townId: townId, dayAttack: day);
 
-                var embedBuilder = new EmbedBuilder()
-                    .WithTitle(texts.AttackEstimationsTitle(day))
-                    .WithDescription(texts.AttackCalculated(day, resultForDay.Result.Min, resultForDay.Result.Max))
-                    .WithColor(DiscordBotConsts.MhoColorPink);
-
-                AddEstimationField(embedBuilder, estimationService, texts.AttackPlannerField(day - 1), estimationService.GetEstimations(townId: townId, day: day - 1).Planif);
-                AddEstimationField(embedBuilder, estimationService, texts.AttackEstimationField(day), estimationService.GetEstimations(townId: townId, day: day).Estim);
+                List<(string Name, string Value)> fields = new[]
+                    {
+                        BuildEstimationField(estimationService, texts.AttackPlannerField(day - 1), estimationService.GetEstimations(townId: townId, day: day - 1).Planif),
+                        BuildEstimationField(estimationService, texts.AttackEstimationField(day), estimationService.GetEstimations(townId: townId, day: day).Estim)
+                    }
+                    .OfType<(string Name, string Value)>()
+                    .ToList();
+                MessageComponent card = MhoCard.Build(texts.AttackEstimationsTitle(day),
+                    texts.AttackCalculated(day, resultForDay.Result.Min, resultForDay.Result.Max), fields);
 
                 if (privateMsg)
                 {
-                    await Context.User.SendMessageAsync(embed: embedBuilder.Build());
+                    IDMChannel directMessages = await Context.User.CreateDMChannelAsync();
+                    await directMessages.SendMessageAsync(components: card, flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
                     await ModifyOriginalResponseAsync(props => { props.Content = texts.AttackSentByDirectMessage; });
                 }
                 else
                 {
-                    await ModifyOriginalResponseAsync(props => { props.Embed = embedBuilder.Build(); });
+                    await ModifyOriginalResponseAsync(props =>
+                    {
+                        props.Components = card;
+                        props.Flags = MhoCard.Flags;
+                        props.AllowedMentions = MhoCard.NoMentions;
+                    });
                 }
             }
             catch (Exception e)
@@ -72,9 +81,9 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
         }
 
         /// <summary>
-        /// Ajoute un champ listant les paliers renseignés (pourcentage : min - max) ; aucun champ si aucun ne l'est.
+        /// Champ listant les paliers renseignés (pourcentage : min - max) ; null si aucun ne l'est.
         /// </summary>
-        private static void AddEstimationField(EmbedBuilder embedBuilder, IMyHordesOptimizerEstimationService estimationService, string name, EstimationsDto estimations)
+        private static (string Name, string Value)? BuildEstimationField(IMyHordesOptimizerEstimationService estimationService, string name, EstimationsDto estimations)
         {
             IEnumerable<string> lines = typeof(EstimationsDto).GetProperties()
                 .Select(property => estimationService.CreateTupleFromValue(property.Name, property.GetValue(estimations) as EstimationValueDto))
@@ -82,10 +91,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
                 .Select(tuple => $"{tuple.Percent}% : {tuple.Min} - {tuple.Max}");
 
             string values = string.Join("\n", lines);
-            if (values.Length > 0)
-            {
-                embedBuilder.AddField(name, values, inline: true);
-            }
+            return values.Length > 0 ? (name, values) : null;
         }
     }
 }

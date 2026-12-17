@@ -6,6 +6,7 @@ import { Item } from '../../../_abstract_model/types/item.class';
 import { Ruin } from '../../../_abstract_model/types/ruin.class';
 import { DEEP_LINK_PARAMS } from '../../../_core/utilities/deep-link.util';
 import { localizedLabel, normalizeString } from '../../../_core/utilities/string.utils';
+import { itemSlug } from '../../../wiki/items/item-route';
 import { SidenavLinks } from '../../menu/sidenav-links';
 
 /** Groupes de résultats, dans leur ordre d'affichage. */
@@ -249,7 +250,7 @@ export function itemEntries(items: readonly Item[], locale: string): GlobalSearc
             localizedLabel(item.category?.label, locale),
             item.img,
             'inventory_2',
-            { path: 'wiki/items', query_params: { [DEEP_LINK_PARAMS.item]: item.id } }
+            { path: itemSlug(item.uid) === '' ? 'wiki/items' : `wiki/items/${itemSlug(item.uid)}`, query_params: null }
         ))
         .filter((entry: GlobalSearchEntry): boolean => entry.folded !== '');
 }
@@ -322,7 +323,7 @@ export function pageEntries(routes: readonly SidenavLinks[],
         }
         const label: string = resolveLabel(route);
         if (route.children && route.children.length > 0) {
-            route.children.forEach((child: SidenavLinks): void => visit(child, [...trail, label]));
+            route.children.forEach((child: SidenavLinks): void => visit(child, route.heading ? trail : [...trail, label]));
             return;
         }
         const path: string | undefined = resolvePath(route);

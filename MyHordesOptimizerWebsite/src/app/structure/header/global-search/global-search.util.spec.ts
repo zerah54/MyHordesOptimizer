@@ -32,6 +32,7 @@ const LOCALE: string = 'fr';
 function makeItem(id: number, label: string, category: string = 'Divers'): Item {
     const item: Item = new Item();
     item.id = id;
+    item.uid = `item${id}_#00`;
     item.img = `item/item_${id}.gif`;
     item.label = { [LOCALE]: label };
     item.category = Object.assign(new Category(), { id_category: 1, ordering: 1, label: { [LOCALE]: category } });
@@ -145,10 +146,17 @@ describe('global-search.util', (): void => {
     });
 
     describe('entry builders', (): void => {
+        it('links an item without uid, which has no page, to the catalogue', (): void => {
+            const item: Item = makeItem(42, 'Pile');
+            item.uid = '';
+
+            expect(itemEntries([item], LOCALE)[0].link).toEqual({ path: 'wiki/items', query_params: null });
+        });
+
         it('links an item to its wiki card, with its category as context', (): void => {
             const [entry]: GlobalSearchEntry[] = itemEntries([makeItem(42, 'Pile', 'Divers')], LOCALE);
 
-            expect(entry.link).toEqual({ path: 'wiki/items', query_params: { item: 42 } });
+            expect(entry.link).toEqual({ path: 'wiki/items/item42', query_params: null });
             expect(entry.context).toBe('Divers');
             expect(entry.img).toBe('item/item_42.gif');
         });
@@ -218,6 +226,23 @@ describe('global-search.util', (): void => {
             expect(entries.map((entry: GlobalSearchEntry): string => entry.label)).toEqual(['Objets']);
             expect(entries[0].context).toBe('Wiki');
             expect(entries[0].link).toEqual({ path: 'wiki/items', query_params: null });
+        });
+
+        it('ne met pas les intertitres dans le fil de la recherche', (): void => {
+            const routes: SidenavLinks[] = [
+                {
+                    label: 'Ma ville', displayed: true, authorized: (): boolean => true, spoil: false, children: [
+                        {
+                            label: 'Ville', heading: true, displayed: true, authorized: (): boolean => true, spoil: false, children: [
+                                { label: 'Banque', path: 'my-town/bank', displayed: true, authorized: (): boolean => true, spoil: false }
+                            ]
+                        }
+                    ]
+                }
+            ];
+            const entries: GlobalSearchEntry[] = pageEntries(routes, (route: SidenavLinks): string | undefined => route.path, (route: SidenavLinks): string => route.label);
+
+            expect(entries[0].context).toBe('Ma ville');
         });
 
         it('montre l\'icône de la page, et aucun pictogramme quand elle n\'en a pas', (): void => {

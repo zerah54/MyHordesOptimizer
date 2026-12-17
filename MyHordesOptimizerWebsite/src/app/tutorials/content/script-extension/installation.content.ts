@@ -9,6 +9,7 @@ const after_install: string = $localize`Une fois l'installation faite, rafraîch
 
 export const SCRIPT_EXTENSION_INSTALLATION: TutorialPage = {
     title: $localize`Installation`,
+    description: $localize`Installer MyHordes Optimizer dans votre navigateur, sous forme d'extension (recommandé) ou de script.`,
     lead: $localize`MyHordes Optimizer s'installe dans votre navigateur, au choix sous forme d'extension (recommandé : elle se met à jour toute seule) ou de script. N'installez pas les deux à la fois.`,
     sections: [
         {

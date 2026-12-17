@@ -2,6 +2,7 @@ import { TutorialPage } from '../../_model/tutorial.model';
 
 export const SITE_MY_TOWN: TutorialPage = {
     title: $localize`Ma ville`,
+    description: $localize`Les pages « Ma ville » : carte, banque, citoyens, liste de courses, statistiques et expéditions de votre ville.`,
     lead: $localize`Les pages de « Ma ville » rassemblent ce que la ville sait d'elle-même : carte, banque, citoyens, liste de courses, statistiques et expéditions. Elles apparaissent dans le menu quand vous êtes connecté et incarné dans une ville.`,
     sections: [
         {

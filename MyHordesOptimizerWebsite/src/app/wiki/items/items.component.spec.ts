@@ -22,6 +22,7 @@ describe('ItemsComponent', (): void => {
     function makeItem(id: number, label: string, ordering: number, properties: Property[] = [], actions: Action[] = []): Item {
         const item: Item = new Item();
         item.id = id;
+        item.uid = `item${id}_#00`;
         item.label = { [moment.locale()]: label };
         // La fiche du panneau de droite affiche la description.
         item.description = { [moment.locale()]: '' };
@@ -38,7 +39,7 @@ describe('ItemsComponent', (): void => {
             providers: [
                 provideHttpClient(withXhr()),
                 provideHttpClientTesting(),
-                provideRouter([]),
+                provideRouter([{ path: 'wiki/items', children: [{ path: '', children: [] }, { path: ':item', children: [] }] }]),
                 { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
                 { provide: ApiService, useValue: { getItems: (): unknown => items_subject.asObservable() } }
             ]
@@ -126,40 +127,36 @@ describe('ItemsComponent', (): void => {
         expect(fixture.debugElement.queryAll(By.css('mho-item')).length).toBe(2);
     });
 
-    describe('lien profond (?item=)', (): void => {
-        function detailedItemId(): number | undefined {
-            return fixture.debugElement.query(By.css('.detail mho-item'))?.componentInstance.item().id;
-        }
-
-        it('opens the requested item once the catalogue has arrived', async (): Promise<void> => {
-            await TestBed.inject(Router).navigateByUrl('/?item=2');
-            items_subject.next([makeItem(1, 'Pioche', 1), makeItem(2, 'Pain', 1)]);
+    describe('URL de la fiche', (): void => {
+        it('opens an item without uid in place, without leaving the catalogue URL', async (): Promise<void> => {
+            const router: Router = TestBed.inject(Router);
+            await router.navigateByUrl('/wiki/items');
+            const item: Item = makeItem(1, 'Sans uid', 1);
+            item.uid = '';
+            items_subject.next([item]);
             fixture.detectChanges();
 
-            expect(detailedItemId()).toBe(2);
+            fixture.debugElement.queryAll(By.css('.catalog mho-item'))[0].triggerEventHandler('itemSelected', item);
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(router.url).toBe('/wiki/items');
+            expect(fixture.debugElement.query(By.css('.detail-empty'))).toBeNull();
         });
 
-        it('opens it again when the same link is followed after another item was chosen', async (): Promise<void> => {
+        it('moves to the item page when a tile is chosen, and back to the catalogue when a filter drops it', async (): Promise<void> => {
             const router: Router = TestBed.inject(Router);
             items_subject.next([makeItem(1, 'Pioche', 1), makeItem(2, 'Pain', 1)]);
-            await router.navigateByUrl('/?item=2');
             fixture.detectChanges();
+
             fixture.debugElement.queryAll(By.css('.catalog mho-item'))[0].triggerEventHandler('itemSelected', component['items'][0]);
-            fixture.detectChanges();
-            expect(detailedItemId()).toBe(1);
+            await fixture.whenStable();
+            expect(router.url).toBe('/wiki/items/item1');
 
-            await router.navigateByUrl('/?item=2', { onSameUrlNavigation: 'reload' });
-            fixture.detectChanges();
-
-            expect(detailedItemId()).toBe(2);
-        });
-
-        it('ignores an unknown item', async (): Promise<void> => {
-            await TestBed.inject(Router).navigateByUrl('/?item=999');
-            items_subject.next([makeItem(1, 'Pioche', 1)]);
-            fixture.detectChanges();
-
-            expect(fixture.debugElement.query(By.css('.detail-empty'))).not.toBeNull();
+            component['filter_value'] = 'Pain';
+            component['applyFilters']();
+            await fixture.whenStable();
+            expect(router.url).toBe('/wiki/items');
         });
     });
 });

@@ -170,5 +170,20 @@
         "description": "True, wenn die Nachricht nicht für alle sichtbar sein soll"
       }
     }
+  },
+  "Translate game terms": {
+    "name": "Spielbegriffe übersetzen"
+  },
+  "item": {
+    "name": "gegenstand",
+    "description": "Gegenstandsblatt: Eigenschaften, Rezepte, Fundorte und Aktionen",
+    "item": {
+      "name": "gegenstand",
+      "description": "Der gesuchte Gegenstand"
+    },
+    "private-msg": {
+      "name": "private-nachricht",
+      "description": "True, wenn die Nachricht nicht für alle sichtbar sein soll"
+    }
   }
 }

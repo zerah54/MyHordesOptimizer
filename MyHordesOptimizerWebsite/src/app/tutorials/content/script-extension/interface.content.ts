@@ -2,6 +2,7 @@ import { TutorialPage } from '../../_model/tutorial.model';
 
 export const SCRIPT_EXTENSION_INTERFACE: TutorialPage = {
     title: $localize`Améliorations de l'interface`,
+    description: $localize`Options « Améliorations de l'interface » : recherches, tris et petits outils ajoutés aux pages du jeu.`,
     lead: $localize`Options de la catégorie « Améliorations de l'interface » : recherches, tris et petits outils ajoutés aux pages du jeu. Les options du forum ont leur propre tutoriel.`,
     sections: [
         {

@@ -6,7 +6,7 @@
 // `brown_theme-colors.scss`, pas `brown/_theme-colors.scss`.
 @use 'brown_theme-colors' as brown-palettes;
 @use 'pink_theme-colors' as pink-palettes;
-// Thèmes saisonniers, mono-mode : Noël clair, Halloween sombre (jetons `$noel` / `$halloween`).
+// Thèmes saisonniers (jetons `$noel` / `$halloween`).
 @use 'noel-theme';
 @use 'halloween-theme';
 
@@ -188,7 +188,6 @@ html {
         @include tokens.material-overrides();
     }
 
-    // Thèmes saisonniers mono-mode : `color-scheme` forcé, jetons à une seule valeur.
     &.theme-noel {
         @include noel-theme.noel-theme();
     }

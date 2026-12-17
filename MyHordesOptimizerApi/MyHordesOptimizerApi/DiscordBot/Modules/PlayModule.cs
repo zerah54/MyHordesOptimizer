@@ -22,11 +22,8 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             BotTexts texts = Context.Interaction.Texts();
             var result = Regex.Replace(text, @"(\{\w+\})", match => GetReplacement(match.ToString(), texts));
 
-            var embedBuilder = new EmbedBuilder()
-                .WithAuthor(Context.User)
-                .WithDescription(result)
-                .WithColor(DiscordBotConsts.MhoColorPink);
-            await RespondAsync(embed: embedBuilder.Build());
+            string author = Context.User.GlobalName ?? Context.User.Username;
+            await RespondAsync(components: MhoCard.Build(null, $"-# {author}\n{result}", thumbnailUrl: Context.User.GetDisplayAvatarUrl()), flags: MhoCard.Flags, allowedMentions: MhoCard.NoMentions);
         }
 
         private static string RollDice(int value)

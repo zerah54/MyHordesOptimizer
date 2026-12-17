@@ -4,11 +4,12 @@
             <mho-filter (filterChange)="filter_value = $event; applyFilters()"></mho-filter>
             <mat-form-field class="properties-filter" subscriptSizing="dynamic">
                 <mat-label i18n>Chercher des objets par propriétés</mat-label>
-                <mho-select multiple searchable [options]="options" [bindLabel]="'value.label'" [(ngModel)]="select_value" (filterChange)="applyFilters()" chips></mho-select>
+                <mho-select multiple searchable [options]="options" [bindLabel]="'value.label'" [(ngModel)]="select_value" (filterChange)="applyFilters()"
+                            chips></mho-select>
             </mat-form-field>
             <span class="count">
-                <span class="mho-num">{{ displayed_items.length }}</span>
-                <ng-container i18n>objets</ng-container>
+                <span class="mho-num">{{ displayed_items.length }}</span>&nbsp;<ng-container
+                i18n>{displayed_items.length, plural, =0 {objet} =1 {objet} other {objets}}</ng-container>
             </span>
         </div>
 
@@ -24,7 +25,7 @@
                         <div class="items">
                             @for (item of category.items; track item.id) {
                                 <mho-item [item]="item" selectable [selected]="detailed_item() === item"
-                                          (itemSelected)="detailed_item.set($event)"></mho-item>
+                                          (itemSelected)="selectItem($event)"></mho-item>
                             }
                         </div>
                     </li>

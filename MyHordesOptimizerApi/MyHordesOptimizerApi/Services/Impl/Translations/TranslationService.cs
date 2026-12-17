@@ -18,7 +18,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Translations
         protected readonly ITranslastionRepository TranslationRepository;
 
         protected Dictionary<string, List<YmlTranslationFileModel>> YmlFilesByLocale { get; private set; } = null!;
-        private bool _isInit;
+        private volatile bool _isInit;
         private SemaphoreSlim _initLock;
 
         public TranslationService(ILogger<TranslationService> logger, ITranslastionRepository translationRepository)
@@ -179,7 +179,27 @@ namespace MyHordesOptimizerApi.Services.Impl.Translations
         public async Task ResetTranslation()
         {
             _isInit = false;
+            // Nouveau dictionnaire : un calcul en cours sur l'ancien ne peut pas y réinsérer d'anciens termes.
+            _termsByLocale = new();
             await Init();
+        }
+
+        private const int MaxTermLength = 100;
+        private System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<string>> _termsByLocale = new();
+
+        public IReadOnlyList<string> GetLoadedTerms(string locale)
+        {
+            if (!_isInit)
+            {
+                return [];
+            }
+            Dictionary<string, List<YmlTranslationFileModel>> files = YmlFilesByLocale;
+            return _termsByLocale.GetOrAdd(locale, key => files.GetValueOrDefault(key)?
+                    .SelectMany(file => key == "de" ? (IEnumerable<string>)file.Translations.Keys : file.Translations.Values)
+                    .Where(term => term.Length <= MaxTermLength)
+                    .Distinct()
+                    .ToList()
+                ?? []);
         }
     }
 }

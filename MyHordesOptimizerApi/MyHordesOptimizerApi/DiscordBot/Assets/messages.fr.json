@@ -170,5 +170,20 @@
         "description": "Vrai si le message ne doit pas être vu de tous"
       }
     }
+  },
+  "Translate game terms": {
+    "name": "Traduire les termes du jeu"
+  },
+  "item": {
+    "name": "objet",
+    "description": "Fiche d'un objet : propriétés, recettes, obtention et actions",
+    "item": {
+      "name": "objet",
+      "description": "L'objet cherché"
+    },
+    "private-msg": {
+      "name": "message-privé",
+      "description": "Vrai si le message ne doit pas être vu de tous"
+    }
   }
 }

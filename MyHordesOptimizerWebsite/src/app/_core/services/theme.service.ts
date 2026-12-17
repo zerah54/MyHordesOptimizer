@@ -1,6 +1,7 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, effect, inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { computed, effect, inject, Injectable, PLATFORM_ID, Signal, signal, WritableSignal } from '@angular/core';
 
+import { browserStorage } from '../utilities/localstorage.util';
 import { ChartsThemingService } from './charts-theming.service';
 
 /** Famille réellement appliquée sur `<html>`. */
@@ -12,12 +13,6 @@ export type ThemeMode = 'light' | 'dark' | 'auto';
 const THEME_FAMILIES: readonly ThemeFamily[] = ['brown', 'pink', 'noel', 'halloween'];
 const THEME_PREFERENCES: readonly ThemePreference[] = ['auto', ...THEME_FAMILIES];
 const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'auto'];
-
-/** Thèmes saisonniers mono-mode (`color-scheme` forcé côté SCSS) : Noël est clair, Halloween sombre. */
-const FORCED_SCHEMES: ReadonlyMap<ThemeFamily, 'light' | 'dark'> = new Map<ThemeFamily, 'light' | 'dark'>([
-    ['noel', 'light'],
-    ['halloween', 'dark'],
-]);
 
 /** Fenêtre saisonnière, bornes incluses : [mois (1-12), jour] de début et de fin. */
 interface Season {
@@ -62,17 +57,17 @@ export class ThemeService {
     /** Saison en cours, pour n'offrir les thèmes saisonniers que le temps de l'événement. */
     public readonly season: Signal<ThemeFamily | null> = this.season_state.asReadonly();
     public readonly mode: Signal<ThemeMode> = this.mode_state.asReadonly();
-    /** Mode réellement affiché : résout « auto » et les familles mono-mode. */
+    /** Mode réellement affiché : résout « auto ». */
     public readonly is_dark: Signal<boolean> = computed((): boolean => {
-        const forced_scheme: 'light' | 'dark' | undefined = FORCED_SCHEMES.get(this.family());
-        if (forced_scheme) {
-            return forced_scheme === 'dark';
-        }
         const mode: ThemeMode = this.mode_state();
         return mode === 'auto' ? this.system_is_dark() : mode === 'dark';
     });
 
     public constructor() {
+        // Prérendu : le thème dépend des préférences de l'utilisateur, le client l'applique.
+        if (!isPlatformBrowser(inject(PLATFORM_ID))) {
+            return;
+        }
         this.dark_query?.addEventListener('change', (event: MediaQueryListEvent): void => this.system_is_dark.set(event.matches));
 
         effect((): void => {
@@ -88,12 +83,12 @@ export class ThemeService {
     public setPreference(preference: ThemePreference): void {
         this.season_state.set(ThemeService.currentSeason());
         this.preference_state.set(preference);
-        localStorage.setItem(ThemeService.PREFERENCE_STORAGE_KEY, preference);
+        browserStorage()?.setItem(ThemeService.PREFERENCE_STORAGE_KEY, preference);
     }
 
     public setMode(mode: ThemeMode): void {
         this.mode_state.set(mode);
-        localStorage.setItem(ThemeService.MODE_STORAGE_KEY, mode);
+        browserStorage()?.setItem(ThemeService.MODE_STORAGE_KEY, mode);
     }
 
     /** Thème saisonnier du jour, `null` hors événement. */
@@ -111,7 +106,7 @@ export class ThemeService {
     }
 
     private static readPreference(): ThemePreference {
-        const stored: string | null = localStorage.getItem(ThemeService.PREFERENCE_STORAGE_KEY);
+        const stored: string | null = browserStorage()?.getItem(ThemeService.PREFERENCE_STORAGE_KEY) ?? null;
         // '' était « Par défaut » : suivre les thèmes saisonniers. Les anciennes valeurs 'noel' et
         // 'halloween' écrites automatiquement par le menu retombent aussi sur 'auto' : c'est le
         // service qui décide désormais, et hors saison elles laisseraient l'utilisateur bloqué.
@@ -125,7 +120,7 @@ export class ThemeService {
     }
 
     private static readMode(preference: ThemePreference): ThemeMode {
-        const stored: string | null = localStorage.getItem(ThemeService.MODE_STORAGE_KEY);
+        const stored: string | null = browserStorage()?.getItem(ThemeService.MODE_STORAGE_KEY) ?? null;
         const mode: ThemeMode | undefined = THEME_MODES.find((value: ThemeMode): boolean => value === stored);
         // Premier passage après la refonte : on conserve l'apparence historique de chaque famille.
         return mode ?? (preference === 'pink' ? 'light' : 'dark');

@@ -16,6 +16,11 @@
             filter: brightness(10);
             opacity: 0.25;
             translate: 500px -375px;
+
+            :root[data-scheme='light'] & {
+                filter: brightness(0);
+                opacity: 0.15;
+            }
         }
     }
 

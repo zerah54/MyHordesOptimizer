@@ -12,14 +12,50 @@ describe('buildSidenavLinks', (): void => {
         return links.find((link: SidenavLinks): boolean => link.isTownRoot === true)?.children ?? [];
     }
 
-    it('propose « Mon programme » en dernier dans le menu de la ville', (): void => {
-        const suffixes: (string | undefined)[] = townChildren().map((link: SidenavLinks): string | undefined => link.townSuffix);
+    /** Pages de « Ma ville », intertitres aplatis. */
+    function townPages(program_visible: boolean = true): SidenavLinks[] {
+        return townChildren(program_visible).flatMap((link: SidenavLinks): SidenavLinks[] => link.heading ? link.children ?? [] : [link]);
+    }
 
-        expect(suffixes.at(-1)).toBe('program');
+    /** Suffixes des pages d'un intertitre. */
+    function suffixes(heading: SidenavLinks | undefined): (string | undefined)[] {
+        return (heading?.children ?? []).map((link: SidenavLinks): string | undefined => link.townSuffix);
+    }
+
+    it('regroupe les pages de « Ma ville » sous les intertitres Ville et Organisation', (): void => {
+        const [back, city, organization]: SidenavLinks[] = townChildren();
+
+        expect(townChildren().length).toBe(3);
+        expect(back.returnHome).toBe(true);
+        expect(city.label).toBe('Ville');
+        expect(city.heading).toBe(true);
+        expect(organization.label).toBe('Organisation');
+        expect(organization.heading).toBe(true);
+        expect(suffixes(city)).toEqual(['map', 'bank', 'citizens', 'stats']);
+        expect(suffixes(organization)).toEqual(['wishlist', 'expeditions', 'buildings', 'nightwatch', 'campings', 'program']);
+    });
+
+    it('masque un intertitre dont aucune page n\'est autorisée', (): void => {
+        const [, city, organization]: SidenavLinks[] = townChildren();
+        (organization.children ?? []).forEach((link: SidenavLinks): void => {
+            link.authorized = (): boolean => false;
+        });
+
+        expect(organization.authorized()).toBe(false);
+        expect(city.authorized()).toBe(true);
+    });
+
+    it('garde « Revenir à ma ville » en tête, hors intertitre', (): void => {
+        expect(townChildren()[0].returnHome).toBe(true);
+        expect(townChildren()[0].heading).toBeUndefined();
+    });
+
+    it('propose « Mon programme » en dernier dans l\'intertitre Organisation', (): void => {
+        expect(suffixes(townChildren()[2]).at(-1)).toBe('program');
     });
 
     it('prend libellé et icône des pages dans le registre du site', (): void => {
-        const bank: SidenavLinks | undefined = townChildren().find((link: SidenavLinks): boolean => link.townSuffix === 'bank');
+        const bank: SidenavLinks | undefined = townPages().find((link: SidenavLinks): boolean => link.townSuffix === 'bank');
 
         expect(bank?.label).toBe(sitePage('townBank').label);
         expect(bank && 'icon' in bank).toBe(true);
@@ -27,7 +63,7 @@ describe('buildSidenavLinks', (): void => {
     });
 
     it('cache « Mon programme » quand le service le dit', (): void => {
-        const entry: SidenavLinks | undefined = townChildren(false).find((link: SidenavLinks): boolean => link.townSuffix === 'program');
+        const entry: SidenavLinks | undefined = townPages(false).find((link: SidenavLinks): boolean => link.townSuffix === 'program');
 
         expect(entry?.authorized()).toBe(false);
     });

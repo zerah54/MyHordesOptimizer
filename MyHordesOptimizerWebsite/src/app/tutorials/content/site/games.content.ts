@@ -2,6 +2,7 @@ import { TutorialPage } from '../../_model/tutorial.model';
 
 export const SITE_GAMES: TutorialPage = {
     title: $localize`Mini-jeux`,
+    description: $localize`Les mini-jeux de MyHordes Optimizer : 368 Pictos et le démineur, jouables dans le navigateur.`,
     sections: [
         {
             items: [

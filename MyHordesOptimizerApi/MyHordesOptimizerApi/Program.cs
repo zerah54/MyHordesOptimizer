@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using MyHordesOptimizerApi;
 using MyHordesOptimizerApi.Configuration.Impl;
 using MyHordesOptimizerApi.Configuration.Impl.ExternalTools;
@@ -400,6 +400,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+// Sonde de disponibilité du site : sans BDD ni service externe, hors filtres MVC (JWT, en-têtes MHO).
+app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
 app.MapHub<ExpeditionsHub>("/hub/expeditions");
 app.MapHub<BuildingPlansHub>("/hub/building-plans");
 app.MapHub<NightwatchPlansHub>("/hub/nightwatch-plans");

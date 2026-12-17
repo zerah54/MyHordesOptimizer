@@ -2,6 +2,7 @@ import { TutorialPage } from '../../_model/tutorial.model';
 
 export const SITE_TOOLS: TutorialPage = {
     title: $localize`Outils`,
+    description: $localize`Quatre calculateurs pour MyHordes, utilisables sans compte : camping, chances de survie, débordement et gestion d'état.`,
     lead: $localize`Quatre calculateurs, utilisables sans compte. Avec une ville active, certains se pré-remplissent. Rien n'est sauvegardé : les saisies sont perdues au rechargement (le camping se partage par un lien).`,
     sections: [
         {

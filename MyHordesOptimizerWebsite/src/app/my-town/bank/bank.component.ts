@@ -77,17 +77,15 @@ export class BankComponent implements OnInit {
         [...new Set(this.versions().map((version: BankVersion): number => version.day))]);
     /** Jour courant de la ville. */
     protected readonly today: Signal<number> = computed((): number => getTown()?.day ?? 0);
-    /** Versions du jour le plus récent, seul jour encore modifiable. */
-    protected readonly latest_day_versions: Signal<HistoryVersion[]> = computed((): HistoryVersion[] => {
-        const days: number[] = this.days();
-        const max_day: number = days[days.length - 1];
+    /** Versions du jour sélectionné : toutes pour le jour en cours, la dernière et celle d'avant la Dernière chance pour un jour écoulé. */
+    protected readonly selected_day_versions: Signal<HistoryVersion[]> = computed((): HistoryVersion[] => {
+        const day: number = this.selected_day();
         return this.versions()
-            .filter((version: BankVersion): boolean => version.day === max_day)
+            .filter((version: BankVersion): boolean => version.day === day)
             .map((version: BankVersion): HistoryVersion => ({ id: version.last_update_id, day: version.day, update_time: version.update_time, user_name: version.user_name }));
     });
-    /** Vrai sur le jour le plus récent s'il a plusieurs versions. */
-    protected readonly show_version_selector: Signal<boolean> = computed((): boolean =>
-        this.latest_day_versions().length > 1 && this.selected_day() === this.days()[this.days().length - 1]);
+    /** Vrai si le jour sélectionné a plusieurs versions. */
+    protected readonly show_version_selector: Signal<boolean> = computed((): boolean => this.selected_day_versions().length > 1);
     /** Demandes de contenu : `null` = ouverture, sinon `last_update_id` ; la dernière annule les précédentes. */
     private readonly content_requests: Subject<number | null> = new Subject<number | null>();
     /** `last_update_id` de la version réellement affichée. */

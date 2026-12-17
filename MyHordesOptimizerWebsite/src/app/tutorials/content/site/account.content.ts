@@ -2,6 +2,7 @@ import { TutorialPage } from '../../_model/tutorial.model';
 
 export const SITE_ACCOUNT: TutorialPage = {
     title: $localize`Compte et préférences`,
+    description: $localize`Compte et préférences sur MyHordes Optimizer : connexion avec MyHordes et réglages du site.`,
     sections: [
         {
             items: [
@@ -37,7 +38,7 @@ export const SITE_ACCOUNT: TutorialPage = {
                     content: $localize`<p>En bas du menu :</p>
                         <ul>
                             <li><strong>Langue</strong> : English, Français, Español, Deutsch. La page se recharge ;</li>
-                            <li><strong>Thème</strong> : Par défaut, Rose, Brun. En saison, le thème Noël (du 1er au 25 décembre) ou Halloween (du 15 octobre au 1er novembre) s'ajoute, et « Par défaut » l'utilise ; Noël est toujours clair, Halloween toujours sombre ;</li>
+                            <li><strong>Thème</strong> : Par défaut, Rose, Brun. En saison, le thème Noël (du 1er au 25 décembre) ou Halloween (du 15 octobre au 1er novembre) s'ajoute, et « Par défaut » l'utilise ;</li>
                             <li><strong>Mode</strong> : clair, sombre, ou selon le système.</li>
                         </ul>
                         <p>Ces choix sont mémorisés dans votre navigateur. Le pied du menu mène aussi au Discord, à Crowdin (pour traduire le site) et aux remerciements.</p>`

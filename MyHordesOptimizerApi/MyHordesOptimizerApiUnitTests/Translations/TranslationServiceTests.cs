@@ -49,5 +49,35 @@ namespace MyHordesOptimizerApiUnitTests.Translations
             traduction.Es.Should().Equal("El oficio Ermitaño");
             traduction.De.Should().Equal(Cle);
         }
+
+        [Fact]
+        public async Task GetLoadedTerms_TextesChargesDeLaLangue_SansAttendreNiTexteLong()
+        {
+            string texteLong = new('x', 101);
+            var service = new TranslationService(NullLogger<TranslationService>.Instance, new FakeRepository(new()
+            {
+                ["de"] = [Fichier("de", new() { [Cle] = Cle, [texteLong] = texteLong })],
+                ["fr"] = [Fichier("fr", new() { [Cle] = "Le métier d'Ermite", ["Autre"] = "Le métier d'Ermite", [texteLong] = texteLong })]
+            }));
+            await service.GetTranslations();
+
+            service.GetLoadedTerms("fr").Should().Equal("Le métier d'Ermite");
+            service.GetLoadedTerms("de").Should().Equal(Cle);
+            service.GetLoadedTerms("en").Should().BeEmpty();
+        }
+
+        [Fact]
+        public void GetLoadedTerms_AvantChargement_RendUneListeVide()
+        {
+            var jamaisCharge = new TaskCompletionSource<Dictionary<string, List<YmlTranslationFileModel>>>();
+            var service = new TranslationService(NullLogger<TranslationService>.Instance, new PendingRepository(jamaisCharge.Task));
+
+            service.GetLoadedTerms("fr").Should().BeEmpty();
+        }
+
+        private sealed class PendingRepository(Task<Dictionary<string, List<YmlTranslationFileModel>>> pending) : ITranslastionRepository
+        {
+            public Task<Dictionary<string, List<YmlTranslationFileModel>>> GetTranslationAsync() => pending;
+        }
     }
 }

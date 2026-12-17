@@ -2,6 +2,7 @@ import { TutorialPage } from '../../_model/tutorial.model';
 
 export const SCRIPT_EXTENSION_EXTERNAL_TOOLS: TutorialPage = {
     title: $localize`Outils externes`,
+    description: $localize`Mettre à jour MyHordes Optimizer, Gest'Hordes et Fata Morgana en un clic depuis le jeu, avec le script ou l'extension.`,
     lead: $localize`MyHordes Optimizer peut envoyer ce que vous voyez dans le jeu à MyHordes Optimizer, Gest'Hordes et Fata Morgana, en un clic. Cochez « Mise à jour des outils externes », puis les outils à mettre à jour et ce qu'il faut envoyer à chacun.`,
     sections: [
         {

@@ -6,7 +6,7 @@
         <div class="bank-versions">
             <mho-day-selector [days]="days()" [value]="selected_day()" [today]="today()" (valueChange)="selectDay($event)"/>
             @if (show_version_selector()) {
-                <mho-version-selector [versions]="latest_day_versions()" [value]="selected_version_id()"
+                <mho-version-selector [versions]="selected_day_versions()" [value]="selected_version_id()"
                                       (valueChange)="selectVersion($event)"/>
             }
         </div>
@@ -39,7 +39,7 @@
         @if (!condensed_display) {
             <div class="detailed">
                 <ul>
-                    @for (category of (displayed_bank_items | itemsGroupByCategory); track $index) {
+                    @for (category of (displayed_bank_items | itemsGroupByCategory:'inventory'); track $index) {
                         <div class="category">
                             <h2>{{ category.category.label | localizedLabel:'Sans catégorie' }} ({{ categoryTotal(category.items) }})</h2>
                             <div class="items">
@@ -63,7 +63,7 @@
         } @else {
             <div class="condensed">
                 <div class="bank">
-                    @for (category of (displayed_bank_items | itemsGroupByCategory:'id'); track $index) {
+                    @for (category of (displayed_bank_items | itemsGroupByCategory:'inventory'); track $index) {
                         <div class="category">
                             <h2>{{ category.category.label | localizedLabel:'Sans catégorie' }} ({{ categoryTotal(category.items) }})</h2>
                             <ul class="items">

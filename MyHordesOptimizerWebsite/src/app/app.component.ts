@@ -1,6 +1,19 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { CommonModule, NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, LOCALE_ID, OnInit, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { CommonModule, isPlatformBrowser, NgOptimizedImage } from '@angular/common';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    inject,
+    LOCALE_ID,
+    OnInit,
+    PLATFORM_ID,
+    Signal,
+    signal,
+    viewChild,
+    WritableSignal
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -14,11 +27,12 @@ import { AuthenticationService } from './_abstract_model/services/authentication
 import { Imports } from './_abstract_model/types/_types';
 import { LoadingOverlayService } from './_core/services/loading-overlay.service';
 import { ThemeFamily, ThemeService } from './_core/services/theme.service';
+import { ApiUnavailableBannerComponent } from './structure/api-unavailable-banner/api-unavailable-banner.component';
 import { HeaderComponent } from './structure/header/header.component';
 import { MenuComponent } from './structure/menu/menu.component';
 
 const angular_common: Imports = [CommonModule, NgOptimizedImage, RouterOutlet];
-const components: Imports = [HeaderComponent, MenuComponent];
+const components: Imports = [ApiUnavailableBannerComponent, HeaderComponent, MenuComponent];
 const pipes: Imports = [];
 const material_modules: Imports = [MatCardModule, MatProgressSpinnerModule, MatSidenavModule];
 
@@ -46,8 +60,10 @@ export class AppComponent implements OnInit {
     protected readonly ready: WritableSignal<boolean> = signal(false);
     /** Injecté ici pour que le thème soit posé sur <html> dès le démarrage de l'application. */
     private readonly theme_service: ThemeService = inject(ThemeService);
+    private readonly is_browser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
     /** Seuls les décors saisonniers du gabarit (guirlande, araignée, fantôme) en dépendent. */
-    protected readonly family: Signal<ThemeFamily> = this.theme_service.family;
+    /** Décor saisonnier ; aucun au prérendu, la saison étant celle du jour d'affichage. */
+    protected readonly decor: Signal<ThemeFamily | null> = computed((): ThemeFamily | null => this.is_browser ? this.theme_service.family() : null);
 
     private authentication_api: AuthenticationService = inject(AuthenticationService);
     private readonly destroy_ref: DestroyRef = inject(DestroyRef);

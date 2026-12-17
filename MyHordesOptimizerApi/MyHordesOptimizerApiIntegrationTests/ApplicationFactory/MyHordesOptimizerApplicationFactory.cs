@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -34,9 +35,10 @@ namespace MyHordesOptimizerApiIntegrationTests.ApplicationFactory
                })
                 .ConfigureTestServices(services =>
                 {
-                    // AddDbContext fait un TryAdd des options : sans ce retrait, la configuration
-                    // de Program.cs l'emporte et l'interceptor n'est jamais attaché.
+                    // AddDbContext cumule ses configurations (EF Core 9+) : sans ce retrait, celle de
+                    // Program.cs s'applique aussi et MapHistoryInterceptor est attaché deux fois.
                     services.RemoveAll<DbContextOptions<MhoContext>>();
+                    services.RemoveAll<IDbContextOptionsConfiguration<MhoContext>>();
                     // Historique avant nettoyage : le nettoyage doit voir les lignes d'historique ajoutées.
                     services.AddDbContext<MhoContext>((sp, options) => options.AddInterceptors(sp.GetRequiredService<MapHistoryInterceptor>(), _cleanupInterceptor), ServiceLifetime.Transient);
                 });
@@ -54,7 +56,7 @@ namespace MyHordesOptimizerApiIntegrationTests.ApplicationFactory
             return host;
         }
 
-        // xUnit 2.6 démonte les fixtures via IDisposable.Dispose, jamais DisposeAsync : le nettoyage
+        // xUnit v2 démonte les fixtures via IDisposable.Dispose, jamais DisposeAsync : le nettoyage
         // doit donc aussi s'exécuter ici (idempotent, la liste tracée est vidée au premier passage).
         protected override void Dispose(bool disposing)
         {

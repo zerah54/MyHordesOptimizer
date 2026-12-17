@@ -68,7 +68,8 @@ namespace MyHordesOptimizerApi.DiscordBot.Services
                 var context = new SocketInteractionContext(_discordSocketClient, interaction);
                 var result = await _interactionService.ExecuteCommandAsync(context, _serviceProvider);
 
-                if (!result.IsSuccess)
+                // Une autocomplétion n'accepte aucun message en réponse.
+                if (!result.IsSuccess && interaction.Type != InteractionType.ApplicationCommandAutocomplete)
                 {
                     string message = interaction.Texts().CommandFailed(result.ErrorReason);
                     if (interaction.HasResponded)

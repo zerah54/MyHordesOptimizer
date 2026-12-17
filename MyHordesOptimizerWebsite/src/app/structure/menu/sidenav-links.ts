@@ -2,7 +2,7 @@ import { environment } from '../../../environments/environment';
 import { TownDetails } from '../../_abstract_model/types/town-details.class';
 import { TownContextService } from '../../_core/services/town-context.service';
 import { getTown, getUser } from '../../_core/utilities/localstorage.util';
-import { sitePage } from '../../_core/utilities/site-pages';
+import { sitePage, SitePageId } from '../../_core/utilities/site-pages';
 import { ProgramMenuService } from '../../my-town/program/program-menu.service';
 
 /**
@@ -22,6 +22,8 @@ export interface SidenavLinks {
     isTownRoot?: boolean;
     /** Entrée « Revenir à ma ville », affichée seulement en mode observateur. */
     returnHome?: boolean;
+    /** Intertitre non cliquable : ses `children` sont les pages qu'il regroupe. */
+    heading?: boolean;
     children?: SidenavLinks[];
     lvl?: number;
     displayed: boolean;
@@ -41,51 +43,20 @@ export function buildSidenavLinks(town_context: TownContextService, program_menu
         {
             ...sitePage('town'), lvl: 0, displayed: true, isTownRoot: true, authorized: (): boolean => isInTown(), expanded: true, children: [
                 { ...sitePage('townReturn'), returnHome: true, displayed: true, lvl: 1, authorized: (): boolean => town_context.isReadonly(), spoil: false },
-                { ...sitePage('townMap'), townSuffix: 'map', displayed: true, lvl: 1, authorized: (): boolean => isInTown(), spoil: false },
-                { ...sitePage('townBank'), townSuffix: 'bank', displayed: true, lvl: 1, authorized: (): boolean => isInTown(), spoil: false },
-                { ...sitePage('townCitizens'), townSuffix: 'citizens', displayed: true, lvl: 1, authorized: (): boolean => isInTown(), spoil: false },
-                {
-                    ...sitePage('townWishlist'),
-                    townSuffix: 'wishlist',
-                    displayed: true,
-                    lvl: 1,
-                    authorized: (): boolean => isInTown(),
-                    spoil: false
-                },
-                { ...sitePage('townStats'), townSuffix: 'stats', displayed: true, lvl: 1, authorized: (): boolean => isInTown(), spoil: false },
-                { ...sitePage('townExpeditions'), townSuffix: 'expeditions', displayed: true, lvl: 1, authorized: (): boolean => isInTown(), spoil: false },
-                {
-                    ...sitePage('townBuildings'),
-                    townSuffix: 'buildings',
-                    displayed: true,
-                    lvl: 1,
-                    authorized: (): boolean => isInTown(),
-                    spoil: false
-                },
-                {
-                    ...sitePage('townNightwatch'),
-                    townSuffix: 'nightwatch',
-                    displayed: true,
-                    lvl: 1,
-                    authorized: (): boolean => isInTown(),
-                    spoil: false
-                },
-                {
-                    ...sitePage('townCampings'),
-                    townSuffix: 'campings',
-                    displayed: true,
-                    lvl: 1,
-                    authorized: (): boolean => isInTown() && !environment.production,
-                    spoil: false
-                },
-                {
-                    ...sitePage('townProgram'),
-                    townSuffix: 'program',
-                    displayed: true,
-                    lvl: 1,
-                    authorized: (): boolean => isInTown() && program_menu.visible(),
-                    spoil: false
-                },
+                heading('townGroupCity', [
+                    townLink('townMap', 'map'),
+                    townLink('townBank', 'bank'),
+                    townLink('townCitizens', 'citizens'),
+                    townLink('townStats', 'stats')
+                ]),
+                heading('townGroupOrganization', [
+                    townLink('townWishlist', 'wishlist'),
+                    townLink('townExpeditions', 'expeditions'),
+                    townLink('townBuildings', 'buildings'),
+                    townLink('townNightwatch', 'nightwatch'),
+                    townLink('townCampings', 'campings', (): boolean => isInTown() && !environment.production),
+                    townLink('townProgram', 'program', (): boolean => isInTown() && program_menu.visible())
+                ])
             ], spoil: false
         },
         {
@@ -201,6 +172,19 @@ function isInTown(): boolean {
 /** Destination du bouton retour : sa propre ville si elle existe, sinon la liste des villes. */
 function returnPath(): string {
     return getUser()?.town_details?.town_id ? 'my-town' : 'directory/towns';
+}
+
+/** Page de « Ma ville », autorisée par défaut dès qu'on est en ville. */
+function townLink(id: SitePageId, townSuffix: string, authorized: () => boolean = isInTown): SidenavLinks {
+    return { ...sitePage(id), townSuffix, displayed: true, lvl: 1, authorized, spoil: false };
+}
+
+/** Intertitre de « Ma ville » : affiché tant qu'une de ses pages est autorisée. */
+function heading(id: 'townGroupCity' | 'townGroupOrganization', pages: SidenavLinks[]): SidenavLinks {
+    return {
+        ...sitePage(id), heading: true, displayed: true, lvl: 1, expanded: true, children: pages, spoil: false,
+        authorized: (): boolean => pages.some((page: SidenavLinks): boolean => page.authorized())
+    };
 }
 
 /** Entrée de niveau 2 du groupe « Tutoriels ». */

@@ -1,5 +1,5 @@
-import { inject,Injectable } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { inject, Injectable } from '@angular/core';
+import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 
 @Injectable({ providedIn: 'root' })
 export class SnackbarService {
@@ -31,6 +31,13 @@ export class SnackbarService {
         this.snackbar.open(message, '', {
             panelClass: 'snackbar-information',
             duration: 5000
+        });
+    }
+
+    /** Snackbar d'information persistante avec un bouton d'action. */
+    public persistentActionSnackbar(message: string, action: string): MatSnackBarRef<TextOnlySnackBar> {
+        return this.snackbar.open(message, action, {
+            panelClass: 'snackbar-information'
         });
     }
 

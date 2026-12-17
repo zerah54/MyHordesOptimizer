@@ -2,11 +2,9 @@
 
 @use 'mho-tokens' as tokens;
 
-/// Noël : mono-mode clair (ThemeService force `color-scheme`). Couleurs : `tokens.$noel`.
+/// Noël. Couleurs : `tokens.$noel`.
 /// Les décors (guirlande, neige) vivent dans app.component.scss.
 @mixin noel-theme() {
-    color-scheme: light;
-
     @include mat.theme((
         color: (
             primary: mat.$green-palette,
@@ -14,7 +12,7 @@
             theme-type: color-scheme,
         ),
     ));
-    @include tokens.mono-tokens(tokens.$noel);
+    @include tokens.tokens(tokens.$noel);
     // Ré-inclus : les variables émises par mat.theme() ci-dessus ont une spécificité supérieure.
     @include tokens.material-overrides();
 }
