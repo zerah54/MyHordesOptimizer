@@ -178,6 +178,10 @@
         <source>Supprimer la perte</source>
         <target state="translated">Eliminar la pérdida</target>
       </trans-unit>
+      <trans-unit id="2104541154230639490" datatype="html">
+        <source>Tous les objets de MyHordes et leur fiche : catégorie, actions possibles et recettes qui les utilisent ou les produisent.</source>
+        <target state="translated">Todos los objetos de MyHordes y su ficha: categoría, acciones posibles y recetas que los usan o los producen.</target>
+      </trans-unit>
       <trans-unit id="2130218545856934012" datatype="html" approved="yes">
         <source>≈ 1 fouille réussie sur</source>
         <target state="final">≈ 1 excavación exitosa de</target>
@@ -562,6 +566,10 @@
         <source>Cave-laboratoire</source>
         <target state="final">Sótano laboratorio</target>
       </trans-unit>
+      <trans-unit id="1463480272142135698" datatype="html">
+        <source>Les pages « Ma ville » : carte, banque, citoyens, liste de courses, statistiques et expéditions de votre ville.</source>
+        <target state="translated">Las páginas «Mi pueblo»: mapa, almacén, ciudadanos, lista de la compra, estadísticas y expediciones de tu pueblo.</target>
+      </trans-unit>
       <trans-unit id="146461236892581489" datatype="html" approved="yes">
         <source>Palier 1</source>
         <target state="final">Nivel 1</target>
@@ -693,6 +701,14 @@
       <trans-unit id="6239752302360900837" datatype="html" approved="yes">
         <source>Liste d&apos;objets</source>
         <target state="final">Lista de objetos</target>
+      </trans-unit>
+      <trans-unit id="6245299261107990483" datatype="html">
+        <source>Une nouvelle version de MyHordes Optimizer est disponible</source>
+        <target state="translated">Hay una nueva versión de MyHordes Optimizer disponible</target>
+      </trans-unit>
+      <trans-unit id="6247988853848163005" datatype="html">
+        <source>Outils pour MyHordes : carte, chantiers, expéditions, veilles, liste de courses, wiki des objets et des recettes, simulateurs et script d&apos;aide au jeu.</source>
+        <target state="translated">Herramientas para MyHordes: mapa, construcciones, expediciones, vigilias, lista de la compra, wiki de objetos y recetas, simuladores y script de ayuda.</target>
       </trans-unit>
       <trans-unit id="624810507052110132" datatype="html">
         <source>B7</source>
@@ -1018,6 +1034,14 @@
         <source><x id="INTERPOLATION" equiv-text="{{ truncated.label }}"/> : <x id="INTERPOLATION_1" equiv-text="{{ truncated.shown }}"/> premiers résultats sur <x id="INTERPOLATION_2" equiv-text="{{ truncated.total }}"/>, précisez la recherche pour voir les autres.</source>
         <target state="final"><x id="INTERPOLATION" equiv-text="{{ truncated.label }}"/> : primeros <x id="INTERPOLATION_1" equiv-text="{{ truncated.shown }}"/> resultados de <x id="INTERPOLATION_2" equiv-text="{{ truncated.total }}"/>, precisa la búsqueda para ver los demás.</target>
       </trans-unit>
+      <trans-unit id="1500669509376805258" datatype="html">
+        <source>Armes à eau remplies</source>
+        <target state="translated">Armas de agua llenas</target>
+      </trans-unit>
+      <trans-unit id="1504392085698880622" datatype="html">
+        <source>Gestionnaire d&apos;état pour MyHordes : trouvez le meilleur ordre de consommation pour gérer vos statuts.</source>
+        <target state="translated">Gestor de estados para MyHordes: encuentra el mejor orden de consumo para gestionar tus estados.</target>
+      </trans-unit>
       <trans-unit id="1506111629266597692" datatype="html" approved="yes">
         <source>Responsable de la catapulte</source>
         <target state="final">Operador de la Catapulta</target>
@@ -1149,6 +1173,14 @@
       <trans-unit id="5110775922928231258" datatype="html" approved="yes">
         <source>Modification</source>
         <target state="final">Modificación</target>
+      </trans-unit>
+      <trans-unit id="51111541031592919" datatype="html">
+        <source>Calculateur de camping pour MyHordes : estimez vos chances de survivre à la nuit dehors selon la case, votre métier et vos objets.</source>
+        <target state="translated">Calculadora de acampada para MyHordes: estima tus probabilidades de sobrevivir a la noche fuera según la zona, tu oficio y tus objetos.</target>
+      </trans-unit>
+      <trans-unit id="5114140566769902053" datatype="html">
+        <source>Remplir</source>
+        <target state="translated">Llenar</target>
       </trans-unit>
       <trans-unit id="5126474225746363594" datatype="html">
         <source>Eau</source>
@@ -1282,6 +1314,10 @@
         <source>Ramasser un objet de défense de zone </source>
         <target state="final">Recoger un objeto de defensa de zona </target>
       </trans-unit>
+      <trans-unit id="2542697773452661376" datatype="html">
+        <source>Relier MyHordes Optimizer à votre compte MyHordes, en trois étapes, pour ouvrir les pages de votre ville.</source>
+        <target state="translated">Vincula MyHordes Optimizer a tu cuenta de MyHordes, en tres pasos, para abrir las páginas de tu pueblo.</target>
+      </trans-unit>
       <trans-unit id="2549002466054602831" datatype="html">
         <source>prévu, non vérifié</source>
         <target state="translated">previsto, no verificado</target>
@@ -1393,6 +1429,10 @@
       <trans-unit id="4003387801369922138" datatype="html" approved="yes">
         <source>Valider</source>
         <target state="final">Validar</target>
+      </trans-unit>
+      <trans-unit id="4004495140100550880" datatype="html">
+        <source>Après</source>
+        <target state="translated">Después</target>
       </trans-unit>
       <trans-unit id="4019970245844189228" datatype="html" approved="yes">
         <source>Épuisée</source>
@@ -1538,6 +1578,10 @@
         <source>Filtrer</source>
         <target state="final">Filtrar</target>
       </trans-unit>
+      <trans-unit id="7574213254216146517" datatype="html">
+        <source>Informations diverses sur MyHordes : actions sur les objets, calculateur de morts par désespoir et autres données utiles.</source>
+        <target state="translated">Información diversa sobre MyHordes: acciones con objetos, calculadora de muertes por desesperación y otros datos útiles.</target>
+      </trans-unit>
       <trans-unit id="7575458120113095745" datatype="html" approved="yes">
         <source>Cassé</source>
         <target state="final">Roto</target>
@@ -1589,6 +1633,10 @@
       <trans-unit id="4893719607784277279" datatype="html" approved="yes">
         <source>le groupe</source>
         <target state="final">el grupo</target>
+      </trans-unit>
+      <trans-unit id="4894825440807428113" datatype="html">
+        <source>Simulez les chances de survie dans MyHordes : morts et survivants en moyenne, et issue la plus probable.</source>
+        <target state="translated">Simula las probabilidades de supervivencia en MyHordes: muertos y supervivientes de media, y el resultado más probable.</target>
       </trans-unit>
       <trans-unit id="4897275022402974936" datatype="html">
         <source>Dupliquer la pré-ville</source>
@@ -1839,6 +1887,10 @@
       <trans-unit id="2705040458732181614" datatype="html">
         <source>Mon tracé</source>
         <target state="translated">Mi trazado</target>
+      </trans-unit>
+      <trans-unit id="2710222228238033512" datatype="html">
+        <source>Animaux découpés</source>
+        <target state="translated">Animales cortados</target>
       </trans-unit>
       <trans-unit id="2726332745287687610" datatype="html" approved="yes">
         <source>Estimation d&apos;un éclaireur : entre <x id="min" equiv-text="cell.scout_estimation_min"/> et <x id="max" equiv-text="cell.scout_estimation_max"/> zombies</source>
@@ -2556,6 +2608,10 @@
         <source><x id="INTERPOLATION" equiv-text="{{ [pictos_to_rescue - pictos_rescued(), 0] | max }}"/> pictos restants</source>
         <target state="final"><x id="INTERPOLATION" equiv-text="{{ [pictos_to_rescue - pictos_rescued(), 0] | max }}"/> distinciones restantes</target>
       </trans-unit>
+      <trans-unit id="8899117877294945467" datatype="html">
+        <source>Compte et préférences sur MyHordes Optimizer : connexion avec MyHordes et réglages du site.</source>
+        <target state="translated">Cuenta y preferencias en MyHordes Optimizer: conexión con MyHordes y ajustes del sitio.</target>
+      </trans-unit>
       <trans-unit id="8899726745077474249" datatype="html" approved="yes">
         <source>Défi du jour</source>
         <target state="final">Desafío del día</target>
@@ -2599,6 +2655,10 @@
       <trans-unit id="6466285442381999468" datatype="html" approved="yes">
         <source>Gestionnaire d&apos;état</source>
         <target state="final">Gestor de estado</target>
+      </trans-unit>
+      <trans-unit id="6467317565909514270" datatype="html">
+        <source>Avant</source>
+        <target state="translated">Antes</target>
       </trans-unit>
       <trans-unit id="6469475012487458342" datatype="html" approved="yes">
         <source>&lt;p&gt;Choisissez la saison (et sa phase), puis filtrez par identifiant, nom, type, langue ou état depuis les en-têtes. Colonnes : identifiant, langue, nom, taille, type, score, citoyens (vivants / morts), état (normal, chaos, dévasté, terminée). La liste se trie et se parcourt par pages.&lt;/p&gt; &lt;p&gt;Pour les villes où vous avez été citoyen, la colonne « Note » porte votre note privée sur la ville. Un clic sur une ville l&apos;ouvre en observation.&lt;/p&gt;</source>
@@ -2874,6 +2934,10 @@
       <trans-unit id="7287080792595569200" datatype="html" approved="yes">
         <source>Sac</source>
         <target state="final">Mochila</target>
+      </trans-unit>
+      <trans-unit id="7287271011626339631" datatype="html">
+        <source>Les pouvoirs des héros de MyHordes et leurs effets.</source>
+        <target state="translated">Los poderes de héroe de MyHordes y sus efectos.</target>
       </trans-unit>
       <trans-unit id="7935174694424040836" datatype="html">
         <source>Survie</source>
@@ -3343,6 +3407,10 @@
         <source>Chamanique</source>
         <target state="final">Chamánico</target>
       </trans-unit>
+      <trans-unit id="1186992933010335264" datatype="html">
+        <source>Simulateur de débordement pour MyHordes : comparez l&apos;attaque estimée à la défense de la ville pour prévoir les zombies qui entreront.</source>
+        <target state="translated">Simulador de desbordamiento para MyHordes: compara el ataque estimado con la defensa del pueblo para prever cuántos zombis entrarán.</target>
+      </trans-unit>
       <trans-unit id="1190504220509127147" datatype="html" approved="yes">
         <source>Citoyen <x id="PH" equiv-text="index + 1"/></source>
         <target state="final">Habitante <x id="PH" equiv-text="index + 1"/></target>
@@ -3610,6 +3678,10 @@
       <trans-unit id="4129029123609442128" datatype="html" approved="yes">
         <source>+1 objet de défense</source>
         <target state="final">+1 objeto de defensa</target>
+      </trans-unit>
+      <trans-unit id="4138265848071071417" datatype="html">
+        <source>Les mini-jeux de MyHordes Optimizer : 368 Pictos et le démineur, jouables dans le navigateur.</source>
+        <target state="translated">Los minijuegos de MyHordes Optimizer: 368 Distinciones y el buscaminas, jugables en el navegador.</target>
       </trans-unit>
       <trans-unit id="4138795500458027363" datatype="html">
         <source>Modification refusée : en cours de modification par <x id="pseudo" equiv-text="holderName(state, citizens) ?? &apos;?&apos;"/></source>
@@ -4043,6 +4115,10 @@
         <source>Agréable parfum</source>
         <target state="translated">Agradable aroma</target>
       </trans-unit>
+      <trans-unit id="5718183227837267512" datatype="html">
+        <source>MyHordes Optimizer est momentanément indisponible. Nouvelle tentative automatique en cours.</source>
+        <target state="translated">MyHordes Optimizer no está disponible temporalmente. Reintentando automáticamente.</target>
+      </trans-unit>
       <trans-unit id="5719673896715763931" datatype="html" approved="yes">
         <source>État final résultant</source>
         <target state="final">Estado final resultante</target>
@@ -4350,6 +4426,10 @@
       <trans-unit id="5199154911984332382" datatype="html" approved="yes">
         <source>Gratuit demain si ≤</source>
         <target state="final">Gratis mañana si ≤</target>
+      </trans-unit>
+      <trans-unit id="2011526895870247148" datatype="html">
+        <source>Les bâtiments de l&apos;Outre-Monde de MyHordes : distance, objets à y fouiller et places de camping.</source>
+        <target state="translated">Los edificios del Ultramundo de MyHordes: distancia, objetos que buscar y plazas de acampada.</target>
       </trans-unit>
       <trans-unit id="2012623995194870112" datatype="html" approved="yes">
         <source>Cellule</source>
@@ -4915,6 +4995,10 @@
         <source>Erreur pendant l&apos;affinage</source>
         <target state="final">Error durante el refinamiento</target>
       </trans-unit>
+      <trans-unit id="550519049200780521" datatype="html">
+        <source>Tous les chantiers de MyHordes : ressources et PA nécessaires, défense apportée et arbre de construction.</source>
+        <target state="translated">Todas las construcciones de MyHordes: recursos y PA necesarios, defensa aportada y árbol de construcción.</target>
+      </trans-unit>
       <trans-unit id="5523309194396993467" datatype="html" approved="yes">
         <source>Dévastée</source>
         <target state="final">Devastada</target>
@@ -5118,6 +5202,10 @@
       <trans-unit id="3520759538347525799" datatype="html" approved="yes">
         <source>{VAR_PLURAL, plural, =1 {1 consigne :} other {<x id="INTERPOLATION"/> consignes :}}</source>
         <target state="final">{VAR_PLURAL, plural, =1 {1 consigna:} other {<x id="INTERPOLATION"/> consignas:}}</target>
+      </trans-unit>
+      <trans-unit id="3521527944725451869" datatype="html">
+        <source>Les commandes du bot Discord de MyHordes Optimizer et leurs options, en anglais et en français.</source>
+        <target state="translated">Los comandos del bot de Discord de MyHordes Optimizer y sus opciones, en inglés y en francés.</target>
       </trans-unit>
       <trans-unit id="3526440829143898001" datatype="html" approved="yes">
         <source>Les commandes sont données sous leur nom anglais, puis français ; les options sous leur nom anglais (sur un Discord en français : message-privé, texte, langue, jour…). Beaucoup de commandes ont l&apos;option &lt;strong&gt;private-msg&lt;/strong&gt; : la réponse n&apos;est alors visible que de vous, ou vous est envoyée en message privé (il faut accepter les messages privés du bot). Le bot répond dans la langue de votre Discord (français, anglais, allemand ou espagnol ; anglais pour les autres langues).</source>
@@ -5367,6 +5455,10 @@
         <source>L&apos;enregistrement a échoué. Réessayez dans un instant.</source>
         <target state="final">Error al guardar. Inténtalo de nuevo dentro de un momento.</target>
       </trans-unit>
+      <trans-unit id="6959143095802090338" datatype="html">
+        <source>La carte des joueurs de MyHordes dans la vraie vie, ville par ville.</source>
+        <target state="translated">El mapa de los jugadores de MyHordes en la vida real, pueblo por pueblo.</target>
+      </trans-unit>
       <trans-unit id="7871769022996000968" datatype="html" approved="yes">
         <source>Options d&apos;escorte par défaut</source>
         <target state="final">Opciones de escolta predeterminadas</target>
@@ -5475,6 +5567,10 @@
         <source>La banque couvre tout.</source>
         <target state="final">El almacén lo cubre todo.</target>
       </trans-unit>
+      <trans-unit id="1025222139715378781" datatype="html">
+        <source>Les options de création des villes privées de MyHordes et leurs valeurs selon le type de ville.</source>
+        <target state="translated">Las opciones de creación de los pueblos privados de MyHordes y sus valores según el tipo de pueblo.</target>
+      </trans-unit>
       <trans-unit id="1032727218264502196" datatype="html" approved="yes">
         <source>Téléscope</source>
         <target state="final">Telescopio</target>
@@ -5514,6 +5610,10 @@
       <trans-unit id="6523739183800669938" datatype="html" approved="yes">
         <source>Utilisation des chantiers</source>
         <target state="final">Uso de las construcciones</target>
+      </trans-unit>
+      <trans-unit id="6528993397462691188" datatype="html">
+        <source>Options « Améliorations de l&apos;interface » : recherches, tris et petits outils ajoutés aux pages du jeu.</source>
+        <target state="translated">Opciones «Mejoras de la interfaz»: búsquedas, ordenaciones y pequeñas herramientas añadidas a las páginas del juego.</target>
       </trans-unit>
       <trans-unit id="1664998378502542622" datatype="html" approved="yes">
         <source>Ont pris le télescope</source>
@@ -5598,6 +5698,10 @@
       <trans-unit id="159096515925853997" datatype="html" approved="yes">
         <source>&lt;p&gt;Trois sortes de notes, visibles de vous seul : sur une ville, sur un joueur (dans toutes les villes) et sur un citoyen dans une ville donnée. On les retrouve dans l&apos;annuaire, les profils et la liste des morts de « Citoyens », et dans le jeu avec l&apos;extension (option « Notes privées sur les villes et les joueurs »).&lt;/p&gt;</source>
         <target state="final">&lt;p&gt;Tres tipos de notas, visibles solo para ti: sobre un pueblo, sobre un jugador (en todos los pueblos) y sobre un habitante en un pueblo concreto. Se encuentran en el directorio, los perfiles y la lista de muertos de «Habitantes», y en el juego con la extensión (opción «Notas privadas sobre pueblos y jugadores»).&lt;/p&gt;</target>
+      </trans-unit>
+      <trans-unit id="1593487004300420140" datatype="html">
+        <source>Organisation</source>
+        <target state="translated">Organización</target>
       </trans-unit>
       <trans-unit id="1597997976750926004" datatype="html">
         <source>Niveau actuel :</source>
@@ -5766,6 +5870,10 @@
       <trans-unit id="6551202102690545315" datatype="html">
         <source>Tout replier</source>
         <target state="translated">Replegar todo</target>
+      </trans-unit>
+      <trans-unit id="6558196736928047824" datatype="html">
+        <source>Défense par objet, Décharge au niveau 2 sans humidification.</source>
+        <target state="translated">Defensa por objeto, Vertedero público en nivel 2 sin Vertedero húmedo.</target>
       </trans-unit>
       <trans-unit id="6566416674718528586" datatype="html" approved="yes">
         <source>Nouvelle consigne sur <x id="INTERPOLATION" equiv-text="{{ data.cell_label }}"/></source>
@@ -6267,6 +6375,10 @@
         <source>Modifié</source>
         <target state="translated">Modificado</target>
       </trans-unit>
+      <trans-unit id="4315150921158282137" datatype="html">
+        <source>Redimensionner le menu</source>
+        <target state="translated">Redimensionar el menú</target>
+      </trans-unit>
       <trans-unit id="4315455391205252512" datatype="html">
         <source> Réinitialiser </source>
         <target state="translated"> Restablecer </target>
@@ -6274,6 +6386,10 @@
       <trans-unit id="4322254668478976610" datatype="html" approved="yes">
         <source>Identifiant d&apos;app externe</source>
         <target state="final">ID de la app externa</target>
+      </trans-unit>
+      <trans-unit id="5923815347227644947" datatype="html">
+        <source>Toutes les recettes de MyHordes : assemblages, transformations et ouvertures d&apos;objets, avec leurs ingrédients et leurs résultats.</source>
+        <target state="translated">Todas las recetas de MyHordes: ensamblajes, transformaciones y aperturas de objetos, con sus ingredientes y resultados.</target>
       </trans-unit>
       <trans-unit id="5925476828699666766" datatype="html" approved="yes">
         <source>Identifiant externe pour les app</source>
@@ -6707,6 +6823,10 @@
         <source>Investissez vos PA par paires de PA pour ne rien perdre.</source>
         <target state="final">Invierte tus PA por parejas para no perder nada.</target>
       </trans-unit>
+      <trans-unit id="3088294892453886554" datatype="html">
+        <source>Quatre calculateurs pour MyHordes, utilisables sans compte : camping, chances de survie, débordement et gestion d&apos;état.</source>
+        <target state="translated">Cuatro calculadoras para MyHordes, utilizables sin cuenta: acampada, probabilidades de supervivencia, desbordamiento y gestión de estados.</target>
+      </trans-unit>
       <trans-unit id="7508106374158857656" datatype="html" approved="yes">
         <source>Merci à CrazyUnicorn, qui nous fait profiter de ses talents pour l&apos;ergonomie du site.</source>
         <target state="final">Gracias a CrazyUnicorn, que nos beneficia de su talento para la ergonomía del sitio.</target>
@@ -6846,6 +6966,10 @@
       <trans-unit id="3558056213699138106" datatype="html" approved="yes">
         <source>R4</source>
         <target state="final">R4</target>
+      </trans-unit>
+      <trans-unit id="3558790760197264651" datatype="html">
+        <source>Armes à piles chargées</source>
+        <target state="translated">Armas de pilas cargadas</target>
       </trans-unit>
       <trans-unit id="3564340647113423295" datatype="html" approved="yes">
         <source>&lt;p&gt;Sur la page de la banque, un compteur liste vos prises, chacune avec son compte à rebours de 15 minutes, et le nombre de prises restantes (5, ou 10 en chaos). Il prévient quand la prochaine prise déclencherait l&apos;anti-abus. Le bouton « + » ajoute un compteur à la main, par exemple pour une prise faite ailleurs ; une prise que le script n&apos;a pas su attribuer apparaît comme « Prise incertaine ».&lt;/p&gt; &lt;p&gt;Au puits, une ration supplémentaire prise ajoute sa ligne.&lt;/p&gt;</source>
@@ -7267,6 +7391,10 @@
         <source>Repousse les zombies pendant</source>
         <target state="final">Repele a los zombies durante</target>
       </trans-unit>
+      <trans-unit id="277933183635615185" datatype="html">
+        <source>Mettre à jour MyHordes Optimizer, Gest&apos;Hordes et Fata Morgana en un clic depuis le jeu, avec le script ou l&apos;extension.</source>
+        <target state="translated">Actualiza MyHordes Optimizer, Gest'Hordes y Fata Morgana con un clic desde el juego, con el script o la extensión.</target>
+      </trans-unit>
       <trans-unit id="2050475074867925102" datatype="html" approved="yes">
         <source>Ajouter une note</source>
         <target state="final">Añadir una nota</target>
@@ -7350,6 +7478,10 @@
       <trans-unit id="1829565820083732582" datatype="html" approved="yes">
         <source>Ville en chaos </source>
         <target state="final">Pueblo en caos </target>
+      </trans-unit>
+      <trans-unit id="9215989736398002155" datatype="html">
+        <source>Assembler</source>
+        <target state="translated">Cargar</target>
       </trans-unit>
       <trans-unit id="9216117865911519658" datatype="html">
         <source>Action</source>
@@ -7530,6 +7662,10 @@
       <trans-unit id="3985324212762051582" datatype="html">
         <source>Copier depuis le jour…</source>
         <target state="translated">Copiar del día…</target>
+      </trans-unit>
+      <trans-unit id="3987836256994581396" datatype="html">
+        <source>Installer MyHordes Optimizer dans votre navigateur, sous forme d&apos;extension (recommandé) ou de script.</source>
+        <target state="translated">Instala MyHordes Optimizer en tu navegador, como extensión (recomendado) o como script.</target>
       </trans-unit>
       <trans-unit id="3991402486708715978" datatype="html" approved="yes">
         <source>Autres expéditions</source>
@@ -7727,6 +7863,10 @@
         <source>Aligner a gauche</source>
         <target state="final">Alinear a la izquierda</target>
       </trans-unit>
+      <trans-unit id="800638913792548125" datatype="html">
+        <source>Recharger</source>
+        <target state="translated">Recargar</target>
+      </trans-unit>
       <trans-unit id="8007458421319879300" datatype="html" approved="yes">
         <source>Probabilité</source>
         <target state="final">Probabilidad</target>
@@ -7890,6 +8030,10 @@
       <trans-unit id="4944068895012096244" datatype="html">
         <source>Source de la défense</source>
         <target state="translated">Origen de la defensa</target>
+      </trans-unit>
+      <trans-unit id="4945274197734831010" datatype="html">
+        <source>368 Pictos : un jeu de casse-tête avec les pictos de MyHordes, jouable dans le navigateur.</source>
+        <target state="translated">368 Distinciones: un juego de rompecabezas con las distinciones de MyHordes, jugable en el navegador.</target>
       </trans-unit>
       <trans-unit id="4945794230367496950" datatype="html" approved="yes">
         <source>Avertissement en cas d&apos;inactivité</source>
@@ -8159,6 +8303,10 @@
         <source>Compétences et camping</source>
         <target state="final">Habilidades y acampada</target>
       </trans-unit>
+      <trans-unit id="3384614605120242754" datatype="html">
+        <source>Un démineur aux couleurs de MyHordes, jouable dans le navigateur.</source>
+        <target state="translated">Un buscaminas con los colores de MyHordes, jugable en el navegador.</target>
+      </trans-unit>
       <trans-unit id="3387197750091991711" datatype="html">
         <source>Quitter</source>
         <target state="translated">Salir</target>
@@ -8407,9 +8555,9 @@
         <source>Aucun niveau à atteindre</source>
         <target state="translated">Ningún nivel por alcanzar</target>
       </trans-unit>
-      <trans-unit id="5963154118817481493" datatype="html" approved="yes">
-        <source>&lt;p&gt;En bas du menu :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Langue&lt;/strong&gt; : English, Français, Español, Deutsch. La page se recharge ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Thème&lt;/strong&gt; : Par défaut, Rose, Brun. En saison, le thème Noël (du 1er au 25 décembre) ou Halloween (du 15 octobre au 1er novembre) s&apos;ajoute, et « Par défaut » l&apos;utilise ; Noël est toujours clair, Halloween toujours sombre ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mode&lt;/strong&gt; : clair, sombre, ou selon le système.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Ces choix sont mémorisés dans votre navigateur. Le pied du menu mène aussi au Discord, à Crowdin (pour traduire le site) et aux remerciements.&lt;/p&gt;</source>
-        <target state="final">&lt;p&gt;En la parte inferior del menú:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Idioma&lt;/strong&gt;: English, Français, Español, Deutsch. La página se recarga;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Tema&lt;/strong&gt;: Por defecto, Rosa, Marrón. En temporada, se añade el tema Navidad (del 1 al 25 de diciembre) o Halloween (del 15 de octubre al 1 de noviembre), y «Por defecto» lo utiliza; Navidad es siempre claro, Halloween siempre oscuro;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Modo&lt;/strong&gt;: claro, oscuro o según el sistema.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Estas opciones se memorizan en tu navegador. El pie del menú también lleva al Discord, a Crowdin (para traducir el sitio) y a los agradecimientos.&lt;/p&gt;</target>
+      <trans-unit id="2893241893572438478" datatype="html" approved="yes">
+        <source>&lt;p&gt;En bas du menu :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Langue&lt;/strong&gt; : English, Français, Español, Deutsch. La page se recharge ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Thème&lt;/strong&gt; : Par défaut, Rose, Brun. En saison, le thème Noël (du 1er au 25 décembre) ou Halloween (du 15 octobre au 1er novembre) s&apos;ajoute, et « Par défaut » l&apos;utilise ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Mode&lt;/strong&gt; : clair, sombre, ou selon le système.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Ces choix sont mémorisés dans votre navigateur. Le pied du menu mène aussi au Discord, à Crowdin (pour traduire le site) et aux remerciements.&lt;/p&gt;</source>
+        <target state="final">&lt;p&gt;En la parte inferior del menú:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Idioma&lt;/strong&gt;: English, Français, Español, Deutsch. La página se recarga;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Tema&lt;/strong&gt;: Por defecto, Rosa, Marrón. En temporada, se añade el tema Navidad (del 1 al 25 de diciembre) o Halloween (del 15 de octubre al 1 de noviembre), y «Por defecto» lo utiliza;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Modo&lt;/strong&gt;: claro, oscuro o según el sistema.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Estas opciones se memorizan en tu navegador. El pie del menú también lleva al Discord, a Crowdin (para traducir el sitio) y a los agradecimientos.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="4973431553928297885" datatype="html" approved="yes">
         <source>Résultats de la recherche</source>
