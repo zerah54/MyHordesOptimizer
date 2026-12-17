@@ -74,3 +74,16 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT }}
           script: ./updateDev.sh
+
+      # Le site est prérendu avec les données de l'API : il ne se construit qu'une fois l'API redémarrée.
+      - name: Wait for API
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -sf -o /dev/null --max-time 10 https://api.myhordesoptimizer.fr/dev/health; then
+              echo "API prête"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::L'API ne répond pas sur /health 5 minutes après le redémarrage"
+          exit 1
