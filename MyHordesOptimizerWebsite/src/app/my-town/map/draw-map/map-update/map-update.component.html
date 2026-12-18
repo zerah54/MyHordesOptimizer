@@ -28,10 +28,11 @@
                 </mho-map-update-ruin>
             </mat-tab>
         }
-        @if (cell.citizens && cell.citizens.length > 0) {
+        @if (data.positions_editable || (cell.citizens && cell.citizens.length > 0)) {
             <mat-tab label="Citoyens" i18n-label>
                 <mho-map-update-citizens [citizens]="cell.citizens | citizensFromShort:data.all_citizens"
-                                         (citizensChange)="cell.citizens = $event" [allCitizens]="data.all_citizens">
+                                         (citizensChange)="cell.citizens = $event" [allCitizens]="data.all_citizens"
+                                         [editable]="data.positions_editable ?? false">
                 </mho-map-update-citizens>
             </mat-tab>
         }

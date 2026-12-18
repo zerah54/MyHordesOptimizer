@@ -86,7 +86,10 @@ export interface SaveCellDTO {
     nbZombieKilled: number;
     isRuinCamped: boolean;
     items: ItemCountShortDTO[];
+    /** Citoyens placés sur la case. */
     citizens: number[];
+    /** Citoyens retirés de la case : position inconnue s'ils y sont encore. */
+    removedCitizens: number[];
     note: string;
     nbRuinDig: number;
     isRuinDryed: boolean;

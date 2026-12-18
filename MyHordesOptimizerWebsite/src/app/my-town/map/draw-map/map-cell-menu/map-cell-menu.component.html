@@ -17,6 +17,16 @@
                 <ng-container i18n>Retirer la zone d'âme</ng-container>
             </button>
         }
+        @if (req.can_place_me) {
+            <button mat-menu-item type="button" data-action="place-me" (click)="myPositionSet.emit()">
+                <ng-container i18n>M'afficher ici</ng-container>
+            </button>
+        }
+        @if (req.can_remove_me) {
+            <button mat-menu-item type="button" data-action="remove-me" (click)="myPositionCleared.emit()">
+                <ng-container i18n>Retirer ma position</ng-container>
+            </button>
+        }
         @if (req.can_cut) {
             <button mat-menu-item type="button" data-action="cut-route" (click)="routeCut.emit()">
                 <ng-container i18n>Couper le tracé</ng-container>

@@ -33,6 +33,8 @@ export class MapUpdateCitizensComponent {
     public allCitizens: InputSignal<Citizen[]> = input.required();
 
     public citizens: InputSignal<Citizen[]> = input.required();
+    /** Ville en chaos / dévastée : on peut retirer un citoyen de la case. */
+    public editable: InputSignal<boolean> = input<boolean>(false);
     public citizensChange: OutputEmitterRef<Citizen[]> = output();
 
     protected heroics: HeroicActionEnum[] = HeroicActionEnum.getAllValues();
@@ -44,6 +46,11 @@ export class MapUpdateCitizensComponent {
         const new_citizens: Citizen[] = [...this.citizens(), citizen];
         new_citizens.sort((citizen_a: Citizen, citizen_b: Citizen) => citizen_a.name.toLocaleLowerCase().localeCompare(citizen_b.name.toLocaleLowerCase()));
         this.citizensChange.emit(new_citizens);
+    }
+
+    /** Retire le citoyen de la case. */
+    protected removeCitizen(citizen: Citizen): void {
+        this.citizensChange.emit(this.citizens().filter((present: Citizen): boolean => present.id !== citizen.id));
     }
 
 }

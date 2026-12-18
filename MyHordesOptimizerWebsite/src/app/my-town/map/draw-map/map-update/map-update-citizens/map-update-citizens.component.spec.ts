@@ -74,4 +74,26 @@ describe('MapUpdateCitizensComponent', (): void => {
         expect(emitted.length).toBe(1);
         expect(emitted[0].map((citizen: Citizen) => citizen.name)).toEqual(['Alice', 'Bob']);
     });
+
+    it('offers no remove button when positions are not editable', (): void => {
+        fixture.componentRef.setInput('citizens', [newCitizen(1, 'Alice')]);
+        fixture.componentRef.setInput('allCitizens', [newCitizen(1, 'Alice')]);
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('button.remove-citizen')).toBeNull();
+    });
+
+    it('the remove button of a row emits citizensChange without that citizen', (): void => {
+        fixture.componentRef.setInput('editable', true);
+        fixture.componentRef.setInput('citizens', [newCitizen(1, 'Alice'), newCitizen(2, 'Bob')]);
+        fixture.componentRef.setInput('allCitizens', [newCitizen(1, 'Alice'), newCitizen(2, 'Bob')]);
+        fixture.detectChanges();
+        const emitted: Citizen[][] = [];
+        fixture.componentInstance.citizensChange.subscribe((value: Citizen[]) => emitted.push(value));
+
+        fixture.nativeElement.querySelectorAll('tbody tr')[0].querySelector('button.remove-citizen').dispatchEvent(new MouseEvent('click'));
+
+        expect(emitted.length).toBe(1);
+        expect(emitted[0].map((citizen: Citizen) => citizen.id)).toEqual([2]);
+    });
 });

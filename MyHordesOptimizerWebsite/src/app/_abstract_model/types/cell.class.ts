@@ -178,7 +178,9 @@ export class Cell extends CommonModel<CellDTO> {
         return scoutLevelFromVisits(this.scout_visits) === this.scout_zone_level;
     }
 
-    public toSaveCellDTO(): SaveCellDTO {
+    /** DTO d'enregistrement ; les citoyens sont envoyés en différentiel par rapport aux présents initiaux. */
+    public toSaveCellDTO(initial_citizen_ids: ReadonlySet<number> = new Set<number>()): SaveCellDTO {
+        const present_ids: number[] = this.citizens.map((citizen: Citizen): number => citizen.id);
         return {
             x: this.x,
             y: this.y,
@@ -193,7 +195,8 @@ export class Cell extends CommonModel<CellDTO> {
             isRuinCamped: this.is_ruin_camped,
             items: modelToDtoArray(this.items),
             note: this.note,
-            citizens: this.citizens.map((citizen: Citizen) => citizen.id),
+            citizens: present_ids.filter((id: number): boolean => !initial_citizen_ids.has(id)),
+            removedCitizens: [...initial_citizen_ids].filter((id: number): boolean => !present_ids.includes(id)),
             nbRuinDig: this.nb_ruin_dig || 0,
             isRuinDryed: this.is_ruin_dryed,
             nbRuinSuccess: this.nb_ruin_success,

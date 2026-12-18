@@ -48,7 +48,7 @@ import { TownContextService } from '../../_core/services/town-context.service';
 import { setTown, setUser } from '../../_core/utilities/localstorage.util';
 import { ConfirmDialogComponent } from '../../_shared/confirm-dialog/confirm-dialog.component';
 import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
-import { DrawMapComponent, MapCellPick } from './draw-map/draw-map.component';
+import { DrawMapComponent, MapCellPick, MyPositionChange } from './draw-map/draw-map.component';
 import { DumpUpgrades, NO_DUMP } from './draw-map/map-cell/pipes/trash-value.pipe';
 import { Distance, MapComponent, MapOptions } from './map.component';
 import { DEFAULT_CORNERS } from './map-corners';
@@ -81,6 +81,7 @@ class DrawMapStubComponent {
     public readonly soulZones: InputSignal<SoulZones | null> = input<SoulZones | null>(null);
     public readonly soulZoneAdded: OutputEmitterRef<MapRoutePoint> = output();
     public readonly soulZoneRemoved: OutputEmitterRef<MapRoutePoint> = output();
+    public readonly myPositionChanged: OutputEmitterRef<MyPositionChange> = output();
     public readonly spottedItems: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(new Set<number>());
     public readonly spottedCells: InputSignal<ReadonlySet<number>> = input<ReadonlySet<number>>(new Set<number>());
     public readonly dump: InputSignal<DumpUpgrades | undefined> = input();
@@ -269,6 +270,51 @@ describe('MapComponent', (): void => {
 
             expect(remove).toHaveBeenCalledWith(4, 5);
             expect(townService.getMap).toHaveBeenCalledTimes(1);
+        });
+
+        it('sets my position then reloads the map', (): void => {
+            const set: Mock = vi.spyOn(townService, 'setMyPosition').mockReturnValue(of(undefined)) as unknown as Mock;
+
+            drawMapStub().myPositionChanged.emit({ x: 4, y: 5, present: true });
+
+            expect(set).toHaveBeenCalledWith(4, 5, true);
+            expect(townService.getMap).toHaveBeenCalledTimes(1);
+        });
+
+        it('clears my position then reloads the map', (): void => {
+            const set: Mock = vi.spyOn(townService, 'setMyPosition').mockReturnValue(of(undefined)) as unknown as Mock;
+
+            drawMapStub().myPositionChanged.emit({ x: 4, y: 5, present: false });
+
+            expect(set).toHaveBeenCalledWith(4, 5, false);
+            expect(townService.getMap).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not reload when my position cannot be saved', (): void => {
+            vi.spyOn(townService, 'setMyPosition').mockReturnValue(throwError((): Error => new Error('boom')));
+            const error_snackbar: Mock = vi.spyOn(TestBed.inject(SnackbarService), 'errorSnackbar').mockImplementation((): void => undefined) as unknown as Mock;
+
+            drawMapStub().myPositionChanged.emit({ x: 4, y: 5, present: true });
+
+            expect(townService.getMap).not.toHaveBeenCalled();
+            expect(error_snackbar).toHaveBeenCalledTimes(1);
+        });
+
+        it('reloads the map after a cell update in a chaos town, the citizens may have moved', (): void => {
+            (townService.getMap as Mock).mockReturnValue(of(Object.assign(newTown(), { is_chaos: true })));
+            fixture = TestBed.createComponent(MapComponent);
+            fixture.detectChanges();
+            (townService.getMap as Mock).mockClear();
+
+            drawMapStub().cellUpdated.emit(new Cell());
+
+            expect(townService.getMap).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not reload the map after a cell update in a normal town', (): void => {
+            drawMapStub().cellUpdated.emit(new Cell());
+
+            expect(townService.getMap).not.toHaveBeenCalled();
         });
 
         it('does not reload when the call fails', (): void => {

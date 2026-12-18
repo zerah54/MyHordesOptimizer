@@ -18,6 +18,12 @@
                 @for (citizen of citizens(); track citizen.id) {
                     <tr>
                         <th class="name">
+                            @if (editable()) {
+                                <button mat-icon-button type="button" class="remove-citizen" i18n-title title="Retirer de la case"
+                                        (click)="removeCitizen(citizen)">
+                                    <mat-icon>close</mat-icon>
+                                </button>
+                            }
                             <mho-citizen-info [citizen]="citizen" [displayPseudoMode]="'simple'" displayJob
                                               displayShunStatus></mho-citizen-info>
                         </th>

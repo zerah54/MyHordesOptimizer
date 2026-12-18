@@ -445,13 +445,30 @@ export class TownService extends GlobalService {
         });
     }
 
-    public saveCell(cell: Cell): Observable<Cell> {
+    /** Enregistre la case ; `initial_citizen_ids` : présents à l'ouverture, pour n'envoyer que les ajouts et retraits. */
+    public saveCell(cell: Cell, initial_citizen_ids: ReadonlySet<number>): Observable<Cell> {
         return new Observable((sub: Subscriber<Cell>) => {
-            super.post<CellDTO>(this.API_URL + `/Map/cell?townid=${getTown()?.town_id}&userId=${getUserId()}`, JSON.stringify(cell.toSaveCellDTO()))
+            super.post<CellDTO>(this.API_URL + `/Map/cell?townid=${getTown()?.town_id}&userId=${getUserId()}`, JSON.stringify(cell.toSaveCellDTO(initial_citizen_ids)))
                 .subscribe({
                     next: (response: CellDTO) => {
                         this.snackbar.successSnackbar($localize`La cellule a bien été modifiée`);
                         sub.next(new Cell(response));
+                    },
+                    error: (error: HttpErrorResponse) => {
+                        sub.error(error);
+                    }
+                });
+        });
+    }
+
+    /** Présence de l'utilisateur sur la case (ville en chaos / dévastée) ; `present: false` : il l'a quittée. */
+    public setMyPosition(x: number, y: number, present: boolean): Observable<void> {
+        return new Observable((sub: Subscriber<void>) => {
+            super.post<void>(this.API_URL + `/Map/MyPosition?townId=${getTown()?.town_id}`, JSON.stringify({ x, y, present }))
+                .subscribe({
+                    next: (): void => {
+                        sub.next();
+                        sub.complete();
                     },
                     error: (error: HttpErrorResponse) => {
                         sub.error(error);

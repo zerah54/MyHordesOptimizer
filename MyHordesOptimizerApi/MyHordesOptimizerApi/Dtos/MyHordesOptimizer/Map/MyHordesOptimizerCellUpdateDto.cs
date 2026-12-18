@@ -33,6 +33,10 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Map
         [JsonProperty("citizens")]
         public List<int> Citizens { get; set; } = null!;
 
+        /// <summary>Citoyens retirés de la case : position inconnue s'ils y sont encore.</summary>
+        [JsonProperty("removedCitizens")]
+        public List<int>? RemovedCitizens { get; set; }
+
         [JsonProperty("note")]
         public string? Note { get; set; }
         [JsonProperty("x")]

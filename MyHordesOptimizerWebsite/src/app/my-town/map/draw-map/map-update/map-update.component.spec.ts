@@ -46,6 +46,7 @@ class MapUpdateRuinStubComponent {
 class MapUpdateCitizensStubComponent {
     public readonly citizens: InputSignal<Citizen[]> = input.required();
     public readonly allCitizens: InputSignal<Citizen[]> = input.required();
+    public readonly editable: InputSignal<boolean> = input<boolean>(false);
     public readonly citizensChange: OutputEmitterRef<Citizen[]> = output();
 }
 
@@ -187,6 +188,57 @@ describe('MapUpdateComponent', (): void => {
         expect(labels).not.toContain('Citoyens');
     });
 
+    it('shows the Citoyens tab on an empty cell when positions are editable (chaos / devastated town)', (): void => {
+        create({ cell: newCell({ citizens: [] }), all_citizens: [], all_ruins: [], positions_editable: true });
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain('Citoyens');
+    });
+
+    it('saveCell() passes the ids of the citizens present when the dialog opened', (): void => {
+        const alice: Citizen = newCitizen(1, 'Alice');
+        create({ cell: newCell({ citizens: [alice] }), all_citizens: [alice], all_ruins: [], positions_editable: true });
+        vi.spyOn(townService, 'saveCell').mockReturnValue(of(newCell()));
+        fixture.detectChanges();
+        selectTabByLabel('Citoyens');
+        const citizensStub: MapUpdateCitizensStubComponent = fixture.debugElement.query((de: DebugElement) => de.componentInstance instanceof MapUpdateCitizensStubComponent).componentInstance;
+        citizensStub.citizensChange.emit([]);
+        fixture.detectChanges();
+
+        fixture.nativeElement.querySelector('button[mat-raised-button]').dispatchEvent(new MouseEvent('click'));
+
+        expect(townService.saveCell).toHaveBeenCalledWith(expect.anything(), new Set<number>([1]));
+    });
+
+    it('a second save in the same dialog diffs against the first save, not the opening', (): void => {
+        const alice: Citizen = newCitizen(1, 'Alice');
+        create({ cell: newCell({ citizens: [alice] }), all_citizens: [alice], all_ruins: [], positions_editable: true });
+        const save: Mock = vi.spyOn(townService, 'saveCell').mockReturnValue(of(newCell())) as unknown as Mock;
+        fixture.detectChanges();
+        selectTabByLabel('Citoyens');
+        const citizensStub: MapUpdateCitizensStubComponent = fixture.debugElement.query((de: DebugElement) => de.componentInstance instanceof MapUpdateCitizensStubComponent).componentInstance;
+        const saveButton: HTMLElement = fixture.nativeElement.querySelector('button[mat-raised-button]');
+
+        citizensStub.citizensChange.emit([]);
+        fixture.detectChanges();
+        saveButton.dispatchEvent(new MouseEvent('click'));
+        citizensStub.citizensChange.emit([alice]);
+        fixture.detectChanges();
+        saveButton.dispatchEvent(new MouseEvent('click'));
+
+        expect(save.mock.calls[1][1]).toEqual(new Set<number>());
+    });
+
+    it('passes positions_editable to the Citoyens tab', (): void => {
+        const alice: Citizen = newCitizen(1, 'Alice');
+        create({ cell: newCell({ citizens: [alice] }), all_citizens: [alice], all_ruins: [], positions_editable: true });
+        fixture.detectChanges();
+        selectTabByLabel('Citoyens');
+
+        const citizensStub: MapUpdateCitizensStubComponent = fixture.debugElement.query((de: DebugElement) => de.componentInstance instanceof MapUpdateCitizensStubComponent).componentInstance;
+        expect(citizensStub.editable()).toBe(true);
+    });
+
     it('getDigs() is filtered to this cell\'s coordinates and fed to the Fouilles tab via digs()', (): void => {
         const cell: Cell = newCell({ displayed_x: 3, displayed_y: 4 });
         create({ cell, all_citizens: [], all_ruins: [] });
@@ -248,7 +300,7 @@ describe('MapUpdateComponent', (): void => {
         fixture.nativeElement.querySelector('button[mat-raised-button]').dispatchEvent(new MouseEvent('click'));
         fixture.detectChanges();
 
-        expect(townService.saveCell).toHaveBeenCalledWith(expect.objectContaining({ displayed_x: 1, displayed_y: 2 }));
+        expect(townService.saveCell).toHaveBeenCalledWith(expect.objectContaining({ displayed_x: 1, displayed_y: 2 }), expect.anything());
         expect(digsService.updateDig).toHaveBeenCalledWith([expect.objectContaining({ digger_id: 5 })]);
     });
 

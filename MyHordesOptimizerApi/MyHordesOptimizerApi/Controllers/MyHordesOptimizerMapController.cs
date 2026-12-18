@@ -68,6 +68,24 @@ namespace MyHordesOptimizerApi.Controllers
             return _mapService.UpdateCampImprovement(townId.Value, request);
         }
 
+        /// <summary>Présence de l'utilisateur du jeton sur la case (x, y) ; villes en chaos ou dévastées seulement.</summary>
+        [HttpPost]
+        [Route("MyPosition")]
+        [Authorize]
+        public ActionResult SetMyPosition([FromQuery] int? townId, [FromBody] CitizenPositionDto position)
+        {
+            if (!townId.HasValue)
+            {
+                return BadRequest($"{nameof(townId)} cannot be empty");
+            }
+            if (position == null)
+            {
+                return BadRequest($"{nameof(position)} cannot be empty");
+            }
+            _mapService.SetMyPosition(townId.Value, position);
+            return Ok();
+        }
+
         /// <summary>Ajoute une zone d'âmes marquée en (x, y), coordonnées absolues ; sans effet si elle existe déjà.</summary>
         [HttpPost]
         [Route("SoulZone")]

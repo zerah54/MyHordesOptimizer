@@ -65,5 +65,6 @@
     </div>
 
     <mho-map-cell-menu [request]="menu_request()" (soulZoneAdded)="onMenuSoulZoneAdded()" (soulZoneRemoved)="soulZoneRemoved.emit($event)"
-                       (routeCut)="onMenuRouteCut()" (closed)="onMenuClosed()"></mho-map-cell-menu>
+                       (routeCut)="onMenuRouteCut()" (closed)="onMenuClosed()"
+                       (myPositionSet)="onMenuMyPositionSet()" (myPositionCleared)="onMenuMyPositionCleared()"></mho-map-cell-menu>
 }

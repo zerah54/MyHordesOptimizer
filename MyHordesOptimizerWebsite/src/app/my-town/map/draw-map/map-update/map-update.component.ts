@@ -45,6 +45,8 @@ export class MapUpdateComponent implements OnInit {
     protected readonly digs: WritableSignal<Dig[] | undefined> = signal(undefined);
     /** Fouilles telles qu'enregistrées : celles retirées dans l'onglet sont supprimées à l'enregistrement. */
     private saved_digs: Dig[] = [];
+    /** Citoyens présents à l'ouverture : l'enregistrement n'envoie que les ajouts et retraits. */
+    private initial_citizen_ids: ReadonlySet<number> = new Set<number>(this.data.cell.citizens.map((citizen: Citizen): number => citizen.id));
 
     /** Miroir signal de `data.cell` : `data.cell` (objet injecté, pas un signal) est réassigné de
      * façon asynchrone dans saveCell() — sans ce miroir, les boutons [mat-dialog-close] resteraient
@@ -76,11 +78,12 @@ export class MapUpdateComponent implements OnInit {
 
     protected saveCell(): void {
         this.town_service
-            .saveCell(this.cell)
+            .saveCell(this.cell, this.initial_citizen_ids)
             .pipe(takeUntilDestroyed(this.destroy_ref))
             .subscribe({
                 next: (): void => {
                     this.data.cell = new Cell({ ...this.cell.modelToDto() });
+                    this.initial_citizen_ids = new Set<number>(this.data.cell.citizens.map((citizen: Citizen): number => citizen.id));
                     this.dialog_close_cell.set(this.data.cell);
                 }
             });
@@ -108,4 +111,6 @@ export interface MapUpdateData {
     ruin?: Ruin;
     all_citizens: Citizen[];
     all_ruins: Ruin[];
+    /** Ville en chaos ou dévastée : les présents de la case se saisissent à la main. */
+    positions_editable?: boolean;
 }

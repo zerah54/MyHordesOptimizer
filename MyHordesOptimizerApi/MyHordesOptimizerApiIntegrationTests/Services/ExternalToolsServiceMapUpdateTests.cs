@@ -213,10 +213,79 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         /// <summary>
+        /// Case relevée par l'addon : la liste des présents lue en jeu fait foi. Un citoyen positionné sur la case
+        /// sans y figurer passe en position inconnue ; un citoyen positionné ailleurs n'est pas touché.
+        /// </summary>
+        [Fact]
+        public async Task UpdateExternalsTools_CaseReleveeParLAddon_PresentsFontFoi()
+        {
+            var random = new Random();
+            int listed = random.Next(1, int.MaxValue), absent = random.Next(1, int.MaxValue), elsewhere = random.Next(1, int.MaxValue);
+            var addonCell = new UpdateCellInfoDto { X = 1, Y = 0, Zombies = 0, CitizenId = new List<int> { listed } };
+
+            var (_, _, townId) = await RunMapUpdate(new MyHordesZone { X = TownX + 1, Y = TownY }, "cell", addonCell, (context, town, lastUpdate) =>
+            {
+                context.Towns.Single(t => t.IdTown == town).IsChaos = true;
+                foreach (var id in new[] { listed, absent, elsewhere })
+                {
+                    context.Users.Add(new User { IdUser = id, Name = "test-presence-" + id });
+                }
+                context.SaveChanges();
+                context.TownCitizens.Add(new TownCitizen { IdTown = town, IdUser = listed, IdLastUpdateInfo = lastUpdate, Dead = false });
+                context.TownCitizens.Add(new TownCitizen { IdTown = town, IdUser = absent, IdLastUpdateInfo = lastUpdate, Dead = false, PositionX = TownX + 1, PositionY = TownY });
+                context.TownCitizens.Add(new TownCitizen { IdTown = town, IdUser = elsewhere, IdLastUpdateInfo = lastUpdate, Dead = false, PositionX = TownX + 5, PositionY = TownY });
+                context.SaveChanges();
+            });
+
+            var citizens = NewContext().TownCitizens.AsNoTracking().Where(c => c.IdTown == townId).ToDictionary(c => c.IdUser);
+            citizens[listed].PositionX.Should().Be(TownX + 1);
+            citizens[listed].PositionY.Should().Be(TownY);
+            citizens[absent].PositionX.Should().BeNull();
+            citizens[absent].PositionY.Should().BeNull();
+            citizens[elsewhere].PositionX.Should().Be(TownX + 5);
+        }
+
+        /// <summary>Hors chaos, MyHordes fournit les positions : la liste de l'addon ne retire personne.</summary>
+        [Fact]
+        public async Task UpdateExternalsTools_CaseReleveeParLAddon_VilleNormale_PersonneRetire()
+        {
+            var absent = new Random().Next(1, int.MaxValue);
+            var addonCell = new UpdateCellInfoDto { X = 1, Y = 0, Zombies = 0, CitizenId = new List<int> { int.MaxValue } };
+
+            var (_, _, townId) = await RunMapUpdate(new MyHordesZone { X = TownX + 1, Y = TownY }, "cell", addonCell, (context, town, lastUpdate) =>
+            {
+                context.Users.Add(new User { IdUser = absent, Name = "test-presence-" + absent });
+                context.SaveChanges();
+                context.TownCitizens.Add(new TownCitizen { IdTown = town, IdUser = absent, IdLastUpdateInfo = lastUpdate, Dead = false, PositionX = TownX + 1, PositionY = TownY });
+                context.SaveChanges();
+            });
+
+            NewContext().TownCitizens.AsNoTracking().Single(c => c.IdTown == townId && c.IdUser == absent).PositionX.Should().Be(TownX + 1);
+        }
+
+        /// <summary>Marqueurs de métier seuls (éclaireur) : la case arrive sans liste de citoyens, la mise à jour aboutit.</summary>
+        [Fact]
+        public async Task UpdateExternalsTools_CaseSansListeDeCitoyens_NePlantePas()
+        {
+            var addonCell = new UpdateCellInfoDto { X = 1, Y = 0, CitizenId = null };
+            var (cell, oldLastUpdateId) = await RunMapUpdate(new MyHordesZone { X = TownX + 1, Y = TownY }, "cell", addonCell);
+            cell.IdLastUpdateInfo.Should().NotBe(oldLastUpdateId);
+        }
+
+        private MhoContext NewContext() => _factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
+
+        /// <summary>
         /// Synchronise une ville dont la case de <paramref name="zone"/> existe déjà avec une ancienne
         /// date de mise à jour, puis relit cette case.
         /// </summary>
         private async Task<(MapCell Cell, int OldLastUpdateId)> RunMapUpdate(MyHordesZone zone, string mhoMode, UpdateCellInfoDto? addonCell)
+        {
+            var (cell, oldLastUpdateId, _) = await RunMapUpdate(zone, mhoMode, addonCell, null);
+            return (cell, oldLastUpdateId);
+        }
+
+        /// <summary>Comme ci-dessus ; <paramref name="seed"/> complète la ville avant la synchro, la ville est renvoyée.</summary>
+        private async Task<(MapCell Cell, int OldLastUpdateId, int TownId)> RunMapUpdate(MyHordesZone zone, string mhoMode, UpdateCellInfoDto? addonCell, Action<MhoContext, int, int>? seed)
         {
             var fakeRepo = new SingleResponseMyHordesApiRepository();
             using var factory = _factory.WithWebHostBuilder(builder =>
@@ -237,6 +306,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             context.SaveChanges();
             context.MapCells.Add(new MapCell { IdTown = townId, X = zone.X!.Value, Y = zone.Y!.Value, DangerLevel = 0, IdLastUpdateInfo = oldLastUpdate.IdLastUpdateInfo });
             context.SaveChanges();
+            seed?.Invoke(context, townId, oldLastUpdate.IdLastUpdateInfo);
 
             fakeRepo.Response = new MyHordesUserDetailsDto
             {
@@ -272,7 +342,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
             response.MapResponseDto.MhoApiStatus.Should().Be(ExternalToolsUpdateResponseType.Ok.GetDescription());
             var cell = context.MapCells.AsNoTracking().Single(mapCell => mapCell.IdTown == townId && mapCell.X == zone.X && mapCell.Y == zone.Y);
-            return (cell, oldLastUpdate.IdLastUpdateInfo);
+            return (cell, oldLastUpdate.IdLastUpdateInfo, townId);
         }
 
         private sealed class SingleResponseMyHordesApiRepository : IMyHordesApiRepository

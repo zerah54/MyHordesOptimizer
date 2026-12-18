@@ -706,7 +706,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                 RecordDigBounds(observedDigBounds, realX, realY, jobBounds.Value);
                             }
 
-                            if (updateCellDto.CitizenId!.Any())
+                            if (updateCellDto.CitizenId?.Any() == true)
                             {
                                 var citizenModels = dbContext.TownCitizens.Where(citizen => citizen.IdTown == townId
                                                                                  && updateCellDto.CitizenId!.Contains(citizen.IdUser))
@@ -715,6 +715,19 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                 {
                                     citizen.PositionX = realX;
                                     citizen.PositionY = realY;
+                                    citizen.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
+                                }
+                                // En chaos, la liste lue en jeu fait foi pour la case : qui y était sans y figurer n'y est plus.
+                                // Hors chaos, MyHordes fournit les positions.
+                                var positionsEntered = dbContext.Towns.Any(town => town.IdTown == townId && (town.IsChaos || town.IsDevasted));
+                                var leftCitizens = !positionsEntered ? new List<TownCitizen>() : dbContext.TownCitizens.Where(citizen => citizen.IdTown == townId
+                                                                                 && citizen.PositionX == realX && citizen.PositionY == realY
+                                                                                 && !updateCellDto.CitizenId!.Contains(citizen.IdUser))
+                                                                         .ToList();
+                                foreach (var citizen in leftCitizens)
+                                {
+                                    citizen.PositionX = null;
+                                    citizen.PositionY = null;
                                     citizen.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
                                 }
                                 dbContext.SaveChanges();

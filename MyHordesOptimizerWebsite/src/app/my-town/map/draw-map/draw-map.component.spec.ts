@@ -20,7 +20,7 @@ import { MapOptions } from '../map.component';
 import { CORNERS_VERSION, sanitizeCorners } from '../map-corners';
 import { provideMapOrdersTesting } from '../map-orders/map-orders.testing';
 import { DEFAULT_ROUTES_DISPLAY } from '../map-routes/map-routes-display';
-import { DrawMapComponent, MapCellPick } from './draw-map.component';
+import { DrawMapComponent, MapCellPick, MyPositionChange } from './draw-map.component';
 import { MapCellComponent } from './map-cell/map-cell.component';
 import { MapCellDetailsComponent } from './map-cell-details/map-cell-details.component';
 import { MapRoutesLayerComponent } from './map-routes-layer/map-routes-layer.component';
@@ -427,6 +427,80 @@ describe('DrawMapComponent', (): void => {
         fixture.detectChanges();
 
         expect(fixture.debugElement.query(By.directive(MapCellDetailsComponent))).toBeNull();
+    });
+
+    describe('my position (chaos / devastated town)', (): void => {
+        const me: Citizen = Object.assign(new Citizen(), { id: 42, name: 'Me', is_dead: false });
+        let changes: MyPositionChange[];
+
+        /** Ville de deux cases, l'utilisateur sur la seconde. */
+        function setUp(town: Partial<Town>, citizens: Citizen[] = [me]): void {
+            setUser(Object.assign(new Me(), { id: 42 }));
+            changes = [];
+            fixture.componentInstance.myPositionChanged.subscribe((change: MyPositionChange): void => { changes.push(change); });
+            fixture.componentRef.setInput('allCitizens', citizens);
+            fixture.componentRef.setInput('map', newTown({ town_x: 0, map_width: 2, cells: [newCell(0, 0), newCell(1, 0, { citizens: [me] })], ...town }));
+            fixture.detectChanges();
+        }
+
+        afterEach((): void => {
+            document.querySelectorAll('.cdk-overlay-container').forEach((overlay: Element): void => { overlay.innerHTML = ''; });
+        });
+
+        async function openMenuOn(index: number): Promise<void> {
+            fixture.nativeElement.querySelectorAll('.map-row:not(.axis-row) mho-map-cell .map-cell')[index]
+                .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+            fixture.detectChanges();
+            await fixture.whenStable();
+        }
+
+        function entry(action: string): HTMLElement | null {
+            return document.querySelector<HTMLElement>(`.mat-mdc-menu-panel [data-action="${action}"]`);
+        }
+
+        it('offers to place me on another cell, and emits that cell', async (): Promise<void> => {
+            setUp({ is_chaos: true });
+            await openMenuOn(0);
+
+            expect(entry('remove-me')).toBeNull();
+            entry('place-me')!.click();
+
+            expect(changes).toEqual([{ x: 0, y: 0, present: true }]);
+        });
+
+        it('offers to remove my position on my cell, and emits that cell as left', async (): Promise<void> => {
+            setUp({ is_devasted: true });
+            await openMenuOn(1);
+
+            expect(entry('place-me')).toBeNull();
+            entry('remove-me')!.click();
+
+            expect(changes).toEqual([{ x: 1, y: 0, present: false }]);
+        });
+
+        it('offers nothing about my position in a normal town', async (): Promise<void> => {
+            setUp({});
+            await openMenuOn(0);
+
+            expect(entry('place-me')).toBeNull();
+            expect(entry('remove-me')).toBeNull();
+        });
+
+        it('offers nothing about my position to someone who is not a citizen of the town', async (): Promise<void> => {
+            setUp({ is_chaos: true }, []);
+            await openMenuOn(0);
+
+            expect(entry('place-me')).toBeNull();
+        });
+
+        it('opens the cell update with editable positions in a chaos town', (): void => {
+            setUp({ is_chaos: true });
+            const open: ReturnType<typeof vi.spyOn> = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue(<never>{ afterClosed: (): unknown => of(undefined) });
+            clickFirstCell();
+            (fixture.componentInstance as unknown as { openCellUpdate(): void }).openCellUpdate();
+
+            expect(open.mock.calls[0][1]).toEqual(expect.objectContaining({ data: expect.objectContaining({ positions_editable: true }) }));
+        });
     });
 
     describe('cutting the route being drawn', (): void => {

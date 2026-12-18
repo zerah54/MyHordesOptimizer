@@ -129,7 +129,7 @@
                           [spottedItems]="map_spotted_items()" [spottedCells]="map_spotted_cells()" [dump]="dump()"
                           (cellPicked)="onCellPicked($event)" (cellHovered)="onCellHovered($event)" (cellCut)="route_editor.cutAt($event)"
                           (cellUpdated)="onCellUpdated($event)" (soulZoneAdded)="onSoulZoneAdded($event)"
-                          (soulZoneRemoved)="onSoulZoneRemoved($event)"></mho-draw-map>
+                          (soulZoneRemoved)="onSoulZoneRemoved($event)" (myPositionChanged)="onMyPositionChanged($event)"></mho-draw-map>
         </mat-sidenav-content>
         <mat-sidenav #sidenav class="map-settings" [position]="'end'" [mode]="is_gt_xs() ? 'side' : 'over'"
                      [style.width.px]="options().side_panel_width" (openedChange)="onSidePanelOpenedChange($event)">

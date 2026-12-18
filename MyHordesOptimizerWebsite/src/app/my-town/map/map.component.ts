@@ -97,7 +97,7 @@ import {
     ZoneItemCountPipe,
     ZoneItemsPipe
 } from './distance-zones';
-import { DrawMapComponent, MapCellPick } from './draw-map/draw-map.component';
+import { DrawMapComponent, MapCellPick, MyPositionChange } from './draw-map/draw-map.component';
 import { DumpUpgrades, dumpUpgradesOf, NO_DUMP } from './draw-map/map-cell/pipes/trash-value.pipe';
 import {
     CORNER_INFO_OPTIONS,
@@ -799,8 +799,13 @@ export class MapComponent implements OnInit, AfterViewInit {
         this.draw_map()?.scrollToMyCell();
     }
 
-    /** Reporte une case enregistrée dans les cases du compteur de zones. */
+    /** Reporte une case enregistrée dans les cases du compteur de zones ; en chaos, recharge la carte : des citoyens ont pu bouger. */
     protected onCellUpdated(updated: Cell): void {
+        const town: Town | undefined = this.map();
+        if (town?.is_chaos || town?.is_devasted) {
+            this.map_requests.next('latest');
+            return;
+        }
         this.zone_cells.update((cells: Cell[] | undefined): Cell[] | undefined => cells?.map((cell: Cell): Cell => {
             return cell.x === updated.x && cell.y === updated.y ? updated : cell;
         }));
@@ -813,6 +818,16 @@ export class MapComponent implements OnInit, AfterViewInit {
             .subscribe({
                 next: (): void => this.map_requests.next('latest'),
                 error: (): void => this.snackbar.errorSnackbar($localize`La zone d'âme n'a pas pu être ajoutée.`)
+            });
+    }
+
+    /** Enregistre la présence de l'utilisateur sur la case, puis recharge la carte. */
+    protected onMyPositionChanged(change: MyPositionChange): void {
+        this.town_service.setMyPosition(change.x, change.y, change.present)
+            .pipe(takeUntilDestroyed(this.destroy_ref))
+            .subscribe({
+                next: (): void => this.map_requests.next('latest'),
+                error: (): void => this.snackbar.errorSnackbar($localize`Ta position n'a pas pu être enregistrée.`)
             });
     }
 

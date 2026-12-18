@@ -1,5 +1,6 @@
 import { CellDTO, SaveCellDTO } from '../dto/cell.dto';
 import { Cell, scoutLevelFromVisits, scoutVisitsRange } from './cell.class';
+import { Citizen } from './citizen.class';
 
 describe('Cell', (): void => {
 
@@ -30,6 +31,17 @@ describe('Cell', (): void => {
             cell.scout_visits = 7;
 
             expect(cell.toSaveCellDTO().scoutVisits).toBe(7);
+        });
+
+        it('n\'envoie que les citoyens ajoutés et retirés par rapport aux présents initiaux', (): void => {
+            const cell: Cell = new Cell();
+            cell.items = [];
+            cell.citizens = [2, 3].map((id: number): Citizen => Object.assign(new Citizen(), { id }));
+
+            const dto: SaveCellDTO = cell.toSaveCellDTO(new Set<number>([1, 2]));
+
+            expect(dto.citizens).toEqual([3]);
+            expect(dto.removedCitizens).toEqual([1]);
         });
 
     });

@@ -125,9 +125,56 @@ namespace MyHordesOptimizerApi.Services.Impl
                 citizen.PositionY = updateRequest.Y;
             });
 
+            // Hors chaos, MyHordes fournit les positions ; un citoyen parti ailleurs pendant l'édition garde sa nouvelle position.
+            if (updateRequest.RemovedCitizens is { Count: > 0 } removed && town != null && (town.IsChaos || town.IsDevasted))
+            {
+                DbContext.TownCitizens
+                    .Where(x => x.IdTown == townId && removed.Contains(x.IdUser) && x.PositionX == updateRequest.X && x.PositionY == updateRequest.Y)
+                    .ToList()
+                    .ForEach(citizen =>
+                    {
+                        citizen.PositionX = null;
+                        citizen.PositionY = null;
+                    });
+            }
+
             DbContext.SaveChanges();
             transaction.Commit();
             return lastUpdateInfoDto;
+        }
+
+        public void SetMyPosition(int townId, CitizenPositionDto position)
+        {
+            using var townLock = TownSyncLock.AcquireTownBlocking(-townId);
+            var mapId = townId;
+            townId = DbContext.ResolveTownId(townId);
+            TownAccessService.EnsureCanWriteTown(townId, mapId);
+
+            var town = DbContext.Towns.FirstOrDefault(town => town.IdTown == townId)
+                ?? throw new MhoNotFoundException($"Ville {mapId} inconnue.");
+            // Hors chaos, MyHordes fournit les positions : une saisie serait écrasée.
+            if (!town.IsChaos && !town.IsDevasted)
+            {
+                throw new MhoBadRequestException("Les positions ne se saisissent qu'en ville chaos ou dévastée.");
+            }
+            if (!DbContext.MapCells.Any(cell => cell.IdTown == townId && cell.X == position.X && cell.Y == position.Y))
+            {
+                throw new MhoBadRequestException($"Case [{position.X};{position.Y}] inconnue dans la ville {mapId}.");
+            }
+            var citizen = DbContext.TownCitizens.FirstOrDefault(citizen => citizen.IdTown == townId && citizen.IdUser == UserInfoProvider.UserId && citizen.Dead != true)
+                ?? throw new MhoForbiddenException($"L'utilisateur {UserInfoProvider.UserId} n'est pas citoyen vivant de la ville {mapId}.");
+            if (position.Present)
+            {
+                citizen.PositionX = position.X;
+                citizen.PositionY = position.Y;
+            }
+            // Un déplacement fait ailleurs entre-temps n'est pas effacé.
+            else if (citizen.PositionX == position.X && citizen.PositionY == position.Y)
+            {
+                citizen.PositionX = null;
+                citizen.PositionY = null;
+            }
+            DbContext.SaveChanges();
         }
 
         /// <summary>

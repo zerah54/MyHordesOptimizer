@@ -87,6 +87,13 @@ interface SelectedCell extends MapCellSelection {
     column: number;
 }
 
+/** Présence de l'utilisateur sur une case, saisie depuis le menu ; `present: false` : il l'a quittée. */
+export interface MyPositionChange {
+    readonly x: number;
+    readonly y: number;
+    readonly present: boolean;
+}
+
 @Component({
     selector: 'mho-draw-map',
     templateUrl: './draw-map.component.html',
@@ -137,6 +144,8 @@ export class DrawMapComponent {
     public soulZoneRemoved: OutputEmitterRef<MapRoutePoint> = output();
     /** Case enregistrée depuis l'éditeur de zone. */
     public cellUpdated: OutputEmitterRef<Cell> = output();
+    /** Présence de l'utilisateur saisie depuis le menu. */
+    public myPositionChanged: OutputEmitterRef<MyPositionChange> = output();
 
     // Signaux (pas de simples champs) : lus par le template sous OnPush, un `effect()` qui les
     // muterait comme de simples champs ne marquerait pas la vue pour vérification.
@@ -306,6 +315,16 @@ export class DrawMapComponent {
         if (this.menu_cell) this.cellCut.emit(this.menu_cell);
     }
 
+    /** Place l'utilisateur sur la case du menu. */
+    protected onMenuMyPositionSet(): void {
+        if (this.menu_cell) this.myPositionChanged.emit({ ...this.menu_cell, present: true });
+    }
+
+    /** Retire l'utilisateur de la case du menu. */
+    protected onMenuMyPositionCleared(): void {
+        if (this.menu_cell) this.myPositionChanged.emit({ ...this.menu_cell, present: false });
+    }
+
     protected onHoveredCell(cell: Cell | undefined): void {
         this.hovered_cell = cell;
         if (this.routeEditing()) {
@@ -351,7 +370,8 @@ export class DrawMapComponent {
                     cell: selected.cell,
                     ruin: selected.cell.ruin_id ? this.allRuins().find((ruin: Ruin) => ruin.id === selected.cell.ruin_id) : undefined,
                     all_ruins: this.allRuins(),
-                    all_citizens: this.allCitizens()
+                    all_citizens: this.allCitizens(),
+                    positions_editable: this.map().is_chaos || this.map().is_devasted
                 }
             })
             .afterClosed()
@@ -373,8 +393,17 @@ export class DrawMapComponent {
         const removable: RemovableSoulZone[] = editable ? this.zonesCovering(cell) : [];
         const can_cut: boolean = this.routeEditing() && this.editedCells().has(pointKey(cell));
         if (!editable && !can_cut) return false;
+        // Hors chaos, MyHordes donne les positions : une saisie serait écrasée.
+        const positions_editable: boolean = editable && (this.map().is_chaos || this.map().is_devasted)
+            && this.allCitizens().some((citizen: Citizen): boolean => citizen.id === getUserId() && !citizen.is_dead);
+        const my_cell: Cell | undefined = this.my_cell();
+        const on_my_cell: boolean = my_cell !== undefined && my_cell.x === cell.x && my_cell.y === cell.y;
         this.menu_cell = cell;
-        this.menu_request.set({ client_x, client_y, can_add: editable, removable, can_cut });
+        this.menu_request.set({
+            client_x, client_y, can_add: editable, removable, can_cut,
+            can_place_me: positions_editable && !on_my_cell,
+            can_remove_me: positions_editable && on_my_cell
+        });
         return true;
     }
 

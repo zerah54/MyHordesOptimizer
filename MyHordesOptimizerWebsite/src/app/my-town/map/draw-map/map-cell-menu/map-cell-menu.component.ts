@@ -29,6 +29,10 @@ export interface MapCellMenuRequest {
     readonly can_add: boolean;
     readonly removable: readonly RemovableSoulZone[];
     readonly can_cut: boolean;
+    /** Ville en chaos / dévastée : placer l'utilisateur sur cette case. */
+    readonly can_place_me: boolean;
+    /** Ville en chaos / dévastée, case de l'utilisateur : rendre sa position inconnue. */
+    readonly can_remove_me: boolean;
 }
 
 @Component({
@@ -47,6 +51,8 @@ export class MapCellMenuComponent {
     /** Case marquée de la zone à retirer. */
     public soulZoneRemoved: OutputEmitterRef<MapRoutePoint> = output();
     public routeCut: OutputEmitterRef<void> = output();
+    public myPositionSet: OutputEmitterRef<void> = output();
+    public myPositionCleared: OutputEmitterRef<void> = output();
     public closed: OutputEmitterRef<void> = output();
 
     private readonly trigger: Signal<MatMenuTrigger | undefined> = viewChild<MatMenuTrigger>('anchor');
