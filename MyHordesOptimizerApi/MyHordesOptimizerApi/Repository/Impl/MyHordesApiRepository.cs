@@ -48,6 +48,7 @@ namespace MyHordesOptimizerApi.Repository.Impl
             // villes jouées vient de GetUserPictos (import dédié, page profil).
             url = AddParameterToQuery(url, _parameterFields, MeFields);
             var response = base.Get<MyHordesUserDetailsDto>(url);
+            response.Map?.ForgetChaosPositions();
             UserKeyProvider.UserId = response.Id!.Value;
             UserKeyProvider.UserName = response.Name!;
             return response;
@@ -87,7 +88,9 @@ namespace MyHordesOptimizerApi.Repository.Impl
         {
             var url = GenerateUrl(EndpointMe);
             url = AddParameterToQuery(url, _parameterFields, ToolsUpdateFields);
-            return base.Get<MyHordesUserDetailsDto>(url);
+            var response = base.Get<MyHordesUserDetailsDto>(url);
+            response.Map?.ForgetChaosPositions();
+            return response;
         }
 
         /// <summary>
@@ -203,7 +206,9 @@ namespace MyHordesOptimizerApi.Repository.Impl
             url = AddParameterToQuery(url, "mapId", mapId.ToString());
             url = AddParameterToQuery(url, _parameterFields,
                 "season,phase,language,days,wid,hei,city.fields(name,type,chaos,devast,door,water,x,y),citizens.fields(id,name,avatar,homeMessage,job.fields(uid,name,id,desc),x,y,ban,baseDef),cadavers.fields(id,name,avatar,survival,score,sp,dtype,msg,comment)");
-            return base.Get<MyHordesMap>(url);
+            var map = base.Get<MyHordesMap>(url);
+            map.ForgetChaosPositions();
+            return map;
         }
     }
 }

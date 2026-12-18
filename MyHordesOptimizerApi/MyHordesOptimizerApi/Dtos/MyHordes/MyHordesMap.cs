@@ -101,6 +101,20 @@ namespace MyHordesOptimizerApi.Dtos.MyHordes
         [JsonProperty("citizens")]
         public List<MyHordesUserDto>? Citizens { get; set; }
 
+        /// <summary>En chaos, MyHordes donne la position de la ville pour chaque citoyen : position inconnue.</summary>
+        public void ForgetChaosPositions()
+        {
+            if (City?.Chaos != true && City?.Devast != true)
+            {
+                return;
+            }
+            foreach (var citizen in Citizens ?? new List<MyHordesUserDto>())
+            {
+                citizen.X = null;
+                citizen.Y = null;
+            }
+        }
+
         /// <summary>
         /// Citoyens MORTS uniquement : <c>getCadaversData</c> filtre sur <c>!getAlive()</c>. Le type
         /// est partagé avec <c>towns.citizens</c>, qui lui ne filtre pas.
