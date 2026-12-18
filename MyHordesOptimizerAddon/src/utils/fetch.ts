@@ -3,6 +3,7 @@ import { state } from '../state';
 import { displayAntiAbuseCounter } from '../ui/anti-abuse';
 import { freezeAvatarsAnimations } from '../ui/avatars';
 import { automaticallyOpenBag } from '../ui/bag';
+import { displayBuildingListSort } from '../ui/building-list-sort';
 import { displayCampingPredict } from '../ui/camping-predict';
 import { displayCellDetailsOnPage } from '../ui/cell-details';
 import { displayCitizenHomesTab } from '../ui/citizen-homes-tab';
@@ -105,6 +106,7 @@ export function initOptionsWithoutLoginNeeded(): void {
         sortNightwatchList,
         sortTrapList,
         sortDumpList,
+        displayBuildingListSort,
         styleForumThreadTitles,
         // blockUsersPosts
         /** Se cale elle-même sur le rendu de la carte : plus besoin de la retarder */

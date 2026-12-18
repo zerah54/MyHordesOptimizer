@@ -26,7 +26,7 @@ export const tabs_list: TabsList = {
                 de: 'Rezepte',
                 es: 'Transformaciones'
             },
-            icon: repo_img_hordes_url + 'building/small_refine.gif'
+            icon: repo_img_hordes_url + 'emotes/refine.gif'
         },
         {
             ordering: 2,
@@ -37,7 +37,7 @@ export const tabs_list: TabsList = {
                 de: 'Ruinen',
                 es: 'Ruinas'
             },
-            icon: repo_img_hordes_url + 'icons/home.gif',
+            icon: repo_img_hordes_url + 'emotes/ruin.gif',
         }
     ],
     tools: [
@@ -50,7 +50,7 @@ export const tabs_list: TabsList = {
                 de: 'Bank',
                 es: 'Almacén'
             },
-            icon: repo_img_hordes_url + 'icons/home.gif',
+            icon: repo_img_hordes_url + 'item/item_safe.gif',
             needs_town: true,
         },
         // {
@@ -74,7 +74,7 @@ export const tabs_list: TabsList = {
                 de: 'Camping',
                 es: 'Camping'
             },
-            icon: repo_img_hordes_url + 'status/status_camper.gif',
+            icon: repo_img_hordes_url + 'emotes/camp.gif',
             needs_town: false,
         }
     ]

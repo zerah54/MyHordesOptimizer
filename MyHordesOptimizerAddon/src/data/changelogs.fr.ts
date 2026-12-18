@@ -1,4 +1,10 @@
 export const changelogs: Record<string, string> = {
+    '1.1.71': `
+        [Nouveauté] Paramètres : nouvelle option « Chantiers construits » pour trier la liste des chantiers (ordre du jeu, alphabétique, arbre des chantiers, défense apportée)
+
+        [Amélioration] Mise à jour : la liste des citoyens présents sur la case est désormais envoyée à MyHordes Optimizer, y compris en Chaos
+        [Amélioration] Icônes des onglets, du bouton de carte, des infobulles et de la liste de courses alignées sur celles du site
+        `,
     '1.1.70': `
         [Nouveauté] Paramètres : nouvelle option « Enregistrer les positions des âmes en tant que chaman »
 

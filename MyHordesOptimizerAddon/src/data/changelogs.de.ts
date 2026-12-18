@@ -1,4 +1,10 @@
 export const changelogs: Record<string, string> = {
+    '1.1.71': `
+        [Neu] Einstellungen: neue Option „Gebaute Baustellen“ zum Sortieren der Baustellenliste (Standardreihenfolge, alphabetisch, Baustellenbaum, Verteidigung)
+
+        [Verbesserung] Aktualisierung: Die Liste der auf dem Feld anwesenden Bürger wird jetzt an MyHordes Optimizer gesendet, auch im Chaos
+        [Verbesserung] Symbole der Tabs, der Kartenschaltfläche, der Tooltips und der Einkaufsliste an die der Website angeglichen
+        `,
     '1.1.70': `
         [Neu] Einstellungen: neue Option „Die Position der Seelen als Schamane aufzeichnen“
 

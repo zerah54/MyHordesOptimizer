@@ -29,7 +29,7 @@ let wishlist_signals_bound: boolean = false;
 const wishlist_header_icons: Record<string, string> = {
     bank_count: 'item/item_safe.gif',
     bag_count: 'item/item_bag.gif',
-    chest_count: 'item/item_chest.gif',
+    chest_count: 'item/item_home_box.gif',
     map_cell_item_count: 'icons/item_map.gif',
 };
 

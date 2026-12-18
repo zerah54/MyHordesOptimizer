@@ -94,6 +94,15 @@ describe('displayWishlistInApp — tableau in-game (atelier)', () => {
 
         expect(row_count).toBe(header_count);
     });
+
+    it('affiche les cartons du jeu en en-tête de la colonne des coffres', () => {
+        displayWishlistInApp();
+
+        const icons: string[] = Array.from(document.querySelectorAll('.mho-header.bottom > .cell img')).map((img: Element) => img.getAttribute('src'));
+
+        expect(icons.some((src: string) => src.endsWith('item/item_home_box.gif'))).toBe(true);
+        expect(icons.some((src: string) => src.endsWith('item/item_chest.gif'))).toBe(false);
+    });
 });
 
 describe('collapseGroupRows', () => {

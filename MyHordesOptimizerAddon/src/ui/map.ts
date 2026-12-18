@@ -16,7 +16,7 @@ export function createDisplayMapButton() {
         const mho_header_space = getHeaderButtonsContainer();
         if (display_map_btn || !mho_header_space) return;
 
-        const btn_container = createHeaderButton(mho_display_map_id, repo_img_hordes_url + 'emotes/explo.gif', getI18N(texts.external_map));
+        const btn_container = createHeaderButton(mho_display_map_id, repo_img_hordes_url + 'icons/item_map.gif', getI18N(texts.external_map));
 
         btn_container.addEventListener('click', (event) => {
             event.stopPropagation();

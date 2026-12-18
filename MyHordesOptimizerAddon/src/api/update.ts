@@ -117,8 +117,9 @@ export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJob
             };
         });
 
-        if (!citizen_list || citizen_list.length === 0) {
-            citizen_list = [{ id: mh_user.id, userName: mh_user.userName, job: mh_user.jobDetails.uid }];
+        // Filet : l'utilisateur fait toujours partie des présents, même si la page ne le liste pas.
+        if (!citizen_list.some((citizen: any): boolean => citizen.id === mh_user.id)) {
+            citizen_list = [...citizen_list, { id: mh_user.id, userName: mh_user.userName, job: mh_user.jobDetails.uid }];
         }
 
         // Gest'Hordes a sa propre case, remplie selon ses seules options : la case partagée part chez tous les outils qui la lisent.
@@ -259,7 +260,8 @@ export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJob
                     x: +position[0],
                     y: +position[1],
                     scoutNextCells: getScoutNextCells(),
-                    scoutZoneLvl: scout_zone_level
+                    scoutZoneLvl: scout_zone_level,
+                    citizenId: citizen_list.map((citizen) => citizen.id)
                 };
 
                 if (job_markers_in_cell) {

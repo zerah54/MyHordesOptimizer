@@ -89,4 +89,7 @@ export interface ApiBuildingRef {
     uid: string;
     label: I18nLabel;
     maxLife: number;
+    parentId?: number | null;
+    /** Rang d'affichage du jeu, non unique. */
+    displayOrder?: number | null;
 }

@@ -331,7 +331,7 @@ function createStockChipsRow(item): HTMLDivElement {
     chips_row.appendChild(createStockChip('bank_count', 'item/item_safe.gif', item.bankCount ?? 0));
     chips_row.appendChild(createStockChip('map_cell_item_count', 'icons/item_map.gif', item.mapCellItemCount ?? 0));
     chips_row.appendChild(createStockChip('bag_count', 'item/item_bag.gif', item.bagCount ?? 0));
-    chips_row.appendChild(createStockChip('chest_count', 'item/item_chest.gif', item.chestCount ?? 0));
+    chips_row.appendChild(createStockChip('chest_count', 'item/item_home_box.gif', item.chestCount ?? 0));
 
     return chips_row;
 }

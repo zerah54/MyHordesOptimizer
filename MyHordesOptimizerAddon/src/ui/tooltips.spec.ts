@@ -102,6 +102,18 @@ describe('createAdvancedProperties — zone quantités (souhaité/dépôt, banqu
         expect(chips.map((chip) => chip.querySelector('span').innerText)).toEqual(['5', '4', '3', '2']);
     });
 
+    it('donne aux chips banque/carte/sacs/coffres les mêmes icônes que le site', () => {
+        state.mho_parameters = { enhanced_tooltips_item_quantities: true };
+        state.mh_user = undefined;
+        state.wishlist = undefined;
+
+        const content: HTMLDivElement = document.createElement('div');
+        createAdvancedProperties(content, baseItem({ id: 1 }), document.createElement('div'));
+
+        const icons: string[] = getChips(content.children[0]).map((chip) => chip.querySelector('img').getAttribute('src').split('/').slice(-2).join('/'));
+        expect(icons).toEqual(['item/item_safe.gif', 'icons/item_map.gif', 'item/item_bag.gif', 'item/item_home_box.gif']);
+    });
+
     it('préfixe le stock souhaité du nom du groupe pour un objet de groupe', () => {
         state.mho_parameters = { enhanced_tooltips_item_quantities: true };
         state.mh_user = undefined;

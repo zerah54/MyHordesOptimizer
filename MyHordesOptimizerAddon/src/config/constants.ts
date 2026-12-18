@@ -48,6 +48,8 @@ export const mho_sent_digs_key: string = `MHO_${local_storage_prefix}sent_digs`;
 export const mho_pending_hero_skills_key: string = `MHO_${local_storage_prefix}pending_hero_skills`;
 /** Tracé suivi dans le désert, pour une ville et un jour */
 export const mho_expedition_route_choice_key: string = `MHO_${local_storage_prefix}expedition_route_choice`;
+/** Tri choisi pour la liste des chantiers construits */
+export const mho_building_list_sort_key: string = 'MHO_building_list_sort';
 export const mho_version_key = 'MHO_version';
 export const gm_mh_external_app_id_key = is_mh_beta ? 'MHO_mh_beta_external_app_id' : `MHO_${local_storage_prefix}mh_external_app_id`;
 

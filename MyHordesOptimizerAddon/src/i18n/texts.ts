@@ -5,6 +5,30 @@ import type { I18nLabel } from '../types';
 ////////////////
 
 export const texts = {
+    building_sort_native: {
+        en: 'Default order',
+        fr: 'Ordre du jeu',
+        de: 'Standardreihenfolge',
+        es: 'Orden del juego'
+    },
+    building_sort_alpha: {
+        en: 'Alphabetical',
+        fr: 'Alphabétique',
+        de: 'Alphabetisch',
+        es: 'Alfabético'
+    },
+    building_sort_tree: {
+        en: 'Construction tree',
+        fr: 'Arbre des chantiers',
+        de: 'Baustellenbaum',
+        es: 'Árbol de obras'
+    },
+    building_sort_defense: {
+        en: 'Defense',
+        fr: 'Défense apportée',
+        de: 'Verteidigung',
+        es: 'Defensa'
+    },
     foreign_home_update_btn: {
         en: 'Update this house in MyHordes Optimizer',
         fr: 'Mettre à jour cette maison dans MyHordes Optimizer',

@@ -1,4 +1,10 @@
 export const changelogs: Record<string, string> = {
+    '1.1.71': `
+        [Novedad] Parámetros: nueva opción « Obras construidas » para ordenar la lista de obras (orden del juego, alfabético, árbol de obras, defensa)
+
+        [Mejora] Actualización: la lista de ciudadanos presentes en la casilla ahora se envía a MyHordes Optimizer, también en Caos
+        [Mejora] Iconos de las pestañas, del botón del mapa, de las descripciones emergentes y de la lista de la compra alineados con los del sitio
+        `,
     '1.1.70': `
         [Novedad] Parámetros: nueva opción « Grabar las posiciones de las almas como chamán »
 

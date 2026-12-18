@@ -1,4 +1,10 @@
 export const changelogs: Record<string, string> = {
+    '1.1.71': `
+        [New] Settings: new "Built constructions" option to sort the construction list (default order, alphabetical, construction tree, defense)
+
+        [Improvement] Update: the list of citizens present on the tile is now sent to MyHordes Optimizer, including in Chaos
+        [Improvement] Icons of the tabs, map button, tooltips and shopping list now match those of the website
+        `,
     '1.1.70': `
         [New] Settings: new option "Record souls' positions as a chaman"
 

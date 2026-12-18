@@ -728,6 +728,15 @@ export const params_categories: ParamCategory[] = [
                                     de: 'Müllhalde',
                                     es: 'Vertedero',
                                 }
+                            },
+                            {
+                                id: 'sort_building_list',
+                                label: {
+                                    en: 'Built constructions',
+                                    fr: 'Chantiers construits',
+                                    de: 'Gebaute Baustellen',
+                                    es: 'Obras construidas',
+                                }
                             }
                         ]
                     },

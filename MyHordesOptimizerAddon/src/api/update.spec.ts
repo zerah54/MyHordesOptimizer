@@ -509,6 +509,14 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
             expect(sentData().map.toolsToUpdate.isGestHordes).toBe('api');
         });
 
+        it('envoie la liste des présents avec le radar de l\'éclaireur relevé pour MHO', async () => {
+            setUp('vest', scout_dom, { update_mho: true, update_mho_job_markers: true });
+
+            await updateExternalTools();
+
+            expect(sentData().map.cell.citizenId).toEqual([1]);
+        });
+
         it('envoie le radar de l\'éclaireur dans une case dédiée', async () => {
             setUp('vest', scout_dom, { update_gh: true, update_gh_job_markers: true });
 
@@ -550,6 +558,16 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
             expect(sentData().map.gestHordesCell).toEqual({ x: 2, y: -1, zombies: 1, zoneEmpty: true, objects: [{ id: 42, isBroken: false, count: 1 }] });
             expect(sentData().map.cell).toBeUndefined();
             expect(sentData().map.toolsToUpdate.isGestHordes).toBe('api');
+        });
+
+        it('en Chaos, envoie l\'utilisateur avec les autres citoyens présents', async () => {
+            const others: string = [7, 8].map((id: number): string => '<div><div class="citizen-box"><img src="/build/images/professions/basic.gif">'
+                + `<span class="username" x-user-id="${id}">C${id}</span></div></div>`).join('');
+            setUp('none', cell_dom + others, { update_mho: true, update_mho_devastated: true }, true);
+
+            await updateExternalTools();
+
+            expect([...sentData().map.cell.citizenId].sort()).toEqual([1, 7, 8]);
         });
 
         it('envoie les zombies tués dans sa propre case', async () => {
