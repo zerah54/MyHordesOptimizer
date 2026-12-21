@@ -888,8 +888,7 @@ public partial class MhoContext : DbContext
             entity.HasKey(e => e.IdSeason).HasName("PRIMARY");
 
             entity.Property(e => e.IdSeason).ValueGeneratedNever();
-            entity.Property(e => e.IsCurrent).HasDefaultValueSql("b'0'");
-            entity.Property(e => e.IsFinished).HasDefaultValueSql("b'0'");
+            // IsCurrent et IsFinished : défaut BDD b'0' = défaut CLR, non déclaré à EF (avertissement 20601) ; la valeur est toujours envoyée.
         });
 
         modelBuilder.Entity<MinesweeperGame>(entity =>
