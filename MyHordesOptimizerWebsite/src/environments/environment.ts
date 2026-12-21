@@ -13,7 +13,8 @@ export const environment: Environment = {
     myhordes_url: 'https://myhordes.eu/',
     myhordes_app_id: 22,
     login_mode: 'Key',
-    firebase_config: {}
+    firebase_config: {},
+    sentry_enabled: false
 };
 
 interface Environment {
@@ -25,6 +26,8 @@ interface Environment {
     /** Native : page d'autorisation de MyHordes. Key : saisie de l'identifiant d'app externe. */
     login_mode: 'Native' | 'Key';
     firebase_config: FirebaseOptions;
+    /** Envoi des erreurs à Sentry : la prod seulement, ni le local ni le dev ne s'en servent. */
+    sentry_enabled: boolean;
 }
 
 /*

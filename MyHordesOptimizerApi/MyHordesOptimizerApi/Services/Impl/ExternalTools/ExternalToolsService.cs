@@ -189,9 +189,11 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 });
                 tasks.Add(zenTask);
             }
+            // Attendue par la MAJ citoyen GH : GH ne connaît la ville du joueur qu'après /majScript
+            var ghTask = Task.CompletedTask;
             if (plan.GhMap)
             {
-                var ghTask = Task.Run(async () =>
+                ghTask = Task.Run(async () =>
                 {
                     var ghFailed = false;
                     var ghCell = GestHordesCellOf(updateRequestDto);
@@ -314,7 +316,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             using (var gazetteScope = ServiceScopeFactory.CreateScope())
                             {
                                 var gazetteDb = gazetteScope.ServiceProvider.GetRequiredService<MhoContext>();
-                                alreadyCaptured = TownGazetteRecorder.IsCaptured(gazetteDb, gazetteDb.ResolveTownId(townDetails.TownId), me.Map.Days.Value);
+                                alreadyCaptured = TownGazetteRecorder.IsCaptured(gazetteDb, await gazetteDb.ResolveTownIdAsync(townDetails.TownId), me.Map.Days.Value);
                             }
                             if (!alreadyCaptured)
                             {
@@ -926,6 +928,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         try
                         {
+                            await ghTask;
                             await GestHordesRepository.UpdateCitizenAsync(ghUpdateCitizenRequest);
                             sink.Succeeded(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Citizen);
                         }

@@ -25,6 +25,11 @@ jobs:
           organization: myhordes-optimizer
           project: frontend
 
+      # Release Sentry = commit déployé : relie chaque erreur à la mise en prod qui l'a introduite.
+      - name: Set Sentry release
+        run: |
+          echo "export const release: string = 'website@${GITHUB_SHA}';" > src/environments/release.ts
+
       - name: Build app
         run: |
           npm install

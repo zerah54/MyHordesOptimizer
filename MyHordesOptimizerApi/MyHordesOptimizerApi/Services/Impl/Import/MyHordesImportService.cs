@@ -486,7 +486,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                     }
                     catch (Exception e)
                     {
-                        Logger.LogError(e, $"Erreur lors de l'enregistrement des réulstats de la recette {recipeName}");
+                        Logger.LogError(e, "Erreur lors de l'enregistrement des résultats de la recette {RecipeName}", recipeName);
                     }
                 }
                 await DbContext.SaveChangesAsync();

@@ -12,7 +12,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.OpenApi;
 using MyHordesOptimizerApi;
 using MyHordesOptimizerApi.Configuration.Impl;
 using MyHordesOptimizerApi.Configuration.Impl.ExternalTools;
@@ -46,7 +45,9 @@ using MyHordesOptimizerApi.Services.Interfaces.ExternalTools;
 using MyHordesOptimizerApi.Services.Interfaces.Import;
 using MyHordesOptimizerApi.Services.Interfaces.Translations;
 using Sentry;
+using Sentry.AspNetCore;
 using Serilog;
+using Serilog.Events;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -60,13 +61,19 @@ using Discord;
 
 var builder = WebApplication.CreateBuilder(args);
 
-SentrySdk.Init(options =>
+// Sentry en prod seulement : ni le local ni le serveur de dev ne s'en servent.
+// Release par défaut : MyHordesOptimizerApi@<InformationalVersion>, qui porte le commit du build.
+var sentryEnabled = builder.Environment.IsProduction();
+if (sentryEnabled)
 {
-    options.Dsn = "https://bac883f9c765169e27cfbbb52f170cb9@o4506962035539968.ingest.us.sentry.io/4508809012314112";
-    options.AutoSessionTracking = true;
-    // Un seul projet Sentry pour tous les environnements : l'environnement permet de les filtrer.
-    options.Environment = builder.Environment.EnvironmentName.ToLowerInvariant();
-});
+    builder.UseSentry((SentryAspNetCoreOptions options) =>
+    {
+        options.Dsn = "https://bac883f9c765169e27cfbbb52f170cb9@o4506962035539968.ingest.us.sentry.io/4508809012314112";
+        options.AutoSessionTracking = true;
+        options.SetBeforeSend(SentryRedaction.RedactEvent);
+        options.SetBeforeBreadcrumb(SentryRedaction.RedactBreadcrumb);
+    });
+}
 
 // Bascule vers un MyHordes lancé en local, demandée par le profil de lancement
 // « MyHordesOptimizerApi (MyHordes local) ».
@@ -92,18 +99,6 @@ if (builder.Environment.IsDevelopment()
     }
 }
 
-// Swagger
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "MHO API",
-        Version = "v1",
-        Description = "API MyHordesOptimizer Swagger"
-    });
-});
-
 builder.Services.AddCors();
 // EnableForHttps=true : l'API n'est jamais servie qu'en HTTPS en prod, aucune compensation par
 // reverse proxy n'est en place (updateProd.sh est hors dépôt, traité comme absent).
@@ -117,8 +112,16 @@ builder.Services.AddResponseCompression(options =>
 // Services/Caching/ReferentialCacheKeys.cs pour les clés et leur invalidation.
 builder.Services.AddMemoryCache();
 builder.Host.UseSerilog((_, services, configuration) =>
-                configuration.ReadFrom.Configuration(builder.Configuration)
-                             .Enrich.With(services.GetService<MyHordesOptimizerEnricher>()!));
+{
+    configuration.ReadFrom.Configuration(builder.Configuration)
+                 .Enrich.With(services.GetService<MyHordesOptimizerEnricher>()!);
+    if (sentryEnabled)
+    {
+        // Serilog remplace les fournisseurs de logs : c'est ce puits qui transmet les erreurs à Sentry.
+        // Error et au-delà = un événement ; Information et au-delà = fil d'Ariane de la requête.
+        configuration.WriteTo.Sentry(minimumEventLevel: LogEventLevel.Error, minimumBreadcrumbLevel: LogEventLevel.Information);
+    }
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 var myHordesHttpClientBuilder = builder.Services.AddHttpClient(nameof(MyHordesApiRepository), client =>
@@ -364,7 +367,7 @@ using (var guardScope = app.Services.CreateScope())
 }
 
 // Tout premier middleware du pipeline : doit envelopper toute réponse, y compris celles produites
-// par les middlewares ajoutés plus loin (Swagger, HttpLogging, etc.).
+// par les middlewares ajoutés plus loin (HttpLogging, etc.).
 app.UseResponseCompression();
 
 if (app.Environment.IsDevelopment())
@@ -388,19 +391,6 @@ app.Use((context, next) =>
     context.Request.EnableBuffering();
     return next();
 });
-
-// Middleware Swagger : en dev, ou sur un serveur dont la configuration le demande (Swagger:Enabled).
-if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        var swaggerJsonPath = "../swagger/v1/swagger.json";
-
-        c.SwaggerEndpoint(swaggerJsonPath, "MHO API");
-        c.RoutePrefix = "docs";
-    });
-}
 
 app.UseHttpsRedirection();
 app.UseRouting();

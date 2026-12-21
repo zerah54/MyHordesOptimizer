@@ -12,6 +12,7 @@ using MyHordesOptimizerApi.Dtos.ExternalTools.GestHordes.MajCase;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Bags;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Map;
+using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Status;
 using MyHordesOptimizerApi.Repository.Interfaces.ExternalTools;
 using MyHordesOptimizerApi.Services.Impl.ExternalTools;
 using MyHordesOptimizerApi.Services.Interfaces.ExternalTools;
@@ -35,13 +36,22 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             public List<GestHordesMajScriptRequest?> UpdateCalls { get; } = new();
             public List<GestHordesMajCaseRequestDto> CellItemCalls { get; } = new();
 
-            public Task UpdateAsync(GestHordesMajScriptRequest? cell)
+            /// <summary>Fins d'appel, dans l'ordre : « majScript » puis « citoyen » attendu.</summary>
+            public List<string> Completed { get; } = new();
+            public TimeSpan MajScriptDelay { get; init; } = TimeSpan.Zero;
+
+            public async Task UpdateAsync(GestHordesMajScriptRequest? cell)
             {
                 UpdateCalls.Add(cell);
-                return Task.CompletedTask;
+                await Task.Delay(MajScriptDelay);
+                lock (Completed) Completed.Add("majScript");
             }
             public Task UpdateGHZoneRegenAsync(string sessid, List<dynamic> cellToUpdate) => throw new NotSupportedException();
-            public Task UpdateCitizenAsync(GestHordesMajCitizenRequest ghUpdateCitizenRequest) => throw new NotSupportedException();
+            public Task UpdateCitizenAsync(GestHordesMajCitizenRequest ghUpdateCitizenRequest)
+            {
+                lock (Completed) Completed.Add("citoyen");
+                return Task.CompletedTask;
+            }
             public Task UpdateCellItemAsync(GestHordesMajCaseRequestDto request)
             {
                 CellItemCalls.Add(request);
@@ -102,6 +112,20 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             sent.Y.Should().Be(101);
             sent.FouilleLvl.Should().Be(3);
             progress.Snapshot().Tools.Should().ContainSingle().Which.Status.Should().Be("success");
+        }
+
+        /// <summary>GH ne connaît la ville du joueur qu'après la synchro /majScript : avant, api/citoyens/maj répond 401.</summary>
+        [Fact]
+        public async Task Citoyen_EnvoyeApresLaSynchro()
+        {
+            var gh = new FakeGestHordesRepository { MajScriptDelay = TimeSpan.FromMilliseconds(300) };
+            using var factory = Factory(gh);
+            var request = Request(null);
+            request.Status = new UpdateStatusDto { ToolsToUpdate = new UpdateRequestToolsToUpdateDetailsDto { IsGestHordes = true }, Values = new List<string>() };
+
+            await Run(factory, request);
+
+            gh.Completed.Should().Equal("majScript", "citoyen");
         }
 
         [Fact]

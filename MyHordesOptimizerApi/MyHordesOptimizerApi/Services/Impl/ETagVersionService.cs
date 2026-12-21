@@ -163,11 +163,13 @@ namespace MyHordesOptimizerApi.Services.Impl
         }
 
         // Nombre et maximum calculés par la base en une requête, sans rapatrier toutes les lignes.
+        // Au plus une ligne (GROUP BY constant), lue côté client : un FirstOrDefault en SQL lève l'avertissement EF 10103.
         private static string? CountMaxVersion(IQueryable<int?> idLastUpdateInfos)
         {
             var aggregate = idLastUpdateInfos
                 .GroupBy(_ => 1)
                 .Select(group => new { Count = group.Count(), Max = group.Max(id => id ?? 0) })
+                .AsEnumerable()
                 .FirstOrDefault();
             if (aggregate is null) return null;
             return $"{aggregate.Count}:{aggregate.Max}";
@@ -178,6 +180,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             var aggregate = updatedAtValues
                 .GroupBy(_ => 1)
                 .Select(group => new { Count = group.Count(), Max = group.Max() })
+                .AsEnumerable()
                 .FirstOrDefault();
             if (aggregate is null) return null;
             return $"{aggregate.Count}:{aggregate.Max.Ticks}";

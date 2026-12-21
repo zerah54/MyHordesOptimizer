@@ -18,8 +18,11 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import * as Sentry from '@sentry/angular';
 
 import { environment } from './environments/environment';
+import { release } from './environments/release';
 
 Sentry.init({
+    enabled: environment.sentry_enabled,
+    release: release !== '' ? release : undefined,
     dsn: 'https://61d309773a068eb1aeaaae0e3fe39f23@o4506962035539968.ingest.us.sentry.io/4506962042224640',
     // Comportement de la v10 : la v11 collecte tout, joint des stack traces synthétiques et ne renouvelle plus la session par navigation.
     attachStacktrace: false,

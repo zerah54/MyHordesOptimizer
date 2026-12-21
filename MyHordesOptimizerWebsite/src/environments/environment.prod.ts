@@ -15,7 +15,8 @@ export const environment: Environment = {
         messagingSenderId: '452593583285',
         appId: '1:452593583285:web:c519bc58c71132429beafc',
         measurementId: 'G-8TJ97WXDZR'
-    }
+    },
+    sentry_enabled: true
 };
 
 interface Environment {
@@ -27,4 +28,6 @@ interface Environment {
     /** Native : page d'autorisation de MyHordes. Key : saisie de l'identifiant d'app externe. */
     login_mode: 'Native' | 'Key';
     firebase_config: FirebaseOptions;
+    /** Envoi des erreurs à Sentry : la prod seulement, ni le local ni le dev ne s'en servent. */
+    sentry_enabled: boolean;
 }

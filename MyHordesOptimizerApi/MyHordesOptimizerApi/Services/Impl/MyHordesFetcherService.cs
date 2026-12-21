@@ -1428,10 +1428,10 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
             catch (Exception e)
             {
-                Logger.LogError(e, $"Erreur lors de l'enregistrement de la bank depuis MH : {e}");
+                Logger.LogError(e, "Erreur lors de l'enregistrement de la banque depuis MyHordes");
             }
             var townDetail = UserInfoProvider.TownDetail;
-            var townId = DbContext.ResolveTownId(townDetail!.TownId);
+            var townId = await DbContext.ResolveTownIdAsync(townDetail!.TownId);
             // Toujours la plus récente : un état inchangé n'écrit pas de version pour ce lastUpdateId.
             return GetBankFromDb(townId, -1)!;
         }

@@ -15,7 +15,8 @@ export const environment: Environment = {
         storageBucket: 'myhordes-optimizer-dev.appspot.com',
         messagingSenderId: '711281495109',
         appId: '1:711281495109:web:eb6a5d2e2b110a2b12672c'
-    }
+    },
+    sentry_enabled: false
 };
 
 interface Environment {
@@ -27,4 +28,6 @@ interface Environment {
     /** Native : page d'autorisation de MyHordes. Key : saisie de l'identifiant d'app externe. */
     login_mode: 'Native' | 'Key';
     firebase_config: FirebaseOptions;
+    /** Envoi des erreurs à Sentry : la prod seulement, ni le local ni le dev ne s'en servent. */
+    sentry_enabled: boolean;
 }

@@ -73,7 +73,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             // sur une ville déjà synchronisée, verrouiller après résolution prendrait -IdTown, jamais exclusif
             // avec une synchro/login concurrente qui verrouille -MapId.
             await using var townLock = await TownSyncLock.AcquireTownAsync(-idTown);
-            idTown = DbContext.ResolveTownId(idTown);
+            idTown = await DbContext.ResolveTownIdAsync(idTown);
             await EnsureTownWritableAsync(idTown, day);
             await EnsurePartsBelongToTownAsync(expeditionDto.PartsId, idTown);
             await using var transaction = await DbContext.Database.BeginTransactionAsync();
@@ -172,7 +172,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         public async Task<List<ExpeditionDto>> GetExpeditionsByDayAsync(int townId, int day)
         {
             var mapId = townId;
-            townId = DbContext.ResolveTownId(townId);
+            townId = await DbContext.ResolveTownIdAsync(townId);
             var models = await DbContext.Expeditions.Where(expedition => expedition.IdTown == townId && expedition.Day == day)
                 .IncludeAll()
                 .ToListAsync();
@@ -323,7 +323,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         {
             // Cf. SaveExpeditionAsync : verrou sur le mapId brut AVANT résolution.
             await using var townLock = await TownSyncLock.AcquireTownAsync(-townId);
-            townId = DbContext.ResolveTownId(townId);
+            townId = await DbContext.ResolveTownIdAsync(townId);
             await EnsureTownWritableAsync(townId, targetDay);
             await using var transaction = await DbContext.Database.BeginTransactionAsync();
             LastUpdateInfoDto lastUpdateInfoDto = UserInfoProvider.GenerateLastUpdateInfo();
