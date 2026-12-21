@@ -19,21 +19,23 @@ export function createCopyButton(source, map, map_id, button_block_id) {
             map = document.querySelector('#ruinmap-wrapper') && document.querySelector('#ruinmap-wrapper')?.offsetParent === null ? 'map' : 'ruin';
             map_to_convert = map === 'ruin' ? document.getElementById('ruinmap') : document.getElementById('map');
         }
-        getStorageItem(mho_map_key).then((mho_map) => {
-            setStorageItem(mho_map_key, {
+        /** Réactivé une fois l'écriture finie (ou en échec), pas avant : un second clic ne relance pas d'écriture concurrente */
+        getStorageItem(mho_map_key)
+            .then((): Promise<void> => setStorageItem(mho_map_key, {
                 source: source,
                 map: map,
                 block: (source === 'fm' || source === 'gh') && map === 'map' ? map_to_convert.outerHTML : undefined,
                 ruin: map === 'ruin' ? map_to_convert.outerHTML : undefined
+            }))
+            .finally((): void => {
+                copy_button.disabled = false;
             });
-        });
 
         copy_button.innerHTML = copyText(getI18N(texts.copy_map_end), getI18N(texts.copy_map_end_more));
 
         setTimeout(() => {
             copy_button.innerHTML = copyText(getI18N(texts.copy_map), '');
         }, 5000);
-        copy_button.disabled = false;
     });
     copy_button_parent.appendChild(copy_button);
 }

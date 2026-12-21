@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mh_optimizer_icon_flat } from '../config/constants';
+import { mh_optimizer_icon_flat, mho_search_hidden_class } from '../config/constants';
 import { texts } from '../i18n/texts';
 import { state } from '../state';
 import { getI18N } from '../utils/i18n';
@@ -40,7 +40,7 @@ function buildDom(title_tag: string): void {
 describe('registry toolbar', () => {
     beforeEach(() => {
         buildDom('h5');
-        state.mho_parameters = { copy_registry: true, display_search_field_registry: true } as any;
+        state.mho_parameters = { copy_registry: true, display_search_fields: true, display_search_field_registry: true } as any;
     });
 
     function expectSingleToolbar(): void {
@@ -77,6 +77,28 @@ describe('registry toolbar', () => {
         expect(toolbar.querySelector('#mho-search-registry-field')).toBeNull();
     });
 
+    it('retire le bouton de copie quand l\'option est décochée, et la barre réduite à son icône', () => {
+        state.mho_parameters = { copy_registry: true } as typeof state.mho_parameters;
+        addCopyRegistryButton();
+        state.mho_parameters = { copy_registry: false } as typeof state.mho_parameters;
+
+        addCopyRegistryButton();
+
+        expect(document.querySelector('#mho-copy-logs')).toBeNull();
+        expect(document.querySelector('#mho-registry-toolbar')).toBeNull();
+    });
+
+    it('garde la barre et la recherche quand seule la copie est décochée', () => {
+        addCopyRegistryButton();
+        displaySearchFieldOnRegistry();
+        state.mho_parameters = { copy_registry: false, display_search_fields: true, display_search_field_registry: true } as typeof state.mho_parameters;
+
+        addCopyRegistryButton();
+
+        expect(document.querySelector('#mho-copy-logs')).toBeNull();
+        expect(document.querySelector('#mho-registry-toolbar #mho-search-registry-field')).not.toBeNull();
+    });
+
     it('returns null and adds nothing without hordes-log', () => {
         document.body.innerHTML = '<div><h5>Discussions</h5></div>';
         expect(ensureRegistryToolbar()).toBeNull();
@@ -96,9 +118,9 @@ describe('registry toolbar', () => {
         const field: HTMLInputElement = document.querySelector('#mho-search-registry-field');
         expect(field.placeholder).toBe(getI18N(texts.search_short_placeholder));
         field.value = 'poire';
-        field.dispatchEvent(new Event('keyup'));
+        field.dispatchEvent(new Event('input'));
         const entries: NodeListOf<Element> = document.querySelectorAll('.log-entry');
-        expect(entries[0].classList.contains('hidden')).toBe(true);
-        expect(entries[1].classList.contains('hidden')).toBe(false);
+        expect(entries[0].classList.contains(mho_search_hidden_class)).toBe(true);
+        expect(entries[1].classList.contains(mho_search_hidden_class)).toBe(false);
     });
 });

@@ -42,6 +42,19 @@ describe('applyForumThreadStyles() - critère regex', () => {
         expect(title?.style.color).toBe('rgb(17, 34, 51)');
     });
 
+    it('un motif réutilisé (compilé une seule fois) s\'applique à chaque sujet qui correspond', () => {
+        document.body.innerHTML =
+            '<div class="forum-thread"><div class="title"><div>Zombies au nord</div></div></div>' +
+            '<div class="forum-thread"><div class="title"><div>Zombies au sud</div></div></div>' +
+            '<div class="forum-thread"><div class="title"><div>Zombies à l\'est</div></div></div>';
+
+        applyForumThreadStyles([buildRule({ regex: ['zomb'] })]);
+
+        const titles: HTMLElement[] = Array.from(document.querySelectorAll<HTMLElement>('.mho-thread-title'));
+        expect(titles).toHaveLength(3);
+        titles.forEach((title: HTMLElement): void => expect(title.style.color).toBe('rgb(17, 34, 51)'));
+    });
+
     it('ne casse rien avec une regex invalide et laisse la ligne sans style', () => {
         buildRow('Titre quelconque');
 

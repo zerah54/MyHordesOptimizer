@@ -80,7 +80,7 @@ export function enhanceTooltip(tooltip_container) {
             (state.mho_parameters.enhanced_tooltips_item_quantities && tooltip_container) ||
             (state.mho_parameters.enhanced_tooltips_item_properties && item.properties) ||
             (state.mho_parameters.enhanced_tooltips_item_actions && item.actions) ||
-            (state.mho_parameters.enhanced_tooltips_item_recipes && item.recipes.length > 0) ||
+            (state.mho_parameters.enhanced_tooltips_item_recipes && (item.recipes?.length ?? 0) > 0) ||
             state.mho_parameters.enhanced_tooltips_item_translations ||
             (item_deco && item.deco > 0));
 
@@ -89,11 +89,7 @@ export function enhanceTooltip(tooltip_container) {
             createAdvancedProperties(advanced_tooltip_container, item, tooltip_container);
         }
     } else {
-        const should_display: boolean = state.mho_parameters.enhanced_tooltips && state.mho_parameters.enhanced_tooltips_statuses && (
-            status.watch_def !== undefined || status.watch_kills !== undefined ||
-            status.searches !== undefined || status.terror !== undefined ||
-            status.fatal_infection !== undefined || status.prevent_infection !== undefined ||
-            status.properties?.length > 0);
+        const should_display: boolean = state.mho_parameters.enhanced_tooltips && state.mho_parameters.enhanced_tooltips_statuses && hasStatusDetails(status);
 
         if (should_display) {
             advanced_tooltip_container = buildAdvancedTooltipContainer();
@@ -378,17 +374,19 @@ export function createAdvancedProperties(content, item, tooltip) {
         content.appendChild(item_translations);
     }
 
-    if ((!item_deco || item.deco === 0) && !item.properties && !item.actions && item.recipes.length === 0 && !has_opener_relation && !item.catapultEffect && !has_extra_data) return;
+    /** `recipes` absent sur les objets que l'API ne détaille pas */
+    const has_recipes: boolean = (item.recipes?.length ?? 0) > 0;
+    if ((!item_deco || item.deco === 0) && !item.properties && !item.actions && !has_recipes && !has_opener_relation && !item.catapultEffect && !has_extra_data) return;
 
     if (item_deco && item.deco > 0) {
         const text = item_deco.innerText.replace(/ \(.*\)*/, '');
         item_deco.innerHTML = `<span>${text} <em>( +${item.deco} )</em></span>`;
     }
 
-    if (!item.properties && !item.actions && item.recipes.length === 0 && !has_opener_relation && !item.catapultEffect && !has_extra_data) return;
+    if (!item.properties && !item.actions && !has_recipes && !has_opener_relation && !item.catapultEffect && !has_extra_data) return;
 
     const will_render_opener: boolean = state.mho_parameters.enhanced_tooltips_item_properties && has_opener_relation;
-    const will_render_recipes: boolean = state.mho_parameters.enhanced_tooltips_item_recipes && item.recipes.length > 0;
+    const will_render_recipes: boolean = state.mho_parameters.enhanced_tooltips_item_recipes && has_recipes;
 
     let catapult_effect_element: HTMLDivElement | null = null;
     if (state.mho_parameters.enhanced_tooltips_item_properties && item.catapultEffect) {
@@ -471,6 +469,27 @@ function createSectionDivider(): HTMLDivElement {
 }
 
 
+/** Détails de statut affichables (cf. `status_list`) */
+interface StatusDetails {
+    pdc?: number;
+    watch_def?: number;
+    /** Pénalité de risque de mort en veille (`nw_death` côté jeu) : positive = plus de risque */
+    watch_death?: number;
+    searches?: string;
+    terror?: number;
+    fatal_infection?: number;
+    prevent_infection?: number;
+    properties?: string[];
+}
+
+/** Vrai si le statut a au moins une ligne de détail à afficher */
+function hasStatusDetails(status: StatusDetails): boolean {
+    return status.pdc !== undefined || status.watch_def !== undefined || status.watch_death !== undefined
+        || status.searches !== undefined || status.terror !== undefined
+        || status.fatal_infection !== undefined || status.prevent_infection !== undefined
+        || (status.properties?.length ?? 0) > 0;
+}
+
 export function createAdvancedStatus(content, status, tooltip) {
     content.innerHtml = '';
     const status_details: HTMLDivElement = document.createElement('div');
@@ -478,14 +497,12 @@ export function createAdvancedStatus(content, status, tooltip) {
 
     const have_properties = status.properties?.length > 0;
 
-    if (status.pdc === undefined && status.watch_def === undefined
-        && status.watch_kills === undefined && status.searches === undefined
-        && !have_properties) return;
+    if (!hasStatusDetails(status)) return;
 
     if (status.pdc !== undefined) {
         const status_detail: HTMLDivElement = document.createElement('div');
         status_detail.classList.add('item-tag', 'mho-item-tag', 'mho-item-tag-no-img');
-        status_detail.innerHTML = `${status.pdc} ${Math.abs(status.pdc) > 1 ? 'points' : 'point'} de contrôle supplémentaire${Math.abs(status.pdc) > 1 ? 's' : ''}`;
+        status_detail.innerHTML = `${getI18N(status_texts.extra_control_points)} : ${status.pdc > 0 ? '+' : ''}${status.pdc}`;
         status_details.appendChild(status_detail);
     }
     if (status.terror !== undefined) {
@@ -507,17 +524,19 @@ export function createAdvancedStatus(content, status, tooltip) {
         status_details.appendChild(status_detail);
     }
 
-    if (status.watch_def !== undefined || status.watch_kills !== undefined) {
+    if (status.watch_def !== undefined || status.watch_death !== undefined) {
         if (status.watch_def !== undefined) {
             const status_detail: HTMLDivElement = document.createElement('div');
             status_detail.classList.add('item-tag', 'mho-item-tag', 'mho-item-tag-no-img');
             status_detail.innerHTML = `${getI18N(status_texts.zombies_killed)} : ${status.watch_def}`;
             status_details.appendChild(status_detail);
         }
-        if (status.watch_kills !== undefined) {
+        if (status.watch_death !== undefined) {
+            /** La chance de survie varie à l'opposé de la pénalité de risque de mort */
+            const survival_change: number = Math.round(-status.watch_death * 100);
             const status_detail: HTMLDivElement = document.createElement('div');
             status_detail.classList.add('item-tag', 'mho-item-tag', 'mho-item-tag-no-img');
-            status_detail.innerHTML = `${getI18N(status_texts.watch_survival_chances)} : ${status.watch_kills < 0 ? status.watch_kills * 100 : '+' + status.watch_kills * 100}%`;
+            status_detail.innerHTML = `${getI18N(status_texts.watch_survival_chances)} : ${survival_change > 0 ? '+' : ''}${survival_change}%`;
             status_details.appendChild(status_detail);
         }
     }
@@ -718,9 +737,9 @@ export function displayPropertiesOrActions(property_or_action, hovered_item) {
             break;
         // Table : HeroicItemActionListener.php:130-139
         case 'hero_surv_1':
-            if (state.mh_user.townDetails) {
-                const days = state.mh_user.townDetails?.day;
-                const devastated = state.mh_user.townDetails?.isDevaste;
+            if (state.mh_user?.townDetails) {
+                const days = state.mh_user.townDetails.day;
+                const devastated = state.mh_user.townDetails.isDevaste;
                 let chances = 1;
                 if (days >= 20) {
                     chances = 0.50;

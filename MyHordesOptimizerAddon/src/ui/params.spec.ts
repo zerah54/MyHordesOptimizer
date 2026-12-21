@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { mho_parameters_key } from '../config/constants';
+import { state } from '../state';
 import type { ParamDefinition } from '../types';
-import { getParamState, refreshParentInputs } from './params';
+import { getStorageItem, setStorageItem } from '../utils/storage';
+import { getParamState, refreshParentInputs, updateParam } from './params';
+
+vi.mock('../utils/storage', () => ({ getStorageItem: vi.fn(), setStorageItem: vi.fn() }));
 
 const tree: ParamDefinition = {
     id: 'p',
@@ -93,5 +98,22 @@ describe('refreshParentInputs', () => {
 
         expect((document.getElementById('p_input') as HTMLInputElement).checked).toBe(false);
         expect(values.p).toBe(false);
+    });
+});
+
+describe('updateParam', () => {
+    it('garde en mémoire le recalcul des parents fait après l\'enregistrement (aucune relecture du stockage)', async () => {
+        vi.mocked(getStorageItem).mockResolvedValue({ update_mho: false, update_mho_bags: true });
+        state.mho_parameters = { update_mho: false };
+
+        updateParam('update_mho_bags', true);
+        /** Ce que fait `refreshAllParentParams()` juste après : le parent actif sans enfant passe à vrai */
+        state.mho_parameters.update_mho = true;
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(state.mho_parameters).toEqual({ update_mho: true, update_mho_bags: true });
+        expect(getStorageItem).not.toHaveBeenCalled();
+        expect(setStorageItem).toHaveBeenCalledWith(mho_parameters_key, state.mho_parameters);
     });
 });

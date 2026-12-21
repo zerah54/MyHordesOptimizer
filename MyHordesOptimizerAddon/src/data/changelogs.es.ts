@@ -1,4 +1,17 @@
 export const changelogs: Record<string, string> = {
+    '1.1.72': `
+        [Novedad] Parámetros: conjuntos de opciones guardados en la cuenta; el conjunto elegido se recuerda en cada navegador
+        [Novedad] Foro: conjuntos de estilos de temas guardados en la cuenta, gestionados desde la ventana de estilos
+        [Novedad] Parámetros: un conjunto de opciones puede vincularse a un conjunto de estilos del foro, que se aplica junto con él
+
+        [Mejora] Torre de vigilancia: el botón Guardar se desactiva durante el envío
+        [Mejora] Rendimiento: cargas más ligeras (recetas, estilos del foro, importación de mapas)
+
+        [Corrección] Torre de vigilancia: las estimaciones se guardan en el día que muestra el juego, y ya no a veces en el día anterior
+        [Corrección] Acciones del día y expediciones: se usa el día del juego cuando los datos de la cuenta siguen en el día anterior
+        [Corrección] Notas de casilla: mostradas como texto plano, con saltos de línea
+        [Corrección] Actualización de Gest'Hordes: los datos de la casilla (ciudad devastada, zombis matados, marcadores de oficio) se envían de verdad
+        `,
     '1.1.71': `
         [Novedad] Parámetros: nueva opción « Obras construidas » para ordenar la lista de obras (orden del juego, alfabético, árbol de obras, defensa)
 

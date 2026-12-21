@@ -254,6 +254,17 @@ describe('displayCellDetailsOnPage', () => {
         expect(document.querySelector('#cell-note > img').getAttribute('src')).toBe(`${repo_img_hordes_url}/icons/small_talk.gif`);
     });
 
+    it('affiche la note de case comme du texte, sans interpréter le HTML qu\'elle contient', () => {
+        const note: string = '<img src=x onerror="alert(1)">Attention';
+        getCellDetailsByPositionMock.mockReturnValue(cellFixture({ note }));
+
+        displayCellDetailsOnPage();
+
+        const note_content: Element = document.querySelector('#cell-note-content');
+        expect(note_content.querySelector('img')).toBeNull();
+        expect(note_content.textContent).toBe(note);
+    });
+
     it('montre les fouilles sur une ligne, avec l\'icône du palier (6 restantes : à moitié vide)', () => {
         displayCellDetailsOnPage();
 
@@ -279,6 +290,18 @@ describe('displayCellDetailsOnPage', () => {
         displayCellDetailsOnPage();
 
         expect(document.querySelector('#cell-note-content').textContent).toBe('RAS');
+    });
+
+    it('rechargement en échec : réaffiche les données en main au lieu de laisser les 🗘', async () => {
+        displayCellDetailsOnPage();
+        await flushMapFetch();
+        getMapMock.mockReturnValueOnce(Promise.reject(new Error('réseau')));
+
+        (document.querySelector('.mho-cell-informations-reload') as HTMLElement).click();
+        await flushMapFetch();
+
+        expect(document.querySelector('#cell-digs-content').textContent)
+            .toBe(`10 ${getI18N(texts.digs_max_short)} · 6 ${getI18N(texts.digs_average_short)}`);
     });
 });
 

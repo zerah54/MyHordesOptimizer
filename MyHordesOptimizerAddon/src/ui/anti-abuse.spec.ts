@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mho_anti_abuse_counter_id } from '../config/constants';
 import { state } from '../state';
 import type { MhoItem } from '../types';
 import { getStorageItem, setStorageItem } from '../utils/storage';
@@ -153,6 +154,40 @@ describe('displayAntiAbuseCounter — comptage des prises en banque (signal sig-
         const stored_values: StoredCounterValue[] = last_call![1] as StoredCounterValue[];
         expect(stored_values).toHaveLength(1);
         expect(stored_values[0].item.item.id).toBe(normal_item.id);
+    });
+
+    it('continue de détecter les prises après un clic sur « + »', async () => {
+        displayAntiAbuseCounter();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        const add_button: HTMLButtonElement = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
+            .find((button: HTMLButtonElement): boolean => (button as unknown as { innerText: string }).innerText === '+') as HTMLButtonElement;
+        add_button.click();
+
+        dispatchBankTakeSignal();
+        rucksack.appendChild(rucksackItem(normal_item));
+        await flushAnimationFrame();
+        await flushAnimationFrame();
+
+        const stored_values: StoredCounterValue[] = setStorageItemMock.mock.calls.at(-1)![1] as StoredCounterValue[];
+        expect(stored_values.at(-1)!.item.item.id).toBe(normal_item.id);
+    });
+
+    it('relit la limite Chaos quand mh_user arrive après la création du compteur (F5 sur la banque)', async () => {
+        displayAntiAbuseCounter();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        const take_status: { innerText: string } = document.querySelector(`#${mho_anti_abuse_counter_id} span.small`) as unknown as { innerText: string };
+        expect(take_status.innerText).toBe('5/5');
+
+        state.mh_user = { townDetails: { isChaos: true } } as unknown as typeof state.mh_user;
+        const add_button: HTMLButtonElement = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
+            .find((button: HTMLButtonElement): boolean => (button as unknown as { innerText: string }).innerText === '+') as HTMLButtonElement;
+        add_button.click();
+
+        expect(take_status.innerText).toBe('9/10');
     });
 
     it('ne compte pas un objet essentiel (icône verrou) déjà présent quand une vraie prise a lieu', async () => {
@@ -488,6 +523,38 @@ describe('displayAntiAbuseCounter — comptage des prises en banque (signal sig-
         expect(stored_values[0].item.item.id).toBe(normal_item.id);
     });
 
+    it('attend le vault de l\'objet pris même quand le dernier vaultUpdate est ancien (prise plus de 8 s après l\'arrivée sur la banque) — le jeu ne demande ce vault qu\'après avoir rendu la pastille — repro de la 1ère prise ignorée sans prise incertaine', async () => {
+        const now_spy: ReturnType<typeof vi.spyOn> = vi.spyOn(Date, 'now');
+        let simulated_now: number = 1_000_000;
+        now_spy.mockImplementation(() => simulated_now);
+
+        displayAntiAbuseCounter();
+        await Promise.resolve();
+        await Promise.resolve();
+        await flushAnimationFrame();
+
+        /** 20 s sur la banque sans activité vault, puis prise d'un objet jamais affiché dans ce sac */
+        simulated_now += 20000;
+        dispatchBankTakeSignal();
+        rucksack.appendChild(pendingItemPlaceholder());
+        for (let i: number = 0; i < 5; i++) {
+            await flushAnimationFrame();
+        }
+        expect(setStorageItemMock).not.toHaveBeenCalled();
+
+        rucksack.innerHTML = '';
+        rucksack.appendChild(rucksackItem(normal_item));
+        await flushAnimationFrame();
+
+        const last_call: unknown[] | undefined = setStorageItemMock.mock.calls.at(-1);
+        expect(last_call).toBeDefined();
+        const stored_values: StoredCounterValue[] = last_call![1] as StoredCounterValue[];
+        expect(stored_values).toHaveLength(1);
+        expect(stored_values[0].item.item.id).toBe(normal_item.id);
+
+        now_spy.mockRestore();
+    });
+
     it('abandonne après un silence prolongé sans activité vault (max_idle_ms dépassé), plutôt que d\'attendre indéfiniment', async () => {
         const now_spy: ReturnType<typeof vi.spyOn> = vi.spyOn(Date, 'now');
         let simulated_now: number = 1_000_000;
@@ -705,6 +772,29 @@ describe('displayAntiAbuseCounter : puits, rejeux', () => {
             await Promise.resolve();
             await Promise.resolve();
         }
+        button.click();
+        document.dispatchEvent(new Event('mh-navigation-complete'));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(setStorageItemMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('ne compte qu\'une ration quand une confirmation annulée est suivie d\'un second clic', async () => {
+        page.is_well = true;
+        state.items = [];
+        state.mho_parameters = { display_anti_abuse: true };
+        document.body.innerHTML = '<div><div class="actions-box"></div></div><button data-fetch-method="get" data-fetch-confirm></button>';
+        const button: HTMLButtonElement = document.querySelector('button') as HTMLButtonElement;
+        setStorageItemMock.mockClear();
+
+        document.getElementById('mho-anti-abuse-counter')?.remove();
+        displayAntiAbuseCounter();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        /** Premier clic annulé (aucune navigation), second clic confirmé */
+        button.click();
         button.click();
         document.dispatchEvent(new Event('mh-navigation-complete'));
         await Promise.resolve();

@@ -1,11 +1,25 @@
 import { action_types } from '../i18n/texts';
 import { state } from '../state';
+import type { MhoRecipe } from '../types';
 import { fetcher } from '../utils/fetch';
 import { addError } from '../utils/notifications';
 import { convertResponsePromiseToError } from '../utils/version';
 
-export function getRecipes() {
-    return new Promise<any>((resolve, reject) => {
+/** Requête en vol partagée : deux initialisations simultanées ne font qu'un appel */
+let recipes_request: Promise<MhoRecipe[]> | undefined;
+
+export function getRecipes(): Promise<MhoRecipe[]> {
+    if (state.recipes) return Promise.resolve(state.recipes);
+    if (!recipes_request) {
+        recipes_request = fetchRecipes().finally((): void => {
+            recipes_request = undefined;
+        });
+    }
+    return recipes_request;
+}
+
+function fetchRecipes(): Promise<MhoRecipe[]> {
+    return new Promise<MhoRecipe[]>((resolve, reject) => {
         if (!state.recipes) {
             fetcher(state.api_url + '/Fetcher/recipes')
                 .then((response) => {

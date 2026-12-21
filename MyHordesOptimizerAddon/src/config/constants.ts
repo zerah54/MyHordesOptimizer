@@ -38,6 +38,10 @@ const local_storage_prefix: string = is_mh_local ? 'local_' : '';
 
 /** Les paramètres d'affichage restent communs : les retrouver identiques en local est un confort, pas un risque */
 export const mho_parameters_key = 'MHO_parameters';
+/** Set d'options sélectionné : propre à chaque navigateur, les sets eux-mêmes sont sur le compte */
+export const mho_param_set_selected_key: string = `MHO_${local_storage_prefix}param_set_selected`;
+/** Set de styles forum sélectionné, propre à chaque navigateur comme le set d'options */
+export const mho_forum_style_set_selected_key: string = `MHO_${local_storage_prefix}forum_style_set_selected`;
 export const mho_map_key = `MHO_${local_storage_prefix}map`;
 export const mho_token_key = `MHO_${local_storage_prefix}token`;
 export const mho_blacklist_key = 'MHO_blacklist';
@@ -64,6 +68,8 @@ export const gm_mh_external_app_id_key = is_mh_beta ? 'MHO_mh_beta_external_app_
  * dans le mauvais mode d'affichage.
  */
 export const mho_hidden_class = 'mho-hidden';
+/** Masquage posé par les champs de recherche et filtres, distinct de `mho_hidden_class` : chaque fonctionnalité retire le sien sans toucher à l'autre */
+export const mho_search_hidden_class: string = 'mho-search-hidden';
 
 export const hordes_img_url = '/build/images/';
 export const repo_img_url = 'https://myhordes-optimizer.web.app/img/';

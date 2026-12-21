@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { texts } from '../i18n/texts';
+import { status_list, status_texts, texts } from '../i18n/texts';
 import { state } from '../state';
 import type { MhoItem, MhoItemSummary, WishlistItem } from '../types';
 import { getI18N } from '../utils/i18n';
-import { createAdvancedProperties, displayPropertiesOrActions } from './tooltips';
+import { createAdvancedProperties, createAdvancedStatus, displayPropertiesOrActions } from './tooltips';
 
 function baseItem(overrides: Partial<MhoItem> = {}): MhoItem {
     return {
@@ -56,6 +56,17 @@ describe('createAdvancedProperties — relation ouvre-boîte sur un container pu
         const content: HTMLDivElement = document.createElement('div');
         createAdvancedProperties(content, item, null);
 
+        expect(content.children.length).toBe(0);
+    });
+
+    it('ne plante pas sur un objet sans liste de recettes', () => {
+        state.mho_parameters = { enhanced_tooltips_item_properties: true, enhanced_tooltips_item_recipes: true };
+        state.mh_user = undefined;
+
+        const item: MhoItem = baseItem({ recipes: undefined });
+        const content: HTMLDivElement = document.createElement('div');
+
+        expect(() => createAdvancedProperties(content, item, null)).not.toThrow();
         expect(content.children.length).toBe(0);
     });
 });
@@ -318,5 +329,28 @@ describe('createAdvancedProperties — sections des fiches enrichies', () => {
         createAdvancedProperties(content, item, null);
 
         expect(content.querySelector('.mho-item-extra')).not.toBeNull();
+    });
+});
+
+describe('createAdvancedStatus — lignes de détail des statuts', () => {
+    const statusById = (id: string): (typeof status_list)[number] => status_list.find((status: (typeof status_list)[number]): boolean => status.id === id)!;
+    const renderStatus = (id: string): string => {
+        const content: HTMLDivElement = document.createElement('div');
+        createAdvancedStatus(content, statusById(id), null);
+        return content.textContent ?? '';
+    };
+
+    it('affiche la chance de survie en veille, baissée par une pénalité de risque de mort', () => {
+        expect(renderStatus('terror')).toContain(`${getI18N(status_texts.watch_survival_chances)} : -5%`);
+        expect(renderStatus('thirst2')).toContain(`${getI18N(status_texts.watch_survival_chances)} : -3%`);
+        expect(renderStatus('drunk')).toContain(`${getI18N(status_texts.watch_survival_chances)} : +2%`);
+    });
+
+    it('affiche les points de contrôle d\'un statut qui n\'a que ce détail', () => {
+        expect(renderStatus('hydrated')).toContain(`${getI18N(status_texts.extra_control_points)} : +1`);
+    });
+
+    it('affiche les détails d\'un statut sans veille ni fouille (bonne odeur)', () => {
+        expect(renderStatus('good_smell')).toContain(getI18N(status_texts.prevent_infection));
     });
 });

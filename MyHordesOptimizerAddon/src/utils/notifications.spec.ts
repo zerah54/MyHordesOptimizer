@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { addWarning } from './notifications';
+import { state } from '../state';
+import { addError, addWarning } from './notifications';
 
 vi.mock('./version', () => ({
     getScriptInfo: (): { name: string } => ({ name: 'MyHordes Optimizer' }),
@@ -60,5 +61,35 @@ describe('addWarning', () => {
 
         expect(container.querySelector('.warning')).toBeNull();
         vi.useRealTimers();
+    });
+});
+
+describe('addError', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+        state.is_error = false;
+        vi.useRealTimers();
+    });
+
+    it('n\'empile pas une erreur texte pendant qu\'une autre est affichée', () => {
+        vi.useFakeTimers();
+        const container: HTMLElement = setupNotificationsContainer();
+        vi.spyOn(console, 'error').mockImplementation((): void => undefined);
+
+        addError('première');
+        addError('seconde');
+
+        expect(container.querySelectorAll('.error')).toHaveLength(1);
+    });
+
+    it('affiche une erreur texte comme du texte, pas comme du HTML', () => {
+        vi.useFakeTimers();
+        const container: HTMLElement = setupNotificationsContainer();
+        vi.spyOn(console, 'error').mockImplementation((): void => undefined);
+
+        addError('<b>gras</b>');
+
+        expect(container.querySelector('.error b')).toBeNull();
+        expect(container.querySelector('.error')?.textContent).toContain('<b>gras</b>');
     });
 });

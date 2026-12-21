@@ -43,6 +43,8 @@ export function fillItemsMessages() {
                 if (filled_items_bound.has(item)) return;
                 filled_items_bound.add(item);
                 item.addEventListener('click', () => {
+                    /** Écouteur posé une fois pour toutes : l'option a pu être décochée depuis */
+                    if (!state.mho_parameters.fill_items_messages) return;
                     const editor = document.querySelector('#pm-forum-editor hordes-twino-editor');
                     if (!editor) return;
                     const message_title = editor.querySelector('input');
@@ -570,27 +572,14 @@ function buildForumVideoBlock(matched: MatchedVideo, href: string, caption: stri
     thumbnail.target = '_blank';
     thumbnail.rel = 'noopener noreferrer';
 
-    if (matched.provider.getThumbnailUrl) {
-        const img: HTMLImageElement = document.createElement('img');
-        img.loading = 'lazy';
-        img.addEventListener('error', () => {
-            img.remove();
-            thumbnail.prepend(buildGenericVideoPlaceholder());
-        }, { once: true });
-        img.src = matched.provider.getThumbnailUrl(matched.videoId);
-        thumbnail.appendChild(img);
-    } else {
-        const placeholder: HTMLElement = buildGenericVideoPlaceholder();
-        thumbnail.appendChild(placeholder);
-
-        matched.provider.resolveThumbnailUrl?.(matched.videoId).then((thumbnail_url: string | undefined) => {
-            if (!thumbnail_url || !placeholder.isConnected) return;
-            const img: HTMLImageElement = document.createElement('img');
-            img.loading = 'lazy';
-            img.src = thumbnail_url;
-            placeholder.replaceWith(img);
-        });
-    }
+    const img: HTMLImageElement = document.createElement('img');
+    img.loading = 'lazy';
+    img.addEventListener('error', () => {
+        img.remove();
+        thumbnail.prepend(buildGenericVideoPlaceholder());
+    }, { once: true });
+    img.src = matched.provider.getThumbnailUrl(matched.videoId);
+    thumbnail.appendChild(img);
 
     const play_icon: HTMLElement = document.createElement('span');
     play_icon.classList.add('mho-forum-video-play-icon-overlay');

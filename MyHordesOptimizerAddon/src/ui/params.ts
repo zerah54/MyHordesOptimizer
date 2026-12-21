@@ -6,8 +6,9 @@ import type { I18nLabel, MhoParameters, ParamCategory, ParamDefinition } from '.
 import { initOptionsWithLoginNeeded, initOptionsWithoutLoginNeeded } from '../utils/fetch';
 import { getI18N } from '../utils/i18n';
 import { isTouchScreen } from '../utils/misc';
-import { getStorageItem, setStorageItem } from '../utils/storage';
+import { setStorageItem } from '../utils/storage';
 import { openForumThreadStylesModal } from './forum-styles-modal';
+import { createParamSetsBar, refreshParamSetsStatus } from './param-sets';
 
 /**
  * Les actions déclenchables depuis une ligne de paramètre : un paramètre qui
@@ -50,6 +51,8 @@ export function createParams(content) {
             if (!checkbox.checked) checkbox.click();
         });
     });
+
+    createParamSetsBar(categories_container, applyParameters);
 
     const categories_list = document.createElement('ul');
     categories_container.appendChild(categories_list);
@@ -296,13 +299,11 @@ export function syncChildInputs(param, checked) {
  * @param {boolean} value
  */
 
-export function updateParam(id, value) {
+export function updateParam(id: string, value: boolean): void {
     if (!state.mho_parameters) state.mho_parameters = {};
     state.mho_parameters[id] = value;
+    /** Pas de relecture du stockage : elle remplaçait l'état par une copie antérieure au recalcul des parents */
     setStorageItem(mho_parameters_key, state.mho_parameters);
-    getStorageItem(mho_parameters_key).then((saved) => {
-        state.mho_parameters = saved;
-    });
 }
 
 /**
@@ -356,6 +357,26 @@ function refreshAllParentParams(): void {
     if (!state.mho_parameters) state.mho_parameters = {};
     refreshParentInputs(params_categories.flatMap((category: ParamCategory) => category.params), state.mho_parameters);
     setStorageItem(mho_parameters_key, state.mho_parameters);
+    refreshParamSetsStatus();
+}
+
+/** Remplace toutes les valeurs d'options (application d'un set) : cases, stockage et fonctionnalités. */
+function applyParameters(parameters: MhoParameters): void {
+    state.mho_parameters = parameters;
+    const visit = (definitions: ParamDefinition[] | undefined): void => {
+        definitions?.forEach((definition: ParamDefinition) => {
+            const input: HTMLInputElement | null = document.getElementById(`${definition.id}_input`) as HTMLInputElement | null;
+            if (input) {
+                input.checked = !!parameters[definition.id];
+                input.dispatchEvent(new Event('mho-param-synced'));
+            }
+            visit(definition.children);
+        });
+    };
+    params_categories.forEach((category: ParamCategory) => visit(category.params));
+    refreshAllParentParams();
+    initOptionsWithLoginNeeded();
+    initOptionsWithoutLoginNeeded();
 }
 
 
@@ -377,9 +398,12 @@ function createParamActionButton(action: { label: I18nLabel; handler: () => void
         action.handler();
     });
 
-    param_input.addEventListener('change', () => {
+    const syncVisibility = (): void => {
         action_button.style.display = param_input.checked ? 'inline-block' : 'none';
-    });
+    };
+    param_input.addEventListener('change', syncVisibility);
+    /** Émis quand un set d'options change la case sans clic */
+    param_input.addEventListener('mho-param-synced', syncVisibility);
 
     return action_button;
 }
@@ -397,9 +421,8 @@ export function createHelpButton(text_to_display) {
     help_tooltip.innerHTML = text_to_display;
     help_button.appendChild(help_tooltip);
 
+    /** Bulle en `absolute` dans le bouton : sa position statique suffit (des coordonnées d'écran la décaleraient) */
     help_button.addEventListener('mouseenter', function () {
-        help_tooltip.style.top = (help_button.getBoundingClientRect().top) as any;
-        help_tooltip.style.right = (help_button.getBoundingClientRect().right) as any;
         help_tooltip.classList.remove('hidden');
     });
     help_button.addEventListener('mouseleave', function () {

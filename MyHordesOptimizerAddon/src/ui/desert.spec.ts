@@ -205,6 +205,30 @@ describe('changeDefaultEscortOptions : rejeux', () => {
     });
 });
 
+describe('changeDefaultEscortOptions : option décochée', () => {
+    it('ne touche plus aux options d\'escorte une fois l\'option décochée', () => {
+        state.mho_parameters = { default_escort_options: true, default_escort_force_return: true, default_escort_allow_rucksack: false };
+        const button: HTMLButtonElement = addEscortWaitingButton();
+        const force_return: HTMLInputElement = document.createElement('input');
+        force_return.type = 'checkbox';
+        force_return.id = 'escort_force_return';
+        const allow_rucksack: HTMLInputElement = document.createElement('input');
+        allow_rucksack.type = 'checkbox';
+        allow_rucksack.id = 'escort_allow_rucksack';
+        document.body.append(force_return, allow_rucksack);
+        const clicks: { count: number } = { count: 0 };
+        force_return.addEventListener('click', (): void => { clicks.count++; });
+
+        changeDefaultEscortOptions();
+        state.mho_parameters = { default_escort_options: false, default_escort_force_return: true, default_escort_allow_rucksack: false };
+        changeDefaultEscortOptions();
+        button.click();
+        document.dispatchEvent(new Event('mh-navigation-complete'));
+
+        expect(clicks.count).toBe(0);
+    });
+});
+
 describe('preventFromLeaving : rejeux', () => {
     it('ne pose aucun écouteur tant que l\'option est inactive ou hors du désert', () => {
         const add_spy = vi.spyOn(window, 'addEventListener');

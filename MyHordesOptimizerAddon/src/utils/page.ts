@@ -170,7 +170,7 @@ export function pageIsOmniscience(): boolean {
  * Signature ville + jour telle qu'affichée par l'horloge du jeu.
  * Permet de savoir si un rafraîchissement forcé des données utilisateur a déjà été
  * effectué pour cet état : `shouldRefreshMe()` peut rester vrai en boucle tant que
- * l'horloge est incomplète, sans qu'un nouvel appel réseau n'y change quoi que ce soit.
+ * l'API renvoie une ville ou un jour en retard, sans qu'un nouvel appel réseau n'y change quoi que ce soit.
  * @return {string | undefined}    undefined si l'horloge n'est pas (encore) dans le DOM
  */
 export function getTownClockSignature(): string | undefined {
@@ -205,9 +205,13 @@ export function shouldRefreshMe(): boolean {
     if (isNaN(current_town_id as any) && +state.mh_user.townDetails?.townId === 0) return false;
     if (+current_town_id !== +(state.mh_user.townDetails?.townId ?? 0)) return true;
 
-    const current_town_day = game_clock?.querySelector('.day-number');
-    if (!current_town_day) return true;
+    /**
+     * Le jeu rend le jour dans le même rendu que l'horloge et ne l'omet que pendant l'attaque (jour -1 côté serveur) :
+     * sans jour affiché, rien ne prouve un changement de jour, le jeton est gardé
+     */
+    const current_town_day: number | null = getCurrentTownDay();
+    if (current_town_day === null) return false;
 
     // si on change de jour, on force le refresh
-    return +current_town_day.innerText.replace(/(\D)*/, '') > +state.mh_user.townDetails?.day;
+    return current_town_day > +state.mh_user.townDetails?.day;
 }

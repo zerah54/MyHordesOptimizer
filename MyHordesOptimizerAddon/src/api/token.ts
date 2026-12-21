@@ -151,11 +151,11 @@ function requestToken(force?: boolean, stop?: boolean): Promise<void> {
                         if (error.status === 400 && !stop) {
                             /** Si on a une erreur 400 ça peut être parce que la clé d'app n'est pas bonne : on tente de récupérer la clé d'app une seule et unique fois pour essayer de rendre ça transparent pour l'utilisateur */
                             state.external_app_id = undefined;
-                            getApiKey().then(() => {
-                                requestToken(false, true).then(() => {
-                                    resolve();
-                                });
-                            });
+                            /** Clé introuvable ou saisie annulée : on signale l'erreur d'origine et on rend la main, sinon `getToken()` resterait bloqué */
+                            getApiKey()
+                                .then((): Promise<void> => requestToken(true, true))
+                                .catch((): void => addError(error))
+                                .finally((): void => resolve());
                         } else {
                             addError(error);
                             resolve();

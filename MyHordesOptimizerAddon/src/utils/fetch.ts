@@ -126,7 +126,7 @@ export function initOptionsWithoutLoginNeeded(): void {
  * `isTokenRequestInFlight()` évite un blocage circulaire : `getToken()` charge lui-même objets/
  * liste de courses/carte/ruines une fois le token reçu (`tokenReceived()`, `api/token.ts`), et ces
  * chargements passent par `fetcher()`. Si `isValidToken()` reste faux juste après ce renouvellement
- * (horloge du jeu incomplète, cf. `shouldRefreshMe()`), un appel imbriqué qui attendrait
+ * (ville ou jour du jeton en retard sur l'horloge, cf. `shouldRefreshMe()`), un appel imbriqué qui attendrait
  * `getToken()` réattendrait la même promesse en cours — qui ne se résout qu'une fois ces
  * chargements terminés. Un appel imbriqué part donc sans Bearer plutôt que de bloquer
  * indéfiniment ; c'est déjà le comportement observé avant ce correctif pour tout appel.

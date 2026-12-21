@@ -46,7 +46,12 @@ let watchtower_loading: boolean = false;
 
 /** Affiche le bloc d'estimations de la tour de guet, un seul chargement à la fois. */
 export function displayEstimationsOnWatchtower() {
-    if (!watchtower_loading && state.mho_parameters.display_estimations_on_watchtower && pageIsWatchtower()) {
+    if (!state.mho_parameters.display_estimations_on_watchtower) {
+        /** Option décochée sur la tour de guet : le bloc déjà affiché part */
+        document.getElementById(mho_watchtower_estim_id)?.remove();
+        return;
+    }
+    if (!watchtower_loading && pageIsWatchtower()) {
         let estim_block = document.querySelector(`#${mho_watchtower_estim_id}`);
         const small_note = document.querySelector('.small-note');
         if (estim_block || !small_note) return;
@@ -121,13 +126,14 @@ export function displayEstimationsOnWatchtower() {
                             calc_attack.lastElementChild.innerText = estimations.tomorrow_attack.result.max;
                         }
                     }
-                    appendRefinedAttacks([{ container: calc_block, day: type === 'estim' ? state.mh_user.townDetails?.day : state.mh_user.townDetails?.day + 1 }]);
+                    appendRefinedAttacks([{ container: calc_block, day: type === 'estim' ? estimations.estimations.day : estimations.estimations.day + 1 }]);
                 }
             };
 
             watchtower_loading = true;
             getEstimations().then((estimations) => {
-                if (!pageIsWatchtower() || !small_note.isConnected || document.querySelector(`#${mho_watchtower_estim_id}`)) return;
+                if (!state.mho_parameters.display_estimations_on_watchtower || !pageIsWatchtower() || !small_note.isConnected
+                    || document.querySelector(`#${mho_watchtower_estim_id}`)) return;
                 estimations = { ...estimations };
                 estim_block = document.createElement('div');
                 estim_block.style.marginTop = '1em';
@@ -158,7 +164,9 @@ export function displayEstimationsOnWatchtower() {
                 estim_block_title_save_button.title = getI18N(texts.save);
                 estim_block_title.appendChild(estim_block_title_save_button);
 
+                /** Bouton désactivé pendant l'envoi : un second clic relançait lecture et enregistrement */
                 estim_block_title_save_button.addEventListener('click', () => {
+                    estim_block_title_save_button.disabled = true;
                     saveEstimations({
                         percent: current_estimation_percent,
                         value: {
@@ -176,7 +184,7 @@ export function displayEstimationsOnWatchtower() {
                         .then(() => {
                             estim_block_title_save_button.innerHTML = `<img src="${repo_img_hordes_url}icons/done.png">`;
 
-                            getEstimations().then((new_saved_estimations) => {
+                            return getEstimations().then((new_saved_estimations) => {
                                 updateCalculatedAttackRow(new_saved_estimations, 'estim');
                                 updateCalculatedAttackRow(new_saved_estimations, 'planif');
                                 TDG_VALUES.forEach((percent) => {
@@ -188,6 +196,11 @@ export function displayEstimationsOnWatchtower() {
                                     });
                                 }
                             });
+                        })
+                        /** Erreurs déjà signalées par l'API */
+                        .catch((): undefined => undefined)
+                        .finally(() => {
+                            estim_block_title_save_button.disabled = false;
                         });
                 });
 
@@ -235,7 +248,7 @@ export function displayEstimationsOnWatchtower() {
 
                         copyToClipboard(text);
                         estim_block_title_share_button.innerHTML = `<img src="${repo_img_hordes_url}icons/done.png">`;
-                    });
+                    }).catch((): undefined => undefined);
                 });
 
                 small_note.parentElement.insertBefore(estim_block, small_note);
@@ -361,9 +374,9 @@ export function displayEstimationsOnWatchtower() {
                         const is_new_estimation = current_planif_percent === value && (+saved_estimation?.min !== +estimation?.min || +saved_estimation?.max !== +estimation?.max);
                         value_block.innerHTML = createEstimationRow(value, is_new_estimation, estimation, 'planif');
                     });
-                    appendRefinedAttacks([{ container: planif_values_block_title_calculated, day: state.mh_user.townDetails?.day + 1 }]);
+                    appendRefinedAttacks([{ container: planif_values_block_title_calculated, day: estimations.estimations.day + 1 }]);
                 }
-                appendRefinedAttacks([{ container: estim_values_block_title_calculated, day: state.mh_user.townDetails?.day }]);
+                appendRefinedAttacks([{ container: estim_values_block_title_calculated, day: estimations.estimations.day }]);
             }).catch((): undefined => undefined).finally(() => {
                 watchtower_loading = false;
             });

@@ -71,9 +71,10 @@ function hasJobMarker(next_cells: ScavNextCells | ScoutNextCells, zone_level: nu
         || Object.values(next_cells).some((value: boolean | number | undefined): boolean => value !== undefined);
 }
 
-/** Ajoute des relevés à la case réservée à Gest'Hordes, créée à la première donnée. */
+/** Ajoute des relevés à la case réservée à Gest'Hordes, créée à la première donnée ; Gest'Hordes passe alors en mode case, comme Zen Hordes. */
 function addToGestHordesCell(data: any, position: readonly (string | number)[], fields: Record<string, unknown>): void {
     data.map.gestHordesCell = { ...(data.map.gestHordesCell ?? { x: +position[0], y: +position[1] }), ...fields };
+    data.map.toolsToUpdate.isGestHordes = 'cell';
 }
 
 /** Identifiant rendu par le serveur quand aucun lancement n'est connu pour ce joueur */
@@ -86,7 +87,7 @@ const polling_timeout_ms: number = 120000;
 /** Envoie la mise à jour aux outils externes et en suit l'avancement ; ses appels à l'API attendent le jeton. */
 export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJobState) => void): Promise<ExternalToolsUpdateJobState> {
     const { mh_user, mho_parameters, api_url, external_app_id } = state as any;
-    return new Promise<ExternalToolsUpdateJobState>(async (resolve, reject) => {
+    const collectAndSend = async (resolve: (final_state: ExternalToolsUpdateJobState) => void, reject: (error: unknown) => void): Promise<void> => {
 
         const data: any = {};
         const nb_dead_zombies = +document.querySelectorAll('.actor.splatter').length;
@@ -159,7 +160,7 @@ export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJob
                 }
             }
             if (devastated_for_gh) {
-                addToGestHordesCell(data, position, { zombies: content.zombies, zoneEmpty: content.zoneEmpty, objects: countInventoryObjects(objects) });
+                addToGestHordesCell(data, position, { zombies: content.zombies, zoneEmpty: content.zoneEmpty, objects: countInventoryObjects(objects), citizenId: content.citizenId });
             }
         }
 
@@ -538,6 +539,14 @@ export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJob
                 reject(error);
                 addError(error);
             });
+    };
+
+    /** Une exception pendant la collecte (DOM du jeu inattendu, `mh_user` incomplet) rejette la promesse au lieu de la laisser pendante */
+    return new Promise<ExternalToolsUpdateJobState>((resolve: (final_state: ExternalToolsUpdateJobState) => void, reject: (error: unknown) => void): void => {
+        collectAndSend(resolve, reject).catch((error: unknown): void => {
+            reject(error);
+            addError(error);
+        });
     });
 }
 

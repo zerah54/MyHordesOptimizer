@@ -18,7 +18,11 @@ export function createHeroSkillsUpdateButtons(): void {
     onboarding_observer?.disconnect();
     onboarding_observer = undefined;
     const parameters: Record<string, boolean | undefined> = state.mho_parameters ?? {};
-    if (!parameters.update_mho || !parameters.update_mho_hero_skills) return;
+    if (!parameters.update_mho || !parameters.update_mho_hero_skills) {
+        /** Option décochée sur place : le bloc du bouton (bouton + résultat) part avec lui */
+        document.querySelectorAll(`#${mho_hero_skills_update_id}`).forEach((button: Element): void => button.parentElement?.remove());
+        return;
+    }
 
     flushPendingHeroSkills().catch((): void => undefined);
 

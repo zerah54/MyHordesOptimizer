@@ -1,11 +1,12 @@
 import { mho_forum_styles_modal_id } from '../config/constants';
 import { createEmptyForumThreadStyleRule, getDefaultForumThreadStyleRules } from '../data/forum-styles';
 import { texts } from '../i18n/texts';
-import type { ForumThreadStyle, ForumThreadStyleRule, ForumThreadTag, I18nLabel } from '../types';
+import type { ForumStyleSetDto, ForumThreadStyle, ForumThreadStyleRule, ForumThreadTag, I18nLabel } from '../types';
 import { createCheckboxDropdown } from '../utils/dom';
 import { getI18N } from '../utils/i18n';
 import { copyToClipboard } from '../utils/misc';
 import { addSuccess } from '../utils/notifications';
+import { createForumStyleSetsBar } from './forum-style-sets';
 import {
     applyForumThreadStyles,
     applyForumThreadStyleToElements,
@@ -16,6 +17,7 @@ import {
     serializeForumThreadStyleRules
 } from './forum-styles';
 import { createHelpButton } from './params';
+import type { SetBarControls } from './set-bar';
 
 /** La couleur des tags que MyHordes laisse sans couleur propre (`00000030` côté fixtures) */
 const default_tag_color: string = 'rgba(0, 0, 0, 0.19)';
@@ -48,6 +50,19 @@ export function openForumThreadStylesModal(): void {
         title.classList.add('mho-modal-title');
         title.innerText = getI18N(texts.forum_styles_title);
         box.appendChild(title);
+
+        const style_sets_bar: SetBarControls<ForumStyleSetDto> = createForumStyleSetsBar(
+            box,
+            (): ForumThreadStyleRule[] => working_rules,
+            (rules: ForumThreadStyleRule[]): void => {
+                working_rules.splice(0, working_rules.length, ...rules.map(cloneRule));
+                renderRules();
+            }
+        );
+        // Toute saisie dans la modale peut changer la copie de travail : l'indicateur « modifié » suit
+        ['input', 'change', 'click'].forEach((event_name: string) => {
+            box.addEventListener(event_name, () => queueMicrotask(style_sets_bar.refresh));
+        });
 
         const rules_container: HTMLElement = document.createElement('div');
         rules_container.classList.add('mho-forum-styles-rules');

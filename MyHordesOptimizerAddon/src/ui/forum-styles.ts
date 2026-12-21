@@ -89,7 +89,7 @@ function escapeLegacyWordAsRegex(word: string): string {
  * Migre l'ancien champ `words` (recherche par sous-chaîne) vers `regex` si ce dernier est absent,
  * pour ne pas effacer les critères déjà enregistrés par les utilisateurs à la mise à jour 1.1.62.
  */
-function sanitizeRule(rule: Partial<ForumThreadStyleRule> & { words?: unknown }): ForumThreadStyleRule {
+export function sanitizeRule(rule: Partial<ForumThreadStyleRule> & { words?: unknown }): ForumThreadStyleRule {
     const style: Partial<ForumThreadStyle> = rule?.style ?? {};
     const regex: string[] = Array.isArray(rule?.regex)
         ? rule.regex.map((pattern: string) => `${pattern}`.trim()).filter((pattern: string) => pattern !== '')
@@ -202,6 +202,26 @@ function escapeGroupingChars(pattern: string): string {
     return pattern.replace(/[()[\]{}]/g, '\\$&');
 }
 
+/** Motifs compilés, par motif résolu (drapeau toujours `i`, sans `g` : `test` reste sans état) ; `null` = motif invalide */
+const compiled_patterns: Map<string, RegExp | null> = new Map<string, RegExp | null>();
+/** Les motifs `%DAY%` changent chaque jour : le cache est vidé au-delà de cette taille */
+const max_compiled_patterns: number = 256;
+
+function getCompiledPattern(resolved: string): RegExp | null {
+    const cached: RegExp | null | undefined = compiled_patterns.get(resolved);
+    if (cached !== undefined) return cached;
+
+    let compiled: RegExp | null;
+    try {
+        compiled = new RegExp(escapeGroupingChars(resolved), 'i');
+    } catch {
+        compiled = null;
+    }
+    if (compiled_patterns.size >= max_compiled_patterns) compiled_patterns.clear();
+    compiled_patterns.set(resolved, compiled);
+    return compiled;
+}
+
 /** Une règle s'applique si tous ses critères renseignés sont satisfaits ; une règle sans critère ne cible rien */
 function ruleMatches(rule: ForumThreadStyleRule, tag_name: string | null, title: string, day: number | null): boolean {
     if (!rule.enabled) return false;
@@ -216,11 +236,7 @@ function ruleMatches(rule: ForumThreadStyleRule, tag_name: string | null, title:
         const matches_regex: boolean = rule.regex.some((pattern: string) => {
             const resolved: string | null = resolveRegexPattern(pattern, day);
             if (resolved === null) return false;
-            try {
-                return new RegExp(escapeGroupingChars(resolved), 'i').test(title);
-            } catch {
-                return false;
-            }
+            return getCompiledPattern(resolved)?.test(title) ?? false;
         });
         if (!matches_regex) return false;
     }

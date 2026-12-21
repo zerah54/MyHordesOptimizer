@@ -197,19 +197,17 @@ export function renderCellDetails(): void {
         section.header.appendChild(cell_informations_header_right);
 
         cell_informations_header_right.addEventListener('click', () => {
-            if (cell_informations.querySelector('#cell-note-content')) {
-                cell_informations.querySelector('#cell-note-content').innerText = '🗘';
-            }
-            if (cell_informations.querySelector('#cell-digs-content')) {
-                cell_informations.querySelector('#cell-digs-content').innerText = '🗘';
-            }
-            if (cell_informations.querySelector('#cell-ruin-content')) {
-                cell_informations.querySelector('#cell-ruin-content').innerText = '🗘';
-            }
-            getMap().then(() => {
-                cell = getCellDetailsByPosition();
-                updateInformations(cell);
-            });
+            cell_informations.querySelectorAll('#cell-note-content, #cell-digs-content, #cell-ruin-content')
+                .forEach((content: Element): void => {
+                    content.textContent = '🗘';
+                });
+            /** Échec déjà notifié par `getMap()` : on réaffiche les données en main plutôt que de laisser les 🗘 */
+            getMap()
+                .catch((): undefined => undefined)
+                .then((): void => {
+                    cell = getCellDetailsByPosition() ?? cell;
+                    updateInformations(cell);
+                });
         });
     }
 
@@ -226,12 +224,23 @@ export function renderCellDetails(): void {
      */
     ensureRuinSubBlock(cell_informations, state.current_cell.idRuin);
 
-    const insertCellNote = (cell) => {
-        if (cell_informations.querySelector('#cell-note-content')) {
-            cell_informations.querySelector('#cell-note-content').innerHTML = cell.note && cell.note !== ''
-                ? `<div>${cell.note}</div>`
-                : `<div style="opacity: 0.5; font-style: italic; font-size: 12px;">${getI18N(texts.no_note)}</div>`;
+    /** Note saisie librement par un citoyen de la ville : posée en texte, jamais interprétée en HTML */
+    const insertCellNote = (cell: { note?: string | null }): void => {
+        const note_content: Element | null = cell_informations.querySelector('#cell-note-content');
+        if (!note_content) {
+            return;
         }
+        const note_line: HTMLDivElement = document.createElement('div');
+        if (cell.note) {
+            note_line.textContent = cell.note;
+            note_line.style.whiteSpace = 'pre-line';
+        } else {
+            note_line.textContent = getI18N(texts.no_note);
+            note_line.style.opacity = '0.5';
+            note_line.style.fontStyle = 'italic';
+            note_line.style.fontSize = '12px';
+        }
+        note_content.replaceChildren(note_line);
     };
 
     const insertCellDigs = (cell) => {

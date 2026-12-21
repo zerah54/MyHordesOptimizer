@@ -178,6 +178,8 @@ export function changeDefaultEscortOptions() {
         escort_buttons_bound.add(btn_activate_escort);
 
         btn_activate_escort.addEventListener('click', () => {
+            /** Écouteur posé une fois pour toutes : l'option a pu être décochée depuis */
+            if (!state.mho_parameters.default_escort_options) return;
             document.addEventListener('mh-navigation-complete', () => {
                 const escort_force_return = document.querySelector('#escort_force_return');
                 const escort_allow_rucksack = document.querySelector('#escort_allow_rucksack');

@@ -1,4 +1,4 @@
-import { mho_copy_logs_id, repo_img_hordes_url } from '../config/constants';
+import { mho_copy_logs_id, mho_search_hidden_class, repo_img_hordes_url } from '../config/constants';
 import { texts } from '../i18n/texts';
 import { state } from '../state';
 import { getI18N } from '../utils/i18n';
@@ -25,7 +25,7 @@ export function addCopyRegistryButton() {
             copy_button.title = getI18N(texts.copy_registry);
 
             copy_button.addEventListener('click', () => {
-                const entries = logs.querySelectorAll('.log-entry:not(.hidden)');
+                const entries = logs.querySelectorAll(`.log-entry:not(.hidden):not(.${mho_search_hidden_class})`);
                 const soft_entries = Array.from(entries).map((entry) => {
                     const time = entry.querySelector('.log-part-time').innerText.trim();
                     const separator = ' [X] ';
@@ -41,5 +41,11 @@ export function addCopyRegistryButton() {
                 }, 5000);
             });
         }
+    } else {
+        /** Option décochée : on retire le bouton, et la barre si elle ne porte plus que l'icône */
+        const copy_button: HTMLElement | null = document.getElementById(mho_copy_logs_id);
+        const toolbar: HTMLElement | null | undefined = copy_button?.parentElement;
+        copy_button?.remove();
+        if (toolbar && toolbar.children.length <= 1) toolbar.remove();
     }
 }

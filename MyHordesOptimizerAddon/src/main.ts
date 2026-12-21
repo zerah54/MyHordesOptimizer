@@ -52,13 +52,9 @@ import { isNewVersion, toggleNewChangelog } from './utils/version';
         let block_copy_ruin_button;
         let source;
 
+        /** BBH : seulement le rechargement après mise à jour, pas de copie de carte ni de ruine */
         if (document.URL.startsWith(big_broth_hordes_url)) {
             current_key = gm_bbh_updated_key;
-            map_block_id = 'carte';
-            ruin_block_id = 'plan';
-            block_copy_map_button = 'ul_infos_1';
-            block_copy_ruin_button = 'cl1';
-            source = 'bbh';
         } else if (document.URL.startsWith(gest_hordes_url) || document.URL.startsWith(gest_hordes_old_url)) {
             current_key = gm_gh_updated_key;
             map_block_id = 'zoneCarte';
@@ -196,8 +192,8 @@ import { isNewVersion, toggleNewChangelog } from './utils/version';
         /**
          * Un rafraîchissement forcé recharge objets, liste de courses, et sur le désert carte
          * et ruines : il ne doit se déclencher que si la ville ou le jour ont réellement changé.
-         * `shouldRefreshMe()` seul ne suffit pas — il renvoie vrai tant que l'horloge du jeu est
-         * incomplète, ce qui reboucle à chaque évènement sans qu'un appel réseau n'y remédie.
+         * `shouldRefreshMe()` seul ne suffit pas — il reste vrai tant que l'API renvoie une ville ou
+         * un jour en retard sur l'horloge, ce qui reboucle à chaque évènement sans qu'un appel réseau n'y remédie.
          */
         const shouldForceRefresh = (): boolean => {
             if (!state.external_app_id || !shouldRefreshMe()) return false;

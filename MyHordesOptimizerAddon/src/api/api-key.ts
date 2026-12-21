@@ -1,6 +1,7 @@
 import { gm_mh_external_app_id_key } from '../config/constants';
 import { texts } from '../i18n/texts';
 import { state } from '../state';
+import { parseInertHtml } from '../utils/dom';
 import { fetcherWithoutBearer } from '../utils/fetch';
 import { getI18N } from '../utils/i18n';
 import { addError } from '../utils/notifications';
@@ -43,11 +44,8 @@ export function getApiKey() {
                             reject(response);
                         }
                     };
-                    const temp_body: HTMLBodyElement = document.createElement('body');
-
                     if (response) {
-                        temp_body.innerHTML = response;
-                        const id: any = temp_body.querySelector('#app_ext');
+                        const id: any = parseInertHtml(response).querySelector('#app_ext');
                         if (id && id !== '' && id !== 'not set' && id.value && id.value !== '' && id.value !== 'not set') {
                             state.external_app_id = id.value;
                             setStorageItem(gm_mh_external_app_id_key, state.external_app_id);

@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getWishlist } from '../api/wishlist';
 import { state } from '../state';
-import type { MhoItem, WishlistItem } from '../types';
-import { collapseGroupRows, displayWishlistInApp, getItemIdsInCell } from './wishlist';
+import type { ApiWishlist, MhoItem, WishlistItem } from '../types';
+import { collapseGroupRows, displayPriorityOnItems, displayWishlistInApp, getItemIdsInCell } from './wishlist';
 
-/** `pageIsDesert()`/`pageIsWorkshop()` lisent `document.URL` : mockées pour piloter le scénario atelier */
+vi.mock('../api/wishlist', () => ({ getWishlist: vi.fn() }));
+
+const page: { is_desert: boolean } = vi.hoisted((): { is_desert: boolean } => ({ is_desert: false }));
+
+/** `pageIsDesert()`/`pageIsWorkshop()` lisent `document.URL` : mockées pour piloter le scénario atelier (défaut) ou désert */
 vi.mock('../utils/page', () => ({
-    pageIsDesert: (): boolean => false,
-    pageIsWorkshop: (): boolean => true
+    pageIsDesert: (): boolean => page.is_desert,
+    pageIsWorkshop: (): boolean => !page.is_desert
 }));
 
 /** Évite le vrai MutationObserver/écouteurs DOM de la surveillance d'inventaire, hors-sujet ici */
@@ -59,6 +64,24 @@ describe('getItemIdsInCell', () => {
 
         expect(getItemIdsInCell().has(bread.id)).toBe(true);
     });
+
+    it('ignore le bouton « + » (li.item.plus) du sac d\'un citoyen escorté', () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const li = document.createElement('li');
+        li.classList.add('item', 'plus');
+        const img = document.createElement('img');
+        img.src = 'https://cdn.example/build/images/icons/small_more.6bbc2bc2.gif';
+        li.appendChild(img);
+        const inventory = document.createElement('ul');
+        inventory.classList.add('inventory');
+        inventory.appendChild(li);
+        document.body.appendChild(inventory);
+
+        getItemIdsInCell();
+
+        expect(warnSpy).not.toHaveBeenCalled();
+        warnSpy.mockRestore();
+    });
 });
 
 describe('displayWishlistInApp — tableau in-game (atelier)', () => {
@@ -102,6 +125,70 @@ describe('displayWishlistInApp — tableau in-game (atelier)', () => {
 
         expect(icons.some((src: string) => src.endsWith('item/item_home_box.gif'))).toBe(true);
         expect(icons.some((src: string) => src.endsWith('item/item_chest.gif'))).toBe(false);
+    });
+
+    /** Laisse passer les promesses en attente */
+    const flushPromises = (): Promise<void> => new Promise<void>((resolve: () => void): void => {
+        setTimeout(resolve);
+    });
+    const clickUpdate = (): HTMLButtonElement => {
+        const update_btn: HTMLButtonElement = document.querySelector('#wishlist-section h5 button') as HTMLButtonElement;
+        update_btn.click();
+        return update_btn;
+    };
+
+    it('« Mettre à jour » garde la liste affichée pendant le chargement puis affiche la nouvelle', async () => {
+        let finish: () => void = (): void => undefined;
+        vi.mocked(getWishlist).mockReturnValue(new Promise<ApiWishlist>((resolve: (wishlist: ApiWishlist) => void): void => {
+            finish = (): void => {
+                state.wishlist = { wishList: [wishlistItem(), wishlistItem({ item: helmet })] };
+                resolve(state.wishlist);
+            };
+        }));
+        displayWishlistInApp();
+
+        const update_btn: HTMLButtonElement = clickUpdate();
+        await flushPromises();
+        expect(document.getElementById('wishlist-section')).not.toBeNull();
+        expect(update_btn.disabled).toBe(true);
+
+        finish();
+        await flushPromises();
+        expect(document.querySelectorAll('#wishlist-section .row-flex:not(.mho-header)').length).toBe(2);
+    });
+
+    it('« Mettre à jour » en échec garde l\'ancienne liste et réactive le bouton', async () => {
+        const previous_wishlist: ApiWishlist = state.wishlist;
+        vi.mocked(getWishlist).mockImplementation((): Promise<ApiWishlist> => {
+            state.wishlist = undefined;
+            return Promise.reject(new Error('réseau'));
+        });
+        displayWishlistInApp();
+
+        const update_btn: HTMLButtonElement = clickUpdate();
+        await flushPromises();
+
+        expect(state.wishlist).toBe(previous_wishlist);
+        expect(document.getElementById('wishlist-section')).not.toBeNull();
+        expect(update_btn.disabled).toBe(false);
+    });
+});
+
+describe('displayPriorityOnItems', () => {
+    afterEach(() => {
+        page.is_desert = false;
+    });
+
+    it('retire les priorités déjà posées quand l\'option est décochée dans le désert', () => {
+        page.is_desert = true;
+        itemImg(helmet, false);
+        const item: Element = document.querySelector('.inventory li.item') as Element;
+        item.classList.add('priority_in');
+        state.mho_parameters = { display_wishlist: false } as typeof state.mho_parameters;
+
+        displayPriorityOnItems();
+
+        expect(item.classList.contains('priority_in')).toBe(false);
     });
 });
 

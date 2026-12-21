@@ -1,13 +1,8 @@
-import { fetchJsonp } from './jsonp';
-
 export interface VideoProvider {
     id: string;
     extractVideoId(url: URL): string | null;
     getEmbedUrl(videoId: string): string;
-    /** Vignette disponible de façon synchrone (URL directement prévisible). */
-    getThumbnailUrl?: (videoId: string) => string;
-    /** Vignette nécessitant une résolution asynchrone. Résout `undefined` en cas d'échec/timeout. */
-    resolveThumbnailUrl?: (videoId: string) => Promise<string | undefined>;
+    getThumbnailUrl(videoId: string): string;
 }
 
 const youtube_id_pattern: RegExp = /^[A-Za-z0-9_-]{11}$/;
@@ -58,9 +53,8 @@ export const dailymotionProvider: VideoProvider = {
     id: 'dailymotion',
     extractVideoId: extractDailymotionId,
     getEmbedUrl: (videoId: string): string => `https://www.dailymotion.com/embed/video/${videoId}`,
-    resolveThumbnailUrl: (videoId: string): Promise<string | undefined> =>
-        fetchJsonp(`https://www.dailymotion.com/services/oembed?url=${encodeURIComponent(`https://www.dailymotion.com/video/${videoId}`)}&format=json`)
-            .then((data: unknown) => (data as { thumbnail_url?: string } | undefined)?.thumbnail_url),
+    /** Redirige vers l'image ; un simple `<img>` évite l'oEmbed (sans CORS) et le JSONP, dont le callback restait dans le bac à sable du script */
+    getThumbnailUrl: (videoId: string): string => `https://www.dailymotion.com/thumbnail/video/${videoId}`,
 };
 
 const video_providers: VideoProvider[] = [youtubeProvider, dailymotionProvider];

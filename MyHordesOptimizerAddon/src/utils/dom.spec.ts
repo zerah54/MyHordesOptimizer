@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { ensureDashedSeparatorAfter } from './dom';
+import { createCheckboxDropdown, ensureDashedSeparatorAfter, parseInertHtml } from './dom';
+
+/** `texts.ts` appelle `getScriptInfo()` au chargement du module (cf. camping-predict.spec.ts) */
+vi.mock('./version', () => ({
+    getScriptInfo: (): { version: string; updateURL: string } => ({ version: '0.0.0', updateURL: 'about:blank' }),
+    getOrigin: (): string => 'script',
+    isScript: (): boolean => true
+}));
 
 describe('ensureDashedSeparatorAfter', () => {
     it('creates a dashed hr right after the anchor when none exists', () => {
@@ -34,5 +41,33 @@ describe('ensureDashedSeparatorAfter', () => {
 
         expect(separator).toBe(anchor);
         expect(document.querySelectorAll('hr.dashed').length).toBe(1);
+    });
+});
+
+describe('parseInertHtml', () => {
+    it('analyse dans un document à part, sans rien insérer dans la page', () => {
+        const parsed: Document = parseInertHtml('<input id="app_ext" value="abc"><img src="https://example.invalid/x.png">');
+
+        expect(parsed).not.toBe(document);
+        expect((parsed.querySelector('#app_ext') as HTMLInputElement).value).toBe('abc');
+        expect(document.querySelector('#app_ext')).toBeNull();
+    });
+});
+
+describe('createCheckboxDropdown', () => {
+    it('aligne la largeur du volet à l\'ouverture, sans `ResizeObserver`', () => {
+        vi.stubGlobal('ResizeObserver', undefined);
+        const dropdown: { container: HTMLDivElement } = createCheckboxDropdown('Label', 'mho-test-dropdown', [{ value: 'a', text: 'A' }], (): void => undefined);
+        document.body.appendChild(dropdown.container);
+        const toggle: HTMLSelectElement = dropdown.container.querySelector('select') as HTMLSelectElement;
+        Object.defineProperty(toggle, 'offsetWidth', { configurable: true, get: (): number => 120 });
+
+        toggle.click();
+
+        const panel: HTMLElement = dropdown.container.querySelector('.mho-checkbox-dropdown-panel') as HTMLElement;
+        expect(panel.style.display).toBe('block');
+        expect(panel.style.width).toBe('120px');
+        vi.unstubAllGlobals();
+        dropdown.container.remove();
     });
 });

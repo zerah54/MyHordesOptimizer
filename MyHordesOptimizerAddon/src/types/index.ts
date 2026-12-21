@@ -427,6 +427,24 @@ export interface ParamCategory {
 
 export type MhoParameters = Record<string, any>;
 
+/** Un set d'options enregistré sur le compte, réapplicable d'un clic */
+export interface ParamSetDto {
+    id: number;
+    name: string;
+    parameters: Record<string, boolean>;
+    /** Set de styles forum appliqué avec ce set ; null = aucun */
+    forumStyleSetId: number | null;
+    updatedAt: string;
+}
+
+/** Un set de styles des titres du forum enregistré sur le compte */
+export interface ForumStyleSetDto {
+    id: number;
+    name: string;
+    rules: ForumThreadStyleRule[];
+    updatedAt: string;
+}
+
 // ---------------------------------------------------------------------
 // Styles personnalisés des titres de sujets du forum
 // ---------------------------------------------------------------------
@@ -515,6 +533,10 @@ export interface MhoState {
     website: string;
     api_url: string;
     mho_parameters: MhoParameters | undefined;
+    /** Sets d'options du compte ; undefined tant qu'ils ne sont pas chargés */
+    param_sets: ParamSetDto[] | undefined;
+    /** Sets de styles forum du compte ; undefined tant qu'ils ne sont pas chargés */
+    forum_style_sets: ForumStyleSetDto[] | undefined;
     mh_user: ApiMhUser | undefined;
     external_app_id: string | undefined;
     token: ApiToken | undefined;

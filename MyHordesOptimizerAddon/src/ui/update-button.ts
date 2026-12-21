@@ -276,7 +276,11 @@ export function createLargeUpdateExternalToolsButton(update_external_tools_btn) 
     update_external_tools_btn.innerHTML = `<img src="${repo_img_hordes_url}emotes/arrowright.gif">` + getI18N(texts.update_external_tools_needed_btn_label);
     update_external_tools_btn.id = mh_update_external_tools_id;
 
+    /** Un second clic pendant la mise à jour relancerait tout le job en parallèle */
+    let is_updating: boolean = false;
     update_external_tools_btn.addEventListener('click', () => {
+        if (is_updating) return;
+        is_updating = true;
         update_external_tools_btn.innerHTML = `<img src="${repo_img_hordes_url}emotes/middot.gif">` + getI18N(texts.update_external_tools_pending_btn_label);
 
         updateExternalTools((job_state: ExternalToolsUpdateJobState) => {
@@ -302,6 +306,9 @@ export function createLargeUpdateExternalToolsButton(update_external_tools_btn) 
                 const text = document.createElement('text');
                 text.innerText = getI18N(texts.update_external_tools_fail_btn_label);
                 update_external_tools_btn.appendChild(text);
+            })
+            .finally(() => {
+                is_updating = false;
             });
     });
 
@@ -332,15 +339,16 @@ export function createSmallUpdateExternalToolsButton(update_external_tools_btn, 
     }
 
 
-    const tooltips_container = document.querySelector('#tooltip_container');
-    let external_tools_btn_tooltip = tooltips_container.querySelector(`#${tooltip_id}`);
+    /** Sans conteneur d'infobulles (page sans React), l'infobulle reste détachée : le bouton marche quand même */
+    const tooltips_container: Element | null = document.querySelector('#tooltip_container');
+    let external_tools_btn_tooltip: HTMLElement | null = tooltips_container?.querySelector<HTMLElement>(`#${tooltip_id}`) ?? null;
     if (!external_tools_btn_tooltip) {
         external_tools_btn_tooltip = document.createElement('div');
         external_tools_btn_tooltip.id = tooltip_id;
         external_tools_btn_tooltip.classList.add('tooltip', 'help', 'mho');
-        tooltips_container.appendChild(external_tools_btn_tooltip);
+        tooltips_container?.appendChild(external_tools_btn_tooltip);
     } else {
-        external_tools_btn_tooltip.innerHTML = undefined;
+        external_tools_btn_tooltip.replaceChildren();
     }
 
     const title = document.createElement('div');
@@ -364,7 +372,11 @@ export function createSmallUpdateExternalToolsButton(update_external_tools_btn, 
         external_tools_btn_tooltip.style.display = 'none';
     });
 
+    /** Pas de `disabled` : un bouton désactivé ne reçoit plus le survol qui montre l'avancement dans l'infobulle */
+    let is_updating: boolean = false;
     update_external_tools_btn.addEventListener('click', () => {
+        if (is_updating) return;
+        is_updating = true;
         update_external_tools_btn.innerHTML = `<img src="${mh_optimizer_icon}" height="16" width="16"><img src="${repo_img_hordes_url}emotes/middot.gif" height="16">`;
         status_div.innerText = getI18N(texts.update_external_tools_pending_btn_label);
 
@@ -393,6 +405,9 @@ export function createSmallUpdateExternalToolsButton(update_external_tools_btn, 
                 console.error('Erreur lors de la mise à jour de l\'un des outils', error);
                 update_external_tools_btn.innerHTML = `<img src="${mh_optimizer_icon}" height="16" width="16"><img src="${repo_img_hordes_url}professions/death.gif" height="16">`;
                 status_div.innerText = getI18N(texts.update_external_tools_fail_btn_label);
+            })
+            .finally(() => {
+                is_updating = false;
             });
     });
 

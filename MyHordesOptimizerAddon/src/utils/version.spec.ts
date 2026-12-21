@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { btn_id } from '../config/constants';
 import { state } from '../state';
-import { getErrorFromApi, getScriptInfo, isScriptVersionLastVersion } from './version';
+import { getErrorFromApi, getScriptInfo, isScriptVersionLastVersion, toggleNewChangelog } from './version';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -95,5 +96,49 @@ describe('getErrorFromApi', () => {
         const html: string = getErrorFromApi({ name: 'Error', status: 500 } as unknown as Error);
 
         expect(html).not.toContain('undefined');
+    });
+
+    it('affiche le message générique sans lever quand l\'erreur manque (rejet sans motif)', () => {
+        const html: string | undefined = getErrorFromApi(undefined);
+
+        expect(html).toBeDefined();
+        expect(html).not.toContain('undefined');
+    });
+
+    it('n\'affiche pas « undefined » quand l\'erreur n\'a ni message ni nom', () => {
+        const html: string = getErrorFromApi({ status: 400 } as unknown as Error);
+
+        expect(html).toContain('400');
+        expect(html).not.toContain('undefined');
+    });
+
+    it('escapes the server message instead of injecting it as HTML', () => {
+        const html: string = getErrorFromApi({ name: 'Error', status: 400, message: '<img src=x onerror="alert(1)">' } as unknown as Error);
+
+        expect(html).not.toContain('<img');
+        expect(html).toContain('&lt;img');
+    });
+});
+
+describe('toggleNewChangelog', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('garde la pastille quand on la remet à true', () => {
+        document.body.innerHTML = `<div id="${btn_id}" class="mho-new-changelog"><div id="version" class="mho-new-changelog"></div></div>`;
+
+        toggleNewChangelog(true);
+
+        expect(document.getElementById(btn_id)?.classList.contains('mho-new-changelog')).toBe(true);
+        expect(document.getElementById('version')?.classList.contains('mho-new-changelog')).toBe(true);
+    });
+
+    it('retire la pastille à false', () => {
+        document.body.innerHTML = `<div id="${btn_id}" class="mho-new-changelog"><div id="version" class="mho-new-changelog"></div></div>`;
+
+        toggleNewChangelog(false);
+
+        expect(document.querySelector('.mho-new-changelog')).toBeNull();
     });
 });

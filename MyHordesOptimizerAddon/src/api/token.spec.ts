@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { state } from '../state';
 import { isValidToken } from '../utils/misc';
+import { addError } from '../utils/notifications';
+import { getApiKey } from './api-key';
 import { authenticateOnScriptLoad, getToken, isTokenRequestInFlight } from './token';
 import { getWishlist } from './wishlist';
 
@@ -12,6 +14,9 @@ vi.mock('./wishlist', () => ({ getWishlist: vi.fn().mockResolvedValue(undefined)
 const getWishlistMock: ReturnType<typeof vi.fn> = getWishlist as unknown as ReturnType<typeof vi.fn>;
 vi.mock('../utils/storage', () => ({ setStorageItem: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../utils/notifications', () => ({ addError: vi.fn() }));
+vi.mock('./api-key', () => ({ getApiKey: vi.fn() }));
+const getApiKeyMock: ReturnType<typeof vi.fn> = getApiKey as unknown as ReturnType<typeof vi.fn>;
+const addErrorMock: ReturnType<typeof vi.fn> = addError as unknown as ReturnType<typeof vi.fn>;
 
 function jsonResponse(status: number, body: unknown): Response {
     return { status, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response;
@@ -24,8 +29,7 @@ function jsonResponse(status: number, body: unknown): Response {
  * comme le ferait le rendu réel du jeu (cf. reference_jsdom_innertext_gotcha).
  */
 function setUpValidCachedToken(): void {
-    document.body.innerHTML = '<div class="game-clock" data-town-id="5"><span class="day-number"></span></div>';
-    (document.querySelector('.day-number') as HTMLElement).innerText = '3';
+    document.body.innerHTML = '<div class="game-clock" data-town-id="5"><span class="day-number">Jour 3</span></div>';
     state.token = {
         token: { accessToken: 'still-valid', validTo: new Date(Date.now() + 3600000).toISOString() },
         simpleMe: { id: 1, townDetails: { townId: 5, day: 3 } }
@@ -51,9 +55,7 @@ function stubAuthenticationFetch(): ReturnType<typeof vi.fn> {
 }
 
 beforeEach(() => {
-    // .game-clock présent mais sans .day-number : shouldRefreshMe() (utils/page.ts) reste vrai
-    // (« horloge incomplète »), donc isValidToken() reste faux juste après que getToken() a
-    // rafraîchi state.token/state.mh_user — le cas qui expose un éventuel blocage circulaire.
+    // Horloge sans jour affiché (pendant l'attaque) : shouldRefreshMe() (utils/page.ts) ne force rien
     document.body.innerHTML = '<div class="game-clock" data-town-id="5"></div>';
     state.api_url = 'https://api.test';
     state.external_app_id = 'app-id';
@@ -182,8 +184,32 @@ describe('tokenReceived hors désert', () => {
     });
 });
 
+describe('getToken() : 400 et clé d\'app introuvable', () => {
+    it('rend la main et signale l\'erreur d\'origine quand getApiKey() rejette', async () => {
+        const fetchMock: ReturnType<typeof vi.fn> = vi.fn().mockImplementation((url: string) => {
+            if (url.includes('/Authentication/Token')) {
+                return Promise.resolve({ status: 400, statusText: 'Bad Request', text: () => Promise.resolve('bad key') } as unknown as Response);
+            }
+            return Promise.reject(new Error(`unexpected fetch: ${url}`));
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        getApiKeyMock.mockRejectedValueOnce(new Error('cancelled'));
+        addErrorMock.mockClear();
+
+        await expect(getToken(true)).resolves.toBeUndefined();
+
+        expect(getApiKeyMock).toHaveBeenCalledTimes(1);
+        expect(addErrorMock).toHaveBeenCalledTimes(1);
+        expect(addErrorMock.mock.calls[0][0].status).toBe(400);
+        expect(isTokenRequestInFlight()).toBe(false);
+    });
+});
+
 describe('getToken() / fetcher() : pas de blocage circulaire', () => {
     it('un appel fetcher() imbriqué (getItems() dans tokenReceived()) se termine même quand isValidToken() reste faux après le renouvellement', async () => {
+        // Horloge au jour 2, jeton reçu au jour 1 : shouldRefreshMe() reste vrai, donc isValidToken() reste faux
+        // juste après que getToken() a rafraîchi state.token/state.mh_user — le cas qui expose un blocage circulaire.
+        document.body.innerHTML = '<div class="game-clock" data-town-id="5"><span class="day-number">Jour 2</span></div>';
         const fetchMock = vi.fn().mockImplementation((url: string) => {
             if (url.includes('/Authentication/Token')) {
                 return Promise.resolve(jsonResponse(200, {

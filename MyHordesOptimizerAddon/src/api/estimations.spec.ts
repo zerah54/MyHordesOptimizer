@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { state } from '../state';
 import { fetcher } from '../utils/fetch';
-import { getEstimations, getRefinedAttack } from './estimations';
+import { getEstimations, getRefinedAttack, saveEstimations } from './estimations';
 
 vi.mock('../utils/fetch', () => ({ fetcher: vi.fn() }));
 /** `getScriptInfo()` est appelée au chargement de modules importés ; jsdom n'a ni `GM_info` ni `browser`/`chrome`. */
@@ -48,6 +48,7 @@ describe('getEstimations', () => {
         fetcherMock.mockReset();
         state.api_url = 'https://api.test';
         state.mh_user = { townDetails: { townId: 42, day: 5 } } as unknown as typeof state.mh_user;
+        document.body.innerHTML = '<div class="game-clock"><span class="day-number">Jour 5</span></div>';
     });
 
     it('rejette si un calcul d\'attaque est rejeté', async (): Promise<void> => {
@@ -57,5 +58,42 @@ describe('getEstimations', () => {
             .mockRejectedValueOnce(new Error('calcul'));
 
         await expect(getEstimations()).rejects.toThrow('calcul');
+    });
+});
+
+describe('jour des estimations', () => {
+    beforeEach(() => {
+        fetcherMock.mockReset();
+        state.api_url = 'https://api.test';
+        /** `mh_user` encore à la veille, l'horloge du jeu déjà au jour 6 */
+        state.mh_user = { townDetails: { townId: 42, day: 5 } } as unknown as typeof state.mh_user;
+        document.body.innerHTML = '<div class="game-clock"><span class="day-number">Jour 6</span></div>';
+        fetcherMock.mockImplementation((url: string, options?: { method?: string }): Promise<Response> => {
+            if (options?.method === 'POST') return Promise.resolve({ status: 200, text: (): Promise<string> => Promise.resolve('') } as unknown as Response);
+            if (url.includes('/Estimations/')) return Promise.resolve(jsonResponse(200, { day: +url.split('/Estimations/')[1].split('?')[0], estim: {}, planif: {} }));
+            return Promise.resolve(jsonResponse(200, { result: { min: 1, max: 2 } }));
+        });
+    });
+
+    it('lit les estimations et les attaques du jour de l\'horloge', async () => {
+        await getEstimations();
+
+        const urls: string[] = fetcherMock.mock.calls.map((call: unknown[]): string => call[0] as string);
+        expect(urls).toContain('https://api.test/AttaqueEstimation/Estimations/6?townId=42');
+        expect(urls).toContain('https://api.test/attaqueEstimation/attackCalculation?day=6&townId=42');
+        expect(urls).toContain('https://api.test/attaqueEstimation/attackCalculation?day=7&townId=42');
+    });
+
+    it('enregistre sur le jour de l\'horloge, pas sur celui de mh_user', async () => {
+        await saveEstimations({ percent: 50, value: { min: 10, max: 20 } }, undefined);
+
+        const post: unknown[] = fetcherMock.mock.calls.find((call: unknown[]): boolean => (call[1] as { method?: string } | undefined)?.method === 'POST') as unknown[];
+        expect(JSON.parse((post[1] as { body: string }).body).day).toBe(6);
+    });
+
+    it('rejette au lieu de rester en attente quand la lecture échoue', async () => {
+        fetcherMock.mockRejectedValueOnce(new Error('réseau'));
+
+        await expect(saveEstimations({ percent: 50, value: { min: 10, max: 20 } }, undefined)).rejects.toThrow('réseau');
     });
 });

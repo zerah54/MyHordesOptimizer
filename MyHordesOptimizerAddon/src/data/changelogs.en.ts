@@ -1,4 +1,17 @@
 export const changelogs: Record<string, string> = {
+    '1.1.72': `
+        [New] Settings: option sets saved to your account; the selected set is remembered per browser
+        [New] Forum: thread style sets saved to your account, managed from the styles window
+        [New] Settings: an option set can be linked to a forum style set, applied along with it
+
+        [Improvement] Watchtower: the Save button is disabled while sending
+        [Improvement] Performance: lighter loading (recipes, forum styles, map imports)
+
+        [Fix] Watchtower: estimations are saved on the day shown by the game, no longer sometimes on the previous day
+        [Fix] Daily actions and expeditions: the game's day is used when account data is still on the previous day
+        [Fix] Tile notes: shown as plain text, line breaks included
+        [Fix] Gest'Hordes update: tile data (devastated town, killed zombies, job markers) is now actually sent
+        `,
     '1.1.71': `
         [New] Settings: new "Built constructions" option to sort the construction list (default order, alphabetical, construction tree, defense)
 

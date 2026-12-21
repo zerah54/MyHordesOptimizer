@@ -14,17 +14,35 @@ interface ForeignHomePart {
     readonly sent: Promise<void>;
 }
 
+/** Parties de la maison à envoyer, selon les options de la mise à jour de MHO */
+interface ForeignHomeSendOptions {
+    readonly send_home: boolean;
+    readonly send_chest: boolean;
+}
+
+function readSendOptions(): ForeignHomeSendOptions {
+    const parameters: Record<string, boolean | undefined> = state.mho_parameters ?? {};
+    return {
+        send_home: !!(parameters.update_mho && parameters.update_mho_house),
+        send_chest: !!(parameters.update_mho && parameters.update_mho_chest)
+    };
+}
+
 /**
  * Bouton de mise à jour, dans MHO, des travaux et du coffre de la maison d'un autre citoyen,
  * selon les options « maison » et « coffre » de la mise à jour de MHO.
  */
 export function createForeignHomeUpdateButton(): void {
-    const parameters: Record<string, boolean | undefined> = state.mho_parameters ?? {};
-    const send_home: boolean = !!(parameters.update_mho && parameters.update_mho_house);
-    const send_chest: boolean = !!(parameters.update_mho && parameters.update_mho_chest);
+    if (!pageIsForeignHome()) return;
+    const existing: HTMLElement | null = document.getElementById(mho_foreign_home_update_id);
+    const { send_home, send_chest }: ForeignHomeSendOptions = readSendOptions();
+    if (!send_home && !send_chest) {
+        /** Options décochées sur place : le bloc du bouton (bouton + résultat) part avec lui */
+        existing?.parentElement?.remove();
+        return;
+    }
     const anchor: Element | null = document.querySelector('.citizen-chest');
-    if (!pageIsForeignHome() || (!send_home && !send_chest) || !anchor || readForeignHomeUserId() === undefined
-        || document.getElementById(mho_foreign_home_update_id)) {
+    if (!anchor || readForeignHomeUserId() === undefined || existing) {
         return;
     }
 
@@ -44,7 +62,9 @@ export function createForeignHomeUpdateButton(): void {
     button.addEventListener('click', (): void => {
         button.disabled = true;
         result.innerText = getI18N(texts.update_external_tools_pending_btn_label) ?? '';
-        const parts: ForeignHomePart[] = sendForeignHome(send_home, send_chest);
+        /** Options relues au clic : elles ont pu changer depuis la création du bouton */
+        const options: ForeignHomeSendOptions = readSendOptions();
+        const parts: ForeignHomePart[] = sendForeignHome(options.send_home, options.send_chest);
         Promise.all(parts.map((part: ForeignHomePart): Promise<string> => part.sent.then(
             (): string => `✔ ${part.label}`,
             (): string => `✖ ${part.label}`

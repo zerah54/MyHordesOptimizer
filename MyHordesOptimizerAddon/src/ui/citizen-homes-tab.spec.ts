@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { CitizenHomeRow, HomeColumnBlock, HomeUpdate } from '../utils/citizen-homes';
 import { buildHomesTable, enabledCitizenTabs, graftHomesTab } from './citizen-homes-tab';
@@ -44,22 +44,6 @@ function cell(root: Element, index: number, key: string): HTMLElement {
     const headers: Element[] = Array.from(root.querySelectorAll('.row-flex.header > .cell'));
     return lines(root)[index].children[headers.indexOf(header(root, key))] as HTMLElement;
 }
-
-/** jsdom ne fournit pas `ResizeObserver`, utilisé par les volets à cases à cocher. */
-class FakeResizeObserver {
-    /** Ne fait rien. */
-    public observe(): void { /* jsdom : pas de mise en page */ }
-    /** Ne fait rien. */
-    public disconnect(): void { /* jsdom : pas de mise en page */ }
-}
-
-beforeEach((): void => {
-    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
-});
-
-afterEach((): void => {
-    vi.unstubAllGlobals();
-});
 
 describe('buildHomesTable', () => {
     it('reprend la structure de la liste des citoyens du jeu', () => {

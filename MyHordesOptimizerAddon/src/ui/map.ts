@@ -1,5 +1,4 @@
 import { mh_optimizer_map_window_id, mho_display_map_id, mho_map_key, repo_img_hordes_url } from '../config/constants';
-import { getBBHMap, getBBHRuin } from '../external/bbh';
 import { getFMMap, getFMRuin } from '../external/fata-morgana';
 import { getGHMap, getGHRuin } from '../external/gest-hordes';
 import { texts } from '../i18n/texts';
@@ -298,12 +297,6 @@ export function displayMap() {
                     getGHRuin().then((map) => transformRuinMapping(map));
                 } else {
                     getGHMap().then((map) => transformMapping(map));
-                }
-            } else if (mho_map.source === 'bbh') {
-                if (mho_map.map === 'ruin') {
-                    getBBHRuin().then((map) => transformRuinMapping(map));
-                } else {
-                    getBBHMap().then((map) => transformMapping(map));
                 }
             } else if (mho_map.source === 'fm') {
                 if (mho_map.map === 'ruin') {

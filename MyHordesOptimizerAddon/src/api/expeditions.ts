@@ -2,12 +2,18 @@ import { state } from '../state';
 import type { ApiExpedition } from '../types';
 import { fetcher } from '../utils/fetch';
 import { addError } from '../utils/notifications';
+import { getCurrentTownDay } from '../utils/page';
 import { convertResponsePromiseToError } from '../utils/version';
+
+/** Jour courant : l'horloge du jeu fait foi, `mh_user` peut dater de la veille juste après le changement de jour. */
+function currentExpeditionsDay(): number | undefined {
+    return getCurrentTownDay() ?? state.mh_user?.townDetails?.day;
+}
 
 /** Ville et jour d'un chargement de `my_expeditions` ; `undefined` sans ville connue. */
 export function myExpeditionsKey(): string | undefined {
     const town_id: number | undefined = state.mh_user?.townDetails?.townId;
-    const day: number | undefined = state.mh_user?.townDetails?.day;
+    const day: number | undefined = currentExpeditionsDay();
     return town_id && day ? `${town_id}:${day}` : undefined;
 }
 
@@ -17,7 +23,7 @@ export async function loadMyExpeditions(): Promise<ApiExpedition[]> {
     if (!key) return [];
 
     /** Route réservée aux citoyens connectés : le jeton est attendu s'il est en cours de renouvellement */
-    const response: Response = await fetcher(`${state.api_url}/expeditions/me/${state.mh_user.townDetails.day}`, {
+    const response: Response = await fetcher(`${state.api_url}/expeditions/me/${currentExpeditionsDay()}`, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' }
     }, { wait_for_token: true });

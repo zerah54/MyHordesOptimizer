@@ -109,6 +109,31 @@ describe('createForeignHomeUpdateButton', (): void => {
         expect(saveCitizenChestMock).not.toHaveBeenCalled();
     });
 
+    it('retire le bouton quand ni la maison ni le coffre ne sont plus envoyés', (): void => {
+        document.body.innerHTML = foreignHome(chest_with_two_items);
+        const chest: Element = document.querySelector('.citizen-chest') as Element;
+        const children_before: number = chest.children.length;
+        createForeignHomeUpdateButton();
+        state.mho_parameters = { update_mho: false, update_mho_house: true, update_mho_chest: true };
+
+        createForeignHomeUpdateButton();
+
+        expect(document.getElementById(mho_foreign_home_update_id)).toBeNull();
+        expect(chest.children).toHaveLength(children_before);
+    });
+
+    it('envoie selon les options en vigueur au clic', async (): Promise<void> => {
+        document.body.innerHTML = foreignHome(chest_with_two_items);
+        createForeignHomeUpdateButton();
+        state.mho_parameters = { update_mho: true, update_mho_house: false, update_mho_chest: true };
+
+        clickButton();
+        await flush();
+
+        expect(saveCitizenHomeMock).not.toHaveBeenCalled();
+        expect(saveCitizenChestMock).toHaveBeenCalledTimes(1);
+    });
+
     it('respecte les options : coffre seul', async (): Promise<void> => {
         state.mho_parameters = { update_mho: true, update_mho_house: false, update_mho_chest: true };
         document.body.innerHTML = foreignHome(chest_with_two_items);

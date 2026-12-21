@@ -64,6 +64,17 @@ describe('fillItemsMessages : rejeux', () => {
         expect(new_input.getAttribute('value')).not.toBeNull();
     });
 
+    it('ne remplit plus rien une fois l\'option décochée', () => {
+        const page: MessagePage = buildMessagePage();
+        fillItemsMessages();
+        vi.advanceTimersByTime(1000);
+        state.mho_parameters = { fill_items_messages: false };
+
+        page.items[0].dispatchEvent(new Event('click'));
+
+        expect(page.input.getAttribute('value')).toBeNull();
+    });
+
     it('ne programme qu\'un seul délai en attente', () => {
         buildMessagePage();
         fillItemsMessages();

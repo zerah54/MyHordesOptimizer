@@ -121,6 +121,21 @@ describe('createSmallUpdateExternalToolsButton', () => {
         expect(document.querySelector('#tooltip_container #external-tools-btn-tooltip')).not.toBeNull();
     });
 
+    it('recréé, vide l\'infobulle existante sans y écrire « undefined »', () => {
+        createSmallUpdateExternalToolsButton(null);
+        createSmallUpdateExternalToolsButton(null);
+
+        const tooltip: HTMLElement = document.getElementById('external-tools-btn-tooltip') as HTMLElement;
+        expect(tooltip.textContent).not.toContain('undefined');
+        expect(tooltip.querySelectorAll('.status')).toHaveLength(1);
+    });
+
+    it('sans conteneur d\'infobulles, crée quand même le bouton', () => {
+        document.body.innerHTML = '';
+
+        expect(createSmallUpdateExternalToolsButton(null).tagName).toBe('BUTTON');
+    });
+
     it('avec id null, aucun id posé et l\'infobulle par défaut n\'est pas touchée', () => {
         document.body.innerHTML = '<div id="tooltip_container"><div id="external-tools-btn-tooltip">désert</div></div>';
 
@@ -159,5 +174,22 @@ describe('createSmallUpdateExternalToolsButton', () => {
 
         expect(on_done).not.toHaveBeenCalled();
         error_spy.mockRestore();
+    });
+
+    it('un second clic pendant la mise à jour ne relance pas de job, un clic après la fin oui', async () => {
+        let finish: (job_state: ExternalToolsUpdateJobState) => void = (): void => undefined;
+        vi.mocked(updateExternalTools).mockReturnValue(new Promise<ExternalToolsUpdateJobState>((resolve: (job_state: ExternalToolsUpdateJobState) => void): void => {
+            finish = resolve;
+        }));
+        const button: HTMLElement = createSmallUpdateExternalToolsButton(null, { id: null, tooltip_id: 'mho-program-update-tooltip' });
+
+        button.click();
+        button.click();
+        expect(updateExternalTools).toHaveBeenCalledTimes(1);
+
+        finish(final_state);
+        await flushPromises();
+        button.click();
+        expect(updateExternalTools).toHaveBeenCalledTimes(2);
     });
 });

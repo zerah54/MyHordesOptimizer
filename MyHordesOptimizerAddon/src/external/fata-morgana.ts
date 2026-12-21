@@ -1,4 +1,5 @@
 import { mho_map_key } from '../config/constants';
+import { parseInertHtml } from '../utils/dom';
 import { getStorageItem } from '../utils/storage';
 
 // Local helper: TypeScript's arrFrom(any) sometimes infers element type
@@ -11,10 +12,8 @@ const arrFrom = (x: any): any[] => Array.from(x);
 /** Récupère la carte de FataMorgana */
 export function getFMMap() {
     return new Promise<any>((resolve, reject) => {
-        const map_html = document.createElement('div');
-
         getStorageItem(mho_map_key).then((mho_map) => {
-            map_html.innerHTML = mho_map.block;
+            const map_html: Document = parseInertHtml(mho_map.block);
 
             const new_map = [];
             const map = arrFrom(map_html.querySelector('#map')?.children);
@@ -61,8 +60,7 @@ export function getFMRuin() {
     return new Promise<any>((resolve, reject) => {
         getStorageItem(mho_map_key).then((mho_map) => {
             if (mho_map.ruin) {
-                const map_html = document.createElement('div');
-                map_html.innerHTML = mho_map.ruin;
+                const map_html: Document = parseInertHtml(mho_map.ruin);
 
                 const new_map = [];
                 const rows = arrFrom(map_html.querySelector('#ruinmap')?.children);

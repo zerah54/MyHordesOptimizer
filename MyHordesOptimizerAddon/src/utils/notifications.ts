@@ -1,5 +1,6 @@
 import { mh_optimizer_icon } from '../config/constants';
 import { state } from '../state';
+import { escapeHtml } from './dom';
 import { getErrorFromApi, getScriptInfo } from './version';
 
 export function normalizeString(str) {
@@ -46,7 +47,8 @@ export function addWarning(message: string, onClick?: () => void): void {
 /** Affiche une notification d'erreur */
 
 export function addError(error) {
-    if (typeof error === 'string' || (error.name !== 'AbortError' && error.name !== 'TypeError') && !state.is_error) {
+    /** Une seule notification à la fois (`is_error`), chaînes comprises */
+    if ((typeof error === 'string' || (error?.name !== 'AbortError' && error?.name !== 'TypeError')) && !state.is_error) {
         if (error?.status === 503) return;
 
         const notifications = document.getElementById('notifications');
@@ -56,7 +58,7 @@ export function addError(error) {
             <div style="vertical_align: middle"><img src="${mh_optimizer_icon}" style="width: 24px; margin-right: 0.5em;">${getScriptInfo().name}</div>
             <br />
         `;
-        notification.innerHTML = error_text + (typeof error === 'string' ? error : getErrorFromApi(error));
+        notification.innerHTML = error_text + (typeof error === 'string' ? escapeHtml(error) : getErrorFromApi(error) ?? '');
         notifications?.appendChild(notification);
         state.is_error = true;
         notification.addEventListener('click', () => {

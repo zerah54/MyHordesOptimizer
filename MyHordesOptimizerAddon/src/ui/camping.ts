@@ -1,4 +1,4 @@
-import { calculateCamping } from '../api/camping';
+import { type CampingParameters, createCampingResultUpdater } from '../api/camping';
 import { getRuins } from '../api/ruins';
 import { mh_optimizer_window_id, mho_hidden_class, repo_img_hordes_url } from '../config/constants';
 import { added_ruins, town_type } from '../data/informations';
@@ -78,8 +78,9 @@ export function displayCamping() {
         result.appendChild(result_title);
 
         const result_content = document.createElement('div');
-        result_content.id = 'camping-result';
+        result_content.classList.add('mho-camping-result');
         result.appendChild(result_content);
+        const updateCampingResult: (camping_parameters: CampingParameters) => void = createCampingResultUpdater(result_content);
 
         /** Type de ville */
         const town_div = document.createElement('div');
@@ -101,7 +102,7 @@ export function displayCamping() {
         });
         select_town.addEventListener('change', ($event) => {
             conf.townType = $event.srcElement.value.toUpperCase();
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         town_div.appendChild(select_town_label);
         town_div.appendChild(select_town);
@@ -133,7 +134,7 @@ export function displayCamping() {
             if (conf.job !== 'scout') {
                 conf.vest = false;
             }
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
 
         job_div.appendChild(select_job_label);
@@ -155,7 +156,7 @@ export function displayCamping() {
         vest.checked = conf.vest;
         vest.addEventListener('change', ($event) => {
             conf.vest = $event.srcElement.checked;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         vest_div.appendChild(vest);
         vest_div.appendChild(vest_label);
@@ -174,7 +175,7 @@ export function displayCamping() {
         pro_camper.checked = conf.pro;
         pro_camper.addEventListener('change', ($event) => {
             conf.proCamper = $event.srcElement.checked;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         pro_camper_div.appendChild(pro_camper);
         pro_camper_div.appendChild(pro_camper_label);
@@ -193,7 +194,7 @@ export function displayCamping() {
         tomb.checked = conf.tomb;
         tomb.addEventListener('change', ($event) => {
             conf.tomb = $event.srcElement.checked;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         tomb_div.appendChild(tomb);
         tomb_div.appendChild(tomb_label);
@@ -213,7 +214,7 @@ export function displayCamping() {
         r4.classList.add('mho-input');
         r4.addEventListener('change', ($event) => {
             conf.r4 = $event.srcElement.checked;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         r4_div.appendChild(r4);
         r4_div.appendChild(r4_label);
@@ -233,7 +234,7 @@ export function displayCamping() {
         nb_campings.classList.add('mho-input', 'inline');
         nb_campings.addEventListener('change', ($event) => {
             conf.campings = +$event.srcElement.value;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         nb_campings_div.appendChild(nb_campings_label);
         nb_campings_div.appendChild(nb_campings);
@@ -254,7 +255,7 @@ export function displayCamping() {
         objects_in_bag.classList.add('mho-input', 'inline');
         objects_in_bag.addEventListener('change', ($event) => {
             conf.objects = +$event.srcElement.value;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         objects_in_bag_div.appendChild(objects_in_bag_label);
         objects_in_bag_div.appendChild(objects_in_bag);
@@ -291,7 +292,7 @@ export function displayCamping() {
                 conf.ruinBuryCount = 0;
             }
 
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         ruin_type_div.appendChild(select_ruin);
 
@@ -313,7 +314,7 @@ export function displayCamping() {
         digs.classList.add('mho-input', 'inline');
         digs.addEventListener('change', ($event) => {
             conf.ruinBuryCount = +$event.srcElement.value;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         digs_div.appendChild(digs_label);
         digs_div.appendChild(digs);
@@ -334,7 +335,7 @@ export function displayCamping() {
         distance.classList.add('mho-input', 'inline');
         distance.addEventListener('change', ($event) => {
             conf.distance = +$event.srcElement.value;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         distance_div.appendChild(distance_label);
         distance_div.appendChild(distance);
@@ -354,7 +355,7 @@ export function displayCamping() {
         zombies.classList.add('mho-input', 'inline');
         zombies.addEventListener('change', ($event) => {
             conf.zombies = +$event.srcElement.value;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         zombies_div.appendChild(zombies_label);
         zombies_div.appendChild(zombies);
@@ -374,7 +375,7 @@ export function displayCamping() {
         improve.classList.add('mho-input', 'inline');
         improve.addEventListener('change', ($event) => {
             conf.improve = +$event.srcElement.value;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         improve_div.appendChild(improve_label);
         improve_div.appendChild(improve);
@@ -394,7 +395,7 @@ export function displayCamping() {
         object_improve.classList.add('mho-input', 'inline');
         object_improve.addEventListener('change', ($event) => {
             conf.objectImprove = +$event.srcElement.value;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         object_improve_div.appendChild(object_improve_label);
         object_improve_div.appendChild(object_improve);
@@ -414,7 +415,7 @@ export function displayCamping() {
         hidden_campers.classList.add('mho-input', 'inline');
         hidden_campers.addEventListener('change', ($event) => {
             conf.hiddenCampers = +$event.srcElement.value;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         hidden_campers_div.appendChild(hidden_campers_label);
         hidden_campers_div.appendChild(hidden_campers);
@@ -433,7 +434,7 @@ export function displayCamping() {
         night.classList.add('mho-input');
         night.addEventListener('change', ($event) => {
             conf.night = $event.srcElement.checked;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         night_div.appendChild(night);
         night_div.appendChild(night_label);
@@ -452,7 +453,7 @@ export function displayCamping() {
         devastated.classList.add('mho-input');
         devastated.addEventListener('change', ($event) => {
             conf.devastated = $event.srcElement.checked;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         devastated_div.appendChild(devastated);
         devastated_div.appendChild(devastated_label);
@@ -472,13 +473,13 @@ export function displayCamping() {
         phare.classList.add('mho-input');
         phare.addEventListener('change', ($event) => {
             conf.phare = $event.srcElement.checked;
-            calculateCamping(conf);
+            updateCampingResult(conf);
         });
         phare_div.appendChild(phare);
         phare_div.appendChild(phare_label);
 
 
-        calculateCamping(conf);
+        updateCampingResult(conf);
     });
 }
 

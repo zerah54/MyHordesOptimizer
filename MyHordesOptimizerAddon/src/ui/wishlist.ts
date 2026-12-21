@@ -3,6 +3,7 @@ import { mh_optimizer_icon, repo_img_hordes_url } from '../config/constants';
 import { texts, wishlist_depot, wishlist_headers, wishlist_title } from '../i18n/texts';
 import { state } from '../state';
 import type { ApiWishlist, MhoItem, WishlistGroup, WishlistItem } from '../types';
+import { escapeHtml } from '../utils/dom';
 import { getI18N } from '../utils/i18n';
 import { getItemFromImg } from '../utils/item-lookup';
 import { fixMhCompiledImg } from '../utils/misc';
@@ -51,13 +52,6 @@ const wishlist_cell_renderers: Record<string, (item: WishlistDisplayRow) => stri
     diff: (item: WishlistDisplayRow): string =>
         `<span class="small">${item.count >= 0 ? (item.count - (item.bankCount ?? 0) - (item.bagCount ?? 0)) : '∞'}</span>`,
 };
-
-/** Échappe le texte saisi par l'utilisateur avant insertion dans du HTML. */
-function escapeHtml(text: string): string {
-    const span: HTMLSpanElement = document.createElement('span');
-    span.textContent = text;
-    return span.innerHTML;
-}
 
 /**
  * Fusionne les lignes d'un même groupe en une seule : compteurs sommés sur tous les membres
@@ -147,7 +141,7 @@ function buildContentSignature(is_workshop: boolean, list_to_display: WishlistDi
  */
 export function getItemIdsInCell(): Set<number> {
     return new Set<number>(
-        Array.from(document.querySelectorAll('.inventory li.item:not(.locked) img'))
+        Array.from(document.querySelectorAll('.inventory li.item:not(.locked):not(.plus) img'))
             .map((item_element: HTMLImageElement) => getItemFromImg(item_element.src))
             .filter((item_in_cell: MhoItem | undefined) => !!item_in_cell)
             .map((item_in_cell: MhoItem) => item_in_cell.id)
@@ -242,16 +236,22 @@ export function displayWishlistInApp() {
             const update_btn: HTMLButtonElement = document.createElement('button');
             update_btn.classList.add('inline');
             update_btn.innerText = getI18N(texts.update);
+            /** L'ancienne liste reste affichée pendant le chargement, et après un échec */
             update_btn.addEventListener('click', () => {
-                state.is_refresh_wishlist = true;
-                state.wishlist = undefined;
-                wishlist_section = undefined;
-                setTimeout(() => {
-                    displayWishlistInApp();
-                    getWishlist().then(() => {
-                        displayWishlistInApp();
+                const previous_wishlist: ApiWishlist | undefined = state.wishlist;
+                update_btn.disabled = true;
+                getWishlist()
+                    .then(() => {
+                        state.is_refresh_wishlist = true;
+                        /** Reconstruction forcée : à contenu identique, la signature masquerait la nouvelle date de mise à jour */
+                        document.getElementById('wishlist-section')?.remove();
+                        refreshWishlistDisplay();
+                    })
+                    .catch(() => {
+                        /** Erreur déjà signalée par `getWishlist`, qui vide aussi la liste */
+                        state.wishlist = previous_wishlist;
+                        update_btn.disabled = false;
                     });
-                });
             });
             update_section.appendChild(update_btn);
 
@@ -378,18 +378,29 @@ interface PresentItem {
     img_path: string;
 }
 
+/** Retire les priorités posées sur les objets affichés */
+function clearPriorityClasses(): void {
+    document.querySelectorAll(priority_classes.map((priority_class: string) => `.inventory li.${priority_class}`).join(', '))
+        .forEach((decorated_item: Element) => decorated_item.classList.remove(...priority_classes));
+}
+
 export function displayPriorityOnItems() {
-    if (state.mho_parameters.display_wishlist && pageIsDesert()) {
-        bindWishlistSignals();
+    if (!pageIsDesert()) return;
+
+    if (!state.mho_parameters.display_wishlist) {
+        /** Option décochée sur place : les objets que le jeu n'a pas remplacés gardaient leur priorité */
+        clearPriorityClasses();
+        return;
     }
 
-    if (state.mho_parameters.display_wishlist && pageIsDesert() && state.wishlist) {
+    bindWishlistSignals();
+
+    if (state.wishlist) {
         /**
          * Les objets non remplacés par le jeu conservent leur classe : sans ce nettoyage,
          * un objet passé de « à prendre » à « à laisser » cumulerait les deux.
          */
-        document.querySelectorAll(priority_classes.map((priority_class: string) => `.inventory li.${priority_class}`).join(', '))
-            .forEach((decorated_item: Element) => decorated_item.classList.remove(...priority_classes));
+        clearPriorityClasses();
 
         const present_items: PresentItem[] = [];
         const avalaible_slots = [];

@@ -2,7 +2,7 @@ import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RefinedAttack } from '../api/estimations';
-import { getEstimations, getRefinedAttack } from '../api/estimations';
+import { getEstimations, getRefinedAttack, saveEstimations } from '../api/estimations';
 import { mho_watchtower_estim_id } from '../config/constants';
 import { state } from '../state';
 import { pageIsWatchtower } from '../utils/page';
@@ -20,6 +20,7 @@ vi.mock('../utils/page', async (importOriginal: () => Promise<object>) => ({ ...
 const getEstimationsMock: ReturnType<typeof vi.fn> = getEstimations as unknown as ReturnType<typeof vi.fn>;
 const pageIsWatchtowerMock: ReturnType<typeof vi.fn> = pageIsWatchtower as unknown as ReturnType<typeof vi.fn>;
 const getRefinedAttackMock: ReturnType<typeof vi.fn> = getRefinedAttack as unknown as ReturnType<typeof vi.fn>;
+const saveEstimationsMock: ReturnType<typeof vi.fn> = saveEstimations as unknown as ReturnType<typeof vi.fn>;
 /** Sous-ensemble de `process` (Node) utilisé ici, sans `@types/node` qui typerait `setTimeout` en Node dans tout le programme du build. */
 type NodeProcess = { on(event: string, listener: (reason: unknown) => void): void; off(event: string, listener: (reason: unknown) => void): void };
 const node_process: NodeProcess = (globalThis as unknown as { process: NodeProcess }).process;
@@ -143,6 +144,49 @@ describe('displayEstimationsOnWatchtower', () => {
         node_process.off('unhandledRejection', unhandled);
 
         expect(unhandled).not.toHaveBeenCalled();
+    });
+
+    it('désactive le bouton d\'enregistrement pendant l\'envoi et le réactive après un échec', async (): Promise<void> => {
+        getEstimationsMock.mockResolvedValue(estimationsResult);
+        let rejectSave: (reason: unknown) => void = (): undefined => undefined;
+        saveEstimationsMock.mockReset();
+        saveEstimationsMock.mockReturnValue(new Promise<string>((_resolve: (value: string) => void, reject: (reason: unknown) => void): void => {
+            rejectSave = reject;
+        }));
+
+        displayEstimationsOnWatchtower();
+        await new Promise<void>((r: () => void): void => { setTimeout(r, 0); });
+        const save_button: HTMLButtonElement = document.querySelector(`#${mho_watchtower_estim_id} h5 button`) as HTMLButtonElement;
+
+        save_button.click();
+        save_button.click();
+
+        expect(save_button.disabled).toBe(true);
+        expect(saveEstimationsMock).toHaveBeenCalledTimes(1);
+
+        rejectSave(new Error('400'));
+        await new Promise<void>((r: () => void): void => { setTimeout(r, 0); });
+
+        expect(save_button.disabled).toBe(false);
+    });
+
+    it('retire le bloc quand l\'option est décochée, et n\'insère rien si elle l\'est pendant le chargement', async (): Promise<void> => {
+        getEstimationsMock.mockResolvedValue(estimationsResult);
+        displayEstimationsOnWatchtower();
+        await new Promise<void>((r: () => void): void => { setTimeout(r, 0); });
+        expect(document.querySelector(`#${mho_watchtower_estim_id}`)).not.toBeNull();
+
+        state.mho_parameters = { display_estimations_on_watchtower: false } as unknown as typeof state.mho_parameters;
+        displayEstimationsOnWatchtower();
+        expect(document.querySelector(`#${mho_watchtower_estim_id}`)).toBeNull();
+
+        state.mho_parameters = { display_estimations_on_watchtower: true } as unknown as typeof state.mho_parameters;
+        const resolve: () => void = pendingEstimations();
+        displayEstimationsOnWatchtower();
+        state.mho_parameters = { display_estimations_on_watchtower: false } as unknown as typeof state.mho_parameters;
+        resolve();
+        await new Promise<void>((r: () => void): void => { setTimeout(r, 0); });
+        expect(document.querySelector(`#${mho_watchtower_estim_id}`)).toBeNull();
     });
 
     it('ne lève rien si .block.watchtower est absent', () => {

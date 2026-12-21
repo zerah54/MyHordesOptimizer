@@ -77,10 +77,6 @@ export function calculateCamping(camping_parameters: CampingParameters): Promise
                 }
             })
             .then((camping_result: CampingOdds): void => {
-                const result: HTMLElement | null = document.querySelector('#camping-result');
-                if (result) {
-                    result.innerText = formatCampingResult(camping_result);
-                }
                 resolve(camping_result);
             })
             .catch((error: unknown): void => {
@@ -88,4 +84,24 @@ export function calculateCamping(camping_parameters: CampingParameters): Promise
                 reject(error);
             });
     });
+}
+
+/**
+ * Calcule et affiche dans `target`. Chaque écran a sa propre cible (deux calculateurs peuvent être ouverts ensemble)
+ * et seule la dernière demande s'affiche : une réponse plus lente d'un ancien réglage ne l'écrase pas.
+ */
+export function createCampingResultUpdater(target: HTMLElement): (camping_parameters: CampingParameters) => void {
+    let latest_request: number = 0;
+    return (camping_parameters: CampingParameters): void => {
+        const request_id: number = ++latest_request;
+        calculateCamping(camping_parameters)
+            .then((camping_result: CampingOdds): void => {
+                if (request_id === latest_request) {
+                    target.textContent = formatCampingResult(camping_result);
+                }
+            })
+            .catch((): void => {
+                /** Déjà signalée par `calculateCamping` */
+            });
+    };
 }

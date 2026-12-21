@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { mhoCleanupSortableTable, mhoInitSortableTable } from './sort-lists';
+import { state } from '../state';
+import { mhoCleanupSortableTable, mhoInitSortableTable, sortCitizenList, sortOmniscienceList } from './sort-lists';
 
 vi.mock('../utils/page', () => ({
     dumpItemsTableElement: (): undefined => undefined,
@@ -40,6 +41,19 @@ function order(table: HTMLElement): string {
 
 afterEach((): void => {
     document.body.innerHTML = '';
+});
+
+describe('tri des listes de citoyens hors de leur page', () => {
+    it('ne parcourt pas le document hors des pages Citoyens et Omniscience', () => {
+        state.mho_parameters = { sort_citizen_list: true, sort_omniscience_list: true } as typeof state.mho_parameters;
+        const query_spy: ReturnType<typeof vi.spyOn> = vi.spyOn(document, 'querySelectorAll');
+
+        sortCitizenList();
+        sortOmniscienceList();
+
+        expect(query_spy).not.toHaveBeenCalled();
+        query_spy.mockRestore();
+    });
 });
 
 describe('tri : réactivation', () => {

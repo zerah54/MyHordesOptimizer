@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { texts } from '../i18n/texts';
 import type { I18nLabel } from '../types';
+import { fetcher } from '../utils/fetch';
 import { getI18N } from '../utils/i18n';
-import { formatCampingResult } from './camping';
+import { type CampingOdds, type CampingParameters, createCampingResultUpdater, formatCampingResult } from './camping';
+
+vi.mock('../utils/fetch', () => ({ fetcher: vi.fn() }));
 
 /**
  * `texts.ts` appelle `getScriptInfo()` au chargement du module : en jsdom (Vitest),
@@ -38,5 +41,33 @@ describe('formatCampingResult', () => {
     it('adds the raw chance when the floor raised it', () => {
         expect(formatCampingResult({ probability: -80, boundedProbability: 0, label: LABEL }))
             .toBe(`${getI18N(LABEL)} - 0% (${getI18N(texts.camping_raw_probability)} -80%)`);
+    });
+});
+
+describe('createCampingResultUpdater', () => {
+    const jsonResponse = (odds: CampingOdds): Response => ({ status: 200, json: (): Promise<CampingOdds> => Promise.resolve(odds) }) as Response;
+
+    it('affiche la dernière demande même quand la précédente répond après elle', async () => {
+        const fetcher_mock: Mock = fetcher as unknown as Mock;
+        let resolveFirst: (response: Response) => void = (): void => undefined;
+        fetcher_mock
+            .mockImplementationOnce((): Promise<Response> => new Promise<Response>((resolve: (response: Response) => void): void => {
+                resolveFirst = resolve;
+            }))
+            .mockImplementationOnce((): Promise<Response> => Promise.resolve(jsonResponse({ probability: 60, boundedProbability: 60, label: LABEL })));
+        const target: HTMLDivElement = document.createElement('div');
+        const update: (camping_parameters: CampingParameters) => void = createCampingResultUpdater(target);
+
+        update({ campings: 0 } as CampingParameters);
+        update({ campings: 1 } as CampingParameters);
+        await new Promise<void>((resolve: () => void): void => {
+            setTimeout(resolve);
+        });
+        resolveFirst(jsonResponse({ probability: 20, boundedProbability: 20, label: LABEL }));
+        await new Promise<void>((resolve: () => void): void => {
+            setTimeout(resolve);
+        });
+
+        expect(target.textContent).toBe(`${getI18N(LABEL)} - 60%`);
     });
 });

@@ -5,6 +5,7 @@ import { mho_sent_digs_key, mho_token_key } from '../config/constants';
 import { state } from '../state';
 import { renderCellDetails } from '../ui/cell-details';
 import { fetcher } from '../utils/fetch';
+import { addError } from '../utils/notifications';
 import { getStorageItem, setStorageItem } from '../utils/storage';
 import type { SuccessfulDigValue } from '../utils/successful-digs';
 import { updateExternalTools } from './update';
@@ -39,6 +40,17 @@ beforeEach(() => {
 });
 
 describe('updateExternalTools', () => {
+    it('rejette au lieu de rester pendante quand la collecte lève une exception', async () => {
+        state.mh_user = undefined;
+        const addErrorMock: ReturnType<typeof vi.fn> = addError as unknown as ReturnType<typeof vi.fn>;
+        addErrorMock.mockClear();
+
+        await expect(updateExternalTools()).rejects.toBeInstanceOf(TypeError);
+
+        expect(addErrorMock).toHaveBeenCalledTimes(1);
+        expect(fetcherMock).not.toHaveBeenCalled();
+    });
+
     it('range le token renouvelé reçu du job dans state et le persiste', async () => {
         const renewed_token = { token: { accessToken: 'renewed-jwt', validTo: new Date(Date.now() + 3600000).toISOString() }, simpleMe: { id: 1, townDetails: { townId: 42 } } };
         fetcherMock.mockResolvedValue(jsonResponse(200, {
@@ -506,7 +518,7 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
 
             expect(sentData().map.gestHordesCell).toEqual({ x: 2, y: -1, scavNextCells: { north: true } });
             expect(sentData().map.cell).toBeUndefined();
-            expect(sentData().map.toolsToUpdate.isGestHordes).toBe('api');
+            expect(sentData().map.toolsToUpdate.isGestHordes).toBe('cell');
         });
 
         it('envoie la liste des présents avec le radar de l\'éclaireur relevé pour MHO', async () => {
@@ -540,6 +552,7 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
             await updateExternalTools();
 
             expect(sentData().map.gestHordesCell).toBeUndefined();
+            expect(sentData().map.toolsToUpdate.isGestHordes).toBe('api');
         });
 
         it('n\'envoie rien quand aucun marqueur n\'est lisible', async () => {
@@ -548,6 +561,7 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
             await updateExternalTools();
 
             expect(sentData().map.gestHordesCell).toBeUndefined();
+            expect(sentData().map.toolsToUpdate.isGestHordes).toBe('api');
         });
 
         it('en Chaos, envoie la case dans sa propre case', async () => {
@@ -555,9 +569,9 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
 
             await updateExternalTools();
 
-            expect(sentData().map.gestHordesCell).toEqual({ x: 2, y: -1, zombies: 1, zoneEmpty: true, objects: [{ id: 42, isBroken: false, count: 1 }] });
+            expect(sentData().map.gestHordesCell).toEqual({ x: 2, y: -1, zombies: 1, zoneEmpty: true, objects: [{ id: 42, isBroken: false, count: 1 }], citizenId: [1] });
             expect(sentData().map.cell).toBeUndefined();
-            expect(sentData().map.toolsToUpdate.isGestHordes).toBe('api');
+            expect(sentData().map.toolsToUpdate.isGestHordes).toBe('cell');
         });
 
         it('en Chaos, envoie l\'utilisateur avec les autres citoyens présents', async () => {
@@ -570,6 +584,16 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
             expect([...sentData().map.cell.citizenId].sort()).toEqual([1, 7, 8]);
         });
 
+        it('en Chaos, envoie à Gest\'Hordes les citoyens présents sur la case', async () => {
+            const others: string = [7, 8].map((id: number): string => '<div><div class="citizen-box"><img src="/build/images/professions/basic.gif">'
+                + `<span class="username" x-user-id="${id}">C${id}</span></div></div>`).join('');
+            setUp('none', cell_dom + others, { update_gh: true, update_gh_devastated: true }, true);
+
+            await updateExternalTools();
+
+            expect([...sentData().map.gestHordesCell.citizenId].sort()).toEqual([1, 7, 8]);
+        });
+
         it('envoie les zombies tués dans sa propre case', async () => {
             setUp('none', cell_dom, { update_gh: true, update_gh_killed_zombies: true });
 
@@ -577,7 +601,7 @@ describe('updateExternalTools — sacs et marqueurs de métiers (caractérisatio
 
             expect(sentData().map.gestHordesCell).toEqual({ x: 2, y: -1, deadZombies: 2 });
             expect(sentData().map.cell).toBeUndefined();
-            expect(sentData().map.toolsToUpdate.isGestHordes).toBe('api');
+            expect(sentData().map.toolsToUpdate.isGestHordes).toBe('cell');
         });
 
         it('ne reçoit pas les zombies tués relevés pour MHO seul', async () => {

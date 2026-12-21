@@ -2,8 +2,10 @@ import {
     mh_optimizer_icon,
     mho_filter_citizen_list_id,
     mho_filter_omniscience_id,
+    mho_hidden_class,
     mho_search_building_field_id,
     mho_search_dump_field_id,
+    mho_search_hidden_class,
     mho_search_recipient_field_id,
     mho_search_registry_field_id,
     mho_search_trap_field_id
@@ -33,17 +35,27 @@ const wait_key_building_tabs: string = 'search-fields:building-tabs';
 const wait_key_complete_buildings: string = 'search-fields:complete-buildings';
 
 
-export function displaySearchFields() {
-    if (state.mho_parameters.display_search_fields) {
-        displaySearchFieldOnBuildings();
-        displaySearchFieldOnRecipientList();
-        displaySearchFieldOnRegistry();
-        displaySearchFieldOnDump();
-        displaySearchFieldOnTrap();
-        hideCompletedBuildings();
-        displayFiltersOnOmniscience();
-        displayFiltersOnCitizenList();
-    }
+
+/** Réaffiche les lignes masquées par un filtre dont on retire le champ */
+function showSearchHidden(rows_selector: string): void {
+    document.querySelectorAll(rows_selector).forEach((row: Element): void => row.classList.remove(mho_search_hidden_class));
+}
+
+/** Une sous-option ne vaut que si l'option parente « Filtres supplémentaires » est cochée */
+function isSearchOptionOn(option_id: string): boolean {
+    return !!state.mho_parameters.display_search_fields && !!state.mho_parameters[option_id];
+}
+
+/** Toujours appelée : chaque fonction pose ou retire ses éléments, y compris quand l'option parente est décochée */
+export function displaySearchFields(): void {
+    displaySearchFieldOnBuildings();
+    displaySearchFieldOnRecipientList();
+    displaySearchFieldOnRegistry();
+    displaySearchFieldOnDump();
+    displaySearchFieldOnTrap();
+    hideCompletedBuildings();
+    displayFiltersOnOmniscience();
+    displayFiltersOnCitizenList();
 }
 
 /** Si l'option associée est activée, masque les chantiers complétés sur la page de chantiers */
@@ -92,7 +104,7 @@ export function hideCompletedBuildings() {
     }
 
     const buildings = arrFrom(document.querySelectorAll('.buildings') || []);
-    if (!state.mho_parameters.hide_completed_buildings_field) {
+    if (!isSearchOptionOn('hide_completed_buildings_field')) {
         cancelWaitForElement(wait_key_buildings);
         showBuildings(buildings);
         return;
@@ -109,7 +121,7 @@ export function hideCompletedBuildings() {
      * la remplace au lieu d'empiler un observateur de plus.
      */
     waitForElement(wait_key_buildings, '.buildings', () => {
-        if (!pageIsConstructions() || !state.mho_parameters.hide_completed_buildings_field) return;
+        if (!pageIsConstructions() || !isSearchOptionOn('hide_completed_buildings_field')) return;
         hideBuildings(arrFrom(document.querySelectorAll('.buildings') || []));
     });
 }
@@ -142,7 +154,7 @@ export function displaySearchFieldOnBuildings() {
         search_field_div.style.display = 'flex';
         search_field_div.style.alignItems = 'center';
         fields_container.appendChild(search_field_div);
-        if (!state.mho_parameters.display_search_field_buildings) {
+        if (!isSearchOptionOn('display_search_field_buildings')) {
             search_field_div.classList.add('hidden');
         }
 
@@ -161,40 +173,33 @@ export function displaySearchFieldOnBuildings() {
 
         const buildings = arrFrom(document.querySelectorAll('.buildings') || []);
 
-        const filterBuildings = () => {
-            const building_rows = [];
-            buildings.forEach((building) => {
-                building_rows.push(...arrFrom(building.querySelectorAll('.building')));
-            });
-            building_rows.forEach((building_row) => {
-                const force_hide = state.mho_parameters.hide_completed_buildings_field && building_row.classList.contains('complete');
+        /**
+         * Ne filtre que sur le nom : les chantiers terminés restent à `hideCompletedBuildings`, qui garde ceux à réparer.
+         * Classe propre à la recherche : un rejeu de `hideCompletedBuildings` n'efface pas le filtre en cours.
+         */
+        const filterBuildings = (): void => {
+            const searched_value: string = normalizeString(search_field.value);
+            buildings.forEach((building: HTMLElement) => {
+                arrFrom(building.querySelectorAll('.building')).forEach((building_row: HTMLElement) => {
+                    const is_match: boolean = normalizeString(building_row.querySelector<HTMLElement>('.building_name').innerText).indexOf(searched_value) > -1;
+                    building_row.classList.toggle(mho_search_hidden_class, !is_match);
+                });
 
-                if (force_hide) {
-                    building_row.classList.add('hidden');
-                } else if (normalizeString(building_row.querySelector('.building_name').innerText).indexOf(normalizeString(search_field.value)) > -1) {
-                    building_row.classList.remove('hidden');
-                } else {
-                    building_row.classList.add('hidden');
-                }
-            });
-
-            buildings.forEach((building) => {
-                if (arrFrom(building.children).filter((child) => child.classList.contains('building')).every((child) => child.classList.contains('hidden'))) {
-                    building.classList.add('hidden');
-                } else {
-                    building.classList.remove('hidden');
-                }
+                const is_empty: boolean = arrFrom(building.children)
+                    .filter((child: Element) => child.classList.contains('building'))
+                    .every((child: Element) => child.classList.contains(mho_search_hidden_class) || child.classList.contains(mho_hidden_class));
+                building.classList.toggle(mho_search_hidden_class, is_empty);
             });
         };
 
-        search_field.addEventListener('keyup', (event) => {
+        search_field.addEventListener('input', (event) => {
             filterBuildings();
         });
 
         searchFieldAdded = true; // Mettre à jour l'indicateur après l'ajout
     };
 
-    if (state.mho_parameters.display_search_field_buildings && pageIsConstructions()) {
+    if (isSearchOptionOn('display_search_field_buildings') && pageIsConstructions()) {
         if (fields_container) return;
 
         /**
@@ -203,12 +208,15 @@ export function displaySearchFieldOnBuildings() {
          * au lieu d'empiler un observateur de plus.
          */
         waitForElement(wait_key_building_tabs, 'ul.buildings-tabs', (tabs: Element) => {
-            if (!state.mho_parameters.display_search_field_buildings || !pageIsConstructions()) return;
+            if (!isSearchOptionOn('display_search_field_buildings') || !pageIsConstructions()) return;
             addSearchField(tabs);
         });
     } else {
         cancelWaitForElement(wait_key_building_tabs);
-        if (fields_container) fields_container.remove();
+        if (fields_container) {
+            fields_container.remove();
+            showSearchHidden('.buildings, .buildings .building');
+        }
     }
 }
 
@@ -216,7 +224,7 @@ export function displaySearchFieldOnBuildings() {
 
 export function displaySearchFieldOnRecipientList() {
     let search_field = document.getElementById(mho_search_recipient_field_id);
-    if (state.mho_parameters.display_search_field_recipients && pageIsMsgReceived()) {
+    if (isSearchOptionOn('display_search_field_recipients') && pageIsMsgReceived()) {
         if (search_field) return;
 
         const recipients = document.querySelector('#recipient_list');
@@ -230,14 +238,10 @@ export function displaySearchFieldOnRecipientList() {
             search_field.classList.add('mho-input', 'inline');
             search_field.setAttribute('style', 'padding-left: 24px; margin-bottom: 0.25em;');
 
-            search_field.addEventListener('keyup', (event) => {
+            search_field.addEventListener('input', (event) => {
                 const recipients_list = arrFrom(document.querySelectorAll('.recipient.link') || []);
                 recipients_list.forEach((recipient) => {
-                    if (normalizeString(recipient.innerText).indexOf(normalizeString(search_field.value)) > -1) {
-                        recipient.classList.remove('hidden');
-                    } else {
-                        recipient.classList.add('hidden');
-                    }
+                    recipient.classList.toggle(mho_search_hidden_class, normalizeString(recipient.innerText).indexOf(normalizeString(search_field.value)) === -1);
                 });
             });
 
@@ -254,6 +258,7 @@ export function displaySearchFieldOnRecipientList() {
         }
     } else if (search_field) {
         search_field.parentElement.remove();
+        showSearchHidden('.recipient.link');
     }
 }
 
@@ -261,7 +266,7 @@ export function displaySearchFieldOnRecipientList() {
 
 export function displaySearchFieldOnDump() {
     let search_field = document.getElementById(mho_search_dump_field_id);
-    if (state.mho_parameters.display_search_field_dump && pageIsDump()) {
+    if (isSearchOptionOn('display_search_field_dump') && pageIsDump()) {
         if (search_field) return;
 
         const main_content = document.querySelector('.town-main-content');
@@ -280,11 +285,7 @@ export function displaySearchFieldOnDump() {
                         const can_be_recovered = can_be_recovered_field.checked && item_dump_count > 0;
                         const can_be_dump = can_be_dump_field.checked && item_bank_count > 0;
 
-                        if (is_search_in_string && (can_be_dump || can_be_recovered)) {
-                            item.classList.remove('hidden');
-                        } else {
-                            item.classList.add('hidden');
-                        }
+                        item.classList.toggle(mho_search_hidden_class, !(is_search_in_string && (can_be_dump || can_be_recovered)));
                     });
                 };
 
@@ -330,7 +331,7 @@ export function displaySearchFieldOnDump() {
                 can_be_recovered_label.htmlFor = 'can_be_recovered';
                 can_be_recovered.appendChild(can_be_recovered_label);
 
-                search_field.addEventListener('keyup', (event) => {
+                search_field.addEventListener('input', (event) => {
                     filterFunction(search_field, can_be_dumped_input, can_be_recovered_input);
                 });
 
@@ -353,7 +354,9 @@ export function displaySearchFieldOnDump() {
             }
         }
     } else if (search_field) {
-        search_field.parentElement.remove();
+        /** L'id est porté par le conteneur, dont le parent est `.town-main-content` : ne retirer que le conteneur */
+        search_field.remove();
+        showSearchHidden('.town-main-content .row-table div.row-flex');
     }
 }
 
@@ -387,8 +390,11 @@ function getParamLabel(param_id: string): string {
 export function displaySearchFieldOnTrap(): void {
     const existing_field: HTMLElement | null = document.getElementById(mho_search_trap_field_id);
 
-    if (!state.mho_parameters.display_search_field_trap || !pageIsTrap()) {
-        existing_field?.remove();
+    if (!isSearchOptionOn('display_search_field_trap') || !pageIsTrap()) {
+        if (existing_field) {
+            existing_field.remove();
+            showSearchHidden('.row-table > .row');
+        }
         return;
     }
 
@@ -418,15 +424,11 @@ export function displaySearchFieldOnTrap(): void {
     const filterBaits = (): void => {
         arrFrom(table.querySelectorAll(':scope > .row:not(.header)')).forEach((row: HTMLElement) => {
             const label: string = row.querySelector('img[alt]')?.getAttribute('alt') ?? '';
-            if (normalizeString(label).indexOf(normalizeString(search_field.value)) > -1) {
-                row.classList.remove('hidden');
-            } else {
-                row.classList.add('hidden');
-            }
+            row.classList.toggle(mho_search_hidden_class, normalizeString(label).indexOf(normalizeString(search_field.value)) === -1);
         });
     };
 
-    search_field.addEventListener('keyup', () => filterBaits());
+    search_field.addEventListener('input', () => filterBaits());
 
     table.parentElement.insertBefore(search_field_container, table);
 }
@@ -436,9 +438,12 @@ export function displaySearchFieldOnTrap(): void {
 export function displaySearchFieldOnRegistry(): void {
     const existing_field: HTMLElement | null = document.getElementById(mho_search_registry_field_id);
 
-    if (!state.mho_parameters.display_search_field_registry) {
+    if (!isSearchOptionOn('display_search_field_registry')) {
         const toolbar: HTMLElement | null | undefined = existing_field?.parentElement;
-        existing_field?.remove();
+        if (existing_field) {
+            existing_field.remove();
+            showSearchHidden('.log-entry');
+        }
         /** L'encadré ne reste jamais réduit à son icône */
         if (toolbar && toolbar.children.length <= 1) toolbar.remove();
         return;
@@ -456,13 +461,9 @@ export function displaySearchFieldOnRegistry(): void {
     search_field.placeholder = getI18N(texts.search_short_placeholder);
     toolbar.appendChild(search_field);
 
-    search_field.addEventListener('keyup', (): void => {
+    search_field.addEventListener('input', (): void => {
         arrFrom(document.querySelectorAll('.log-entry .log-part-content')).forEach((log: HTMLElement) => {
-            if (normalizeString(log.innerText).indexOf(normalizeString(search_field.value)) > -1) {
-                log.parentElement.classList.remove('hidden');
-            } else {
-                log.parentElement.classList.add('hidden');
-            }
+            log.parentElement.classList.toggle(mho_search_hidden_class, normalizeString(log.innerText).indexOf(normalizeString(search_field.value)) === -1);
         });
     });
 }
@@ -498,130 +499,137 @@ export function displayMinApOnBuildings() {
     }
 }
 
-/** Met à jour les barres de PA à partir des bulles d'aide du jeu, et suit leurs changements */
+/** Met à jour les barres de PA à partir des bulles d'aide du jeu, puis à chaque changement de ces bulles */
 function observeTooltipsForBuildings(): void {
-    const complete_buildings = document.querySelectorAll('.building.complete');
-
-    ///////////////////////// Observe les modifications sur les tooltips pour mieux alimenter les barres /////////////////////////
-    // Selectionne le noeud dont les mutations seront observées
-    const tooltip_container = document.querySelector('#tooltip_container');
-    /** Le conteneur de bulles appartient au jeu : sans lui, rien à observer */
+    const tooltip_container: HTMLElement | null = document.getElementById('tooltip_container');
+    /** Le conteneur de bulles appartient au jeu : sans lui, rien à lire */
     if (!tooltip_container) return;
-    // Options de l'observateur (quelles sont les mutations à observer)
-    const config = { childList: true, subtree: true };
 
-    // Fonction callback à éxécuter quand une mutation est observée
-    const callback = function (mutationsList) {
-        if (state.mho_parameters.display_missing_ap_for_buildings_to_be_safe && pageIsConstructions()) {
-            const broken_buildings = arrFrom(complete_buildings).filter((complete_building) => complete_building.querySelector('.to_repair'));
-
-            if (!broken_buildings || broken_buildings.length === 0) return;
-
-            broken_buildings.forEach((broken_building) => {
-                const bar_element = broken_building.querySelector('.ap-bar');
-                const to_repair_element = broken_building.querySelector('.to_repair');
-                const nb_ap_element = broken_building.querySelector('.build-req');
-
-                to_repair_element.dispatchEvent(new Event('mouseenter'));
-                const tooltip: any = document.querySelector('.tooltip:not(.mho)[style*="display: block"]');
-                to_repair_element.dispatchEvent(new Event('mouseleave'));
-                if (!tooltip || !tooltip.innerHTML) return;
-
-                const tooltip_status_match = tooltip.innerText.match(/[0-9]+\/[0-9]+/);
-                if (!tooltip_status_match || tooltip_status_match.length <= 0) return;
-                const building_status = tooltip_status_match[0]?.split('/');
-
-                const tooltip_match = tooltip.innerHTML.match(/[0-9]+/g);
-                if (!tooltip_match || tooltip_match.length <= 0) return;
-
-                const nb_pts_per_ap = parseInt(tooltip_match[tooltip_match.length - 1].match(/[0-9]+/)[0], 10);
-                const current_pv = parseInt(building_status[0], 10);
-                const total_pv = parseInt(building_status[1], 10);
-
-                /**
-                 * Bâtiment concerné, identifié par son icône. Le point final borne le nom
-                 * (l'URL compilée est `…/building/<icone>.<hash>.gif`).
-                 */
-                const building_icon: string = broken_building.querySelector('.building_icon')?.getAttribute('src') ?? '';
-                const matchesIcon = (icon_name: string): boolean => building_icon.includes(`${icon_name}.`);
-
-                /**
-                 * Pertes de PV subies pendant la nuit, à compenser pour garantir la survie.
-                 *
-                 * Terme d'attaque : seule la pandé inflige des dégâts aux bâtiments pendant
-                 * l'attaque (côté jeu, `building_attack_damage` n'est vrai que pour ce type de
-                 * ville). En RE / RNE un bâtiment ne perd rien à l'attaque.
-                 *
-                 * Le réacteur est écarté même en pandé car il est imperméable (`isImpervious`,
-                 * donc hors de la boucle d'attaque du jeu). C'est le seul bâtiment imperméable
-                 * à traiter ici : les autres ne subissent aucun dégât, ne sont donc jamais
-                 * réparables, et n'atteignent jamais ce callback.
-                 */
-                const is_pande: boolean = state.mh_user?.townDetails?.townType?.toUpperCase() === 'PANDE';
-                const is_reactor: boolean = matchesIcon('small_arma');
-                const attack_loss: number = (is_pande && !is_reactor) ? Math.ceil(total_pv * 0.7) : 0;
-
-                /**
-                 * Terme propre à certains bâtiments, qui perdent des PV chaque nuit
-                 * indépendamment de l'attaque, donc aussi en RE. Valeurs relevées dans
-                 * `BuildingEffectListener` du jeu ; seuls ces deux-là ont une perte propre.
-                 */
-                let self_loss: number = 0;
-                if (matchesIcon('small_fireworks')) {
-                    self_loss = 20; // feux d'artifice : 20 PV fixes
-                } else if (is_reactor) {
-                    self_loss = 125; // réacteur soviétique : mt_rand(50, 125), pire cas retenu
-                }
-
-                /**
-                 * Seuil de survie garanti, plafonné au PV max : au-delà, aucune réparation ne
-                 * suffirait, le mieux possible étant alors de réparer entièrement.
-                 */
-                const minimum_safe: number = Math.min(total_pv, attack_loss + self_loss + 1);
-                if (minimum_safe <= current_pv) return;
-
-                const missing_pts = minimum_safe - current_pv;
-
-                bar_element.style.display = 'flex';
-                let new_ap_bar = bar_element.querySelector('.mho-safe-ap');
-                if (!new_ap_bar) {
-                    new_ap_bar = document.createElement('div');
-                    new_ap_bar.classList.add('mho-safe-ap');
-                }
-                new_ap_bar.style.background = 'yellow';
-                new_ap_bar.style.width = missing_pts / total_pv * 100 + '%';
-                bar_element.appendChild(new_ap_bar);
-
-                let missing_ap_info = nb_ap_element.querySelector('.mho-missing-ap');
-                if (!missing_ap_info) {
-                    missing_ap_info = document.createElement('span');
-                    missing_ap_info.classList.add('mho-missing-ap');
-                }
-                missing_ap_info.style.fontWeight = 'initial';
-                missing_ap_info.style.fontSize = '0.8em';
-                missing_ap_info.style.overflow = 'hidden';
-                missing_ap_info.style.textOverflow = 'ellipsis';
-                missing_ap_info.innerText = getI18N(texts.missing_ap_explanation).replace('%VAR%', String(Math.ceil(missing_pts / nb_pts_per_ap)));
-                nb_ap_element.appendChild(missing_ap_info);
-            });
-        } else {
-            state.tooltips_observer?.disconnect();
-        }
+    /** Un seul recalcul par image, quel que soit le nombre de mutations */
+    let refresh_pending: boolean = false;
+    const scheduleRefresh = (): void => {
+        if (refresh_pending) return;
+        refresh_pending = true;
+        requestAnimationFrame((): void => {
+            refresh_pending = false;
+            if (state.mho_parameters.display_missing_ap_for_buildings_to_be_safe && pageIsConstructions()) {
+                displaySafeApOnBrokenBuildings();
+            } else {
+                state.tooltips_observer?.disconnect();
+            }
+        });
     };
 
-    // Créé une instance de l'observateur lié à la fonction de callback
-    state.tooltips_observer = new MutationObserver(callback);
-    // Commence à observer le noeud cible pour les mutations précédemment configurées
-    state.tooltips_observer.observe(tooltip_container, config);
+    state.tooltips_observer = new MutationObserver(scheduleRefresh);
+    /** `characterData` : React met à jour l'état d'un chantier (« 12/50 ») sur place, sans ajouter de nœud */
+    state.tooltips_observer.observe(tooltip_container, { childList: true, characterData: true, subtree: true });
+    displaySafeApOnBrokenBuildings();
+}
 
-    ////////////////////////////////////////////////////////
+/** Repère jaune et PA manquants pour que chaque chantier endommagé passe la nuit */
+function displaySafeApOnBrokenBuildings(): void {
+    document.querySelectorAll<HTMLElement>('.building.complete').forEach((broken_building: HTMLElement): void => {
+        const to_repair_element: HTMLElement | null = broken_building.querySelector('.to_repair');
+        const bar_element: HTMLElement | null = broken_building.querySelector('.ap-bar');
+        const nb_ap_element: HTMLElement | null = broken_building.querySelector('.build-req');
+        if (!to_repair_element || !bar_element || !nb_ap_element) return;
+
+        /**
+         * Bulle du jeu liée par `aria-describedby` : rendue dans le DOM même masquée, elle se lit
+         * sans simuler de survol (l'ancien `mouseenter` lisait la première bulle visible de la page,
+         * celle survolée par le joueur le cas échéant).
+         */
+        const tooltip: HTMLElement | null = document.getElementById(to_repair_element.getAttribute('aria-describedby') ?? '');
+        const tooltip_text: string = tooltip?.textContent ?? '';
+
+        /** « État 12/50 » puis le nombre de PV réparés par PA, dernier nombre de la bulle */
+        const building_status: RegExpMatchArray | null = tooltip_text.match(/([0-9]+)\/([0-9]+)/);
+        const tooltip_numbers: RegExpMatchArray | null = tooltip_text.match(/[0-9]+/g);
+        if (!building_status || !tooltip_numbers) return;
+
+        const nb_pts_per_ap: number = parseInt(tooltip_numbers[tooltip_numbers.length - 1], 10);
+        const current_pv: number = parseInt(building_status[1], 10);
+        const total_pv: number = parseInt(building_status[2], 10);
+        if (!(nb_pts_per_ap > 0) || !(total_pv > 0)) return;
+
+        /**
+         * Bâtiment concerné, identifié par son icône. Le point final borne le nom
+         * (l'URL compilée est `…/building/<icone>.<hash>.gif`).
+         */
+        const building_icon: string = broken_building.querySelector('.building_icon')?.getAttribute('src') ?? '';
+        const matchesIcon = (icon_name: string): boolean => building_icon.includes(`${icon_name}.`);
+
+        /**
+         * Pertes de PV subies pendant la nuit, à compenser pour garantir la survie.
+         *
+         * Terme d'attaque : seule la pandé inflige des dégâts aux bâtiments pendant
+         * l'attaque (côté jeu, `building_attack_damage` n'est vrai que pour ce type de
+         * ville). En RE / RNE un bâtiment ne perd rien à l'attaque.
+         *
+         * Le réacteur est écarté même en pandé car il est imperméable (`isImpervious`,
+         * donc hors de la boucle d'attaque du jeu). C'est le seul bâtiment imperméable
+         * à traiter ici : les autres ne subissent aucun dégât, ne sont donc jamais
+         * réparables, et n'atteignent jamais ce calcul.
+         */
+        const is_pande: boolean = state.mh_user?.townDetails?.townType?.toUpperCase() === 'PANDE';
+        const is_reactor: boolean = matchesIcon('small_arma');
+        const attack_loss: number = (is_pande && !is_reactor) ? Math.ceil(total_pv * 0.7) : 0;
+
+        /**
+         * Terme propre à certains bâtiments, qui perdent des PV chaque nuit
+         * indépendamment de l'attaque, donc aussi en RE. Valeurs relevées dans
+         * `BuildingEffectListener` du jeu ; seuls ces deux-là ont une perte propre.
+         */
+        let self_loss: number = 0;
+        if (matchesIcon('small_fireworks')) {
+            self_loss = 20; // feux d'artifice : 20 PV fixes
+        } else if (is_reactor) {
+            self_loss = 125; // réacteur soviétique : mt_rand(50, 125), pire cas retenu
+        }
+
+        /**
+         * Seuil de survie garanti, plafonné au PV max : au-delà, aucune réparation ne
+         * suffirait, le mieux possible étant alors de réparer entièrement.
+         */
+        const minimum_safe: number = Math.min(total_pv, attack_loss + self_loss + 1);
+        if (minimum_safe <= current_pv) {
+            /** Réparé au-dessus du seuil depuis le passage précédent : le repère n'a plus lieu d'être */
+            bar_element.querySelector('.mho-safe-ap')?.remove();
+            nb_ap_element.querySelector('.mho-missing-ap')?.remove();
+            return;
+        }
+
+        const missing_pts: number = minimum_safe - current_pv;
+
+        bar_element.style.display = 'flex';
+        let new_ap_bar: HTMLElement | null = bar_element.querySelector('.mho-safe-ap');
+        if (!new_ap_bar) {
+            new_ap_bar = document.createElement('div');
+            new_ap_bar.classList.add('mho-safe-ap');
+        }
+        new_ap_bar.style.background = 'yellow';
+        new_ap_bar.style.width = missing_pts / total_pv * 100 + '%';
+        bar_element.appendChild(new_ap_bar);
+
+        let missing_ap_info: HTMLElement | null = nb_ap_element.querySelector('.mho-missing-ap');
+        if (!missing_ap_info) {
+            missing_ap_info = document.createElement('span');
+            missing_ap_info.classList.add('mho-missing-ap');
+        }
+        missing_ap_info.style.fontWeight = 'initial';
+        missing_ap_info.style.fontSize = '0.8em';
+        missing_ap_info.style.overflow = 'hidden';
+        missing_ap_info.style.textOverflow = 'ellipsis';
+        missing_ap_info.textContent = getI18N(texts.missing_ap_explanation).replace('%VAR%', String(Math.ceil(missing_pts / nb_pts_per_ap)));
+        nb_ap_element.appendChild(missing_ap_info);
+    });
 }
 
 /** Si l'option associée est activée, affiche des filtres sur la liste des citoyens */
 function displayFiltersOnCitizenList() {
     let filter_container = document.getElementById(mho_filter_citizen_list_id);
 
-    if (state.mho_parameters.display_filters_citizen_list && pageIsCitizens()) {
+    if (isSearchOptionOn('display_filters_citizen_list') && pageIsCitizens()) {
         if (filter_container) return;
 
         const main_content = document.querySelector('.town-main-content');
@@ -648,7 +656,6 @@ function displayFiltersOnCitizenList() {
         filter_container.id = mho_filter_citizen_list_id;
         filter_container.classList.add('mho-filter-bar');
 
-        const dropdownDestroyers = [];
         let applyFilters = () => {
         };
         const triggerFilters = () => applyFilters();
@@ -669,7 +676,7 @@ function displayFiltersOnCitizenList() {
         nameWrapper.appendChild(iconImg);
 
         filter_container.appendChild(nameWrapper);
-        nameInput.addEventListener('keyup', triggerFilters);
+        nameInput.addEventListener('input', triggerFilters);
 
         // Select : statut de connexion
         const { container: onlineCtnr, select: onlineSelect } = createSingleFilterSelect(
@@ -687,8 +694,7 @@ function displayFiltersOnCitizenList() {
         // Volet : profession
         const {
             container: profCtnr,
-            getSelectedValues: getSelectedProfessions,
-            destroy: destroyProfDropdown
+            getSelectedValues: getSelectedProfessions
         } = createCheckboxDropdown(
             getI18N(texts.job),
             `${mho_filter_citizen_list_id}-profession`,
@@ -696,13 +702,11 @@ function displayFiltersOnCitizenList() {
             triggerFilters
         );
         filter_container.appendChild(profCtnr);
-        dropdownDestroyers.push(destroyProfDropdown);
 
         // Volet : niveau de maison
         const {
             container: houseCtnr,
-            getSelectedValues: getSelectedHouseLevels,
-            destroy: destroyHouseDropdown
+            getSelectedValues: getSelectedHouseLevels
         } = createCheckboxDropdown(
             getI18N(texts.filter_house_level_label),
             `${mho_filter_citizen_list_id}-house-level`,
@@ -714,7 +718,6 @@ function displayFiltersOnCitizenList() {
             triggerFilters
         );
         filter_container.appendChild(houseCtnr);
-        dropdownDestroyers.push(destroyHouseDropdown);
 
         // Select : emplacement
         const { container: locationCtnr, select: locationSelect } = createSingleFilterSelect(
@@ -776,16 +779,15 @@ function displayFiltersOnCitizenList() {
                     && (selectedProfs.length === 0 || selectedProfs.includes(prof))
                     && (selectedLvls.length === 0 || selectedLvls.includes(houseLevel));
 
-                row.classList.toggle('hidden', !pass);
+                row.classList.toggle(mho_search_hidden_class, !pass);
             });
         };
 
-        filter_container._mhoDestroyDropdowns = dropdownDestroyers;
         main_content.insertBefore(filter_container, table);
 
     } else if (filter_container) {
-        filter_container._mhoDestroyDropdowns?.forEach((destroy) => destroy());
         filter_container.remove();
+        showSearchHidden('.town-main-content .row-table div.row-flex');
     }
 }
 
@@ -793,7 +795,7 @@ function displayFiltersOnCitizenList() {
 function displayFiltersOnOmniscience() {
     let filter_container = document.getElementById(mho_filter_omniscience_id);
 
-    if (state.mho_parameters.display_filters_omniscience && pageIsOmniscience()) {
+    if (isSearchOptionOn('display_filters_omniscience') && pageIsOmniscience()) {
         if (filter_container) return;
 
         const main_content = document.querySelector('.town-main-content');
@@ -838,7 +840,6 @@ function displayFiltersOnOmniscience() {
         filter_container.id = mho_filter_omniscience_id;
         filter_container.classList.add('mho-filter-bar');
 
-        const dropdownDestroyers = [];
         let applyFilters = () => {
         };
         const triggerFilters = () => applyFilters();
@@ -859,7 +860,7 @@ function displayFiltersOnOmniscience() {
         nameWrapper.appendChild(iconImg);
 
         filter_container.appendChild(nameWrapper);
-        nameInput.addEventListener('keyup', triggerFilters);
+        nameInput.addEventListener('input', triggerFilters);
 
         // Select : statut de connexion
         const { container: onlineCtnr, select: onlineSelect } = createSingleFilterSelect(
@@ -877,8 +878,7 @@ function displayFiltersOnOmniscience() {
         // Volet : niveau de maison
         const {
             container: houseCtnr,
-            getSelectedValues: getSelectedHouseLevels,
-            destroy: destroyHouseDropdown
+            getSelectedValues: getSelectedHouseLevels
         } = createCheckboxDropdown(
             getI18N(texts.filter_house_level_label),
             `${mho_filter_omniscience_id}-house-level`,
@@ -890,13 +890,11 @@ function displayFiltersOnOmniscience() {
             triggerFilters
         );
         filter_container.appendChild(houseCtnr);
-        dropdownDestroyers.push(destroyHouseDropdown);
 
         // Volet : profession
         const {
             container: profCtnr,
-            getSelectedValues: getSelectedProfessions,
-            destroy: destroyProfDropdown
+            getSelectedValues: getSelectedProfessions
         } = createCheckboxDropdown(
             getI18N(texts.job),
             `${mho_filter_omniscience_id}-profession`,
@@ -904,7 +902,6 @@ function displayFiltersOnOmniscience() {
             triggerFilters
         );
         filter_container.appendChild(profCtnr);
-        dropdownDestroyers.push(destroyProfDropdown);
 
         // Volet : objets en coffre
         const itemOptions = [];
@@ -913,8 +910,7 @@ function displayFiltersOnOmniscience() {
 
         const {
             container: itemsCtnr,
-            getSelectedValues: getSelectedItems,
-            destroy: destroyItemsDropdown
+            getSelectedValues: getSelectedItems
         } = createCheckboxDropdown(
             getI18N(texts.filter_chest_items_label),
             `${mho_filter_omniscience_id}-items`,
@@ -922,14 +918,12 @@ function displayFiltersOnOmniscience() {
             triggerFilters
         );
         filter_container.appendChild(itemsCtnr);
-        dropdownDestroyers.push(destroyItemsDropdown);
 
         // Volet : étoiles d'activité (les morts n'ont aucune case correspondante ;
         // ils ne remontent que lorsqu'aucune case n'est cochée)
         const {
             container: starsCtnr,
-            getSelectedValues: getSelectedStars,
-            destroy: destroyStarsDropdown
+            getSelectedValues: getSelectedStars
         } = createCheckboxDropdown(
             getI18N(texts.filter_stars_label),
             `${mho_filter_omniscience_id}-stars`,
@@ -940,7 +934,6 @@ function displayFiltersOnOmniscience() {
             triggerFilters
         );
         filter_container.appendChild(starsCtnr);
-        dropdownDestroyers.push(destroyStarsDropdown);
 
         applyFilters = () => {
             const nameVal = normalizeString(nameInput.value);
@@ -985,15 +978,14 @@ function displayFiltersOnOmniscience() {
                     && (selectedStars.length === 0 || selectedStars.includes(starValue))
                     && passItems;
 
-                row.classList.toggle('hidden', !pass);
+                row.classList.toggle(mho_search_hidden_class, !pass);
             });
         };
 
-        filter_container._mhoDestroyDropdowns = dropdownDestroyers;
         main_content.insertBefore(filter_container, table);
 
     } else if (filter_container) {
-        filter_container._mhoDestroyDropdowns?.forEach((destroy) => destroy());
         filter_container.remove();
+        showSearchHidden('.town-main-content .row-table div.row-flex');
     }
 }

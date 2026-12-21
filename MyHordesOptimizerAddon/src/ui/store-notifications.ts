@@ -5,31 +5,42 @@ import { getI18N } from '../utils/i18n';
 import { createHeaderButton, getHeaderButtonsContainer } from './header-space';
 import { createWindow } from './window';
 
+/** Un seul observateur, sur le conteneur de notifications affiché : sans lui, chaque bouton recréé en ajoutait un, et chaque notification était stockée autant de fois */
+let notifications_observer: MutationObserver | undefined;
+let observed_notifications_space: Element | undefined;
+
+function observeNotifications(notifications_space: Element): void {
+    if (observed_notifications_space === notifications_space) return;
+    notifications_observer?.disconnect();
+    notifications_observer = new MutationObserver((mutations: MutationRecord[]): void => {
+        mutations.forEach((mutation: MutationRecord): void => {
+            if (mutation.addedNodes.length) {
+                state.mh_notifications.push(...Array.from(mutation.addedNodes).map((node: Node): Node => node.cloneNode(true)));
+                createNotificationsWindowContent();
+            }
+        });
+    });
+    notifications_observer.observe(notifications_space, { childList: true });
+    observed_notifications_space = notifications_space;
+}
+
+function stopObservingNotifications(): void {
+    notifications_observer?.disconnect();
+    notifications_observer = undefined;
+    observed_notifications_space = undefined;
+}
+
 export function createStoreNotificationsBtn() {
     const stored_notifications_btn = document.getElementById(mho_store_notifications_id);
     if (state.mho_parameters.store_notifications) {
 
         createWindow(mho_store_notifications_window_id, false);
         const notifications_space = document.querySelector('#notifications');
+        if (!notifications_space) return;
+        observeNotifications(notifications_space);
+
         const mho_header_space = getHeaderButtonsContainer();
-        if (stored_notifications_btn || !mho_header_space || !notifications_space) return;
-
-        // Créez une instance de MutationObserver
-        const observer = new MutationObserver(function (mutations) {
-            mutations.forEach(function (mutation) {
-                // Vérifiez si des nœuds enfants ont été ajoutés ou supprimés
-                if (mutation.addedNodes.length) {
-                    state.mh_notifications.push(...(Array.from(mutation.addedNodes).map((node) => node.cloneNode(true))));
-                    createNotificationsWindowContent();
-                }
-            });
-        });
-
-        // Configuration de l'observateur pour surveiller les modifications des enfants
-        const config = { childList: true };
-
-        // Commencez à observer l'élément cible pour les modifications configurées
-        observer.observe(notifications_space, config);
+        if (stored_notifications_btn || !mho_header_space) return;
 
         const btn_container = createHeaderButton(mho_store_notifications_id, repo_img_hordes_url + '/icons/news.gif', getI18N(texts.stored_notifications));
 
@@ -41,8 +52,10 @@ export function createStoreNotificationsBtn() {
         });
 
         mho_header_space.appendChild(btn_container);
-    } else if (stored_notifications_btn) {
-        stored_notifications_btn.remove();
+    } else {
+        /** Option décochée : plus rien n'est stocké */
+        stopObservingNotifications();
+        stored_notifications_btn?.remove();
     }
 }
 

@@ -23,6 +23,27 @@ describe('shouldRefreshMe()', () => {
         expect(() => shouldRefreshMe()).not.toThrow();
         expect(shouldRefreshMe()).toBe(true);
     });
+
+    it('ne force rien quand l\'horloge n\'affiche pas de jour (pendant l\'attaque)', () => {
+        document.body.innerHTML = '<div class="game-clock" data-town-id="5"><div class="town-day"></div></div>';
+        state.mh_user = { townDetails: { townId: 5, day: 3 } } as unknown as typeof state.mh_user;
+
+        expect(shouldRefreshMe()).toBe(false);
+    });
+
+    it('force le rafraîchissement quand le jour affiché dépasse celui de mh_user', () => {
+        document.body.innerHTML = '<div class="game-clock" data-town-id="5"><span class="day-number">Jour 4</span></div>';
+        state.mh_user = { townDetails: { townId: 5, day: 3 } } as unknown as typeof state.mh_user;
+
+        expect(shouldRefreshMe()).toBe(true);
+    });
+
+    it('ne force rien le même jour dans la même ville', () => {
+        document.body.innerHTML = '<div class="game-clock" data-town-id="5"><span class="day-number">Jour 3</span></div>';
+        state.mh_user = { townDetails: { townId: 5, day: 3 } } as unknown as typeof state.mh_user;
+
+        expect(shouldRefreshMe()).toBe(false);
+    });
 });
 
 describe('isMhoWebsite()', () => {

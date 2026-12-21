@@ -1,4 +1,17 @@
 export const changelogs: Record<string, string> = {
+    '1.1.72': `
+        [Nouveauté] Paramètres : sets d'options enregistrés sur le compte ; le set choisi est mémorisé par navigateur
+        [Nouveauté] Forum : sets de styles de sujets enregistrés sur le compte, gérés depuis la fenêtre des styles
+        [Nouveauté] Paramètres : un set d'options peut être lié à un set de styles forum, appliqué en même temps
+
+        [Amélioration] Tour de guet : bouton Enregistrer désactivé pendant l'envoi
+        [Amélioration] Performances : chargements allégés (recettes, styles forum, imports de carte)
+
+        [Correction] Tour de guet : les estimations sont enregistrées sur le jour affiché par le jeu, et non plus parfois sur la veille
+        [Correction] Actions du jour et expéditions : le jour du jeu est utilisé quand les données du compte en sont encore à la veille
+        [Correction] Notes de case : affichées en texte brut, retours à la ligne compris
+        [Correction] Mise à jour Gest'Hordes : les relevés de la case (ville dévastée, zombies tués, marqueurs de métier) sont bien transmis
+        `,
     '1.1.71': `
         [Nouveauté] Paramètres : nouvelle option « Chantiers construits » pour trier la liste des chantiers (ordre du jeu, alphabétique, arbre des chantiers, défense apportée)
 

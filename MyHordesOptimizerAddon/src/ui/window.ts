@@ -10,11 +10,36 @@ import { displayCamping } from './camping';
 import { displayRecipes } from './recipes';
 import { displayRuins } from './ruins';
 
-export function createWindow(id, full_size) {
-    let window = document.querySelector(`#${id}`);
-    if (window) return;
+/**
+ * Déplace `target` en glissant `handle`. Les écouteurs du document n'existent que pendant le glisser
+ * et s'ajoutent à ceux du jeu au lieu d'écraser `document.onmouseup` / `onmousemove`.
+ */
+function makeDraggable(handle: HTMLElement, target: HTMLElement): void {
+    handle.addEventListener('mousedown', (down_event: MouseEvent): void => {
+        down_event.preventDefault();
+        let last_x: number = down_event.clientX;
+        let last_y: number = down_event.clientY;
 
-    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+        const onMove = (move_event: MouseEvent): void => {
+            move_event.preventDefault();
+            target.style.top = `${target.offsetTop + move_event.clientY - last_y}px`;
+            target.style.left = `${target.offsetLeft + move_event.clientX - last_x}px`;
+            last_x = move_event.clientX;
+            last_y = move_event.clientY;
+        };
+        const onUp = (): void => {
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup', onUp);
+        };
+
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+    });
+}
+
+export function createWindow(id, full_size) {
+    let window: HTMLElement | null = document.querySelector<HTMLElement>(`#${id}`);
+    if (window) return;
 
     window = document.createElement('div');
     window.id = id;
@@ -59,8 +84,8 @@ export function createWindow(id, full_size) {
 
     window_overlay_img.addEventListener('click', () => {
         window.classList.remove('visible');
-        const body = document.getElementsByTagName('body')[0];
-        (body as any).removeAttribute('style', 'overflow: hidden');
+        /** Ne retire que ce que `displayWindow` a posé, pas les autres styles du body */
+        document.body.style.overflow = '';
     });
 
     const post_office = document.getElementById('post-office');
@@ -69,30 +94,7 @@ export function createWindow(id, full_size) {
     }
 
     if (!full_size) {
-        window_drag_handler.onmousedown = (e) => {
-            e = e || window.event;
-            e.preventDefault();
-            // get the mouse cursor position at startup:
-            pos3 = e.clientX;
-            pos4 = e.clientY;
-            document.onmouseup = () => {
-                document.onmouseup = null;
-                document.onmousemove = null;
-            };
-            // call a function whenever the cursor moves:
-            document.onmousemove = (e) => {
-                e = e || window.event;
-                e.preventDefault();
-                // calculate the new cursor position:
-                pos1 = pos3 - e.clientX;
-                pos2 = pos4 - e.clientY;
-                pos3 = e.clientX;
-                pos4 = e.clientY;
-                // set the element's new position:
-                window.style.top = (window.offsetTop - pos2) + 'px';
-                window.style.left = (window.offsetLeft - pos1) + 'px';
-            };
-        };
+        makeDraggable(window_drag_handler, window);
     }
 
 }
@@ -119,7 +121,7 @@ export function createWikiToolsTabs(window_type) {
     const tabs_ul = document.createElement('ul');
 
     const current_tabs_list = tabs_list[window_type]
-        .filter((tab) => state.mh_user.townDetails?.townId || !tab.needs_town)
+        .filter((tab) => state.mh_user?.townDetails?.townId || !tab.needs_town)
         .sort((a, b) => {
             if (a.ordering > b.ordering) {
                 return 1;
@@ -169,8 +171,6 @@ export function createWikiToolsTabs(window_type) {
 /** Crée la fenêtre de wiki */
 
 export function createMapWindow() {
-    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
-
     const window_content = document.createElement('div');
     window_content.id = mh_optimizer_map_window_id + '-content';
     window_content.setAttribute('style', 'height: calc(100% - 26px); position: initial; margin-top: 26px;');
@@ -197,30 +197,7 @@ export function createMapWindow() {
     window.style.minHeight = '150px;';
     window.id = mh_optimizer_map_window_id;
 
-    window_overlay.onmousedown = (e) => {
-        e = e || window.event;
-        e.preventDefault();
-        // get the mouse cursor position at startup:
-        pos3 = e.clientX;
-        pos4 = e.clientY;
-        document.onmouseup = () => {
-            document.onmouseup = null;
-            document.onmousemove = null;
-        };
-        // call a function whenever the cursor moves:
-        document.onmousemove = (e) => {
-            e = e || window.event;
-            e.preventDefault();
-            // calculate the new cursor position:
-            pos1 = pos3 - e.clientX;
-            pos2 = pos4 - e.clientY;
-            pos3 = e.clientX;
-            pos4 = e.clientY;
-            // set the element's new position:
-            window_box.style.top = (window_box.offsetTop - pos2) + 'px';
-            window_box.style.left = (window_box.offsetLeft - pos1) + 'px';
-        };
-    };
+    makeDraggable(window_overlay, window_box);
     window_overlay.appendChild(window_overlay_ul);
 
     window_box.appendChild(window_content);
@@ -245,8 +222,8 @@ export function createMapWindow() {
 
 export function displayWindow(window_type) {
     document.getElementById(mh_optimizer_window_id).classList.add('visible');
-    const body = document.getElementsByTagName('body')[0];
-    body.setAttribute('style', 'overflow: hidden');
+    /** Seulement `overflow` : `setAttribute('style')` écrasait les autres styles du body */
+    document.body.style.overflow = 'hidden';
     createWikiToolsTabs(window_type);
 }
 

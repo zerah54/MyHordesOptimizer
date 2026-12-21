@@ -23,6 +23,8 @@ export const state: MhoState = {
     my_expeditions: undefined,
     my_expeditions_key: undefined,
     my_expeditions_loaded_at: undefined,
+    param_sets: undefined,
+    forum_style_sets: undefined,
     town_notes: undefined,
     user_notes: undefined,
     citizen_notes: undefined,

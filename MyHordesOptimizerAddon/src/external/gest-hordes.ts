@@ -1,4 +1,5 @@
 import { mho_map_key } from '../config/constants';
+import { parseInertHtml } from '../utils/dom';
 import { getStorageItem } from '../utils/storage';
 
 // Local helper: TypeScript's arrFrom(any) sometimes infers element type
@@ -116,8 +117,7 @@ export function getGHMap() {
             }
         };
         getStorageItem(mho_map_key).then((mho_map) => {
-            const map_html = document.createElement('div');
-            map_html.innerHTML = mho_map.block;
+            const map_html: Document = parseInertHtml(mho_map.block);
 
             const new_map = [];
             const map = arrFrom(map_html.querySelectorAll('.ligneCarte'));
@@ -164,8 +164,7 @@ export function getGHRuin() {
     return new Promise<any>((resolve, reject) => {
         getStorageItem(mho_map_key).then((mho_map) => {
             if (mho_map.ruin) {
-                const map_html = document.createElement('div');
-                map_html.innerHTML = mho_map.ruin;
+                const map_html: Document = parseInertHtml(mho_map.ruin);
 
                 const new_map = [];
                 const rows = arrFrom(map_html.querySelector('#carteRuine')?.querySelector('tbody')?.children);

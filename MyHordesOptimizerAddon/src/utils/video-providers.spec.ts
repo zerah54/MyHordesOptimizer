@@ -1,9 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { fetchJsonp } from './jsonp';
 import { dailymotionProvider, isDirectVideoLink, type MatchedVideo, matchVideoLink, youtubeProvider } from './video-providers';
-
-vi.mock('./jsonp', () => ({ fetchJsonp: vi.fn() }));
 
 describe('matchVideoLink', () => {
     it('matches a YouTube watch URL', () => {
@@ -57,42 +54,21 @@ describe('matchVideoLink', () => {
 
 describe('youtubeProvider', () => {
     it('builds a predictable thumbnail URL', () => {
-        expect(youtubeProvider.getThumbnailUrl?.('dQw4w9WgXcQ')).toBe('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+        expect(youtubeProvider.getThumbnailUrl('dQw4w9WgXcQ')).toBe('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
     });
 
     it('builds a nocookie embed URL', () => {
         expect(youtubeProvider.getEmbedUrl('dQw4w9WgXcQ')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
     });
-
-    it('has no async thumbnail resolver (thumbnail is always synchronous)', () => {
-        expect(youtubeProvider.resolveThumbnailUrl).toBeUndefined();
-    });
 });
 
 describe('dailymotionProvider', () => {
-    afterEach(() => {
-        vi.mocked(fetchJsonp).mockReset();
-    });
-
     it('builds the embed URL', () => {
         expect(dailymotionProvider.getEmbedUrl('x7tgcev')).toBe('https://www.dailymotion.com/embed/video/x7tgcev');
     });
 
-    it('has no synchronous thumbnail getter (thumbnail requires oEmbed)', () => {
-        expect(dailymotionProvider.getThumbnailUrl).toBeUndefined();
-    });
-
-    it('resolves the thumbnail_url from the oEmbed JSONP response', async () => {
-        vi.mocked(fetchJsonp).mockResolvedValue({ thumbnail_url: 'https://s1.dmcdn.net/v/abc/x240' });
-
-        await expect(dailymotionProvider.resolveThumbnailUrl?.('x7tgcev')).resolves.toBe('https://s1.dmcdn.net/v/abc/x240');
-        expect(fetchJsonp).toHaveBeenCalledWith('https://www.dailymotion.com/services/oembed?url=https%3A%2F%2Fwww.dailymotion.com%2Fvideo%2Fx7tgcev&format=json');
-    });
-
-    it('resolves undefined when the JSONP call fails', async () => {
-        vi.mocked(fetchJsonp).mockResolvedValue(undefined);
-
-        await expect(dailymotionProvider.resolveThumbnailUrl?.('x7tgcev')).resolves.toBeUndefined();
+    it('builds the thumbnail URL without any script call', () => {
+        expect(dailymotionProvider.getThumbnailUrl('x7tgcev')).toBe('https://www.dailymotion.com/thumbnail/video/x7tgcev');
     });
 });
 

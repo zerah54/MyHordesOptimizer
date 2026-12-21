@@ -742,7 +742,8 @@ div.item-tag.mho-item-tag-no-img {
     content: '\00a0:\00a0';
 }
 
-.mho-hidden {
+.mho-hidden,
+.mho-search-hidden {
     display: none !important;
 }
 
@@ -1177,7 +1178,7 @@ div.item-tag.mho-item-tag-no-img {
         }
     }
 
-    #camping-result {
+    .mho-camping-result {
         background-color: rgba(0, 0, 0, 0.25);
         border-radius: 6px;
         padding: 0.5em 0.6em;
@@ -2162,5 +2163,42 @@ $mho-route-arrow-stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org
         &:focus {
             width: 20ch;
         }
+    }
+}
+
+////////////////////////////////
+// Sets d'options de l'addon //
+////////////////////////////////
+
+.mho-param-sets {
+    border-bottom: 1px solid #ddab76;
+    margin-bottom: 0.5em;
+    padding-bottom: 0.25em;
+
+    &.mho-param-sets-busy {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+
+    .mho-param-sets-row {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25em;
+        margin: 0.25em 0;
+    }
+
+    .mho-param-action {
+        margin: 0;
+    }
+
+    select, input[type=text] {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .mho-param-sets-modified {
+        color: #ddab76;
+        font-style: italic;
     }
 }

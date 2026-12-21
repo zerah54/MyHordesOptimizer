@@ -2,6 +2,21 @@ import { texts } from '../i18n/texts';
 import { getI18N } from './i18n';
 
 /**
+ * Analyse du HTML venu d'ailleurs (page du jeu, copie de carte d'un site externe) dans un document inerte :
+ * contrairement à un `innerHTML` dans la page, aucune image n'est téléchargée et aucun attribut `on*` ne s'exécute.
+ */
+export function parseInertHtml(html: string): Document {
+    return new DOMParser().parseFromString(html, 'text/html');
+}
+
+/** Échappe un texte venu d'ailleurs (saisie, message du serveur) avant insertion dans du HTML */
+export function escapeHtml(text: string): string {
+    const span: HTMLSpanElement = document.createElement('span');
+    span.textContent = text;
+    return span.innerHTML;
+}
+
+/**
  * Retourne le hr.dashed à utiliser comme séparateur juste avant d'insérer du contenu après `anchor`,
  * sans jamais en empiler un second. `anchor` lui-même en tient déjà lieu s'il en est un ; sinon un
  * hr.dashed existant juste après lui est réutilisé ; sinon un nouveau est créé. Plusieurs
@@ -122,6 +137,14 @@ export function createCheckboxDropdown(labelText: string, id: string, options: a
 
     const checkboxes: any[] = [];
 
+    /**
+     * Largeur alignée sur celle du select, relue seulement quand elle compte (ouverture, changement de libellé) :
+     * un `ResizeObserver` par liste n'était jamais déconnecté quand la page du jeu remplaçait le bloc.
+     */
+    const syncPanelWidth = (): void => {
+        panel.style.width = `${toggle.offsetWidth}px`;
+    };
+
     const updateToggleLabel = () => {
         const selectedCount = checkboxes.filter((checkbox) => checkbox.checked).length;
         toggleOption.innerText = selectedCount === 0
@@ -158,6 +181,8 @@ export function createCheckboxDropdown(labelText: string, id: string, options: a
 
         checkbox.addEventListener('change', () => {
             updateToggleLabel();
+            /** Le libellé (« Tous » / « 2 sélectionné(s) ») peut changer la largeur du select pendant que le volet est ouvert */
+            syncPanelWidth();
             onChange();
         });
 
@@ -172,6 +197,7 @@ export function createCheckboxDropdown(labelText: string, id: string, options: a
         document.querySelectorAll('.mho-checkbox-dropdown-panel').forEach((p: any) => {
             p.style.display = 'none';
         });
+        if (!wasOpen) syncPanelWidth();
         panel.style.display = wasOpen ? 'none' : 'block';
     };
 
@@ -201,27 +227,15 @@ export function createCheckboxDropdown(labelText: string, id: string, options: a
 
     updateToggleLabel();
 
-    const syncPanelWidth = () => {
-        panel.style.width = `${toggle.offsetWidth}px`;
-    };
-
-    // Le select peut changer de largeur quand son contenu texte change
-    // (ex: "2 sélectionné(s)" vs "Tous"), donc on resynchronise le panel
-    // à chaque redimensionnement plutôt qu'une seule fois au chargement.
-    const toggleResizeObserver = new ResizeObserver(syncPanelWidth);
-    toggleResizeObserver.observe(toggle);
-
     setTimeout(() => {
         const toggleComputedStyle = getComputedStyle(toggle);
         panel.style.backgroundColor = toggleComputedStyle.backgroundColor;
         panel.style.color = toggleComputedStyle.color;
-        syncPanelWidth();
     }, 0);
 
     return {
         container,
-        getSelectedValues: () => checkboxes.filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value),
-        destroy: () => toggleResizeObserver.disconnect()
+        getSelectedValues: () => checkboxes.filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value)
     };
 }
 

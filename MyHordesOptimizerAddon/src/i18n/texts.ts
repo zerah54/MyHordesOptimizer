@@ -646,6 +646,90 @@ export const texts = {
         de: 'Maximal verbleibende Ausgrabungen',
         es: 'Máximas excavaciones restantes'
     },
+    param_sets_label: {
+        en: 'Option sets',
+        fr: 'Sets d\'options',
+        de: 'Optionssätze',
+        es: 'Conjuntos de opciones'
+    },
+    param_sets_none: {
+        en: '— No set —',
+        fr: '— Aucun set —',
+        de: '— Kein Satz —',
+        es: '— Ningún conjunto —'
+    },
+    param_sets_modified: {
+        en: '(modified)',
+        fr: '(modifié)',
+        de: '(geändert)',
+        es: '(modificado)'
+    },
+    param_sets_reapply: {
+        en: 'Reapply',
+        fr: 'Réappliquer',
+        de: 'Erneut anwenden',
+        es: 'Volver a aplicar'
+    },
+    param_sets_save: {
+        en: 'Save',
+        fr: 'Enregistrer',
+        de: 'Speichern',
+        es: 'Guardar'
+    },
+    param_sets_new: {
+        en: 'New',
+        fr: 'Nouveau',
+        de: 'Neu',
+        es: 'Nuevo'
+    },
+    param_sets_rename: {
+        en: 'Rename',
+        fr: 'Renommer',
+        de: 'Umbenennen',
+        es: 'Renombrar'
+    },
+    param_sets_delete: {
+        en: 'Delete',
+        fr: 'Supprimer',
+        de: 'Löschen',
+        es: 'Eliminar'
+    },
+    param_sets_delete_confirm: {
+        en: 'Confirm deletion',
+        fr: 'Confirmer la suppression',
+        de: 'Löschen bestätigen',
+        es: 'Confirmar eliminación'
+    },
+    param_sets_name_placeholder: {
+        en: 'Set name',
+        fr: 'Nom du set',
+        de: 'Name des Satzes',
+        es: 'Nombre del conjunto'
+    },
+    param_sets_validate: {
+        en: 'OK',
+        fr: 'OK',
+        de: 'OK',
+        es: 'OK'
+    },
+    forum_style_sets_label: {
+        en: 'Style sets',
+        fr: 'Sets de styles',
+        de: 'Stilsätze',
+        es: 'Conjuntos de estilos'
+    },
+    param_sets_linked_styles: {
+        en: 'Forum styles',
+        fr: 'Styles forum',
+        de: 'Forenstile',
+        es: 'Estilos del foro'
+    },
+    param_sets_cancel: {
+        en: 'Cancel',
+        fr: 'Annuler',
+        de: 'Abbrechen',
+        es: 'Cancelar'
+    },
     check_all: {
         en: 'Check all',
         fr: 'Tout cocher',
@@ -1238,6 +1322,12 @@ export const status_texts = {
         de: 'Erfolgsaussichten der Ausgrabungen',
         es: 'Probabilidades de éxito de las excavaciones',
     },
+    extra_control_points: {
+        en: 'Extra control points',
+        fr: 'Points de contrôle supplémentaires',
+        de: 'Zusätzliche Kontrollpunkte',
+        es: 'Puntos de control adicionales',
+    },
     terror: {
         en: 'Chances of being terrorized in case of an overflow',
         fr: 'Chances d\'être terrorisé en cas de débordement',
@@ -1350,7 +1440,7 @@ export const status_list = [
     { id: 'tired', img: 'status/status_tired.gif' }, // Fatigué
     { id: 'terror', img: 'status/status_terror.gif', watch_def: -30, watch_death: 0.05 }, // Terrorisé
     { id: 'thirst1', img: 'status/status_thirst1.gif', watch_def: -5 }, // Soif
-    { id: 'thirst2', img: 'status/status_thirst2.gif', watch_def: -10, wath_death: 0.03 }, // Deshy
+    { id: 'thirst2', img: 'status/status_thirst2.gif', watch_def: -10, watch_death: 0.03 }, // Deshy
     { id: 'drugged', img: 'status/status_drugged.gif', watch_def: 10 }, // Drogué
     { id: 'addict', img: 'status/status_addict.gif', watch_def: 10, watch_death: 0.06 }, // Dépendant
     { id: 'infection', img: 'status/status_infection.gif', watch_def: -15, watch_death: 0.1 }, // Infecté

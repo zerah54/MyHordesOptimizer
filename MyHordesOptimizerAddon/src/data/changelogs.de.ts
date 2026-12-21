@@ -1,4 +1,17 @@
 export const changelogs: Record<string, string> = {
+    '1.1.72': `
+        [Neu] Einstellungen: Optionssätze im Konto gespeichert; der gewählte Satz wird pro Browser gemerkt
+        [Neu] Forum: Stilsätze für Themen im Konto gespeichert, verwaltet im Stilfenster
+        [Neu] Einstellungen: Ein Optionssatz kann mit einem Forum-Stilsatz verknüpft werden, der mit ihm angewendet wird
+
+        [Verbesserung] Wachturm: Die Schaltfläche Speichern ist während des Sendens deaktiviert
+        [Verbesserung] Leistung: leichteres Laden (Rezepte, Forenstile, Kartenimporte)
+
+        [Korrektur] Wachturm: Schätzungen werden für den im Spiel angezeigten Tag gespeichert, nicht mehr manchmal für den Vortag
+        [Korrektur] Tagesaktionen und Expeditionen: Der Spieltag wird verwendet, wenn die Kontodaten noch auf dem Vortag stehen
+        [Korrektur] Feldnotizen: als reiner Text angezeigt, Zeilenumbrüche inklusive
+        [Korrektur] Gest'Hordes-Aktualisierung: Die Felddaten (verwüstete Stadt, getötete Zombies, Berufsmarkierungen) werden jetzt wirklich gesendet
+        `,
     '1.1.71': `
         [Neu] Einstellungen: neue Option „Gebaute Baustellen“ zum Sortieren der Baustellenliste (Standardreihenfolge, alphabetisch, Baustellenbaum, Verteidigung)
 

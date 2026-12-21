@@ -28,4 +28,13 @@ describe('saveDailyAction', (): void => {
             expect(call[2]).toEqual({ wait_for_token: true });
         });
     });
+
+    it('envoie le jour de l\'horloge du jeu quand mh_user a encore la veille', async (): Promise<void> => {
+        document.body.innerHTML = '<div class="game-clock"><span class="day-number">Jour 6</span></div>';
+
+        await saveDailyAction('a', true);
+
+        expect(fetcherMock.mock.calls[0][0]).toContain('day=6');
+        document.body.innerHTML = '';
+    });
 });

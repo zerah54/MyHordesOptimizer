@@ -193,6 +193,8 @@ export function mhoCleanupSortableTable(table, rowSelector, options: SortableTab
 
 
 export function sortCitizenList() {
+    /** Hors de la page Citoyens, rien à trier ni à nettoyer : pas de parcours du document à chaque navigation */
+    if (!pageIsCitizens()) return;
 
     const COLUMNS = [
         { // Citoyens : tri alphabétique
@@ -224,15 +226,17 @@ export function sortCitizenList() {
     const table = [...document.querySelectorAll('.row-table.citizens-list')]
         .find((t) => t.querySelectorAll('.row-flex.header .cell').length === 3);
 
-    if (state.mho_parameters.sort_citizen_list && pageIsCitizens()) {
+    if (state.mho_parameters.sort_citizen_list) {
         mhoInitSortableTable(table, COLUMNS, '.row-flex.stretch.pointer');
-    } else if (!state.mho_parameters.sort_citizen_list && pageIsCitizens()) {
+    } else {
         mhoCleanupSortableTable(table, '.row-flex.stretch.pointer');
     }
 }
 
 
 export function sortOmniscienceList() {
+    /** Hors de la page Omniscience, rien à trier ni à nettoyer */
+    if (!pageIsOmniscience()) return;
 
     const COLUMNS = [
         { // Citoyens : tri alphabétique
@@ -261,9 +265,9 @@ export function sortOmniscienceList() {
     const table = [...document.querySelectorAll('.row-table.citizens-list')]
         .find((t) => t.querySelectorAll('.row-flex.header .cell').length === 4);
 
-    if (state.mho_parameters.sort_omniscience_list && pageIsOmniscience()) {
+    if (state.mho_parameters.sort_omniscience_list) {
         mhoInitSortableTable(table, COLUMNS, '.row-flex.stretch');
-    } else if (!state.mho_parameters.sort_omniscience_list && pageIsOmniscience()) {
+    } else {
         mhoCleanupSortableTable(table, '.row-flex.stretch');
     }
 }

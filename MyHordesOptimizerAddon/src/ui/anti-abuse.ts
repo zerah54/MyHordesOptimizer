@@ -151,7 +151,7 @@ export function displayAntiAbuseCounter(): void {
          * Limite de prises sur la fenêtre glissante : 10 en chaos, 5 sinon (défauts du jeu).
          * Le Tribunal (+5) est ignoré faute de donnée de bâtiment côté addon.
          */
-        const nb_object_max: number = state.mh_user?.townDetails?.isChaos ? 10 : 5;
+        const getMaxTakes = (): number => state.mh_user?.townDetails?.isChaos ? 10 : 5;
 
         /**
          * Met à jour le compteur de prises restantes et l'alerte de limite (banque uniquement).
@@ -162,6 +162,8 @@ export function displayAntiAbuseCounter(): void {
          */
         const refreshTakeStatus = (): void => {
             if (!take_status || !warning_line) return;
+            /** Relue à chaque fois : le compteur peut être créé avant le chargement de `mh_user` (F5 sur la banque) */
+            const nb_object_max: number = getMaxTakes();
             const used: number = active_rows.length;
             const remaining: number = Math.max(0, nb_object_max - used);
             take_status.innerText = `${remaining}/${nb_object_max}`;
@@ -231,8 +233,8 @@ export function displayAntiAbuseCounter(): void {
         const add_counter_btn: HTMLButtonElement = document.createElement('button');
         add_counter_btn.innerText = '+';
         second_part.appendChild(add_counter_btn);
+        /** Compteur manuel : n'interrompt pas la détection automatique des prises */
         add_counter_btn.addEventListener('click', () => {
-            state.anti_abuse_controller.abort();
             const fictive_item: any = {
                 label: {
                     de: 'Benutzerdefinierter Zähler',
@@ -303,15 +305,20 @@ export function displayAntiAbuseCounter(): void {
                 }
             }, { signal: state.anti_abuse_controller.signal });
 
-            /** Réessaie tant qu'il reste des `<li>` sans icône résolue et que du vault continue d'arriver (silence max `max_idle_ms` avant d'abandonner) */
-            const readSettledBagItems = (onReady: (items: TrackedBagItem[]) => void, max_idle_ms: number = 8000): void => {
+            /**
+             * Réessaie tant qu'il reste des `<li>` sans icône résolue et que du vault continue d'arriver (silence max `max_idle_ms` avant d'abandonner).
+             * Le silence se compte au plus tôt depuis le début de l'attente : le jeu ne demande le vault d'un objet nouveau dans le sac
+             * qu'APRÈS avoir rendu sa pastille, donc un `vaultUpdate` ancien ne prouve pas qu'il n'y a plus rien à attendre.
+             */
+            const readSettledBagItems = (onReady: (items: TrackedBagItem[]) => void, max_idle_ms: number = 8000, waiting_since: number = Date.now()): void => {
                 /** Au moins une frame d'attente : le signal déclencheur part avant que React ait committé son rendu */
                 requestAnimationFrame(() => {
                     const raw_li_count: number = document.querySelectorAll('#bank-inventory ul.rucksack li.item').length;
                     const current: TrackedBagItem[] = readTrackedBagItems();
+                    const idle_ms: number = Date.now() - Math.max(last_vault_activity, waiting_since);
 
-                    if (raw_li_count > current.length && (Date.now() - last_vault_activity) < max_idle_ms) {
-                        readSettledBagItems(onReady, max_idle_ms);
+                    if (raw_li_count > current.length && idle_ms < max_idle_ms) {
+                        readSettledBagItems(onReady, max_idle_ms, waiting_since);
                         return;
                     }
                     onReady(current);
@@ -522,8 +529,13 @@ export function displayAntiAbuseCounter(): void {
 
         } else if (pageIsWell()) {
             const btn: HTMLButtonElement | null = document.querySelector('button[data-fetch-method="get"][data-fetch-confirm]');
+            /** Une seule prise en attente : un clic dont la confirmation a été annulée n'en ajoute pas une seconde */
+            let well_take_pending: boolean = false;
             btn?.addEventListener('click', (_event: Event) => {
+                if (well_take_pending) return;
+                well_take_pending = true;
                 document.addEventListener('mh-navigation-complete', () => {
+                    well_take_pending = false;
                     state.anti_abuse_controller.abort();
                     if (!pageIsWell()) return;
                     const well_item: any = {
@@ -548,7 +560,7 @@ export function displayAntiAbuseCounter(): void {
                             define_row(counter_value, new_mho_anti_abuse_counter.querySelector('.mho-anti-abuse-counter-content'));
                         }
                     });
-                }, { once: true });
+                }, { once: true, signal: state.anti_abuse_controller.signal });
             }, { signal: state.anti_abuse_controller.signal });
         } else {
             state.anti_abuse_controller.abort();
