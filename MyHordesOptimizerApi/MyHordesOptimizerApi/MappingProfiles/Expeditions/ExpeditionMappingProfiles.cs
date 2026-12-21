@@ -228,14 +228,5 @@ namespace MyHordesOptimizerApi.MappingProfiles.Expeditions
                 return model.IdExpeditionParts.Select(part => part.IdExpedition!.Value).ToList();
             }
         }
-
-        private int? GetPartDirection(ExpeditionPartRequestDto dto)
-        {
-            if (dto.Direction is not null)
-            {
-                return (int)dto.Direction.GetEnumFromDescription<DirectionEnum>();
-            }
-            return null;
-        }
     }
 }

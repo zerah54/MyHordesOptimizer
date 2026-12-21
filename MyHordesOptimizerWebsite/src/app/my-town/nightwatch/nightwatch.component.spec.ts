@@ -274,4 +274,25 @@ describe('NightwatchComponent', (): void => {
         expect(failure).toHaveBeenCalledTimes(1);
         expect(success).not.toHaveBeenCalled();
     });
+
+    describe('fermeture de l\'onglet', (): void => {
+        it('avec une modification en attente d\'enregistrement, déclenche l\'alerte du navigateur', async (): Promise<void> => {
+            await render();
+            fake.dirty.set(true);
+            const event: Event = new Event('beforeunload', { cancelable: true });
+
+            window.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        it('sans modification en attente, laisse partir', async (): Promise<void> => {
+            await render();
+            const event: Event = new Event('beforeunload', { cancelable: true });
+
+            window.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(false);
+        });
+    });
 });

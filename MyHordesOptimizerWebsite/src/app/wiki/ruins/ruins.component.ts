@@ -41,6 +41,7 @@ import { LocalizedLabelPipe } from '../../_core/pipes/localized-label.pipe';
 import { DEEP_LINK_PARAMS, deepLinkTargets } from '../../_core/utilities/deep-link.util';
 import { getTown } from '../../_core/utilities/localstorage.util';
 import { normalizeString } from '../../_core/utilities/string.utils';
+import { createFilterReader } from '../../_core/utilities/table-filter.util';
 import { HeaderWithNumberFilterComponent } from '../../_shared/lists/header-with-number-filter/header-with-number-filter.component';
 import { HeaderWithSelectFilterComponent } from '../../_shared/lists/header-with-select-filter/header-with-select-filter.component';
 import { HeaderWithStringFilterComponent } from '../../_shared/lists/header-with-string-filter/header-with-string-filter.component';
@@ -198,12 +199,15 @@ export class RuinsComponent implements OnInit {
         }, { injector: this.injector });
     }
 
+    /** Filtre du tableau, désérialisé une fois par changement et non pour chaque ligne */
+    private readonly read_filter: (filter: string) => RuinFilters = createFilterReader<RuinFilters>();
+
     /**
      * Chaque filtre renseigné restreint la liste : un bâtiment doit tous les satisfaire. Dans le filtre
      * des objets, il suffit qu'il donne l'un des objets choisis.
      */
     private customFilter(data: Ruin, filter: string): boolean {
-        const filter_object: RuinFilters = JSON.parse(filter.toLowerCase());
+        const filter_object: RuinFilters = this.read_filter(filter);
 
         if (filter_object.label && normalizeString(data.label[this.locale]).indexOf(normalizeString(filter_object.label)) === -1) {
             return false;

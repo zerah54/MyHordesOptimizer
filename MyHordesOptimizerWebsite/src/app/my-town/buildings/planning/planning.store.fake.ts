@@ -80,7 +80,7 @@ export function fakeFullCitizens(): Citizen[] {
 }
 
 /** Améliorations de maison de test. */
-export const FAKE_UPGRADES: HomeUpgradeRef[] = [
+const FAKE_UPGRADES: HomeUpgradeRef[] = [
     { key: 'kitchenLevel', label: 'Cuisine', max_level: 4, levels: [{ level: 1, ap: 6 }, { level: 2, ap: 3 }] },
     { key: 'hasLock', label: 'Verrou', max_level: 1, levels: [{ level: 1, ap: 6 }] }
 ];

@@ -15,12 +15,10 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
     public class GlossaryModule : InteractionModuleBase<SocketInteractionContext>
     {
         private readonly IGlossaryService _glossaryService;
-        private readonly ILogger<GlossaryModule> _logger;
 
 
-        public GlossaryModule(ILogger<GlossaryModule> logger, IGlossaryService glossaryService)
+        public GlossaryModule(IGlossaryService glossaryService)
         {
-            _logger = logger;
             _glossaryService = glossaryService;
         }
 

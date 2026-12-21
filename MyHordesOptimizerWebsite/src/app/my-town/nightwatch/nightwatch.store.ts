@@ -95,7 +95,7 @@ import { BuildingNeeds, NightwatchBuildingNeedsService } from './stock-tab/build
 export const NIGHTWATCH_AUTOSAVE_DELAY_MS: number = 400;
 
 /** Attente maximale d'une saisie continue avant enregistrement : chaque enregistrement entretient la main (30 s d'inactivité côté API). */
-export const NIGHTWATCH_AUTOSAVE_MAX_WAIT_MS: number = 10000;
+const NIGHTWATCH_AUTOSAVE_MAX_WAIT_MS: number = 10000;
 
 /** Âge (heures) au-delà duquel le contenu d'un coffre est signalé comme périmé dans le bilan. */
 export const STALE_CHEST_HOURS: number = 24;
@@ -175,7 +175,7 @@ export interface NightwatchTotals {
 }
 
 /** Places de sac et encombrants offerts par les veilleurs d'un jour. */
-export type OfferedCapacity = ReturnType<typeof offeredCapacity>;
+type OfferedCapacity = ReturnType<typeof offeredCapacity>;
 
 /** Proposition affichée, son jour, son scénario et la chaîne de ses propositions (vide hors scénario). */
 interface DraftChain {

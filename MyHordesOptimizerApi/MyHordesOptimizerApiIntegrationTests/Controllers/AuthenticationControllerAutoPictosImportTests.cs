@@ -80,30 +80,30 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
 
             // Reproduit l'effet de bord de MyHordesApiRepository.GetMe() : GetSimpleMeAsync s'appuie
             // dessus (UserInfoProvider.UserId/UserName) avant même de lire la réponse en détail.
-            public MyHordesUserDetailsDto GetMe()
+            public Task<MyHordesUserDetailsDto> GetMeAsync()
             {
                 _userInfoProvider.UserId = _getMeResponse.Id!.Value;
                 _userInfoProvider.UserName = _getMeResponse.Name;
-                return _getMeResponse;
+                return Task.FromResult<MyHordesUserDetailsDto>(_getMeResponse);
             }
 
-            public MyHordesUserDetailsDto GetUserPictos(int userId)
+            public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId)
             {
                 _tracker.Increment();
-                return new MyHordesUserDetailsDto { PlayedMaps = new List<MyHordesCitizenRankingDto>() };
+                return Task.FromResult<MyHordesUserDetailsDto>(new MyHordesUserDetailsDto { PlayedMaps = new List<MyHordesCitizenRankingDto>() });
             }
 
-            public Dictionary<string, MyHordesItem> GetItems() => new();
-            public MyHordesUserDetailsDto GetMapForToolsUpdate() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMeIdentity() => new() { Id = _getMeResponse.Id };
-            public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => new();
-            public Dictionary<string, MyHordesApiPictoDto> GetPictos() => new();
-            public Dictionary<string, MyHordesApiRuinDto> GetRuins() => new();
+            public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => Task.FromResult<Dictionary<string, MyHordesItem>>(new());
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => Task.FromResult<MyHordesUserDetailsDto>(new() { Id = _getMeResponse.Id });
+            public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => Task.FromResult<List<MyHordesUserDto>>(new());
+            public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => Task.FromResult<Dictionary<string, MyHordesApiPictoDto>>(new());
+            public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => Task.FromResult<Dictionary<string, MyHordesApiRuinDto>>(new());
             public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => Task.FromResult(new Dictionary<string, MyHordesApiBuildingDto>());
-            public List<int> GetTownList(int? season = null) => new();
-            public List<int> GetAlphaTownList() => new();
-            public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids) => new();
-            public MyHordesMap GetMapDetails(int mapId) => null!;
+            public Task<List<int>> GetTownListAsync(int? season = null) => Task.FromResult<List<int>>(new());
+            public Task<List<int>> GetAlphaTownListAsync() => Task.FromResult<List<int>>(new());
+            public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids) => Task.FromResult<List<MyHordesTownDetailsDto>>(new());
+            public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => Task.FromResult<MyHordesMap>(null!);
         }
 
         private static MyHordesUserDetailsDto BuildInTownResponse(int userId, string suffix, int mapId)

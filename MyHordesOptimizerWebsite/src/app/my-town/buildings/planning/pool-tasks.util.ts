@@ -135,7 +135,7 @@ export function taskCalculatedPa(
  * @param {Record<string, PlanFrozenTargetDTO> | null | undefined} frozen Copies figées de la consigne.
  * @returns {PlanTaskDTO | null} Copie, nulle si la consigne est omise pour ce citoyen.
  */
-export function poolTaskFor(
+function poolTaskFor(
     task: PlanTaskDTO, citizen: CitizenRef, own_tasks: readonly PlanTaskDTO[], context: PoolTaskContext, frozen?: Record<string, PlanFrozenTargetDTO> | null
 ): PlanTaskDTO | null {
     const copy: PlanTaskDTO = { ...task };

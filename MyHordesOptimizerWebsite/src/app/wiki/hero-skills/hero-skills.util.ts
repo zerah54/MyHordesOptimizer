@@ -2,7 +2,7 @@ import { HeroSkill } from '../../_abstract_model/types/hero-skill.class';
 import { heroSkillLevelName } from '../../_abstract_model/types/hero-skill-levels';
 
 /** Un niveau d'un groupe de compétences, tel qu'affiché. */
-export interface HeroSkillLevelView {
+interface HeroSkillLevelView {
     readonly name: string;
     /** Points de héros nécessaires ; 0 pour les niveaux acquis d'office */
     readonly points_needed: number;

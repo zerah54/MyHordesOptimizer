@@ -5,7 +5,7 @@ import { HomeWithValue } from '../../../_abstract_model/types/home.class';
 import { PlanTaskDTO } from './plan.types';
 
 /** Préfixe des coches propres à une consigne, rangées avec les actions quotidiennes. */
-export const TASK_CHECK_PREFIX: string = 'task_';
+const TASK_CHECK_PREFIX: string = 'task_';
 
 /** État d'une consigne : faite ou non, et d'où vient le « fait » (donnée du citoyen ou coche de la consigne). */
 export interface TaskStatus {
@@ -41,7 +41,7 @@ export function taskUpgrade(task: PlanTaskDTO): HomeEnum | undefined {
  * @param {string} key Clé de l'action.
  * @returns {boolean} Vrai si enregistrée.
  */
-export function hasDailyAction(citizen: Citizen, day: number, key: string): boolean {
+function hasDailyAction(citizen: Citizen, day: number, key: string): boolean {
     return (citizen.daily_actions ?? []).some((action: DailyAction): boolean => action.day === day && action.action_key === key);
 }
 

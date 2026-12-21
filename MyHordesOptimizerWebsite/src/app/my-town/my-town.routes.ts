@@ -1,25 +1,9 @@
 import { inject } from '@angular/core';
-import { Route } from '@angular/router';
+import { Route, UrlTree } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { InDevModeGuard } from '../_core/guards/in-dev-mode.guard';
-import { BankComponent } from './bank/bank.component';
-import { BuildingsComponent } from './buildings/buildings.component';
-import { CampingsComponent } from './campings/campings.component';
-import { CitizensComponent } from './citizens/citizens.component';
-import { CitizensDailyActionsComponent } from './citizens/citizens-daily-actions/citizens-daily-actions.component';
-import { CitizensDigsComponent } from './citizens/citizens-digs/citizens-digs.component';
-import { CitizensDispoComponent } from './citizens/citizens-dispo/citizens-dispo.component';
-import { CitizensListComponent } from './citizens/citizens-list/citizens-list.component';
-import { ExpeditionsComponent } from './expeditions/expeditions.component';
-import { MapComponent } from './map/map.component';
-import { NightwatchComponent } from './nightwatch/nightwatch.component';
-import { MyProgramComponent } from './program/my-program.component';
-import { EstimationsComponent } from './statistics/estimations/estimations.component';
-import { GazetteComponent } from './statistics/gazette/gazette.component';
-import { RegistryComponent } from './statistics/registry/registry.component';
-import { StatisticsComponent } from './statistics/statistics.component';
-import { WishlistComponent } from './wishlist/wishlist.component';
+import type { BuildingsComponent } from './buildings/buildings.component';
 
 export const MY_TOWN_ROUTES: Route[] = [
     { path: '', redirectTo: 'citizens/list', pathMatch: 'full' },
@@ -27,80 +11,93 @@ export const MY_TOWN_ROUTES: Route[] = [
     { path: 'stats', redirectTo: 'stats/estimations', pathMatch: 'full' },
     {
         path: 'bank',
-        component: BankComponent,
+        loadComponent: () => import('./bank/bank.component')
+            .then((m: typeof import('./bank/bank.component')) => m.BankComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Banque`,
     },
     {
         path: 'buildings',
-        component: BuildingsComponent,
+        loadComponent: () => import('./buildings/buildings.component')
+            .then((m: typeof import('./buildings/buildings.component')) => m.BuildingsComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Chantiers`,
         canDeactivate: [(component: BuildingsComponent): Observable<boolean> => component.canLeave()]
     },
     {
         path: 'campings',
-        component: CampingsComponent,
+        loadComponent: () => import('./campings/campings.component')
+            .then((m: typeof import('./campings/campings.component')) => m.CampingsComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Campings`,
-        canActivate: [(): boolean => inject(InDevModeGuard).canActivate()]
+        canActivate: [(): boolean | UrlTree => inject(InDevModeGuard).canActivate()]
     },
     {
         path: 'citizens',
-        component: CitizensComponent,
+        loadComponent: () => import('./citizens/citizens.component')
+            .then((m: typeof import('./citizens/citizens.component')) => m.CitizensComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Citoyens`,
         children: [
             {
                 path: 'list',
-                component: CitizensListComponent,
-                canActivate: [],
+                loadComponent: () => import('./citizens/citizens-list/citizens-list.component')
+                    .then((m: typeof import('./citizens/citizens-list/citizens-list.component')) => m.CitizensListComponent),
             },
             {
                 path: 'digs',
-                component: CitizensDigsComponent,
+                loadComponent: () => import('./citizens/citizens-digs/citizens-digs.component')
+                    .then((m: typeof import('./citizens/citizens-digs/citizens-digs.component')) => m.CitizensDigsComponent),
             },
             {
                 path: 'daily-actions',
-                component: CitizensDailyActionsComponent,
-                canActivate: [],
+                loadComponent: () => import('./citizens/citizens-daily-actions/citizens-daily-actions.component')
+                    .then((m: typeof import('./citizens/citizens-daily-actions/citizens-daily-actions.component')) => m.CitizensDailyActionsComponent),
             },
             {
                 path: 'dispo',
-                component: CitizensDispoComponent,
-                canActivate: [(): boolean => inject(InDevModeGuard).canActivate()],
+                loadComponent: () => import('./citizens/citizens-dispo/citizens-dispo.component')
+                    .then((m: typeof import('./citizens/citizens-dispo/citizens-dispo.component')) => m.CitizensDispoComponent),
+                canActivate: [(): boolean | UrlTree => inject(InDevModeGuard).canActivate()],
             }
         ]
     },
     {
         path: 'expeditions',
-        component: ExpeditionsComponent,
+        loadComponent: () => import('./expeditions/expeditions.component')
+            .then((m: typeof import('./expeditions/expeditions.component')) => m.ExpeditionsComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Expéditions`
     },
     {
         path: 'map',
-        component: MapComponent,
+        loadComponent: () => import('./map/map.component')
+            .then((m: typeof import('./map/map.component')) => m.MapComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Carte`,
     },
     {
         path: 'nightwatch',
-        component: NightwatchComponent,
+        loadComponent: () => import('./nightwatch/nightwatch.component')
+            .then((m: typeof import('./nightwatch/nightwatch.component')) => m.NightwatchComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Veilles`,
     },
     {
         path: 'program',
-        component: MyProgramComponent,
+        loadComponent: () => import('./program/my-program.component')
+            .then((m: typeof import('./program/my-program.component')) => m.MyProgramComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Mon programme`,
-        canActivate: [(): boolean => inject(InDevModeGuard).canActivate()]
+        canActivate: [(): boolean | UrlTree => inject(InDevModeGuard).canActivate()]
     },
     {
         path: 'stats',
-        component: StatisticsComponent,
+        loadComponent: () => import('./statistics/statistics.component')
+            .then((m: typeof import('./statistics/statistics.component')) => m.StatisticsComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Statistiques`,
         children: [
             {
                 path: 'estimations',
-                component: EstimationsComponent,
+                loadComponent: () => import('./statistics/estimations/estimations.component')
+                    .then((m: typeof import('./statistics/estimations/estimations.component')) => m.EstimationsComponent),
             },
             {
                 path: 'gazette',
-                component: GazetteComponent,
+                loadComponent: () => import('./statistics/gazette/gazette.component')
+                    .then((m: typeof import('./statistics/gazette/gazette.component')) => m.GazetteComponent),
             },
             {
                 path: 'scrutateur',
@@ -108,13 +105,15 @@ export const MY_TOWN_ROUTES: Route[] = [
             },
             {
                 path: 'registry',
-                component: RegistryComponent,
+                loadComponent: () => import('./statistics/registry/registry.component')
+                    .then((m: typeof import('./statistics/registry/registry.component')) => m.RegistryComponent),
             }
         ]
     },
     {
         path: 'wishlist',
-        component: WishlistComponent,
+        loadComponent: () => import('./wishlist/wishlist.component')
+            .then((m: typeof import('./wishlist/wishlist.component')) => m.WishlistComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Liste de courses`,
     }
 ];

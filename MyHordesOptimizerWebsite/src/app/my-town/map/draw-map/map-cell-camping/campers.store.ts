@@ -55,7 +55,7 @@ const DEFAULT_SETTINGS: CamperSettings = {
  * des citoyens, et dans son sac les objets qui comptent au camping (pelures de peau et toiles de tente intactes, comme
  * le jeu), et la tenue de camouflage portée.
  */
-export function camperSettingsOf(citizen: Citizen): CamperSettings {
+function camperSettingsOf(citizen: Citizen): CamperSettings {
     const bag: readonly Item[] = citizen.bag?.items ?? [];
     const job: JobEnum = citizen.job ?? JobEnum.CITIZEN;
     return {

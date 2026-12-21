@@ -97,6 +97,54 @@ namespace MyHordesOptimizerApiUnitTests.Http
         }
 
         [Fact]
+        public async Task ActionRefusee_NePosePasDEtag()
+        {
+            var (context, httpContext) = NewExecutingContext();
+            var versionService = new FakeETagVersionService { Compute = (_, _, _) => "v1" };
+            var filter = new ETagCacheFilter(ETagResource.Bank, "townId", versionService, new FakeUserInfoProvider());
+            Task<ActionExecutedContext> Next() => Task.FromResult(new ActionExecutedContext(context, new List<IFilterMetadata>(), controller: new object())
+            {
+                Result = new ForbidResult()
+            });
+
+            await filter.OnActionExecutionAsync(context, Next);
+
+            httpContext.Response.Headers.ContainsKey("ETag").Should().BeFalse("un 403 ne doit pas porter d'ETag réutilisable");
+            httpContext.Response.Headers.ContainsKey("Cache-Control").Should().BeFalse();
+        }
+
+        [Theory]
+        [InlineData(0, 7)]
+        [InlineData(5, 7)]
+        public async Task OwnUser_UserIdDifferentDuJeton_NeCalculePasLaVersion(int tokenUserId, int queryUserId)
+        {
+            var (context, httpContext) = NewExecutingContext(new Dictionary<string, object?> { ["townId"] = 1, ["userId"] = queryUserId });
+            var computed = 0;
+            var versionService = new FakeETagVersionService { Compute = (_, _, _) => { computed++; return "v1"; } };
+            var filter = new OwnUserETagCacheFilter(ETagResource.Citizens, "townId", "userId", versionService, new FakeUserInfoProvider { UserId = tokenUserId });
+            var (next, callCount) = NewNext(context);
+
+            await filter.OnActionExecutionAsync(context, next);
+
+            computed.Should().Be(0, "la version n'est pas calculée pour une requête que l'action va refuser");
+            callCount().Should().Be(1);
+            httpContext.Response.Headers.ContainsKey("ETag").Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task OwnUser_UserIdDuJeton_PoseLEtag()
+        {
+            var (context, httpContext) = NewExecutingContext(new Dictionary<string, object?> { ["townId"] = 1, ["userId"] = 7 });
+            var versionService = new FakeETagVersionService { Compute = (_, _, _) => "v1" };
+            var filter = new OwnUserETagCacheFilter(ETagResource.Citizens, "townId", "userId", versionService, new FakeUserInfoProvider { UserId = 7 });
+            var (next, _) = NewNext(context);
+
+            await filter.OnActionExecutionAsync(context, next);
+
+            httpContext.Response.Headers["ETag"].ToString().Should().NotBeNullOrEmpty();
+        }
+
+        [Fact]
         public async Task AucuneVersionDisponible_ExecuteLActionSansPoserAucunEnTete()
         {
             // Ex. Fetcher/Bank sans townId (synchro MyHordes en écriture) : pas de version bon marché,

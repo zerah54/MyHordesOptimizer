@@ -1,11 +1,11 @@
 /** Source d'une valeur du référentiel : lue dans le jeu ou convention des leads. */
-export type NightwatchSource = 'game' | 'excel';
+type NightwatchSource = 'game' | 'excel';
 
 /** Usage d'un objet après la veille. */
 export type NightwatchItemUsage = 'repair' | 'recharge' | 'single' | 'permanent';
 
 /** Défense et pénalité de survie d'un statut. `deathRisk` : fraction ajoutée au risque (positif = pénalité). */
-export interface NightwatchStatusDefDTO {
+interface NightwatchStatusDefDTO {
     defense: number;
     deathRisk: number;
     source: NightwatchSource;
@@ -28,7 +28,7 @@ export interface NightwatchItemDefDTO {
 }
 
 /** Bonus de défense d'un chantier sur des objets : `défense = floor(défense * (1 + factor))`. */
-export interface NightwatchDefenseBonusDTO {
+interface NightwatchDefenseBonusDTO {
     buildingUid: string;
     factor: number;
     idItems: number[];
@@ -95,7 +95,7 @@ export interface NightwatchPlanContentDTO {
 }
 
 /** Dernière mise à jour d'une donnée (`updateTime` : date ISO UTC). */
-export interface NightwatchLastUpdateInfoDTO {
+interface NightwatchLastUpdateInfoDTO {
     userId: number;
     userName: string;
     updateTime: string;
@@ -139,7 +139,7 @@ export interface NightwatchSimulationRequestDTO {
 }
 
 /** Droits de l'utilisateur sur les plans de veille de la ville. */
-export interface NightwatchPlanAccessDTO {
+interface NightwatchPlanAccessDTO {
     isCitizen: boolean;
     canEdit: boolean;
 }

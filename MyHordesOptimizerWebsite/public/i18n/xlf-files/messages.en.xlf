@@ -438,6 +438,10 @@
                 <source>Corrélation</source>
                 <target state="final">Correlation</target>
             </trans-unit>
+            <trans-unit id="7605876963904690455" datatype="html">
+                <source>M&apos;afficher ici</source>
+                <target state="translated">Show me here</target>
+            </trans-unit>
             <trans-unit id="7607972766016406779" datatype="html" approved="yes">
                 <source>Carte</source>
                 <target state="final">Map</target>
@@ -1502,6 +1506,10 @@
                 <source>Chercher des objets par propriétés</source>
                 <target state="final">Sort items by properties</target>
             </trans-unit>
+            <trans-unit id="533342922569149038" datatype="html">
+                <source>règles</source>
+                <target state="translated">rules</target>
+            </trans-unit>
             <trans-unit id="5337499444002286533" datatype="html">
                 <source>Chantiers masqués pour J<x id="day" equiv-text="this.store.selected_day()"/></source>
                 <target state="translated">Construction projects hidden for D<x id="day" equiv-text="this.store.selected_day()"/></target>
@@ -1597,6 +1605,10 @@
             <trans-unit id="8297073205000664921" datatype="html" approved="yes">
                 <source>Citoyen</source>
                 <target state="final">Citizen</target>
+            </trans-unit>
+            <trans-unit id="7051106693209299842" datatype="html">
+                <source>Êtes-vous sûr de vouloir supprimer ce set de styles ? Les sets d&apos;options qui l&apos;utilisent n&apos;appliqueront plus de styles.</source>
+                <target state="translated">Are you sure you want to delete this style set? Option sets using it will no longer apply any styles.</target>
             </trans-unit>
             <trans-unit id="7051850653559052321" datatype="html">
                 <source>Consulter et mettre à jour la zone</source>
@@ -1978,6 +1990,10 @@
                 <source> Meilleure survie </source>
                 <target state="final"> Best survival </target>
             </trans-unit>
+            <trans-unit id="599006528419581124" datatype="html">
+                <source>Retirer de la case</source>
+                <target state="translated">Remove from the zone</target>
+            </trans-unit>
             <trans-unit id="5994401295106811444" datatype="html">
                 <source>Rations d&apos;eau versées au puits une fois terminé</source>
                 <target state="translated">Water rations added to the well once completed</target>
@@ -2209,6 +2225,10 @@
             <trans-unit id="2833535716885273153" datatype="html" approved="yes">
                 <source>(saison <x id="INTERPOLATION" equiv-text="{{ row.lastTownSeason }}"/>)</source>
                 <target state="translated">(season <x id="INTERPOLATION" equiv-text="{{ row.lastTownSeason }}"/>)</target>
+            </trans-unit>
+            <trans-unit id="283816115792195997" datatype="html">
+                <source>Retirer ma position</source>
+                <target state="translated">Remove my position</target>
             </trans-unit>
             <trans-unit id="2848739030401347585" datatype="html">
                 <source>2 – Secteur connu</source>
@@ -2958,6 +2978,10 @@
                 <source>Blessure</source>
                 <target state="translated">Wounded</target>
             </trans-unit>
+            <trans-unit id="5865167081237135326" datatype="html">
+                <source>Options de l&apos;addon</source>
+                <target state="translated">Add-on options</target>
+            </trans-unit>
             <trans-unit id="5872739682756299764" datatype="html">
                 <source>Utilisations</source>
                 <target state="translated">Uses</target>
@@ -3049,6 +3073,10 @@
             <trans-unit id="3020302862287038294" datatype="html" approved="yes">
                 <source>points</source>
                 <target state="final">points</target>
+            </trans-unit>
+            <trans-unit id="3023158065976946617" datatype="html">
+                <source>Sets de styles du forum</source>
+                <target state="translated">Forum style sets</target>
             </trans-unit>
             <trans-unit id="3023540725272652730" datatype="html" approved="yes">
                 <source>/suggestion et /bug</source>
@@ -3509,6 +3537,10 @@
             <trans-unit id="5187861012693687837" datatype="html">
                 <source>Montez tôt.</source>
                 <target state="translated">Go up early.</target>
+            </trans-unit>
+            <trans-unit id="5193764478377062729" datatype="html">
+                <source>options activées</source>
+                <target state="translated">options enabled</target>
             </trans-unit>
             <trans-unit id="5199043817197274122" datatype="html">
                 <source>à trouver</source>
@@ -4022,6 +4054,10 @@
                 <source>Prendre la main</source>
                 <target state="translated">Take over</target>
             </trans-unit>
+            <trans-unit id="4039968571529163494" datatype="html">
+                <source>Aucun set de styles enregistré.</source>
+                <target state="translated">No style set saved.</target>
+            </trans-unit>
             <trans-unit id="7452622585349092259" datatype="html" approved="yes">
                 <source>Affinage annulé</source>
                 <target state="final">Refinement canceled</target>
@@ -4254,6 +4290,10 @@
                 <source>Attaque J<x id="PH" equiv-text="day"/> affinée - Max</source>
                 <target state="translated">Refined attack D<x id="PH" equiv-text="day"/> - Max</target>
             </trans-unit>
+            <trans-unit id="7591088087359605682" datatype="html">
+                <source>Ta position n&apos;a pas pu être enregistrée.</source>
+                <target state="translated">Your position could not be saved.</target>
+            </trans-unit>
             <trans-unit id="7591851052823340246" datatype="html" approved="yes">
                 <source>La copie devient un tracé de MyHordes Optimizer : modifiable, liable à une expédition, et gardé après la nuit.</source>
                 <target state="final">The copy becomes a MyHordes Optimizer route: editable, linkable to an expedition, and kept after the night.</target>
@@ -4458,6 +4498,10 @@
                 <source><x id="alias" equiv-text="alias"/> (copie)</source>
                 <target state="translated"><x id="alias" equiv-text="alias"/> (copy)</target>
             </trans-unit>
+            <trans-unit id="2373076483496561694" datatype="html">
+                <source>Sets d&apos;options de l&apos;addon</source>
+                <target state="translated">Add-on option sets</target>
+            </trans-unit>
             <trans-unit id="2402641725142240122" datatype="html">
                 <source>Réparables</source>
                 <target state="translated">Repairable</target>
@@ -4621,6 +4665,10 @@
             <trans-unit id="6970943254211398214" datatype="html">
                 <source>Actions sur le jour</source>
                 <target state="translated">Day actions</target>
+            </trans-unit>
+            <trans-unit id="6972510666891826178" datatype="html">
+                <source>Nom du set</source>
+                <target state="translated">Set name</target>
             </trans-unit>
             <trans-unit id="6979229305792650313" datatype="html" approved="yes">
                 <source>Mêmes destinations, chemin recalculé avec le potentiel du jour</source>
@@ -5326,10 +5374,6 @@
                 <source>Faire une sieste</source>
                 <target state="translated">Take a nap</target>
             </trans-unit>
-            <trans-unit id="7155393620333942058" datatype="html" approved="yes">
-                <source>Liste de course</source>
-                <target state="final">Shopping list</target>
-            </trans-unit>
             <trans-unit id="3401205854749832786" datatype="html" approved="yes">
                 <source>Voulez-vous écraser la liste actuelle ? Elle sera perdue.</source>
                 <target state="final">Do you want to overwrite the current list? It will be lost.</target>
@@ -5723,8 +5767,8 @@
                 <target state="final">Never updated</target>
             </trans-unit>
             <trans-unit id="4090316153063202728" datatype="html" approved="yes">
-                <source>Mis à jour par <x id="INTERPOLATION" equiv-text="{{_lastUpdateInfo?.username}}"/> <x id="INTERPOLATION_1" equiv-text="{{_lastUpdateInfo?.update_time?.fromNow()}}"/> (<x id="INTERPOLATION_2" equiv-text="{{$safeNavigationMigration(_lastUpdateInfo?.update_time?.toDate()) | date:&apos;medium&apos;}}"/>)</source>
-                <target state="translated">Updated by <x id="INTERPOLATION" equiv-text="{{_lastUpdateInfo?.username}}"/> <x id="INTERPOLATION_1" equiv-text="{{_lastUpdateInfo?.update_time?.fromNow()}}"/> (<x id="INTERPOLATION_2" equiv-text="{{$safeNavigationMigration(_lastUpdateInfo?.update_time?.toDate()) | date:&apos;medium&apos;}}"/>)</target>
+                <source>Mis à jour par <x id="INTERPOLATION" equiv-text="{{_lastUpdateInfo?.username}}"/> <x id="INTERPOLATION_1" equiv-text="{{_lastUpdateInfo?.update_time?.fromNow()}}"/> (<x id="INTERPOLATION_2" equiv-text="{{_lastUpdateInfo?.update_time?.toDate() | date:&apos;medium&apos;}}"/>)</source>
+                <target state="translated">Updated by <x id="INTERPOLATION" equiv-text="{{_lastUpdateInfo?.username}}"/> <x id="INTERPOLATION_1" equiv-text="{{_lastUpdateInfo?.update_time?.fromNow()}}"/> (<x id="INTERPOLATION_2" equiv-text="{{_lastUpdateInfo?.update_time?.toDate() | date:&apos;medium&apos;}}"/>)</target>
             </trans-unit>
             <trans-unit id="409044656642796347" datatype="html">
                 <source>Objectif</source>
@@ -6001,6 +6045,10 @@
             <trans-unit id="3627195783808556934" datatype="html" approved="yes">
                 <source>Autorisez MyHordes Optimizer</source>
                 <target state="final">Authorize MyHordes Optimizer</target>
+            </trans-unit>
+            <trans-unit id="362833624396539737" datatype="html">
+                <source>Êtes-vous sûr de vouloir supprimer ce set d&apos;options ?</source>
+                <target state="translated">Are you sure you want to delete this option set?</target>
             </trans-unit>
             <trans-unit id="3635699962385901211" datatype="html">
                 <source>Niveau de l&apos;Ajustement défensif</source>
@@ -7346,6 +7394,10 @@
                 <source>Défense de veille</source>
                 <target state="final">Watch defense</target>
             </trans-unit>
+            <trans-unit id="7116258695338887691" datatype="html">
+                <source>Aucun set d&apos;options enregistré.</source>
+                <target state="translated">No option set saved.</target>
+            </trans-unit>
             <trans-unit id="9022752058285479429" datatype="html" approved="yes">
                 <source>Défense collective des veilleurs</source>
                 <target state="final">Collective defense of the Watchmen</target>
@@ -8101,6 +8153,10 @@
             <trans-unit id="1961103453220395122" datatype="html" approved="yes">
                 <source>Forum</source>
                 <target state="final">Forum</target>
+            </trans-unit>
+            <trans-unit id="1962919222968853344" datatype="html">
+                <source>Styles forum</source>
+                <target state="translated">Forum styles</target>
             </trans-unit>
             <trans-unit id="1963388650694421151" datatype="html">
                 <source>Post programme</source>

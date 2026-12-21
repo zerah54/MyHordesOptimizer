@@ -1,12 +1,15 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools;
 using MyHordesOptimizerApi.Models.ExternalTools;
 using MyHordesOptimizerApi.Providers.Interfaces;
+using MyHordesOptimizerApi.Services.Impl.Jobs;
 using MyHordesOptimizerApi.Services.Interfaces.ExternalTools;
 using Serilog.Context;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
@@ -14,13 +17,15 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
     /// <summary>
     /// Exécute une mise à jour des outils externes hors du cycle de vie de la requête HTTP, pour que
     /// le client puisse en suivre l'avancement outil par outil au lieu d'attendre la fin.
-    /// Singleton : l'état survit à la requête qui l'a déclenché.
+    /// Singleton : l'état survit à la requête qui l'a déclenché. Service hébergé : un arrêt de
+    /// l'application attend les mises à jour en cours (délai d'arrêt de l'hôte).
     /// </summary>
-    public class ExternalToolsUpdateJobRunner
+    public class ExternalToolsUpdateJobRunner : IHostedService
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ExternalToolsUpdateJobRunner> _logger;
         private readonly ExternalToolsUpdateJobStore _store = new();
+        private readonly TrackedBackgroundTasks _running = new();
 
         public ExternalToolsUpdateJobRunner(IServiceScopeFactory scopeFactory, ILogger<ExternalToolsUpdateJobRunner> logger)
         {
@@ -32,6 +37,10 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         {
             return _store.GetState(jobId, userId);
         }
+
+        public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StopAsync(CancellationToken cancellationToken) => _running.WaitAllAsync(_logger, cancellationToken);
 
         /// <summary>
         /// Démarre une mise à jour en tâche de fond, identifiée par le JobId de l'état retourné.
@@ -62,7 +71,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 throw;
             }
 
-            _ = Task.Run(() => RunAsync(progress, userId, userKey, userName, townDetail, request, mhoOrigin, mhoAddonVersion, correlationId));
+            _running.Run($"MAJ des outils du joueur {userId}",
+                () => RunAsync(progress, userId, userKey, userName, townDetail, request, mhoOrigin, mhoAddonVersion, correlationId));
             return progress.Snapshot();
         }
 

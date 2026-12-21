@@ -22,7 +22,6 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Translations
                 Context = context,
                 IsExactMatch = isExactMatch
             };
-            var translation = Translations.FirstOrDefault(x => x.Key == key);
             var translationDto = new TranslationDto()
             {
                 Fr = fr,
@@ -30,13 +29,6 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Translations
                 En = en,
                 De = new List<string>() { de }
             };
-            if (false)
-            {
-                translationDto.Fr.AddRange(fr);
-                translationDto.En.AddRange(en);
-                translationDto.Es.AddRange(es);
-            }
-            
             Translations.Add(KeyValuePair.Create(key, translationDto));
         }
     }

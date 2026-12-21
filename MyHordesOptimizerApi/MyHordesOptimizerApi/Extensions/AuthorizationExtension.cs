@@ -39,12 +39,6 @@ namespace MyHordesOptimizerApi.Extensions
 
             var events = new JwtBearerEvents()
             {
-                // invoked when the token validation fails
-                OnAuthenticationFailed = (context) =>
-                {
-                    return Task.CompletedTask;
-                },
-
                 // WebSockets/SSE ne peuvent pas porter d'en-tête Authorization côté navigateur : SignalR passe le jeton en query string
                 OnMessageReceived = (context) =>
                 {
@@ -53,30 +47,6 @@ namespace MyHordesOptimizerApi.Extensions
                     {
                         context.Token = accessToken;
                     }
-                    return Task.CompletedTask;
-                },
-
-                // invoked when token is validated
-                OnTokenValidated = (context) =>
-                {
-                    var jwtToken = (JsonWebToken)context.SecurityToken;
-
-                    var clone = context.Principal!.Clone();
-                    var newIdentity = (ClaimsIdentity)clone.Identity!;
-                    foreach (var tokenClaim in jwtToken.Claims)
-                    {
-                        newIdentity.AddClaim(tokenClaim);
-                    }
-                    return Task.CompletedTask;
-                },
-
-                OnForbidden = (context) =>
-                {
-                    return Task.CompletedTask;
-                },
-
-                OnChallenge = (context) =>
-                {
                     return Task.CompletedTask;
                 }
             };

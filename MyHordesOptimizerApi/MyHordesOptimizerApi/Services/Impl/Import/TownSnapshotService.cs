@@ -35,7 +35,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
 
         // Classes dans l'ordre de priorité : une ville garde la première qui s'applique.
         // Seules les clés positives sont candidates : une ligne provisoire (-mapId) n'a pas d'id de classement.
-        public IReadOnlyList<(int RankingId, string SuspectClass)> SelectCandidates()
+        public async Task<IReadOnlyList<(int RankingId, string SuspectClass)>> SelectCandidatesAsync()
         {
             var result = new List<(int RankingId, string SuspectClass)>();
             var seen = new HashSet<int>();
@@ -60,7 +60,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 ) ranked
                 WHERE ABS(rankById - rankByMap) > 20
                 ORDER BY idTown"));
-            var alphaTowns = _myHordesApiRepository.GetAlphaTownList();
+            var alphaTowns = await _myHordesApiRepository.GetAlphaTownListAsync();
             if (alphaTowns == null || alphaTowns.Count == 0)
             {
                 throw new InvalidOperationException("La liste des villes alpha (/json/townlist?season=a) est vide : la classe ALPHA ne peut pas être capturée en silence.");
@@ -126,7 +126,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
 
         public async Task CaptureAsync(bool refresh, IReadOnlyCollection<int>? onlyRankingIds, Action<ImportStepProgress>? onStep)
         {
-            var candidates = SelectCandidates().AsEnumerable();
+            var candidates = (await SelectCandidatesAsync()).AsEnumerable();
             if (onlyRankingIds != null)
             {
                 var only = onlyRankingIds.ToHashSet();
@@ -147,7 +147,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 List<MyHordesTownDetailsDto> towns;
                 try
                 {
-                    towns = _myHordesApiRepository.GetTownDetails(batch.Select(c => c.RankingId).ToList());
+                    towns = await _myHordesApiRepository.GetTownDetailsAsync(batch.Select(c => c.RankingId).ToList());
                 }
                 catch (MyHordesApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
                 {

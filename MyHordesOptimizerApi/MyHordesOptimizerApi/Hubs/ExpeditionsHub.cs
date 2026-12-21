@@ -35,7 +35,7 @@ namespace MyHordesOptimizerApi.Hubs
         // Ville (mapId) suivie par chaque connexion : celle du jeton à la connexion, puis celle choisie par JoinTown.
         // SignalR n'exécute qu'une invocation à la fois par connexion : pas de course entre JoinTown et la déconnexion.
         private static ConcurrentDictionary<string, int> _townIdBySocketToken = new();
-        private static ConcurrentDictionary<int, ConcurrentDictionary<string, int>> _connectedUsersByTownByConnexionId = new();
+        private static readonly TownPresenceRegistry _presence = new();
 
         public ExpeditionsHub(IExpeditionService expeditionService,
             IMapRouteService mapRouteService,
@@ -153,16 +153,13 @@ namespace MyHordesOptimizerApi.Hubs
 
         private static bool IsPresent(string connectionId, int townId)
         {
-            return _connectedUsersByTownByConnexionId.TryGetValue(townId, out var usersIdByConnexionId)
-                && usersIdByConnexionId.ContainsKey(connectionId);
+            return _presence.IsPresent(townId, connectionId);
         }
 
         private async Task<List<int>> JoinPresenceAsync(string connectionId, int userId, int townId)
         {
-            var usersIdByConnexionId = _connectedUsersByTownByConnexionId.GetOrAdd(townId, _ => new ConcurrentDictionary<string, int>());
-            usersIdByConnexionId[connectionId] = userId;
+            var connectedUserOnTown = _presence.Join(townId, connectionId, userId);
             Logger.LogDebug("[{@connectionId}] User {@userId} added to list of connected users", connectionId, userId);
-            var connectedUserOnTown = usersIdByConnexionId.Values.Distinct().ToList();
             var connectedUserOnTownAsJson = connectedUserOnTown.ToJson();
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.UserJoined.GetDescription(), connectedUserOnTownAsJson);
             Logger.LogDebug("[{@connectionId}] Sent to Group({@townId}) UserJoined : {@connectedUserOnTownAsJson}", connectionId, townId, connectedUserOnTownAsJson);
@@ -171,21 +168,28 @@ namespace MyHordesOptimizerApi.Hubs
 
         private async Task LeavePresenceAsync(string connectionId, int userId, int townId)
         {
-            if (!_connectedUsersByTownByConnexionId.TryGetValue(townId, out var usersIdByConnexionId)
-                || !usersIdByConnexionId.TryRemove(connectionId, out _))
+            var connectedUserOnTown = _presence.Leave(townId, connectionId);
+            if (connectedUserOnTown is null)
             {
                 return;
             }
-            var connectedUserOnTown = usersIdByConnexionId.Values.Distinct().ToList();
             if (!connectedUserOnTown.Contains(userId))
             {
                 var connectedUserOnTownAsJson = connectedUserOnTown.ToJson();
                 await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.UserLeft.GetDescription(), connectedUserOnTownAsJson);
                 Logger.LogDebug("[{@connectionId}] Sent to Group({@townId}) UserLeft : {@connectedUserOnTownAsJson}", connectionId, townId, connectedUserOnTownAsJson);
             }
-            if (usersIdByConnexionId.IsEmpty)
+        }
+
+        /// <summary>
+        /// La ville reçue du client doit être celle que suit la connexion : sinon le contrôle des verrous porterait
+        /// sur une ville et l'écriture sur une autre.
+        /// </summary>
+        private void EnsureCurrentTown(int townId)
+        {
+            if (townId != CurrentTownId())
             {
-                _connectedUsersByTownByConnexionId.TryRemove(townId, out _);
+                throw new HubException($"La ville {townId} n'est pas celle suivie par la connexion.");
             }
         }
 
@@ -313,6 +317,7 @@ namespace MyHordesOptimizerApi.Hubs
         {
             var userId = UserInfoProvider.UserId;
             Logger.LogDebug("{@userId} in {@townId} for day {@day} PostExpedition : {@expeditionAsJson}", userId, townId, day, expeditionAsJson);
+            EnsureCurrentTown(townId);
             var expedition = expeditionAsJson.FromJson<ExpeditionRequestDto>();
             if (expedition.Id.HasValue)
             {
@@ -329,7 +334,7 @@ namespace MyHordesOptimizerApi.Hubs
             var userId = UserInfoProvider.UserId;
             Logger.LogDebug("{@userId} DeleteExpedition : {@expeditionId}", userId, expeditionId);
             EnsureNotLockedByOthers(CurrentTownId(), await LockScope.WithDescendantsOfExpeditionAsync(expeditionId));
-            ExpeditionService.DeleteExpedition(expeditionId);
+            await ExpeditionService.DeleteExpeditionAsync(expeditionId);
             var townId = CurrentTownId();
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionDeleted.GetDescription(), expeditionId);
             Logger.LogDebug("Sent to Group({@townId}) ExpeditionDeleted: {@expeditionId}", townId, expeditionId);
@@ -352,6 +357,7 @@ namespace MyHordesOptimizerApi.Hubs
             {
                 throw new MhoTechnicalException($"{nameof(fromDay)} should be different from {nameof(targetDay)}");
             }
+            EnsureCurrentTown(townId);
             EnsureNotLockedByOthers(CurrentTownId(), await LockScope.OfDayAsync(townId, targetDay));
             var newExpeditions = await ExpeditionService.CopyExpeditionsAsync(townId, fromDay, targetDay);
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionsUpdated.GetDescription(), newExpeditions);
@@ -391,7 +397,7 @@ namespace MyHordesOptimizerApi.Hubs
             var userId = UserInfoProvider.UserId;
             Logger.LogDebug("{@userId} DeleteExpeditionPart : {@expeditionPartId}", userId, expeditionPartId);
             EnsureNotLockedByOthers(CurrentTownId(), await LockScope.WithDescendantsOfPartAsync(expeditionPartId));
-            ExpeditionService.DeleteExpeditionPart(expeditionPartId);
+            await ExpeditionService.DeleteExpeditionPartAsync(expeditionPartId);
             var townId = CurrentTownId();
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionPartDeleted.GetDescription(), expeditionPartId);
             Logger.LogDebug("Sent to Group({@townId}) ExpeditionPartDeleted: {@expeditionPartId}", townId, expeditionPartId);
@@ -428,7 +434,7 @@ namespace MyHordesOptimizerApi.Hubs
             var userId = UserInfoProvider.UserId;
             Logger.LogDebug("{@userId} DeleteExpeditionCitizen : {@expeditionCitizenId}", userId, expeditionCitizenId);
             EnsureNotLockedByOthers(CurrentTownId(), await LockScope.WithDescendantsOfCitizenAsync(expeditionCitizenId));
-            ExpeditionService.DeleteExpeditionCitizen(expeditionCitizenId);
+            await ExpeditionService.DeleteExpeditionCitizenAsync(expeditionCitizenId);
             var townId = CurrentTownId();
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionCitizenDeleted.GetDescription(), expeditionCitizenId);
             Logger.LogDebug("Sent to Group({@townId}) ExpeditionCitizenDeleted: {@expeditionCitizenId}", townId, expeditionCitizenId);
@@ -465,7 +471,7 @@ namespace MyHordesOptimizerApi.Hubs
             var userId = UserInfoProvider.UserId;
             Logger.LogDebug("{@userId} DeleteExpeditionOrder : {@expeditionOrderId}", userId, expeditionOrderId);
             EnsureNotLockedByOthers(CurrentTownId(), await LockScope.OwnersOfOrderAsync(expeditionOrderId));
-            ExpeditionService.DeleteExpeditionOrder(expeditionOrderId);
+            await ExpeditionService.DeleteExpeditionOrderAsync(expeditionOrderId);
             var townId = CurrentTownId();
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionOrderDeleted.GetDescription(), expeditionOrderId);
             Logger.LogDebug("Sent to Group({@townId}) ExpeditionOrderDeleted: {@expeditionOrderId}", townId, expeditionOrderId);
@@ -481,7 +487,7 @@ namespace MyHordesOptimizerApi.Hubs
                 throw new MhoTechnicalException($"{nameof(expeditionOrder.Id)} cannot be empty");
             }
             EnsureNotLockedByOthers(CurrentTownId(), await LockScope.OwnersOfOrderAsync(expeditionOrder.Id.Value));
-            var updatedDto = ExpeditionService.UpdateExpeditionOrder(expeditionOrder);
+            var updatedDto = await ExpeditionService.UpdateExpeditionOrderAsync(expeditionOrder);
             var townId = CurrentTownId();
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionOrderUpdated.GetDescription(), updatedDto);
             Logger.LogDebug("Sent to Group({@townId}) ExpeditionOrderUpdated: {@updatedDto}", townId, updatedDto.ToJson());
@@ -510,7 +516,7 @@ namespace MyHordesOptimizerApi.Hubs
             var userId = UserInfoProvider.UserId;
             Logger.LogDebug("{@userId} DeleteExpeditionBag {@bagId}", userId, bagId);
             EnsureNotLockedByOthers(CurrentTownId(), await LockScope.OwnersOfBagAsync(bagId));
-            var replacementBags = ExpeditionService.DeleteExpeditionBag(bagId);
+            var replacementBags = await ExpeditionService.DeleteExpeditionBagAsync(bagId);
             var townId = CurrentTownId();
             await Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionBagDeleted.GetDescription(), bagId);
             Logger.LogDebug("Sent to Group({@townId}) ExpeditionBagDeleted: {@bagId}", townId, bagId);

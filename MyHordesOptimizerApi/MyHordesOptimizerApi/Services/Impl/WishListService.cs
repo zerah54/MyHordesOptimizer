@@ -21,7 +21,7 @@ namespace MyHordesOptimizerApi.Services.Impl
     {
         private const int GroupNameMaxLength = 64;
 
-        protected ILogger<MyHordesFetcherService> Logger { get; set; }
+        protected ILogger<WishListService> Logger { get; set; }
 
         protected IUserInfoProvider UserInfoProvider { get; set; }
         protected IMyHordesApiRepository MyHordesJsonApiRepository { get; set; }
@@ -31,7 +31,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         protected TownSyncLock TownSyncLock { get; init; }
         protected ITownAccessService TownAccessService { get; init; }
 
-        public WishListService(ILogger<MyHordesFetcherService> logger,
+        public WishListService(ILogger<WishListService> logger,
             IUserInfoProvider userInfoProvider,
             IMyHordesApiRepository myHordesJsonApiRepository,
             IServiceScopeFactory serviceScopeFactory,

@@ -87,8 +87,8 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 ("causes-of-death", ImportCauseOfDeath),
                 ("cleanup-types", () => { ImportCleanUpTypes(); return Task.CompletedTask; }),
                 ("buildings", ImportBuildingAsync),
-                ("ruins", () => { ImportRuins(); return Task.CompletedTask; }),
-                ("pictos", () => { ImportPictos(); return Task.CompletedTask; })
+                ("ruins", ImportRuinsAsync),
+                ("pictos", ImportPictosAsync)
             };
 
             for (var i = 0; i < steps.Count; i++)
@@ -145,7 +145,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 capacities.Add(capacitie);
             }
 
-            var heroSkills = DbContext.HeroSkills.ToList();
+            var heroSkills = await DbContext.HeroSkills.ToListAsync();
             var comparer = EqualityComparerFactory.Create<HeroSkill>(heroSkill => heroSkill.Name.GetHashCode(), (a, b) => a.Name == b.Name);
             DbContext.Patch(heroSkills, capacities, comparer);
         }
@@ -199,7 +199,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 causeOfDeath.DescriptionEs = Traduire(translations, "es", causeOfDeath.DescriptionDe, "game");
             }
 
-            var causeOfDeathsFromDb = DbContext.CauseOfDeaths.ToList();
+            var causeOfDeathsFromDb = await DbContext.CauseOfDeaths.ToListAsync();
             var comparer = EqualityComparerFactory.Create<CauseOfDeath>(causeOfDeath => causeOfDeath.Dtype.GetHashCode(), (a, b) => a.Dtype == b.Dtype);
             DbContext.Patch(causeOfDeathsFromDb, causesOfDeaths, comparer);
         }
@@ -226,7 +226,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
         public async Task ImportItemsAsync()
         {
             // Récupération des items
-            var myHordesItems = MyHordesApiRepository.GetItems();
+            var myHordesItems = await MyHordesApiRepository.GetItemsAsync();
 
             // IdItem est la clé primaire du référentiel. Sans ce filtre, un objet dont MyHordes
             // n'aurait pas transmis l'id verrait AutoMapper convertir le null en 0 sans rien
@@ -313,14 +313,14 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             await ReferentialImportLock.WaitAsync();
             try
             {
-                using var transaction = DbContext.Database.BeginTransaction();
+                await using var transaction = await DbContext.Database.BeginTransactionAsync();
 
-                DbContext.Database.ExecuteSqlRaw("DELETE FROM ItemProperty");
-                DbContext.Database.ExecuteSqlRaw("DELETE FROM BuildingRessources");
-                DbContext.Database.ExecuteSqlRaw("DELETE FROM RecipeItemComponent");
-                DbContext.Database.ExecuteSqlRaw("DELETE FROM ItemAction");
-                DbContext.Database.ExecuteSqlRaw("DELETE FROM RecipeItemResult");
-                DbContext.Database.ExecuteSqlRaw("DELETE FROM RuinItemDrop");
+                await DbContext.Database.ExecuteSqlRawAsync("DELETE FROM ItemProperty");
+                await DbContext.Database.ExecuteSqlRawAsync("DELETE FROM BuildingRessources");
+                await DbContext.Database.ExecuteSqlRawAsync("DELETE FROM RecipeItemComponent");
+                await DbContext.Database.ExecuteSqlRawAsync("DELETE FROM ItemAction");
+                await DbContext.Database.ExecuteSqlRawAsync("DELETE FROM RecipeItemResult");
+                await DbContext.Database.ExecuteSqlRawAsync("DELETE FROM RuinItemDrop");
 
                 // Rapprochement sur le UID, jamais sur l'identifiant de MyHordes : celui-ci est un
                 // auto-incrément de fixtures, qui change d'une instance du jeu à l'autre. Les objets
@@ -330,7 +330,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 //
                 // Plus aucune suppression : un objet retiré du jeu est marqué obsolète et sa ligne
                 // conservée, sans quoi tout l'historique qui le référence tomberait avec lui.
-                var existingItems = DbContext.Items.ToList();
+                var existingItems = await DbContext.Items.ToListAsync();
                 var rapprochementItems = ReferentialReconciler.Reconcile(existingItems, sourceItems, item => item.Uid);
 
                 foreach (var (existant, nouveauMhId) in rapprochementItems.AMettreAJour)
@@ -369,11 +369,11 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                         sansIdentite.IdItem);
                 }
 
-                DbContext.SaveChanges();
+                await DbContext.SaveChangesAsync();
                 // Rechargé depuis la BASE : c'est de là que viennent les clés que les tables de liaison
                 // (propriétés, actions, recettes) doivent référencer. Les modèles transitoires, eux,
                 // n'ont plus de clé — le mapping ne l'attribue plus.
-                existingItems = DbContext.Items.ToList();
+                existingItems = await DbContext.Items.ToListAsync();
 
                 var itemByProperty = new Dictionary<string, List<Item>>();
                 foreach (var kvp in codeItemsProperty)
@@ -386,7 +386,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                         PopulateMapFromSourceBasedOnPredicate(map: itemByProperty, src: existingItems, key: prop, predicate: predicate);
                     }
                 }
-                var propertiesFromDb = DbContext.Properties.ToList();
+                var propertiesFromDb = await DbContext.Properties.ToListAsync();
                 var updatedProperties = itemByProperty.Select(kvp => new Property() { Name = kvp.Key, IdItems = kvp.Value }).ToList();
                 var propertyComparer = EqualityComparerFactory.Create<Property>(prop => prop.Name.GetHashCode(), (a, b) => a.Name == b.Name);
                 DbContext.Patch(propertiesFromDb, updatedProperties, propertyComparer);
@@ -402,12 +402,12 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                         PopulateMapFromSourceBasedOnPredicate(map: itemByAction, src: existingItems, key: action, predicate: predicate);
                     }
                 }
-                var actionsFromDb = DbContext.Actions.ToList();
+                var actionsFromDb = await DbContext.Actions.ToListAsync();
                 var updatedActions = itemByAction.Select(kvp => new Action() { Name = kvp.Key, IdItems = kvp.Value }).ToList();
                 var actionComparer = EqualityComparerFactory.Create<Action>(action => action.Name.GetHashCode(), (a, b) => a.Name == b.Name);
                 DbContext.Patch(actionsFromDb, updatedActions, actionComparer);
 
-                var recipesFromDb = DbContext.Recipes.ToList();
+                var recipesFromDb = await DbContext.Recipes.ToListAsync();
                 var recipeComparer = EqualityComparerFactory.Create<Recipe>(recipe => recipe.Name.GetHashCode(), (a, b) => a.Name == b.Name);
 
                 foreach (var recipe in mhoRecipes)
@@ -489,8 +489,8 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                         Logger.LogError(e, $"Erreur lors de l'enregistrement des réulstats de la recette {recipeName}");
                     }
                 }
-                DbContext.SaveChanges();
-                transaction.Commit();
+                await DbContext.SaveChangesAsync();
+                await transaction.CommitAsync();
             }
             finally
             {
@@ -570,9 +570,9 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 .Where(building => !string.IsNullOrEmpty(building.Uid))
                 .ToDictionary(building => building.Uid!, StringComparer.Ordinal);
 
-            var buildingFromDb = DbContext.Buildings
+            var buildingFromDb = await DbContext.Buildings
             .Include(building => building.BuildingRessources)
-            .ToList();
+            .ToListAsync();
 
             // Rapprochement sur le UID, jamais sur l'identifiant de MyHordes : celui-ci est un
             // auto-incrément de fixtures, qui change d'une instance du jeu à l'autre. Mesuré le
@@ -733,7 +733,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 }
             }
 
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
 
             var buildingWatchSurvivalJobs = new List<BuildingWatchSurvivalBonusJob>();
             // Les clés viennent désormais de la BASE et non des modèles transitoires : ce sont
@@ -759,8 +759,8 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 }
             }
 
-            var buildingSurvivalJobsFromDb = DbContext.BuildingWatchSurvivalBonusJobs
-                .ToList();
+            var buildingSurvivalJobsFromDb = await DbContext.BuildingWatchSurvivalBonusJobs
+                .ToListAsync();
             var comparer = EqualityComparerFactory.Create<BuildingWatchSurvivalBonusJob>(buildingSurvivalJob => HashCode.Combine(buildingSurvivalJob.JobUid, buildingSurvivalJob.IdBuilding),
                 (a, b) => a.JobUid == b.JobUid && a.IdBuilding == b.IdBuilding);
             DbContext.Patch(buildingSurvivalJobsFromDb, buildingWatchSurvivalJobs, comparer);
@@ -768,7 +768,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             var buildingAvailability = MyHordesCodeRepository.GetBuildingAvailability();
             var availabilityDesired = BuildingImportHelpers.ConstruireDisponibilite(buildingAvailability, clesParUid, Logger);
 
-            var availabilityFromDb = DbContext.BuildingAvailabilities.ToList();
+            var availabilityFromDb = await DbContext.BuildingAvailabilities.ToListAsync();
             var availabilityComparer = EqualityComparerFactory.Create<BuildingAvailability>(
                 a => HashCode.Combine(a.IdBuilding, a.TownType),
                 (a, b) => a.IdBuilding == b.IdBuilding && a.TownType == b.TownType);
@@ -817,9 +817,9 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
         /// import est la seule source de ce flag, et le seul à connaître les pictos que personne
         /// n'a encore gagnés.
         /// </summary>
-        public void ImportPictos()
+        public async Task ImportPictosAsync()
         {
-            var pictosFromMyHordes = MyHordesApiRepository.GetPictos();
+            var pictosFromMyHordes = await MyHordesApiRepository.GetPictosAsync();
             if (pictosFromMyHordes == null || pictosFromMyHordes.Count == 0)
             {
                 return;
@@ -833,7 +833,22 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             // supprimé. La ligne doit survivre, elle est référencée par UserPicto et
             // TownCitizenPicto — un picto retiré mais encore compté chez un joueur ne doit pas
             // emporter son historique.
-            var pictosFromDb = DbContext.Pictos.ToList();
+            // Même verrou que la création à la volée (MyHordesFetcherService) : clés attribuées par Max + 1.
+            await ReferentialImportLock.WaitAsync();
+            try
+            {
+                await ReconcilePictosWithinLockAsync(pictosFromMyHordes);
+            }
+            finally
+            {
+                ReferentialImportLock.Release();
+            }
+            Logger.LogInformation("{Count} pictos importés", pictosFromMyHordes.Count);
+        }
+
+        private async Task ReconcilePictosWithinLockAsync(Dictionary<string, MyHordesApiPictoDto> pictosFromMyHordes)
+        {
+            var pictosFromDb = await DbContext.Pictos.ToListAsync();
             var source = pictosFromMyHordes
                 .Where(entry => entry.Value.Id.HasValue)
                 .Select(entry => (Uid: entry.Key, MhId: entry.Value.Id!.Value))
@@ -904,8 +919,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                     sansIdentite.IdPicto);
             }
 
-            DbContext.SaveChanges();
-            Logger.LogInformation($"{pictosFromMyHordes.Count} pictos importés");
+            await DbContext.SaveChangesAsync();
         }
 
         /// <summary>
@@ -998,17 +1012,14 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             }
         }
 
-        public void ImportRuins()
+        public async Task ImportRuinsAsync()
         {
             // Écrit RuinItemDrop, une des tables globales sans IdTown que ImportItemsAsync vide par
-            // DELETE FROM : même ReferentialImportLock. Méthode synchrone (comme le reste de
-            // l'interface d'import) : bloquer le thread appelant le temps de l'acquisition est sans
-            // risque de deadlock, absence de SynchronizationContext sous Kestrel (même principe que
-            // TownSyncLockSyncExtensions.AcquireTownBlocking).
-            ReferentialImportLock.WaitAsync().GetAwaiter().GetResult();
+            // DELETE FROM : même ReferentialImportLock.
+            await ReferentialImportLock.WaitAsync();
             try
             {
-                ImportRuinsWithinLock();
+                await ImportRuinsWithinLockAsync();
             }
             finally
             {
@@ -1016,13 +1027,19 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             }
         }
 
-        private void ImportRuinsWithinLock()
+        private async Task ImportRuinsWithinLockAsync()
         {
-            var ruinsFromMyHordes = MyHordesApiRepository.GetRuins();
+            var ruinsFromMyHordes = await MyHordesApiRepository.GetRuinsAsync();
             var ruinModels = Mapper.Map<List<Ruin>>(ruinsFromMyHordes);
 
             var ruinsFromCode = MyHordesCodeRepository.GetRuins();
             var ruins = Mapper.Map<List<Ruin>>(ruinsFromCode);
+            // Une requête pour tous les objets plutôt qu'une par objet trouvable en ruine.
+            var itemIdByUid = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in await DbContext.Items.Where(item => item.Uid != null).Select(item => new { item.Uid, item.IdItem }).ToListAsync())
+            {
+                itemIdByUid.TryAdd(item.Uid!, item.IdItem);
+            }
 
             foreach (var ruinModel in ruinModels)
             {
@@ -1032,10 +1049,9 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                     foreach (var drop in ruinFromCode.Drops)
                     {
                         totalWeight += Convert.ToInt32(drop.Value[0]);
-                        var item = DbContext.Items.Single(x => x.Uid == drop.Key);
                         ruinModel.RuinItemDrops.Add(new RuinItemDrop()
                         {
-                            IdItem = item.IdItem,
+                            IdItem = itemIdByUid[drop.Key],
                             Weight = Convert.ToInt32(drop.Value[0])
                         });
                     }
@@ -1048,9 +1064,9 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 }
             }
 
-            var ruinsFromDb = DbContext.Ruins
+            var ruinsFromDb = await DbContext.Ruins
                 .Include(ruin => ruin.RuinItemDrops)
-                .ToList();
+                .ToListAsync();
 
             // Rapprochement sur l'ICÔNE, jamais sur l'identifiant de MyHordes : celui-ci est un
             // auto-incrément de fixtures, qui change d'une instance du jeu à l'autre.
@@ -1136,7 +1152,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 });
             }
 
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
 
             // Plan des chantier de ruin
             // Les clés se lisent sur la BASE, et non sur les modèles issus du mapping : ceux-ci ne
@@ -1162,8 +1178,8 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                     }
                 }
             }
-            var ruinBlueprintsFromDb = DbContext.RuinBlueprints
-              .ToList();
+            var ruinBlueprintsFromDb = await DbContext.RuinBlueprints
+              .ToListAsync();
             var comparer = EqualityComparerFactory.Create<RuinBlueprint>(blueprint => HashCode.Combine(blueprint.IdBuilding, blueprint.IdRuin),
                (a, b) => a.IdBuilding == b.IdBuilding && a.IdRuin == b.IdRuin);
             DbContext.Patch(ruinBlueprintsFromDb, blueprints, comparer);
@@ -1188,7 +1204,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             }
 
             var comparer = EqualityComparerFactory.Create<Category>(category => category.Name.GetHashCode(), (a, b) => a.Name == b.Name);
-            var existingCategories = DbContext.Categories.ToList();
+            var existingCategories = await DbContext.Categories.ToListAsync();
             DbContext.Patch(existingCategories, categories, comparer);
         }
 
@@ -1196,9 +1212,9 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
 
         #region Towns
 
-        public Task ImportTownsAsync(int? season = null, bool resume = false, Action<ImportStepProgress>? onStep = null)
+        public async Task ImportTownsAsync(int? season = null, bool resume = false, Action<ImportStepProgress>? onStep = null)
         {
-            var allMhIds = MyHordesApiRepository.GetTownList(season);
+            var allMhIds = await MyHordesApiRepository.GetTownListAsync(season);
             var listedTowns = allMhIds.Count;
             var skippedTowns = 0;
 
@@ -1208,10 +1224,10 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 // passée ne bouge plus — et les rejouer ne ferait que rebrûler le quota. Le filtre porte
                 // sur les identifiants renvoyés par /json/townlist pour la saison demandée, jamais sur
                 // Town.season : l'appartenance à la saison est déjà prouvée par la liste elle-même.
-                var alreadyImportedIds = DbContext.Towns.ExcludingPreTowns()
+                var alreadyImportedIds = await DbContext.Towns.ExcludingPreTowns()
                     .Where(town => town.RankingImportedAt != null)
                     .Select(town => town.IdTown)
-                    .ToHashSet();
+                    .ToHashSetAsync();
                 allMhIds = allMhIds.Where(id => !alreadyImportedIds.Contains(id)).ToList();
                 skippedTowns = listedTowns - allMhIds.Count;
                 Logger.LogInformation("ImportTowns (saison {Season}) : reprise, {Skipped}/{Listed} villes déjà importées sont ignorées.",
@@ -1223,7 +1239,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             // Snapshot BDD pour détection de migration
             var bddQuery = DbContext.Towns.ExcludingPreTowns();
             if (season.HasValue) bddQuery = bddQuery.Where(t => t.Season == season.Value);
-            var bddTownMeta = bddQuery.Select(t => new { t.IdTown, t.MapId }).ToList();
+            var bddTownMeta = await bddQuery.Select(t => new { t.IdTown, t.MapId }).ToListAsync();
             var bddTownIdSet = bddTownMeta.Select(t => t.IdTown).ToHashSet();
 
             // Lignes provisoires (IdTown = -mapId, pas encore migrées vers leur townId stable).
@@ -1232,10 +1248,10 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             // même quand on filtre par saison, mais exclut celles d'une AUTRE saison déjà connue :
             // un mapId peut être recyclé d'une saison à l'autre, et une ligne provisoire d'une saison
             // passée ne doit jamais être migrée par erreur vers une ville différente qui réutilise le même mapId.
-            var unmigratedTowns = DbContext.Towns.ExcludingPreTowns()
+            var unmigratedTowns = await DbContext.Towns.ExcludingPreTowns()
                 .Where(t => t.IdTown < 0)
                 .Select(t => new { t.IdTown, t.Season })
-                .ToList();
+                .ToListAsync();
             var bddTownIdsWithoutMapId = unmigratedTowns
                 .Where(t => !t.Season.HasValue || !season.HasValue || t.Season.Value == season.Value)
                 .Select(t => t.IdTown)
@@ -1251,7 +1267,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 List<MyHordesTownDetailsDto> towns;
                 try
                 {
-                    towns = MyHordesApiRepository.GetTownDetails(batch.ToList());
+                    towns = await MyHordesApiRepository.GetTownDetailsAsync(batch.ToList());
                 }
                 catch (MyHordesApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
                 {
@@ -1279,7 +1295,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                         Logger.LogInformation(
                             "ImportTowns: migration IdTown {OldId} → {NewId} (mapId={MapId})",
                             provisionalId.Value, townDto.Id.Value, townDto.MapId!.Value);
-                        MigrateTownId(provisionalId.Value, townDto);
+                        await MigrateTownIdAsync(provisionalId.Value, townDto);
                         bddTownIdSet.Remove(provisionalId.Value);
                         bddTownIdsWithoutMapId.Remove(provisionalId.Value);
                         bddTownIdSet.Add(townDto.Id.Value);
@@ -1291,7 +1307,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                         bddTownIdSet.Add(townDto.Id.Value);
                     }
                 }
-                DbContext.SaveChanges();
+                await DbContext.SaveChangesAsync();
                 DbContext.ChangeTracker.Clear();
                 importedTowns += batch.Length;
                 // L'avancement est rapporté sur la saison entière, villes déjà acquises comprises :
@@ -1306,18 +1322,18 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 ? $"Quota MyHordes atteint : {skippedTowns + importedTowns}/{listedTowns} villes importées, {remainingTowns} restantes. Relance l'import en reprise dans une heure."
                 : null;
             onStep?.Invoke(new ImportStepProgress(UserStatsImportStep, 1, 1, message));
-            return RecomputeUserDirectoryStatsAsync();
+            await RecomputeUserDirectoryStatsAsync();
         }
 
         // Recalcule les statistiques dénormalisées servant la liste des citoyens. En SQL brut : EF ne
         // sait pas faire d'UPDATE ... JOIN, et un aller-retour par joueur serait intenable.
         // Idempotent, donc rejouable à volonté.
-        public Task RecomputeUserDirectoryStatsAsync()
+        public async Task RecomputeUserDirectoryStatsAsync()
         {
             // lastTownId ignore les villes provisoires (idTown = -mapId, pas encore migrées vers leur
             // identifiant stable) : leur id négatif les ferait passer pour les plus anciennes alors
             // qu'elles sont justement les plus récentes. Elles restent comptées dans nbTownsPlayed.
-            var affected = DbContext.Database.ExecuteSqlRaw(@"
+            var affected = await DbContext.Database.ExecuteSqlRawAsync(@"
                 UPDATE Users u
                 LEFT JOIN (
                     SELECT idUser,
@@ -1336,14 +1352,13 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                     u.bestSurvival  = cad.bestSurvival");
 
             Logger.LogInformation("RecomputeUserDirectoryStats: {Affected} joueurs mis à jour", affected);
-            return Task.CompletedTask;
         }
 
         // Rafraîchit les pseudos depuis /json/users, seule source faisant autorité : les chemins
         // « cadavre » (/json/towns, cadavres de /json/map) renvoient `getAlias() ?? getName()` et ne
         // peuvent donc pas écrire Users.name. Coût proportionnel au nombre de joueurs DISTINCTS et
         // non au nombre de villes : un joueur vu dans 50 villes ne coûte qu'une entrée de batch.
-        public Task RefreshUserNamesAsync(int? limit = null)
+        public async Task RefreshUserNamesAsync(int? limit = null)
         {
             // Jamais rafraîchis d'abord (pseudo potentiellement aliasé), puis les plus anciens
             var idsQuery = DbContext.Users
@@ -1354,21 +1369,21 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             {
                 idsQuery = idsQuery.Take(limit.Value);
             }
-            var ids = idsQuery.ToList();
+            var ids = await idsQuery.ToListAsync();
             DbContext.ChangeTracker.Clear();
 
             var refreshed = 0;
             foreach (var batch in ids.Chunk(100))
             {
                 var batchIds = batch.ToList();
-                var identities = MyHordesApiRepository.GetUsersIdentity(batchIds);
+                var identities = await MyHordesApiRepository.GetUsersIdentityAsync(batchIds);
                 // getUsersAPI renvoie une entrée d'erreur (sans id) pour un joueur inconnu — c'est
                 // précisément ce que la nullabilité de Id rend maintenant explicite.
                 var identityByUserId = identities
                     .Where(identity => identity.Id.HasValue && identity.Id.Value > 0)
                     .ToDictionary(identity => identity.Id!.Value);
 
-                var users = DbContext.Users.Where(user => batchIds.Contains(user.IdUser)).ToList();
+                var users = await DbContext.Users.Where(user => batchIds.Contains(user.IdUser)).ToListAsync();
                 var now = DateTime.UtcNow;
                 foreach (var user in users)
                 {
@@ -1389,15 +1404,14 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                     }
                     refreshed++;
                 }
-                DbContext.SaveChanges();
+                await DbContext.SaveChangesAsync();
                 DbContext.ChangeTracker.Clear();
             }
 
             Logger.LogInformation("RefreshUserNames: {Refreshed}/{Total} joueurs rafraîchis", refreshed, ids.Count);
-            return Task.CompletedTask;
         }
 
-        private void MigrateTownId(int oldIdTown, MyHordesTownDetailsDto dto)
+        private async Task MigrateTownIdAsync(int oldIdTown, MyHordesTownDetailsDto dto)
         {
             // Deux clés de verrou distinctes sont en jeu :
             // - oldIdTown vaut déjà -mapId (calculé par l'appelant, cf. ImportTownsAsync/
@@ -1405,51 +1419,40 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             //   PAS -oldIdTown qui vaudrait +mapId et n'exclurait personne.
             // - -dto.Id protège le nouvel IdTown interne (ex. contre TownService.DeleteTown, qui
             //   verrouille sur l'IdTown interne d'une ville admin).
-            // Ordre déterministe (plus petit en premier) pour ne jamais interbloquer une migration/
-            // suppression concurrente qui verrouillerait ces deux mêmes clés en sens inverse.
-            var keyA = oldIdTown;
-            var keyB = -dto.Id!.Value;
-            var lowKey = Math.Min(keyA, keyB);
-            var highKey = Math.Max(keyA, keyB);
-
-            using var lowLock = TownSyncLock.AcquireTownBlocking(lowKey);
-            using var highLock = highKey != lowKey ? TownSyncLock.AcquireTownBlocking(highKey) : null;
+            // AcquireTownsAsync trie les clés (plus petite en premier) : une migration/suppression
+            // concurrente qui verrouillerait ces deux mêmes clés en sens inverse ne peut pas interbloquer.
+            await using var townLocks = await TownSyncLock.AcquireTownsAsync(new[] { oldIdTown, -dto.Id!.Value });
 
             // Flush les changements EF en attente avant de passer en SQL brut
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
             DbContext.ChangeTracker.Clear();
 
-            using var transaction = DbContext.Database.BeginTransaction();
-            DbContext.Database.ExecuteSqlRaw("SET FOREIGN_KEY_CHECKS = 0");
+            await using var transaction = await DbContext.Database.BeginTransactionAsync();
+            await DbContext.Database.ExecuteSqlRawAsync("SET FOREIGN_KEY_CHECKS = 0");
 
             // Toute table du modèle portant un idTown suit la ville, FK déclarée ou non (TownNote, UserNote) :
             // une liste codée en dur en oubliait, laissant leurs lignes orphelines sous -mapId.
-            var townScopedTables = DbContext.Model.GetEntityTypes()
-                .Where(entityType => entityType.ClrType != typeof(Town) && entityType.GetTableName() != null)
-                .Select(entityType => (Table: entityType.GetTableName()!, Column: entityType.FindProperty(nameof(Town.IdTown))?.GetColumnName()))
-                .Where(table => table.Column != null)
-                .Distinct();
-            foreach (var (table, column) in townScopedTables)
+            foreach (var (table, column) in DbContext.GetTownScopedTables())
             {
                 var sql = $"UPDATE `{table}` SET `{column}` = {{0}} WHERE `{column}` = {{1}}";
-                DbContext.Database.ExecuteSqlRaw(sql, dto.Id, oldIdTown);
+                await DbContext.Database.ExecuteSqlRawAsync(sql, dto.Id, oldIdTown);
             }
             // Le lien d'une pré-ville suit la ville (colonne non nommée idTown, ignorée par la boucle ci-dessus).
-            DbContext.Database.ExecuteSqlRaw("UPDATE PreTown SET linkedIdTown = {0} WHERE linkedIdTown = {1}", dto.Id, oldIdTown);
+            await DbContext.Database.ExecuteSqlRawAsync("UPDATE PreTown SET linkedIdTown = {0} WHERE linkedIdTown = {1}", dto.Id, oldIdTown);
             // La Town elle-même en dernier
-            DbContext.Database.ExecuteSqlRaw(
+            await DbContext.Database.ExecuteSqlRawAsync(
                 "UPDATE Town SET idTown = {0}, mapId = {1} WHERE idTown = {2}",
                 dto.Id, dto.MapId!.Value, oldIdTown);
 
-            DbContext.Database.ExecuteSqlRaw("SET FOREIGN_KEY_CHECKS = 1");
-            transaction.Commit();
+            await DbContext.Database.ExecuteSqlRawAsync("SET FOREIGN_KEY_CHECKS = 1");
+            await transaction.CommitAsync();
 
             // Mise à jour des champs métier via UpsertTown (commit par le SaveChanges du batch)
             DbContext.ChangeTracker.Clear();
             UpsertTown(dto);
         }
 
-        public Task ImportSingleTownAsync(int townId)
+        public async Task ImportSingleTownAsync(int townId)
         {
             if (townId < 0)
             {
@@ -1458,11 +1461,12 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 // que des townId réels) ne peut pas être utilisé ici sous peine de retomber par coïncidence
                 // sur une tout autre ville portant ce même nombre comme townId. Seul /json/map (qui
                 // accepte le mapId directement) permet d'enrichir la ligne en place, sans migration.
-                return EnrichProvisionalTownAsync(townId, -townId);
+                await EnrichProvisionalTownAsync(townId, -townId);
+                return;
             }
 
             var queryId = townId;
-            var towns = MyHordesApiRepository.GetTownDetails(new List<int> { queryId });
+            var towns = await MyHordesApiRepository.GetTownDetailsAsync(new List<int> { queryId });
             var townDto = towns.FirstOrDefault();
             if (townDto != null)
             {
@@ -1473,7 +1477,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 if (townDto.Id != queryId && townDto.MapId.HasValue && townDto.MapId.Value == queryId)
                 {
                     var provisionalId = -queryId;
-                    var oldRecord = DbContext.Towns.Find(provisionalId);
+                    var oldRecord = await DbContext.Towns.FindAsync(provisionalId);
                     // Vérification de saison : un mapId peut être recyclé d'une saison à l'autre, on ne
                     // migre que si la ligne trouvée est bien la même ville (saison inconnue ou compatible).
                     var seasonMatches = oldRecord != null
@@ -1481,7 +1485,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                     if (oldRecord != null && seasonMatches)
                     {
                         Logger.LogInformation("ImportSingleTown: migration détectée, IdTown {OldId} → {NewId}", provisionalId, townDto.Id);
-                        MigrateTownId(provisionalId, townDto);
+                        await MigrateTownIdAsync(provisionalId, townDto);
                     }
                     else
                     {
@@ -1492,7 +1496,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                 {
                     UpsertTown(townDto);
                 }
-                DbContext.SaveChanges();
+                await DbContext.SaveChangesAsync();
                 DbContext.ChangeTracker.Clear();
             }
             else
@@ -1501,16 +1505,16 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             }
 
             var effectiveTownId = townDto?.Id ?? townId;
-            var townInDb = DbContext.Towns.Find(effectiveTownId);
+            var townInDb = await DbContext.Towns.FindAsync(effectiveTownId);
             var mapId = townInDb?.MapId ?? queryId;
             Logger.LogInformation("ImportSingleTown {TownId}: appel /json/map avec mapId={MapId} (source: {Source})",
                 townId, mapId, townInDb?.MapId != null ? "base" : "fallback=townId");
 
             try
             {
-                var mapDetails = MyHordesApiRepository.GetMapDetails(mapId);
+                var mapDetails = await MyHordesApiRepository.GetMapDetailsAsync(mapId);
                 EnrichTownFromMap(effectiveTownId, mapDetails);
-                DbContext.SaveChanges();
+                await DbContext.SaveChangesAsync();
                 DbContext.ChangeTracker.Clear();
             }
             catch (MyHordesApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
@@ -1521,18 +1525,16 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             {
                 Logger.LogWarning(ex, "Impossible de récupérer les détails de la carte pour la ville {TownId} (mapId={MapId})", townId, mapId);
             }
-
-            return Task.CompletedTask;
         }
 
-        private Task EnrichProvisionalTownAsync(int townId, int mapId)
+        private async Task EnrichProvisionalTownAsync(int townId, int mapId)
         {
             Logger.LogInformation("ImportSingleTown {TownId}: ville provisoire, appel /json/map avec mapId={MapId}", townId, mapId);
             try
             {
-                var mapDetails = MyHordesApiRepository.GetMapDetails(mapId);
+                var mapDetails = await MyHordesApiRepository.GetMapDetailsAsync(mapId);
                 EnrichTownFromMap(townId, mapDetails);
-                DbContext.SaveChanges();
+                await DbContext.SaveChangesAsync();
                 DbContext.ChangeTracker.Clear();
             }
             catch (MyHordesApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
@@ -1543,8 +1545,6 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             {
                 Logger.LogWarning(ex, "Impossible de récupérer les détails de la carte pour la ville provisoire {TownId} (mapId={MapId})", townId, mapId);
             }
-
-            return Task.CompletedTask;
         }
 
         private void UpsertTown(MyHordesTownDetailsDto dto)
@@ -1900,20 +1900,20 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
         {
             var report = new ReferentialBackfillReport();
 
-            report.Referentiels.Add(BackfillItems());
+            report.Referentiels.Add(await BackfillItemsAsync());
             report.Referentiels.Add(await BackfillBuildingsAsync());
-            report.Referentiels.Add(BackfillRuins());
-            report.Referentiels.Add(BackfillPictos());
+            report.Referentiels.Add(await BackfillRuinsAsync());
+            report.Referentiels.Add(await BackfillPictosAsync());
 
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
             return report;
         }
 
-        private ReferentialBackfillEntry BackfillItems()
+        private async Task<ReferentialBackfillEntry> BackfillItemsAsync()
         {
             // La clé du dictionnaire de /json/items EST le nom du prototype : l'identité.
-            var source = MyHordesApiRepository.GetItems();
-            var lignes = DbContext.Items.ToList();
+            var source = await MyHordesApiRepository.GetItemsAsync();
+            var lignes = await DbContext.Items.ToListAsync();
             return Backfill("Item", lignes, source, item => item.Uid,
                 (item, mhId) => item.MhId = mhId, item => item.IdItem,
                 dto => dto.Id);
@@ -1922,13 +1922,13 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
         private async Task<ReferentialBackfillEntry> BackfillBuildingsAsync()
         {
             var source = await MyHordesApiRepository.GetBuildingAsync();
-            var lignes = DbContext.Buildings.ToList();
+            var lignes = await DbContext.Buildings.ToListAsync();
             return Backfill("Building", lignes, source, building => building.Uid,
                 (building, mhId) => building.MhId = mhId, building => building.IdBuilding,
                 dto => dto.Id);
         }
 
-        private ReferentialBackfillEntry BackfillRuins()
+        private async Task<ReferentialBackfillEntry> BackfillRuinsAsync()
         {
             // /json/ruins est indexé par l'identifiant NUMÉRIQUE, pas par un nom : ZonePrototype
             // n'a pas de champ `name`. L'identité d'une ruine est donc son icône, seule convention
@@ -1937,25 +1937,25 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
             // Les deux côtés ne l'écrivent pas pareil : Ruin.Img vient du fichier de code et vaut
             // « home », tandis que MyHordes renvoie « ruin/home.cc9a1e8c.gif ». On ramène donc la
             // valeur de MyHordes au nom nu.
-            var source = MyHordesApiRepository.GetRuins()
+            var source = (await MyHordesApiRepository.GetRuinsAsync())
                 .Values
                 .Where(dto => dto.Id.HasValue && !string.IsNullOrEmpty(dto.Img))
                 .ToDictionary(dto => NomIconeNu(dto.Img!), dto => dto);
             // La ruine « bâtiment non déterré » (IdRuin = -1) est créée par MHO, en miroir du
             // sentinel -1 que MyHordes renvoie pour une case enterrée. Aucun prototype ne lui
             // correspond : la compter comme non résolue serait une fausse alerte.
-            var lignes = DbContext.Ruins.Where(ruin => ruin.IdRuin > 0).ToList();
+            var lignes = await DbContext.Ruins.Where(ruin => ruin.IdRuin > 0).ToListAsync();
             return Backfill("Ruin", lignes, source, ruin => ruin.Img,
                 (ruin, mhId) => ruin.MhId = mhId, ruin => ruin.IdRuin,
                 dto => dto.Id);
         }
 
-        private ReferentialBackfillEntry BackfillPictos()
+        private async Task<ReferentialBackfillEntry> BackfillPictosAsync()
         {
             // La clé du dictionnaire de /json/pictos est le nom du prototype (« r_ripflash_#00 »),
             // que l'import jetait jusqu'ici. On en profite pour renseigner la colonne uid.
-            var source = MyHordesApiRepository.GetPictos();
-            var lignes = DbContext.Pictos.ToList();
+            var source = await MyHordesApiRepository.GetPictosAsync();
+            var lignes = await DbContext.Pictos.ToListAsync();
 
             // Les pictos n'ayant pas encore de uid, le premier rapprochement passe par l'id.
             // C'est le SEUL endroit du chantier où l'on s'appuie sur l'identifiant numérique, et

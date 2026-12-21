@@ -40,6 +40,9 @@ const PLAN_TAB: number = 1;
     templateUrl: './nightwatch.component.html',
     styleUrls: ['./nightwatch.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        '(window:beforeunload)': 'onBeforeUnload($event)'
+    },
     providers: [NightwatchStore],
     imports: [...angular_common, ...components, ...material_modules, ...pipes]
 })
@@ -67,6 +70,16 @@ export class NightwatchComponent implements OnInit {
     public ngOnInit(): void {
         this.store.load();
         this.declarePresence();
+    }
+
+    /**
+     * Fermeture ou rechargement de l'onglet : le navigateur demande confirmation tant qu'une modification attend son enregistrement.
+     * @param {BeforeUnloadEvent} event Événement du navigateur.
+     */
+    protected onBeforeUnload(event: BeforeUnloadEvent): void {
+        if (this.store.dirty()) {
+            event.preventDefault();
+        }
     }
 
     /**

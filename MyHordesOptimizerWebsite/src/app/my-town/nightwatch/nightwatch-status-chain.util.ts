@@ -6,7 +6,7 @@ export const GHOUL_KEY: string = 'ghoul';
 export const NOT_GHOUL_KEY: string = 'notGhoul';
 
 /** Statuts reportés d'un jour à l'autre, retirables par une marque de retrait. */
-export const CARRIED_STATUSES: readonly string[] = [
+const CARRIED_STATUSES: readonly string[] = [
     'drugged', 'drunk', 'thirsty', 'immune', 'terrorised', 'dehydrated', 'addict', 'infected', 'hungover', 'wounded', 'healed'
 ];
 

@@ -2,9 +2,9 @@
 import { CommonModel } from './_common.class';
 import { ExpeditionOrderKind, ExpeditionOrderType } from './_types';
 
-export const EXPEDITION_ORDER_KINDS: readonly ExpeditionOrderKind[] = ['pick', 'drop', 'use', 'clear', 'explore', 'excavate', 'camp', 'hero', 'wait'];
+const EXPEDITION_ORDER_KINDS: readonly ExpeditionOrderKind[] = ['pick', 'drop', 'use', 'clear', 'explore', 'excavate', 'camp', 'hero', 'wait'];
 
-export function isExpeditionOrderKind(value: unknown): value is ExpeditionOrderKind {
+function isExpeditionOrderKind(value: unknown): value is ExpeditionOrderKind {
     return typeof value === 'string' && (<readonly string[]>EXPEDITION_ORDER_KINDS).includes(value);
 }
 

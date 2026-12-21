@@ -1,4 +1,4 @@
-import 'moment-timezone';
+import 'moment-timezone/builds/moment-timezone-with-data-10-year-range';
 
 import { ANIMATION_MODULE_TYPE } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';

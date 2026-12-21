@@ -1,0 +1,95 @@
+<ng-template #renameField let-kind="kind" let-set="set">
+    <mat-form-field class="name-field" appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Nom du set</mat-label>
+        <input class="name-input" matInput type="text" [attr.maxlength]="max_name_length" [value]="draft_name()"
+               (input)="onName($event)" (keydown.enter)="submitRename(kind, set)" (keydown.escape)="cancelRename()">
+    </mat-form-field>
+    <span class="set-actions">
+        <button class="validate" mat-icon-button type="button" [disabled]="draft_name().trim().length === 0"
+                (click)="submitRename(kind, set)" i18n-matTooltip matTooltip="Valider">
+            <mat-icon>check</mat-icon>
+        </button>
+        <button class="cancel" mat-icon-button type="button" (click)="cancelRename()"
+                i18n-matTooltip matTooltip="Annuler">
+            <mat-icon>close</mat-icon>
+        </button>
+    </span>
+</ng-template>
+
+<ng-template #setActions let-kind="kind" let-set="set">
+    <span class="set-actions">
+        <button class="rename" mat-icon-button type="button" (click)="startRename(kind, set)"
+                i18n-matTooltip matTooltip="Renommer">
+            <mat-icon>edit</mat-icon>
+        </button>
+        <button class="delete" mat-icon-button type="button" (click)="remove(kind, set)"
+                i18n-matTooltip matTooltip="Supprimer">
+            <mat-icon>delete</mat-icon>
+        </button>
+    </span>
+</ng-template>
+
+<div class="mho-profile-addon-param-sets">
+    @if (loading()) {
+        <mat-spinner diameter="32"/>
+    } @else {
+        <section class="options">
+            <h3 i18n>Sets d'options de l'addon</h3>
+            @if (sets().length === 0) {
+                <p class="empty" i18n>Aucun set d'options enregistré.</p>
+            } @else {
+                <ul class="set-list">
+                    @for (set of sets(); track set.id) {
+                        <li class="set-row">
+                            @if (isRenaming('options', set)) {
+                                <ng-container *ngTemplateOutlet="renameField; context: { kind: 'options', set }"/>
+                            } @else {
+                                <span class="set-info">
+                                    <span class="set-name">{{ set.name }}</span>
+                                    <small class="set-meta">{{ activeCount(set) }}
+                                        <ng-container i18n>options activées</ng-container> · {{ set.updatedAt | date:'short' }}</small>
+                                </span>
+                                @if (style_sets().length > 0) {
+                                    <mat-form-field class="link-field" appearance="outline" subscriptSizing="dynamic">
+                                        <mat-label i18n>Styles forum</mat-label>
+                                        <mat-select class="link-select" [value]="set.forumStyleSetId" (selectionChange)="link(set, $event)">
+                                            <mat-option [value]="null" i18n>Aucun</mat-option>
+                                            @for (style_set of style_sets(); track style_set.id) {
+                                                <mat-option [value]="style_set.id">{{ style_set.name }}</mat-option>
+                                            }
+                                        </mat-select>
+                                    </mat-form-field>
+                                }
+                                <ng-container *ngTemplateOutlet="setActions; context: { kind: 'options', set }"/>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="styles">
+            <h3 i18n>Sets de styles du forum</h3>
+            @if (style_sets().length === 0) {
+                <p class="empty" i18n>Aucun set de styles enregistré.</p>
+            } @else {
+                <ul class="set-list">
+                    @for (set of style_sets(); track set.id) {
+                        <li class="set-row">
+                            @if (isRenaming('styles', set)) {
+                                <ng-container *ngTemplateOutlet="renameField; context: { kind: 'styles', set }"/>
+                            } @else {
+                                <span class="set-info">
+                                    <span class="set-name">{{ set.name }}</span>
+                                    <small class="set-meta">{{ set.rules.length }}
+                                        <ng-container i18n>règles</ng-container> · {{ set.updatedAt | date:'short' }}</small>
+                                </span>
+                                <ng-container *ngTemplateOutlet="setActions; context: { kind: 'styles', set }"/>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</div>

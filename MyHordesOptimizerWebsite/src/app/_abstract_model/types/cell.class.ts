@@ -6,7 +6,7 @@ import { ItemCountShort } from './item-count-short.class';
 import { UpdateInfo } from './update-info.class';
 
 /** Passages d'éclaireur par niveau d'exploration (MyHordes `Zone::getScoutLevel` : min(3, floor(passages / 5))) */
-export const SCOUT_VISITS_PER_LEVEL: number = 5;
+const SCOUT_VISITS_PER_LEVEL: number = 5;
 /** Passages au-delà desquels le niveau d'exploration, plafonné à 3, ne bouge plus */
 export const MAX_SCOUT_VISITS: number = 3 * SCOUT_VISITS_PER_LEVEL;
 

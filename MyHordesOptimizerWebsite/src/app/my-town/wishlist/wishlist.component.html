@@ -132,7 +132,7 @@
                                                     </div>
                                                 } @else {
                                                     <div class="name-container">
-                                                        @if (row.item | itemAlreadyInList:$safeNavigationMigration(wishlist_info()?.wishlist_items)) {
+                                                        @if (duplicate_keys().has(row.item.item.id + '_' + row.item.zone_x_pa)) {
                                                             <img [ngSrc]="HORDES_IMG_REPO + 'emotes/warning.gif'" width="16" height="16"
                                                                  matTooltip="Cet objet figure deux fois dans la même zone : la liste n'est pas enregistrée tant que le doublon reste."
                                                                  i18n-matTooltip>&nbsp;
@@ -406,9 +406,7 @@
 
                     <tr class="mat-row" *matNoDataRow>
                         <td class="mat-cell" [attr.colspan]="'100%'">
-                            @if (wishlist_filters()
-                            && wishlist_filters().items !== '' && wishlist_filters().items !== null && wishlist_filters().items !== undefined
-                            && wishlist_filters().depot.length > 0) {
+                            @if (wishlist_filters().items) {
                                 <ng-container i18n>Aucun objet ne correspond au filtre actuel</ng-container>
                             } @else {
                                 <ng-container i18n>La liste est vide</ng-container>

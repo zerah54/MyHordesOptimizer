@@ -113,22 +113,22 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             // DB qui ne concernent que MyHordes Optimizer.
             if (plan.Bbh)
             {
-                var bbhTask = Task.Run(() =>
+                var bbhTask = Task.Run(async () =>
                 {
                     try
                     {
-                        BigBrothHordesRepository.Update();
+                        await BigBrothHordesRepository.UpdateAsync();
                         sink.Succeeded(ExternalToolId.BigBrothHordes, ExternalToolUpdateUnits.Map);
                     }
                     catch (WebApiException e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj globale BBH : {e} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "globale BBH", updateRequestDto);
                         response.MapResponseDto.BigBrothHordesStatus = $"{e.Message} : {e.Response}";
                         sink.Failed(ExternalToolId.BigBrothHordes, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
                     }
                     catch (Exception e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj globale BBH : {e} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "globale BBH", updateRequestDto);
                         response.MapResponseDto.BigBrothHordesStatus = e.Message;
                         sink.Failed(ExternalToolId.BigBrothHordes, ExternalToolUpdateUnits.Map, e.Message);
                     }
@@ -149,13 +149,13 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     }
                     catch (WebApiException e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj globale Fata : {e} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "globale Fata", updateRequestDto);
                         response.MapResponseDto.FataMorganaStatus = $"{e.Message} : {e.Response}";
                         sink.Failed(ExternalToolId.FataMorgana, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
                     }
                     catch (Exception e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj globale Fata : {e} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "globale Fata", updateRequestDto);
                         response.MapResponseDto.FataMorganaStatus = e.Message;
                         sink.Failed(ExternalToolId.FataMorgana, ExternalToolUpdateUnits.Map, e.Message);
                     }
@@ -176,13 +176,13 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     }
                     catch (WebApiException e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj ZenHordes : {e} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "ZenHordes", updateRequestDto);
                         response.MapResponseDto.ZenHordesStatus = $"{e.Message} : {e.Response}";
                         sink.Failed(ExternalToolId.ZenHordes, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
                     }
                     catch (Exception e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj ZenHordes : {e} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "ZenHordes", updateRequestDto);
                         response.MapResponseDto.ZenHordesStatus = e.Message;
                         sink.Failed(ExternalToolId.ZenHordes, ExternalToolUpdateUnits.Map, e.Message);
                     }
@@ -191,71 +191,32 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             }
             if (plan.GhMap)
             {
-                var ghTask = Task.Run(() =>
+                var ghTask = Task.Run(async () =>
                 {
                     var ghFailed = false;
                     var ghCell = GestHordesCellOf(updateRequestDto);
                     try
                     {
-                        GestHordesRepository.Update(HasJobMarkers(updateRequestDto.Map!.GestHordesCell)
-                            ? Mapper.Map<GestHordesMajScriptRequest>(updateRequestDto)
-                            : null);
+                        await GestHordesRepository.UpdateAsync(ghCell != null ? Mapper.Map<GestHordesMajScriptRequest>(updateRequestDto) : null);
+                        // /majScript ignore un sol vide : seul /api/majCase sait le vider
+                        if (townDetails.IsChaos && ghCell?.Objects is { Count: 0 })
+                        {
+                            await GestHordesRepository.UpdateCellItemAsync(Mapper.Map<GestHordesMajCaseRequestDto>(updateRequestDto));
+                        }
                     }
                     catch (WebApiException e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj api GH :  {e} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "GH", updateRequestDto);
                         response.MapResponseDto.GestHordesApiStatus = $"{e.Message} : {e.Response}";
                         sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
                         ghFailed = true;
                     }
                     catch (Exception e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj api GH :  {e} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "GH", updateRequestDto);
                         response.MapResponseDto.GestHordesApiStatus = e.Message;
                         sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, e.Message);
                         ghFailed = true;
-                    }
-
-                    if (ghCell != null)
-                    {
-                        try
-                        {
-                            if (townDetails.IsChaos || ghCell.DeadZombies > 0)
-                            {
-
-                                if (ghCell.Objects != null && townDetails.IsChaos)
-                                {
-                                    var request = Mapper.Map<GestHordesMajCaseRequestDto>(updateRequestDto);
-                                    GestHordesRepository.UpdateCellItem(request);
-                                }
-
-                                if (ghCell.DeadZombies > 0)
-                                {
-                                    var request = Mapper.Map<GestHordesMajCaseZombiesDto>(updateRequestDto);
-                                    GestHordesRepository.UpdateCellZombies(request);
-                                }
-                            }
-                        }
-                        catch (WebApiException e)
-                        {
-                            Logger.LogWarning($"Exception pendant la maj cell GH : {e} => {updateRequestDto.ToJson()}");
-                            response.MapResponseDto.GestHordesCellsStatus = $"{e.Message} : {e.Response}";
-                            // L'appel API ci-dessus a pu déjà échouer, sur la même unité GhMap : dans ce cas
-                            // AddError ajoute ce message sans redécompter l'unité (déjà décomptée par le
-                            // premier Failed). Sinon (API réussie), c'est le premier échec de l'unité : il
-                            // doit la décompter via Failed, sans quoi son PendingUnits ne retombe jamais à 0.
-                            if (ghFailed) sink.AddError(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
-                            else sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
-                            ghFailed = true;
-                        }
-                        catch (Exception e)
-                        {
-                            Logger.LogWarning($"Exception pendant la maj cell GH : {e} => {updateRequestDto.ToJson()}");
-                            response.MapResponseDto.GestHordesCellsStatus = e.Message;
-                            if (ghFailed) sink.AddError(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, e.Message);
-                            else sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, e.Message);
-                            ghFailed = true;
-                        }
                     }
 
                     // Une seule fin pour une seule unité : sans ce garde-fou, un envoi réussi après un envoi
@@ -281,14 +242,14 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 {
                     using (var resolveScope = ServiceScopeFactory.CreateScope())
                     {
-                        resolvedTownId = resolveScope.ServiceProvider.GetRequiredService<MhoContext>().ResolveTownId(townDetails.TownId);
+                        resolvedTownId = await resolveScope.ServiceProvider.GetRequiredService<MhoContext>().ResolveTownIdAsync(townDetails.TownId);
                     }
                     if (plan.NeedsLastUpdateInfo)
                     {
                         using var scope = ServiceScopeFactory.CreateScope();
                         var dbContext = scope.ServiceProvider.GetRequiredService<MhoContext>();
-                        newLastUpdate = AddLastUpdateInfo(dbContext, UserInfoProvider.GenerateLastUpdateInfo(), townDetails.TownId);
-                        dbContext.SaveChanges();
+                        newLastUpdate = await AddLastUpdateInfoAsync(dbContext, UserInfoProvider.GenerateLastUpdateInfo(), townDetails.TownId);
+                        await dbContext.SaveChangesAsync();
                     }
                 }
                 catch (Exception e)
@@ -297,7 +258,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     // une exception ici remontait alors non attrapée jusqu'au contrôleur (HTTP 500).
                     // Désormais elle est rattrapée, et l'ancienne route répond 200 avec un statut
                     // d'erreur porté par MapResponseDto.MhoApiStatus.
-                    Logger.LogWarning($"Exception pendant le préalable MHO : {e} => {updateRequestDto.ToJson()}");
+                    LogUpdateFailure(e, "préalable MHO", updateRequestDto);
                     sink.FailAllPending(ExternalToolUpdateUnits.Map, e.Message, ExternalToolId.MyHordesOptimizer);
                     response.MapResponseDto.MhoApiStatus = e.Message;
                     mhoPreambleFailed = true;
@@ -319,7 +280,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 {
                     try
                     {
-                        var me = MyHordesApiRepository.GetMapForToolsUpdate();
+                        var me = await MyHordesApiRepository.GetMapForToolsUpdateAsync();
 
                         // On peut rejoindre une ville sans F5 : la MAJ peut précéder le login dans cette ville.
                         if (me.MapId.HasValue)
@@ -357,7 +318,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             }
                             if (!alreadyCaptured)
                             {
-                                var gazetteMap = MyHordesApiRepository.GetGazette().Map;
+                                var gazetteMap = (await MyHordesApiRepository.GetGazetteAsync()).Map;
                                 // fields= n'est pas un contrat : un jour absent ou différent (la nuit est passée) invalide la gazette.
                                 if (gazetteMap?.Days == me.Map.Days && me.Map.City != null)
                                 {
@@ -377,10 +338,10 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
 
                         using var scope = ServiceScopeFactory.CreateScope();
                         var dbContext = scope.ServiceProvider.GetRequiredService<MhoContext>();
-                        using var transaction = dbContext.Database.BeginTransaction();
+                        await using var transaction = await dbContext.Database.BeginTransactionAsync();
 
                         var zones = me.Map!.Zones;
-                        var itemResolver = new MyHordesItemResolver(dbContext.Items.ToList());
+                        var itemResolver = new MyHordesItemResolver(await dbContext.Items.ToListAsync());
                         var listCells = new List<MapCell>();
                         var listCellItems = new List<MapCellItem>();
                         // Cases dont le sol est connu à l'instant (API MyHordes ou addon) : leurs objets
@@ -388,7 +349,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         var cellsWithKnownFloor = new List<MapCell>();
 
                         // Relu sous le verrou : le préalable a résolu la ville avant, une création ou une migration a pu passer depuis.
-                        var townId = dbContext.ResolveTownId(townDetails.TownId);
+                        var townId = await dbContext.ResolveTownIdAsync(townDetails.TownId);
                         using var historyDay = MapHistoryScope.Begin(townId, me.Map!.Days > 0 ? me.Map.Days : null, UserInfoProvider.UserId);
 
                         // La garde ne concerne que la ligne provisoire -mapId : une ville stable n'en est jamais une.
@@ -396,18 +357,18 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         {
                             throw new InvalidOperationException($"La ville {me.MapId} recouvre une ligne provisoire d'une autre saison : MAJ ignorée.");
                         }
-                        Town? LoadTownEntity() => dbContext.Towns
+                        Task<Town?> LoadTownEntityAsync() => dbContext.Towns
                             .Include(town => town.TownCitizens)
                             .Include(town => town.TownCadavers)
-                            .FirstOrDefault(town => town.IdTown == townId);
-                        var townEntity = LoadTownEntity();
+                            .FirstOrDefaultAsync(town => town.IdTown == townId);
+                        var townEntity = await LoadTownEntityAsync();
                         if (townEntity == null)
                         {
                             // Le LastUpdateInfo du préalable vient d'un autre contexte : EF le réinsérerait.
-                            var lastUpdate = dbContext.LastUpdateInfos.First(x => x.IdLastUpdateInfo == newLastUpdate!.IdLastUpdateInfo);
+                            var lastUpdate = await dbContext.LastUpdateInfos.FirstAsync(x => x.IdLastUpdateInfo == newLastUpdate!.IdLastUpdateInfo);
                             TownCreation.Create(dbContext, Mapper, me, lastUpdate, MyHordesScrutateurConfiguration);
-                            dbContext.SaveChanges();
-                            townEntity = LoadTownEntity();
+                            await dbContext.SaveChangesAsync();
+                            townEntity = await LoadTownEntityAsync();
                         }
                         if (townEntity != null)
                         {
@@ -423,7 +384,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             }
                             // Garde-fou : le joueur qui met à jour est dans cette ville, elle ne peut pas être terminée
                             townEntity.IsFinished = false;
-                            dbContext.Update(townEntity);
 
                             // Citoyens, cadavres et banque : jusqu'ici seul le login (GetSimpleMeAsync)
                             // les persistait, ce chemin les laissait périmer entre deux connexions.
@@ -492,8 +452,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             }
                         }
 
-                        var allCell = dbContext.MapCells.Where(cell => cell.IdTown == townId)
-                                                        .ToList();
+                        var allCell = await dbContext.MapCells.Where(cell => cell.IdTown == townId)
+                                                              .ToListAsync();
                         // Nuits pas encore traitées : AVANT les observations, qui décrivent l'état d'après la nuit.
                         if (townEntity != null)
                         {
@@ -510,11 +470,17 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         // clés MHO plutôt que de se recopier. Une entrée dont le mhId n'est pas
                         // encore renseigné est lue sous sa clé, ce qu'elle signifiait avant le
                         // découplage.
-                        var clesRuineParMhId = dbContext.Ruins.ToList()
+                        var clesRuineParMhId = (await dbContext.Ruins.ToListAsync())
                             .ToDictionary(ruin => ruin.MhId ?? ruin.IdRuin, ruin => ruin.IdRuin);
                         // X et Y sont les clés de la case. MyHordes les ajoute d'office, même non
                         // demandés, mais on ne s'appuie pas sur une chaîne `fields=` : sans
                         // coordonnées, la case n'est pas localisable.
+                        // Index par position : la boucle parcourt toute la carte (jusqu'à 900 cases).
+                        var allCellByPosition = new Dictionary<(int X, int Y), MapCell>(allCell.Count);
+                        foreach (var knownCell in allCell)
+                        {
+                            allCellByPosition.TryAdd((knownCell.X, knownCell.Y), knownCell);
+                        }
                         foreach (var zone in zones!.Where(zone => zone.X.HasValue && zone.Y.HasValue))
                         {
                             int? nbHero = null;
@@ -549,8 +515,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                     type = null;
                                 }
                             }
-                            var existingCellModel = allCell.FirstOrDefault(cell => cell.X == zone.X
-                                                                  && cell.Y == zone.Y);
+                            var existingCellModel = allCellByPosition.GetValueOrDefault((zone.X!.Value, zone.Y!.Value));
                             var cell = new MapCell()
                             {
                                 IdTown = townId,
@@ -708,9 +673,9 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
 
                             if (updateCellDto.CitizenId?.Any() == true)
                             {
-                                var citizenModels = dbContext.TownCitizens.Where(citizen => citizen.IdTown == townId
+                                var citizenModels = await dbContext.TownCitizens.Where(citizen => citizen.IdTown == townId
                                                                                  && updateCellDto.CitizenId!.Contains(citizen.IdUser))
-                                                                         .ToList();
+                                                                         .ToListAsync();
                                 foreach (var citizen in citizenModels)
                                 {
                                     citizen.PositionX = realX;
@@ -719,18 +684,18 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                 }
                                 // En chaos, la liste lue en jeu fait foi pour la case : qui y était sans y figurer n'y est plus.
                                 // Hors chaos, MyHordes fournit les positions.
-                                var positionsEntered = dbContext.Towns.Any(town => town.IdTown == townId && (town.IsChaos || town.IsDevasted));
-                                var leftCitizens = !positionsEntered ? new List<TownCitizen>() : dbContext.TownCitizens.Where(citizen => citizen.IdTown == townId
+                                var positionsEntered = await dbContext.Towns.AnyAsync(town => town.IdTown == townId && (town.IsChaos || town.IsDevasted));
+                                var leftCitizens = !positionsEntered ? new List<TownCitizen>() : await dbContext.TownCitizens.Where(citizen => citizen.IdTown == townId
                                                                                  && citizen.PositionX == realX && citizen.PositionY == realY
                                                                                  && !updateCellDto.CitizenId!.Contains(citizen.IdUser))
-                                                                         .ToList();
+                                                                         .ToListAsync();
                                 foreach (var citizen in leftCitizens)
                                 {
                                     citizen.PositionX = null;
                                     citizen.PositionY = null;
                                     citizen.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
                                 }
-                                dbContext.SaveChanges();
+                                // Enregistré avec la carte : un seul SaveChanges, donc une seule version d'historique.
                             }
                         }
                         foreach (var (observedCell, observedBounds) in digObservations.ApplyAuthoritative())
@@ -738,7 +703,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             RecordDigBounds(observedDigBounds, observedCell.X, observedCell.Y, observedBounds);
                         }
                         // Les cases existantes sont suivies par EF et déjà mises à jour : seules les nouvelles sont à ajouter.
-                        foreach (var newCell in listCells.Where(cell => !allCell.Contains(cell)))
+                        var knownCells = new HashSet<MapCell>(allCell);
+                        foreach (var newCell in listCells.Where(cell => !knownCells.Contains(cell)))
                         {
                             dbContext.Add(newCell);
                         }
@@ -750,7 +716,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             // Par case et non par objet : un sol devenu vide doit aussi effacer les anciens objets.
                             var knownFloorCellIds = cellsWithKnownFloor.Where(cell => cell.IdCell != 0).Select(cell => cell.IdCell).Distinct().ToList();
                             // Même SaveChanges : EF change un objet supprimé puis rajouté avec la même clé en UPDATE, d'où aucune version fantôme au sol vide.
-                            dbContext.MapCellItems.RemoveRange(dbContext.MapCellItems.Where(cellItem => knownFloorCellIds.Contains(cellItem.IdCell)));
+                            dbContext.MapCellItems.RemoveRange(await dbContext.MapCellItems.Where(cellItem => knownFloorCellIds.Contains(cellItem.IdCell)).ToListAsync());
                             dbContext.MapCellItems.AddRange(listCellItems);
                         }
                         // Itinéraires créés dans MyHordes : instantané du jour, remplacé en bloc (le jeu les
@@ -763,15 +729,15 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                 .Select(authorId => authorId!.Value)
                                 .Distinct()
                                 .ToList();
-                            var knownAuthorIds = dbContext.Users
+                            var knownAuthorIds = await dbContext.Users
                                 .Where(user => authorIds.Contains(user.IdUser))
                                 .Select(user => user.IdUser)
-                                .ToHashSet();
-                            dbContext.MapRouteGames.RemoveRange(dbContext.MapRouteGames.Where(gameRoute => gameRoute.IdTown == townId));
+                                .ToHashSetAsync();
+                            dbContext.MapRouteGames.RemoveRange(await dbContext.MapRouteGames.Where(gameRoute => gameRoute.IdTown == townId).ToListAsync());
                             dbContext.MapRouteGames.AddRange(MapRouteGames.FromMyHordes(me.Map.Expeditions, townId, observationDay.Value,
                                 townEntity.Width, townEntity.Height, knownAuthorIds, newLastUpdate!.IdLastUpdateInfo));
                         }
-                        dbContext.SaveChanges();
+                        await dbContext.SaveChangesAsync();
                         // Après le SaveChanges du sol (une zone vidée par cette synchro doit être vue à 0 case) ;
                         // aucun ChangeTracker.Clear() ne doit s'intercaler avant le SaveChanges suivant.
                         if (updateRequestDto.Souls != null && townEntity != null && IsShamanOfTown(dbContext, townEntity, townId, UserInfoProvider.UserId))
@@ -781,14 +747,14 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                 .ToList();
                             scope.ServiceProvider.GetRequiredService<MyHordesOptimizerApi.Services.Interfaces.ISoulZoneService>()
                                 .ReplaceFromShaman(dbContext, townId, UserInfoProvider.UserId, anchors, DateTime.UtcNow);
-                            dbContext.SaveChanges();
+                            await dbContext.SaveChangesAsync();
                         }
-                        transaction.Commit();
+                        await transaction.CommitAsync();
                         sink.Succeeded(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Map);
                     }
                     catch (Exception e)
                     {
-                        Logger.LogWarning($"Exception pendant la maj map MHO {e.ToString()} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "carte MHO", updateRequestDto);
                         response.MapResponseDto.MhoApiStatus = e.Message;
                         sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Map, e.Message);
                     }
@@ -813,12 +779,12 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         await TownAccessService.EnsureCanWriteTownAsync(resolvedTownId, townDetails.TownId);
                         await using var townLock = await TownSyncLock.AcquireTownAsync(-townDetails.TownId);
 
-                        UpdateBags(resolvedTownId, updateRequestDto.Bags!.Contents);
+                        await UpdateBagsAsync(resolvedTownId, updateRequestDto.Bags!.Contents);
                         sink.Succeeded(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Bags);
                     }
                     catch (Exception e)
                     {
-                        Logger.LogWarning($"Exception pendant la MAJ des sacs de MHO : {e.ToString()} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "sacs MHO", updateRequestDto);
                         response.BagsResponseDto.MhoStatus = e.Message;
                         sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Bags, e.Message);
                     }
@@ -839,7 +805,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 var ghUpdateCitizenRequest = new GestHordesMajCitizenRequest(UserInfoProvider.UserId, UserInfoProvider.UserKey!);
 
                 var patchHomeMho = false;
-                var patchHomeGh = false;
                 if (updateRequestDto.Amelios != null)
                 {
                     if (updateRequestDto.Amelios.ToolsToUpdate.IsMyHordesOptimizer)
@@ -851,7 +816,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     if (updateRequestDto.Amelios.ToolsToUpdate.IsGestHordes)
                     {
                         ghUpdateCitizenRequest.Maison = Mapper.Map<GestHordesMajCitizenMaisonDto>(updateRequestDto.Amelios.Values);
-                        patchHomeGh = true;
                     }
                 }
 
@@ -864,7 +828,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 }
 
                 var patchHeroicActionMho = false;
-                var patchHeroicActionGh = false;
                 if (updateRequestDto.HeroicActions != null)
                 {
                     var heroicActionDetail = GetHeroicActionCitizenDetail(updateRequestDto.HeroicActions.Actions);
@@ -877,12 +840,10 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         var ghActionHero = Mapper.Map<GestHordesMajCitizenActionsHeroDto>(heroicActionDetail);
                         ghUpdateCitizenRequest.ActionsHero.ImportHeroicActionDetail(ghActionHero);
-                        patchHeroicActionGh = true;
                     }
                 }
 
                 var patchStatusMho = false;
-                var patchStatusGh = false;
                 if (updateRequestDto.Status != null)
                 {
                     var statusDetail = GetTownCitizenStatusDetail(updateRequestDto.Status.Values);
@@ -895,7 +856,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         var ghStatus = Mapper.Map<GestHordesMajCitizenActionsHeroDto>(statusDetail);
                         ghUpdateCitizenRequest.ActionsHero.ImportStatusDetail(ghStatus);
-                        patchStatusGh = true;
                     }
                 }
 
@@ -916,7 +876,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
 
                             using var scope = ServiceScopeFactory.CreateScope();
                             var dbContext = scope.ServiceProvider.GetRequiredService<MhoContext>();
-                            using var transaction = dbContext.Database.BeginTransaction();
+                            await using var transaction = await dbContext.Database.BeginTransactionAsync();
                             if (patchHomeMho)
                             {
                                 townCitizenDetail.IdLastUpdateInfoHome = newLastUpdate!.IdLastUpdateInfo;
@@ -929,10 +889,10 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             {
                                 townCitizenDetail.IdLastUpdateInfoHeroicAction = newLastUpdate!.IdLastUpdateInfo;
                             }
-                            var citizenDetail = dbContext.TownCitizens
+                            var citizenDetail = await dbContext.TownCitizens
                                 .Include(x => x.IdChestNavigation)
                                 .ThenInclude(x => x!.ChestItems)
-                                .Single(citizen => citizen.IdTown == townCitizenDetail.IdTown && citizen.IdUser == townCitizenDetail.IdUser);
+                                .SingleAsync(citizen => citizen.IdTown == townCitizenDetail.IdTown && citizen.IdUser == townCitizenDetail.IdUser);
                             citizenDetail.UpdateAllButKeysProperties(townCitizenDetail, ignoreNull: true);
                             if (patchChestMho)
                             {
@@ -942,14 +902,14 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             {
                                 SyncHomePoolFromStatus(dbContext, citizenDetail, statusDay, updateRequestDto.Status.Values.Contains(GoodSmellStatus), newLastUpdate!.IdLastUpdateInfo);
                             }
-                            dbContext.Update(citizenDetail);
-                            dbContext.SaveChanges();
-                            transaction.Commit();
+                            // citizenDetail est suivi : seules les colonnes modifiées partent dans l'UPDATE.
+                            await dbContext.SaveChangesAsync();
+                            await transaction.CommitAsync();
                             sink.Succeeded(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Citizen);
                         }
                         catch (Exception e)
                         {
-                            Logger.LogWarning($"Exception pendant la MAJ du détail d'un citizen MHO : {e.ToString()} => {updateRequestDto.ToJson()}");
+                            LogUpdateFailure(e, "citoyen MHO", updateRequestDto);
                             response.HeroicActionsResponseDto.MhoStatus = e.Message;
                             response.StatusResponseDto.MhoStatus = e.Message;
                             response.HomeResponseDto.MhoStatus = e.Message;
@@ -962,16 +922,16 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
 
                 if (plan.GhCitizen)
                 {
-                    var gHCitizenDetailTask = Task.Run(() =>
+                    var gHCitizenDetailTask = Task.Run(async () =>
                     {
                         try
                         {
-                            GestHordesRepository.UpdateCitizen(ghUpdateCitizenRequest);
+                            await GestHordesRepository.UpdateCitizenAsync(ghUpdateCitizenRequest);
                             sink.Succeeded(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Citizen);
                         }
                         catch (Exception e)
                         {
-                            Logger.LogWarning($"Exception pendant la MAJ du détail d'un citizen GH : {e.ToString()} => {updateRequestDto.ToJson()}");
+                            LogUpdateFailure(e, "citoyen GH", updateRequestDto);
                             response.HeroicActionsResponseDto.GestHordesStatus = e.Message;
                             response.StatusResponseDto.GestHordesStatus = e.Message;
                             response.HomeResponseDto.GestHordesStatus = e.Message;
@@ -983,7 +943,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             }
             catch (Exception e)
             {
-                Logger.LogWarning($"Exception inconue : {e.ToString()} => {updateRequestDto.ToJson()}");
+                LogUpdateFailure(e, "inconnue", updateRequestDto);
                 response.HeroicActionsResponseDto.MhoStatus = e.Message;
                 response.HeroicActionsResponseDto.GestHordesStatus = e.Message;
                 response.StatusResponseDto.MhoStatus = e.Message;
@@ -1006,10 +966,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     var successedDig = updateRequestDto.SuccessedDig;
                     try
                     {
-                        // mhoTask vide MapCellDigs pour toutes les cases de la carte reçue avant d'y
-                        // réinsérer : sans cet ordre, une exécution concurrente peut effacer la ligne
-                        // que digsTask vient d'écrire. On attend sa fin, puis on prend le même verrou
-                        // par ville (autre joueur de la même ville en train de synchroniser).
+                        // mhoTask écrit les mêmes cases (fouilles restantes) : on attend sa fin, puis on prend
+                        // le même verrou par ville (autre joueur de la même ville en train de synchroniser).
                         if (mhoTask != null) await mhoTask;
                         // Après mhoTask : si elle a confirmé la ville auprès de MyHordes, elle y a aussi inscrit le
                         // joueur (cas d'un jeton resté sur l'ancienne ville). Sinon, il faut en être citoyen.
@@ -1018,30 +976,29 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
 
                         using var scope = ServiceScopeFactory.CreateScope();
                         var dbContext = scope.ServiceProvider.GetRequiredService<MhoContext>();
-                        using var transaction = dbContext.Database.BeginTransaction();
+                        await using var transaction = await dbContext.Database.BeginTransactionAsync();
 
-                        var cellDigsToUpdate = new List<MapCellDig>();
                         var realX = updateRequestDto.TownDetails.TownX + successedDig!.Cell.X;
                         var realY = updateRequestDto.TownDetails.TownY - successedDig.Cell.Y;
                         var townId = resolvedTownId;
                         // Sans MAJ de carte, le contexte ambiant n'a ni ville ni jour : sans cela la fouille du jour est écartée de la version.
                         using var historyDay = MapHistoryScope.Begin(townId, successedDig.Cell.Day, UserInfoProvider.UserId);
 
-                        var digCell = dbContext.MapCells.Single(cell => cell.IdTown == townId
+                        var digCell = await dbContext.MapCells.SingleAsync(cell => cell.IdTown == townId
                                                                          && cell.X == realX
                                                                          && cell.Y == realY);
                         var cellId = digCell.IdCell;
+                        var day = successedDig.Cell.Day;
+                        // Fouilles déjà enregistrées pour la case et le jour, en une requête (suivies : mises à jour en place).
+                        var cellDigByUser = (await dbContext.MapCellDigs.Where(cellDig => cellDig.IdCell == cellId && cellDig.Day == day)
+                                                                        .ToListAsync())
+                                            .ToDictionary(cellDig => cellDig.IdUser);
                         // Écart avec les fouilles réussies déjà enregistrées pour (case, citoyen, jour) :
                         // les fouilles restantes en sont nettes, seul l'écart s'y reporte.
                         int successDelta = 0;
                         foreach (var dig in successedDig.Values)
                         {
-                            var cellDigModel = dbContext.MapCellDigs.Where(cellDig => cellDig.IdCellNavigation.IdTown == townId
-                                                                           && cellDig.Day == successedDig.Cell.Day
-                                                                           && cellDig.IdCellNavigation.X == realX
-                                                                           && cellDig.IdCellNavigation.Y == realY
-                                                                           && cellDig.IdUser == dig.CitizenId)
-                                                                     .FirstOrDefault();
+                            var cellDigModel = cellDigByUser.GetValueOrDefault(dig.CitizenId);
                             successDelta += dig.SuccessDigs - (cellDigModel?.NbSucces ?? 0);
                             if (cellDigModel == null)
                             {
@@ -1055,15 +1012,13 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                                     IdLastUpdateInfo = newLastUpdate!.IdLastUpdateInfo
                                 };
                                 dbContext.Add(cellDigModel);
+                                cellDigByUser[dig.CitizenId] = cellDigModel;
                             }
                             else
                             {
-                                cellDigModel.Day = successedDig.Cell.Day;
-                                cellDigModel.IdUser = dig.CitizenId;
                                 cellDigModel.NbSucces = dig.SuccessDigs;
                                 cellDigModel.NbTotalDig = dig.TotalDigs;
                                 cellDigModel.IdLastUpdateInfo = newLastUpdate!.IdLastUpdateInfo;
-                                dbContext.Update(cellDigModel);
                             }
                         }
                         digCell.ApplySuccessfulDigsDelta(successDelta);
@@ -1073,13 +1028,13 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         {
                             digCell.ClampRemaining(observed);
                         }
-                        dbContext.SaveChanges();
-                        transaction.Commit();
+                        await dbContext.SaveChangesAsync();
+                        await transaction.CommitAsync();
                         sink.Succeeded(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Digs);
                     }
                     catch (Exception e)
                     {
-                        Logger.LogWarning($"Exception pendant la MAJ des digs de MHO : {e.ToString()} => {updateRequestDto.ToJson()}");
+                        LogUpdateFailure(e, "fouilles MHO", updateRequestDto);
                         response.DigResponseDto.MhoStatus = e.Message;
                         sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Digs, e.Message);
                     }
@@ -1093,7 +1048,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             return response;
         }
 
-        public List<CaseGH> UpdateGHZoneRegen(UpdateZoneRegenDto requestDto)
+        public async Task<List<CaseGH>> UpdateGHZoneRegenAsync(UpdateZoneRegenDto requestDto)
         {
             var xVille = requestDto.TownX;
             var yVille = requestDto.TownY;
@@ -1204,7 +1159,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     jObject[$"dataObjet[{idPelle}][nbr]"] = nbPelle;
                 }
             }
-            GestHordesRepository.UpdateGHZoneRegen(requestDto.PHPSESSID, cellToUpdate);
+            await GestHordesRepository.UpdateGHZoneRegenAsync(requestDto.PHPSESSID, cellToUpdate);
             return casesRegen;
         }
 
@@ -1214,17 +1169,21 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         /// Case destinée à Gest'Hordes : la sienne, remplie selon ses options. Les addons antérieurs passent GH
         /// en mode « cell » et ne remplissent que la case partagée (ponytail: repli à retirer quand ils auront disparu).
         /// </summary>
+        /// <summary>Échec d'une unité de la MAJ : exception en Warning, requête complète (volumineuse) en Debug seulement.</summary>
+        private void LogUpdateFailure(Exception e, string unit, UpdateRequestDto updateRequestDto)
+        {
+            Logger.LogWarning(e, "Exception pendant la MAJ {Unit} (ville {TownId}, joueur {UserId})",
+                unit, updateRequestDto.TownDetails?.TownId, UserInfoProvider.UserId);
+            if (Logger.IsEnabled(LogLevel.Debug))
+            {
+                Logger.LogDebug("Requête de la MAJ {Unit} en échec : {Request}", unit, updateRequestDto.ToJson());
+            }
+        }
+
         private static UpdateCellInfoDto? GestHordesCellOf(UpdateRequestDto dto)
         {
             return dto.Map!.GestHordesCell
                    ?? (UpdateRequestMapToolsToUpdateDetailsDto.IsCell(dto.Map.ToolsToUpdate.IsGestHordes) ? dto.Map.Cell : null);
-        }
-
-        /// <summary>Vrai si la case porte un relevé de métier, seul contenu de case que /majScript reçoit.</summary>
-        private static bool HasJobMarkers(UpdateCellInfoDto? cell)
-        {
-            return cell != null
-                   && (cell.ScavZoneLevel.HasValue || cell.ScoutZoneLvl.HasValue || cell.ScavNextCells != null || cell.ScoutNextCells != null);
         }
 
         #region ZoneRegen
@@ -1234,7 +1193,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             var xVille = requestDto.TownX;
             var yVille = requestDto.TownY;
             var totalX = requestDto.MapNbX;
-            var totalY = requestDto.MapNbY;
             var casesRegen = new List<CaseGH>();
             var count = 0;
 
@@ -1258,7 +1216,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             var xVille = requestDto.TownX;
             var yVille = requestDto.TownY;
             var totalX = requestDto.MapNbX;
-            var totalY = requestDto.MapNbY;
             var casesRegen = new List<CaseGH>();
             var count = 0;
 
@@ -1306,7 +1263,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             var xVille = requestDto.TownX;
             var yVille = requestDto.TownY;
             var totalX = requestDto.MapNbX;
-            var totalY = requestDto.MapNbY;
             var casesRegen = new List<CaseGH>();
             var count = 0;
 
@@ -1370,26 +1326,42 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 using var townLock = unlockedMapId is int mapId ? TownSyncLock.AcquireTownBlocking(-mapId) : null;
                 UserCreation.EnsureExists(dbContext, dto.UserId, dto.UserName);
             }
+            return TrackLastUpdateInfo(dbContext, dto);
+        }
+
+        private async Task<LastUpdateInfo> AddLastUpdateInfoAsync(MhoContext dbContext, LastUpdateInfoDto dto, int? unlockedMapId = null)
+        {
+            if (!await dbContext.Users.AnyAsync(user => user.IdUser == dto.UserId))
+            {
+                // Même verrou que AddLastUpdateInfo (voir ce commentaire).
+                await using var townLock = unlockedMapId is int mapId ? await TownSyncLock.AcquireTownAsync(-mapId) : null;
+                UserCreation.EnsureExists(dbContext, dto.UserId, dto.UserName);
+            }
+            return TrackLastUpdateInfo(dbContext, dto);
+        }
+
+        private LastUpdateInfo TrackLastUpdateInfo(MhoContext dbContext, LastUpdateInfoDto dto)
+        {
             return dbContext.LastUpdateInfos.Update(Mapper.Map<LastUpdateInfo>(dto, opt => opt.SetDbContext(dbContext))).Entity;
         }
 
-        private void UpdateBags(int townId, List<UpdateBagsContentsDto> bags)
+        private async Task UpdateBagsAsync(int townId, List<UpdateBagsContentsDto> bags)
         {
             if (bags != null)
             {
                 using var scope = ServiceScopeFactory.CreateScope();
                 var dbContext = scope.ServiceProvider.GetRequiredService<MhoContext>();
-                using var transaction = dbContext.Database.BeginTransaction();
-                var newLastUpdate = AddLastUpdateInfo(dbContext, UserInfoProvider.GenerateLastUpdateInfo());
-                dbContext.SaveChanges();
-                var validItemIds = dbContext.Items.Select(i => i.IdItem).ToHashSet();
+                await using var transaction = await dbContext.Database.BeginTransactionAsync();
+                var newLastUpdate = await AddLastUpdateInfoAsync(dbContext, UserInfoProvider.GenerateLastUpdateInfo());
+                await dbContext.SaveChangesAsync();
+                var validItemIds = await dbContext.Items.Select(i => i.IdItem).ToHashSetAsync();
 
                 foreach (var bag in bags)
                 {
-                    var citizen = dbContext.TownCitizens
+                    var citizen = await dbContext.TownCitizens
                         .Include(x => x.IdBagNavigation)
                         .ThenInclude(bag => bag!.BagItems)
-                        .Single(x => x.IdTown == townId && x.IdUser == bag.UserId);
+                        .SingleAsync(x => x.IdTown == townId && x.IdUser == bag.UserId);
                     if (citizen.IdBagNavigation == null)
                     {
                         citizen.IdBagNavigation = new Bag()
@@ -1410,8 +1382,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         citizen.IdBagNavigation.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
                     }
                 }
-                dbContext.SaveChanges();
-                transaction.Commit();
+                await dbContext.SaveChangesAsync();
+                await transaction.CommitAsync();
             }
         }
 
@@ -1438,6 +1410,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             {
                 dbContext.BagItems.RemoveRange(citizen.IdBagNavigation.BagItems);
                 citizen.IdBagNavigation.BagItems.Clear();
+                // Suppressions envoyées avant les ajouts : un objet repris garde la même clé (sac, objet, cassé).
+                dbContext.SaveChanges();
             } 
             else
             {
@@ -1447,7 +1421,9 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 citizen.IdBag = newBag.IdBag;
             }
             var validItemIds = dbContext.Items.Select(i => i.IdItem).ToHashSet();
-            foreach (var item in FilterKnownItems(validItemIds, bag, "UpdateCitizenBag", townId, userId))
+            var knownItems = FilterKnownItems(validItemIds, bag, "UpdateCitizenBag", townId, userId);
+            // Un seul SaveChanges pour tous les objets, et non un aller-retour par objet.
+            foreach (var item in knownItems)
             {
                 var bagItem = dbContext.Add(new BagItem()
                 {
@@ -1456,8 +1432,10 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     IsBroken = item.IsBroken,
                     IdBag = citizen.IdBag!.Value
                 }).Entity;
-                dbContext.SaveChanges();
                 citizen.IdBagNavigation.BagItems.Add(bagItem);
+            }
+            if (knownItems.Count > 0)
+            {
                 citizen.IdBagNavigation.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
             }
             dbContext.SaveChanges();
@@ -1474,6 +1452,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
             {
                 dbContext.ChestItems.RemoveRange(citizen.IdChestNavigation.ChestItems);
                 citizen.IdChestNavigation.ChestItems.Clear();
+                // Suppressions envoyées avant les ajouts : un objet repris garde la même clé (coffre, objet, cassé).
+                dbContext.SaveChanges();
             }
             else
             {
@@ -1492,7 +1472,6 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     IsBroken = item.IsBroken,
                     IdChest = citizen.IdChest!.Value
                 }).Entity;
-                dbContext.SaveChanges();
                 citizen.IdChestNavigation.ChestItems.Add(chestItem);
             }
             citizen.IdChestNavigation.IdLastUpdateInfo = lastUpdateInfoId;

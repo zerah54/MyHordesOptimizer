@@ -1,7 +1,7 @@
 import { TownPhase, TownTypeId } from '../types/_types';
 
 /** Meilleurs résultats d'un groupe de l'annuaire, et nombre total de correspondances */
-export interface DirectorySearchGroupDTO<T> {
+interface DirectorySearchGroupDTO<T> {
     total: number;
     items: T[];
 }

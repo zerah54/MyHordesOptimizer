@@ -95,9 +95,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             rows.Count(t => !t.IsFinished).Should().Be(unfinished);
         }
 
-        private void AssertStable(IReadOnlyList<(int RankingId, string SuspectClass)> first)
+        private async Task AssertStableAsync(IReadOnlyList<(int RankingId, string SuspectClass)> first)
         {
-            var second = NewService(new FakeTownRepository()).SelectCandidates();
+            var second = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
             second.Where(r => r.SuspectClass == "T").Select(r => r.RankingId)
                 .Should().BeEquivalentTo(first.Where(r => r.SuspectClass == "T").Select(r => r.RankingId));
         }
@@ -115,157 +115,157 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
-        public void SelectCandidates_ClasseC_NativeDontLesRangsDivergent()
+        public async Task SelectCandidates_ClasseC_NativeDontLesRangsDivergent()
         {
             AddTowns(T(Low + 100, 3, 18, mapId: 1), T(Low + 101, 3, 18, mapId: Low + 101));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 100, "C");
             result.Where(r => r.SuspectClass != "T").Select(r => r.RankingId).Should().NotContain(Low + 101);
         }
 
         [Fact]
-        public void SelectCandidates_ClasseAlpha_VilleDeLaListeAlpha()
+        public async Task SelectCandidates_ClasseAlpha_VilleDeLaListeAlpha()
         {
             AddTowns(T(Low + 200, 0));
             var repo = new FakeTownRepository { AlphaList = new List<int> { Low + 200, Low + 201 } };
 
-            var result = NewService(repo).SelectCandidates();
+            var result = await NewService(repo).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 200, "ALPHA");
             ShouldContain(result, Low + 201, "ALPHA");
         }
 
         [Fact]
-        public void SelectCandidates_ClasseA_AlphaStable()
+        public async Task SelectCandidates_ClasseA_AlphaStable()
         {
             AddTowns(T(Low + 300, 0));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 300, "A");
         }
 
         [Fact]
-        public void SelectCandidates_ClasseAPrime_ImportSaisonZeroTermineeMapIdBas()
+        public async Task SelectCandidates_ClasseAPrime_ImportSaisonZeroTermineeMapIdBas()
         {
             AddTowns(
                 T(Low + 400, 2, 0, mapId: 900, finished: true),
                 T(Low + 401, 2, 0, mapId: Low + 401, finished: true),
                 T(Low + 402, 2, 0, mapId: -(Low + 402), finished: false));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 400, "A'");
             ShouldNotBeInClass(result, "A'", Low + 401, Low + 402);
         }
 
         [Fact]
-        public void SelectCandidates_ClasseB_LesDeuxLignesSiLaPlusPetiteEstTerminee()
+        public async Task SelectCandidates_ClasseB_LesDeuxLignesSiLaPlusPetiteEstTerminee()
         {
             AddTowns(
                 T(Low + 500, 2, 5, mapId: Low + 5000, finished: true),
                 T(Low + 501, 2, 5, mapId: Low + 5000, finished: false));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 500, "B");
             ShouldContain(result, Low + 501, "B");
         }
 
         [Fact]
-        public void SelectCandidates_ClasseB_AucuneLigneTermineeHorsClasse()
+        public async Task SelectCandidates_ClasseB_AucuneLigneTermineeHorsClasse()
         {
             AddTowns(
                 T(Low + 510, 2, 5, mapId: Low + 5100, finished: false),
                 T(Low + 511, 2, 5, mapId: Low + 5100, finished: false));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldNotBeInClass(result, "B", Low + 510, Low + 511);
         }
 
         [Fact]
-        public void SelectCandidates_ClasseB_SeuleLaPlusGrandeTermineeHorsClasse()
+        public async Task SelectCandidates_ClasseB_SeuleLaPlusGrandeTermineeHorsClasse()
         {
             AddTowns(
                 T(Low + 520, 2, 5, mapId: Low + 5200, finished: false),
                 T(Low + 521, 2, 5, mapId: Low + 5200, finished: true));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldNotBeInClass(result, "B", Low + 520, Low + 521);
         }
 
         [Fact]
-        public void SelectCandidates_ClasseE_NativeAvecLigneProvisoire()
+        public async Task SelectCandidates_ClasseE_NativeAvecLigneProvisoire()
         {
             AddTowns(T(Low + 600, 3, 18, mapId: Low + 6000), T(-(Low + 6000), 3, 18, mapId: Low + 6000));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 600, "E");
         }
 
         [Fact]
-        public void SelectCandidates_ClasseN19_NativeSaisonDixNeuf()
+        public async Task SelectCandidates_ClasseN19_NativeSaisonDixNeuf()
         {
             AddTowns(T(Low + 700, 3, 19, mapId: Low + 700));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 700, "N19");
         }
 
         [Fact]
-        public void SelectCandidates_ClasseD_ImportDansLaPlageDesNativesS19()
+        public async Task SelectCandidates_ClasseD_ImportDansLaPlageDesNativesS19()
         {
             AddTowns(
                 T(Low + 800, 3, 19, mapId: Low + 800),
                 T(Low + 801, 3, 19, mapId: Low + 810),
                 T(Low + 802, 2, 18, mapId: Low + 805));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 802, "D");
         }
 
         [Fact]
-        public void SelectCandidates_ClasseD_BornesIncluentLesNativesAClefNegative()
+        public async Task SelectCandidates_ClasseD_BornesIncluentLesNativesAClefNegative()
         {
             AddTowns(
                 T(-(Low + 1100), 3, 19, mapId: 2_147_480_000),
                 T(Low + 1101, 2, 18, mapId: 2_147_470_000));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 1101, "D");
         }
 
         [Fact]
-        public void SelectCandidates_ClasseD_SousLaBorne_HorsClasse()
+        public async Task SelectCandidates_ClasseD_SousLaBorne_HorsClasse()
         {
             AddTowns(T(Low + 1110, 2, 77, mapId: 5));
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldNotBeInClass(result, "D", Low + 1110);
         }
 
         [Fact]
-        public void SelectCandidates_ClasseT_TirageComplet_180Et20()
+        public async Task SelectCandidates_ClasseT_TirageComplet_180Et20()
         {
             AddWitnessPool();
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             AssertWitnesses(result, 180, 20);
-            AssertStable(result);
+            await AssertStableAsync(result);
         }
 
         [Fact]
-        public void SelectCandidates_ClasseT_Reprise_GardeLesCapturesEtComplete()
+        public async Task SelectCandidates_ClasseT_Reprise_GardeLesCapturesEtComplete()
         {
             AddWitnessPool();
             AddTowns(T(Low + 900, 2, mapId: -(Low + 900), finished: true), T(Low + 901, 2, mapId: -(Low + 901)));
@@ -275,29 +275,29 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                     $"INSERT INTO TownRankingSnapshot (rankingId, suspectClass, isAbsent, capturedAt) VALUES ({Low + 900}, 'T', 0, NOW()), ({Low + 901}, 'T', 0, NOW())");
             }
 
-            var result = NewService(new FakeTownRepository()).SelectCandidates();
+            var result = await NewService(new FakeTownRepository()).SelectCandidatesAsync();
 
             ShouldContain(result, Low + 900, "T");
             ShouldContain(result, Low + 901, "T");
             AssertWitnesses(result, 180, 20);
-            AssertStable(result);
+            await AssertStableAsync(result);
         }
 
         [Fact]
-        public void SelectCandidates_ListeAlphaVide_Echoue()
+        public async Task SelectCandidates_ListeAlphaVide_Echoue()
         {
-            var act = () => NewService(new FakeTownRepository { AlphaList = new List<int>() }).SelectCandidates();
+            var act = () => NewService(new FakeTownRepository { AlphaList = new List<int>() }).SelectCandidatesAsync();
 
-            act.Should().Throw<InvalidOperationException>().WithMessage("*alpha*");
+            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*alpha*");
         }
 
         [Fact]
-        public void SelectCandidates_ExclutLesClesNegatives()
+        public async Task SelectCandidates_ExclutLesClesNegatives()
         {
             AddTowns(T(-(Low + 1000), 0), T(-(Low + 1001), 3, 19, mapId: Low + 1001));
             var repo = new FakeTownRepository { AlphaList = new List<int> { -(Low + 1000) } };
 
-            var result = NewService(repo).SelectCandidates();
+            var result = await NewService(repo).SelectCandidatesAsync();
 
             result.Should().OnlyContain(r => r.RankingId > 0);
         }
@@ -515,31 +515,31 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             public List<List<int>> Batches { get; } = new();
             public int? ThrowQuotaOnCall { get; set; }
 
-            public List<int> GetAlphaTownList() => AlphaList;
+            public Task<List<int>> GetAlphaTownListAsync() => Task.FromResult<List<int>>(AlphaList);
 
-            public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids)
+            public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids)
             {
                 Batches.Add(ids.ToList());
                 if (ThrowQuotaOnCall == Batches.Count)
                 {
                     throw new MyHordesApiException("quota", HttpStatusCode.TooManyRequests);
                 }
-                return ids.Where(id => !Omit.Contains(id))
+                return Task.FromResult<List<MyHordesTownDetailsDto>>(ids.Where(id => !Omit.Contains(id))
                     .Select(id => Details.TryGetValue(id, out var d) ? d : new MyHordesTownDetailsDto { Id = id })
-                    .ToList();
+                    .ToList());
             }
 
-            public Dictionary<string, MyHordesItem> GetItems() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetMe() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetMeIdentity() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetMapForToolsUpdate() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetUserPictos(int userId) => throw new NotImplementedException();
-            public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => throw new NotImplementedException();
-            public Dictionary<string, MyHordesApiPictoDto> GetPictos() => throw new NotImplementedException();
-            public Dictionary<string, MyHordesApiRuinDto> GetRuins() => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetMeAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId) => throw new NotImplementedException();
+            public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => throw new NotImplementedException();
             public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => throw new NotImplementedException();
-            public List<int> GetTownList(int? season = null) => throw new NotImplementedException();
-            public MyHordesMap GetMapDetails(int mapId) => throw new NotImplementedException();
+            public Task<List<int>> GetTownListAsync(int? season = null) => throw new NotImplementedException();
+            public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => throw new NotImplementedException();
         }
     }
 }

@@ -30,7 +30,6 @@ namespace MyHordesOptimizerApi.Repository.Impl
         {
             var ymlFilesByLocale = new Dictionary<string, List<YmlTranslationFileModel>>();
             var ymlDeserializer = new DeserializerBuilder().Build();
-            new Dictionary<string, List<YmlTranslationFileModel>>();
             foreach (var path in TranslationsConfiguration.Paths)
             {
                 var gitlabFiles = new List<GitlabTreeResult>();
@@ -38,8 +37,7 @@ namespace MyHordesOptimizerApi.Repository.Impl
                 var page = 1;
                 while (page <= totalPage)
                 {
-                    var result = base.Get($"https://gitlab.com/api/v4/projects/{TranslationsConfiguration.GitLabProjectId}/repository/tree?path={path}&per_page=100&page={page}");
-                    result.EnsureSuccessStatusCodeEnriched();
+                    using var result = await base.GetAsync($"https://gitlab.com/api/v4/projects/{TranslationsConfiguration.GitLabProjectId}/repository/tree?path={path}&per_page=100&page={page}");
                     var content = await result.Content.ReadAsStringAsync();
                     if (result.Headers.TryGetValues("x-total-pages", out var headerValues))
                     {
@@ -52,7 +50,8 @@ namespace MyHordesOptimizerApi.Repository.Impl
                 {
                     if (file.Name.EndsWith(".yml"))
                     {
-                        var ymlDatas = base.Get(url: $"https://gitlab.com/api/v4/projects/17840758/repository/files/{HttpUtility.UrlEncode(file.Path)}/raw").Content.ReadAsStringAsync().Result;
+                        using var ymlResponse = await base.GetAsync(url: $"https://gitlab.com/api/v4/projects/17840758/repository/files/{HttpUtility.UrlEncode(file.Path)}/raw");
+                        var ymlDatas = await ymlResponse.Content.ReadAsStringAsync();
                         var translationFile = ymlDeserializer.Deserialize<Dictionary<string, string>>(ymlDatas);
                         var fileLocale = file.Name.Split(".")[1];
                         if (ymlFilesByLocale.TryGetValue(fileLocale, out var files))

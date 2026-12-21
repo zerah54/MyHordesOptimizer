@@ -35,7 +35,7 @@
                                 @for (job of pre_registered_jobs; track job?.job; let i = $index) {
                                     @if (job && job.job) {
                                         {{ job.count }}&nbsp;<img
-                                            [ngSrc]="HORDES_IMG_REPO() + $safeNavigationMigration(($safeNavigationMigration(job?.job) | jobFromId)?.value?.img)"
+                                            [ngSrc]="HORDES_IMG_REPO() + (job.job | jobFromId)?.value?.img"
                                             width="16" height="16">
                                         @if (i < pre_registered_jobs.length - 1) {
                                             &nbsp;

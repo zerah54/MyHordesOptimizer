@@ -34,11 +34,13 @@
         border-radius: var(--mho-radius-l);
     }
 
-    /* Densité -1 pour les boutons, -3 pour les bascules : les deux font 36 px.
-       mat.theme et non button-density : ce dernier suit l'échelle M2 (-1 = 32 px). */
+    /* Boutons et bascules en 36 px. button-density suit l'échelle M2 (0 = 36 px) ;
+       mat.theme((density: -1)) donnait la même chose avec les jetons de tous les composants. */
     .mho-map-toolbar {
-        @include mat.theme((density: -1));
+        @include mat.button-density(0);
         @include mat.button-toggle-density(-3);
+        --mat-icon-button-state-layer-size: 36px;
+        --mat-icon-button-touch-target-display: block;
 
         /* Gauche : se déplacer et choisir le type de carte ; droite : chercher et régler. */
         display: flex;
@@ -49,8 +51,7 @@
         padding: 6px 10px;
         border-bottom: 1px solid var(--mho-line);
 
-        .mho-map-toolbar-start,
-        .mho-map-toolbar-end {
+        :is(.mho-map-toolbar-start, .mho-map-toolbar-end) {
             display: flex;
             align-items: center;
             gap: 10px;
@@ -281,7 +282,7 @@
                 cursor: col-resize;
                 touch-action: none;
 
-                &:hover, &:active {
+                &:is(:hover, :active) {
                     background-color: var(--mho-accent-soft);
                 }
             }
@@ -386,24 +387,20 @@
                         color: var(--mho-text-muted);
                     }
 
-                    &.top-left,
-                    &.top-right {
+                    &:is(.top-left, .top-right) {
                         align-items: flex-start;
                         border-bottom: 1px solid var(--mho-line);
                     }
 
-                    &.bottom-left,
-                    &.bottom-right {
+                    &:is(.bottom-left, .bottom-right) {
                         align-items: flex-end;
                     }
 
-                    &.top-left,
-                    &.bottom-left {
+                    &:is(.top-left, .bottom-left) {
                         border-right: 1px solid var(--mho-line);
                     }
 
-                    &.top-right,
-                    &.bottom-right {
+                    &:is(.top-right, .bottom-right) {
                         flex-direction: row-reverse;
                         text-align: right;
                     }

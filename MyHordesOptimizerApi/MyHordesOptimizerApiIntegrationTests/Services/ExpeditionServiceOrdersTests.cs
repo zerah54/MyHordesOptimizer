@@ -323,7 +323,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var partId = await NewPart(townId, expeditionDay: 5);
             var saved = (await NewService().SavePartOrdersAsync(partId, new List<ExpeditionOrderDto> { new ExpeditionOrderDto { Text = "x", X = 3, Y = 3, Passage = 2 } })).Single();
 
-            NewService().UpdateExpeditionOrder(new ExpeditionOrderDto { Id = saved.Id, IsDone = true, Passage = 5 });
+            await NewService().UpdateExpeditionOrderAsync(new ExpeditionOrderDto { Id = saved.Id, IsDone = true, Passage = 5 });
 
             var context = _factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();
             var fromDb = context.ExpeditionOrders.Single(o => o.IdExpeditionOrder == saved.Id!.Value);

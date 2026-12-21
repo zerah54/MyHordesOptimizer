@@ -1,6 +1,6 @@
 import { CitizenDTO } from './citizen.dto';
 
-export interface CleanUpTypeDTO {
+interface CleanUpTypeDTO {
     id: number;
     name?: string;
     myHordesApiName?: string;

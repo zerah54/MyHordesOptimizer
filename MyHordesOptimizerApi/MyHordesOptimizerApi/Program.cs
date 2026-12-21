@@ -58,13 +58,15 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Discord;
 
+var builder = WebApplication.CreateBuilder(args);
+
 SentrySdk.Init(options =>
 {
     options.Dsn = "https://bac883f9c765169e27cfbbb52f170cb9@o4506962035539968.ingest.us.sentry.io/4508809012314112";
     options.AutoSessionTracking = true;
+    // Un seul projet Sentry pour tous les environnements : l'environnement permet de les filtrer.
+    options.Environment = builder.Environment.EnvironmentName.ToLowerInvariant();
 });
-
-var builder = WebApplication.CreateBuilder(args);
 
 // Bascule vers un MyHordes lancé en local, demandée par le profil de lancement
 // « MyHordesOptimizerApi (MyHordes local) ».
@@ -233,8 +235,10 @@ builder.Services.AddScoped<ITownSnapshotService, TownSnapshotService>();
 builder.Services.AddScoped<BankHistoryBackfillService>();
 // Singleton : porte l'état de l'import global, qui survit à la requête qui l'a déclenché
 builder.Services.AddSingleton<ImportJobRunner>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ImportJobRunner>());
 // Singleton : porte l'état des mises à jour d'outils externes, qui survit à la requête qui les a déclenchées
 builder.Services.AddSingleton<ExternalToolsUpdateJobRunner>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ExternalToolsUpdateJobRunner>());
 // Verrou d'écriture des villes : forcément un singleton, il n'a de sens que partagé par tous.
 builder.Services.AddSingleton<TownSyncLock>();
 // Verrou des imports référentiels globaux (tables sans IdTown) : distinct de TownSyncLock, singleton
@@ -288,6 +292,8 @@ builder.Services.AddScoped<IPreTownMerger, MyHordesOptimizerApi.Services.Impl.Pr
 builder.Services.AddScoped<IPreTownMerger, MyHordesOptimizerApi.Services.Impl.PreTowns.Mergers.NightwatchPlanMerger>();
 builder.Services.AddScoped<IPreTownMerger, MyHordesOptimizerApi.Services.Impl.PreTowns.Mergers.NoteMerger>();
 builder.Services.AddScoped<IMapThemeService, MapThemeService>();
+builder.Services.AddScoped<IAddonParamSetService, AddonParamSetService>();
+builder.Services.AddScoped<IForumStyleSetService, ForumStyleSetService>();
 builder.Services.AddScoped<IUserWishListGroupService, UserWishListGroupService>();
 builder.Services.AddScoped<IETagVersionService, ETagVersionService>();
 
@@ -319,7 +325,10 @@ builder.Services.AddSingleton<DiscordTimerHostedService>();
 builder.Services.AddSingleton<IDiscordTimerScheduler>(sp => sp.GetRequiredService<DiscordTimerHostedService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DiscordTimerHostedService>());
 builder.Services.AddScoped<MapHistoryInterceptor>();
-builder.Services.AddDbContext<MhoContext>((sp, options) => options.AddInterceptors(sp.GetRequiredService<MapHistoryInterceptor>()), ServiceLifetime.Transient);
+builder.Services.AddDbContext<MhoContext>((sp, options) => options
+    .AddInterceptors(sp.GetRequiredService<MapHistoryInterceptor>())
+    // Contrôles supplémentaires à la lecture, pour des messages d'erreur plus précis : en dev seulement.
+    .EnableDetailedErrors(builder.Environment.IsDevelopment()), ServiceLifetime.Transient);
 builder.Services.AddTransient<MyHordesOptimizerEnricher>();
 builder.Services.AddHttpLogging(logging =>
 {
@@ -380,15 +389,18 @@ app.Use((context, next) =>
     return next();
 });
 
-// Middleware Swagger
-app.UseSwagger();
-app.UseSwaggerUI(c =>
+// Middleware Swagger : en dev, ou sur un serveur dont la configuration le demande (Swagger:Enabled).
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
-    var swaggerJsonPath = "../swagger/v1/swagger.json";
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        var swaggerJsonPath = "../swagger/v1/swagger.json";
 
-    c.SwaggerEndpoint(swaggerJsonPath, "MHO API");
-    c.RoutePrefix = "docs";
-});
+        c.SwaggerEndpoint(swaggerJsonPath, "MHO API");
+        c.RoutePrefix = "docs";
+    });
+}
 
 app.UseHttpsRedirection();
 app.UseRouting();

@@ -2,6 +2,9 @@
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using MyHordesOptimizerApi.Models;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace MyHordesOptimizerApi
 {
@@ -9,6 +12,15 @@ namespace MyHordesOptimizerApi
     {
         protected IMyHordesOptimizerSqlConfiguration Configuration { get; private set; } = null!;
         protected ILoggerFactory LoggerFactory { get; private set; } = null!;
+
+        // AutoDetect ouvre une connexion et lance SELECT VERSION() : fait une fois par chaîne de connexion et
+        // par processus, et non à chaque contexte (Transient, plusieurs par requête). Un échec n'est pas mis en cache.
+        private static readonly ConcurrentDictionary<string, ServerVersion> ServerVersionsByConnectionString = new();
+
+        private static ServerVersion GetServerVersion(string connectionString)
+        {
+            return ServerVersionsByConnectionString.GetOrAdd(connectionString, ServerVersion.AutoDetect);
+        }
 
         public MhoContext(DbContextOptions<MhoContext> options, IMyHordesOptimizerSqlConfiguration configuration, ILoggerFactory loggerFactory)
             : base(options)
@@ -19,14 +31,28 @@ namespace MyHordesOptimizerApi
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            optionsBuilder.UseMySql(Configuration.ConnectionString, ServerVersion.AutoDetect(Configuration.ConnectionString), (mysqlOptions) =>
+            optionsBuilder.UseMySql(Configuration.ConnectionString, GetServerVersion(Configuration.ConnectionString), (mysqlOptions) =>
             {
             });
             optionsBuilder.EnableSensitiveDataLogging(false);
-            optionsBuilder.EnableDetailedErrors(true);
             optionsBuilder.UseLoggerFactory(LoggerFactory);
             optionsBuilder.ConfigureWarnings(builder => builder.Ignore(RelationalEventId.MultipleCollectionIncludeWarning));
             base.OnConfiguring(optionsBuilder);
+        }
+
+        /// <summary>
+        /// Tables du modèle portant une colonne idTown (hors Town et vues), FK déclarée ou non : tout ce qui
+        /// suit une ville quand elle change d'IdTown (MigrateTownId) ou est supprimée (DeleteTown).
+        /// </summary>
+        public IReadOnlyList<(string Table, string Column)> GetTownScopedTables()
+        {
+            return Model.GetEntityTypes()
+                .Where(entityType => entityType.ClrType != typeof(Town) && entityType.GetTableName() != null)
+                .Select(entityType => (Table: entityType.GetTableName()!, Column: entityType.FindProperty(nameof(Town.IdTown))?.GetColumnName()))
+                .Where(table => table.Column != null)
+                .Select(table => (table.Table, table.Column!))
+                .Distinct()
+                .ToList();
         }
 
         // Le client (front/addon) envoie toujours le mapId de la ville, jamais le townId stable
@@ -40,6 +66,15 @@ namespace MyHordesOptimizerApi
                 .Where(t => t.MapId == townId)
                 .Select(t => (int?)t.IdTown)
                 .FirstOrDefault();
+            return resolved ?? -townId;
+        }
+
+        public async Task<int> ResolveTownIdAsync(int townId)
+        {
+            var resolved = await this.Towns
+                .Where(t => t.MapId == townId)
+                .Select(t => (int?)t.IdTown)
+                .FirstOrDefaultAsync();
             return resolved ?? -townId;
         }
 

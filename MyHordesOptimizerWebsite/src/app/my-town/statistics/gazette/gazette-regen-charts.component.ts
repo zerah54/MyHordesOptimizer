@@ -25,6 +25,7 @@ export class GazetteRegenChartsComponent implements AfterViewInit, OnDestroy {
 
     /** Crée les deux graphiques une fois les canvas rendus. */
     public ngAfterViewInit(): void {
+        this.charts_theming.useChart(Chart);
         const directions: Direction[] = this.days()
             .map((day: TownGazetteDayDTO): Direction | undefined => day.regenDirection ? Direction.getByKey<Direction>(day.regenDirection) : undefined)
             .filter((direction: Direction | undefined): direction is Direction => direction !== undefined);

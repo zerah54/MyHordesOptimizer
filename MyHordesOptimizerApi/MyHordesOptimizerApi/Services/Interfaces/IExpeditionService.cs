@@ -9,7 +9,7 @@ namespace MyHordesOptimizerApi.Services.Interfaces
 {
     public interface IExpeditionService
     {
-        void DeleteExpedition(int expeditionId);
+        Task DeleteExpeditionAsync(int expeditionId);
         /// <summary>Expéditions d'un jour ; sans les tracés liés pour qui n'est pas citoyen de la ville (observation).</summary>
         Task<List<ExpeditionDto>> GetExpeditionsByDayAsync(int townId, int day);
         List<ExpeditionDto> GetUserExpeditionsByDay(int townId, int userId, int day);
@@ -25,20 +25,20 @@ namespace MyHordesOptimizerApi.Services.Interfaces
         Task<ExpeditionDto> DuplicateExpeditionAsync(int expeditionId, string? label, bool keepRoute, bool keepGeneralOrders, bool keepRouteOrders);
 
         Task<ExpeditionCitizenDto> SaveExpeditionCitizenAsync(int expeditionPartId, ExpeditionCitizenRequestDto expeditionCitizen, bool canReplaceOccupant = false);
-        void DeleteExpeditionCitizen(int expeditionCitizenId);
+        Task DeleteExpeditionCitizenAsync(int expeditionCitizenId);
 
         Task<ExpeditionPartDto> SaveExpeditionPartAsync(int expeditionId, ExpeditionPartRequestDto expeditionPart);
-        void DeleteExpeditionPart(int expeditionPartId);
+        Task DeleteExpeditionPartAsync(int expeditionPartId);
         /// <summary>Parties relues telles que <see cref="SaveExpeditionPartAsync"/> les renvoie, pour les rediffuser.</summary>
         Task<List<ExpeditionPartDto>> GetExpeditionPartsAsync(IReadOnlyCollection<int> expeditionPartIds);
 
         Task<List<ExpeditionOrderDto>> SaveCitizenOrdersAsync(int expeditionCitizenId, List<ExpeditionOrderDto> expeditionOrder);
         Task<List<ExpeditionOrderDto>> SavePartOrdersAsync(int expeditionPartId, List<ExpeditionOrderDto> expeditionOrder);
-        void DeleteExpeditionOrder(int expeditionOrderId);
+        Task DeleteExpeditionOrderAsync(int expeditionOrderId);
 
-        ExpeditionOrderDto UpdateExpeditionOrder(ExpeditionOrderDto expeditionOrderDto);
+        Task<ExpeditionOrderDto> UpdateExpeditionOrderAsync(ExpeditionOrderDto expeditionOrderDto);
         Task<ExpeditionBagDto> UpdateExpeditionBag(int citizenId, ExpeditionBagRequestDto expeditionBagDto);
-        List<ExpeditionBagDto> DeleteExpeditionBag(int bagId);
+        Task<List<ExpeditionBagDto>> DeleteExpeditionBagAsync(int bagId);
 
         /// <summary>
         /// Tracés dont les parties liées ont changé pendant les écritures de ce service (liaison, copie de jour,

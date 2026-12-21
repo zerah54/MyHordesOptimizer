@@ -25,7 +25,6 @@ namespace MyHordesOptimizerApi.DiscordBot.Services
             DiscordSocketClient discord,
             InteractionService interactions,
             IServiceProvider services,
-            IDiscordBotConfiguration configuration,
             ILogger<InteractionHandlingHostedService> logger,
             ILocalizationManager localizationManager)
         {
@@ -84,11 +83,22 @@ namespace MyHordesOptimizerApi.DiscordBot.Services
             }
             catch (Exception e)
             {
-                _logger.LogWarning(e.ToString(), e);
+                _logger.LogWarning(e, "Échec de l'interaction Discord {InteractionType}", interaction.Type);
                 if (interaction.Type == InteractionType.ApplicationCommand)
                 {
-                    await interaction.GetOriginalResponseAsync()
-                        .ContinueWith(msg => msg.Result?.DeleteAsync());
+                    try
+                    {
+                        var originalResponse = await interaction.GetOriginalResponseAsync();
+                        if (originalResponse != null)
+                        {
+                            await originalResponse.DeleteAsync();
+                        }
+                    }
+                    catch (Exception deleteException)
+                    {
+                        // Pas encore de réponse, ou déjà supprimée : rien à nettoyer.
+                        _logger.LogDebug(deleteException, "Réponse Discord d'origine non supprimée");
+                    }
                 }
             }
         }

@@ -34,13 +34,19 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         {
             public List<GestHordesMajScriptRequest?> UpdateCalls { get; } = new();
             public List<GestHordesMajCaseRequestDto> CellItemCalls { get; } = new();
-            public List<GestHordesMajCaseZombiesDto> CellZombiesCalls { get; } = new();
 
-            public void Update(GestHordesMajScriptRequest? cell) => UpdateCalls.Add(cell);
-            public void UpdateGHZoneRegen(string sessid, List<dynamic> cellToUpdate) => throw new NotSupportedException();
-            public void UpdateCitizen(GestHordesMajCitizenRequest ghUpdateCitizenRequest) => throw new NotSupportedException();
-            public void UpdateCellItem(GestHordesMajCaseRequestDto request) => CellItemCalls.Add(request);
-            public void UpdateCellZombies(GestHordesMajCaseZombiesDto request) => CellZombiesCalls.Add(request);
+            public Task UpdateAsync(GestHordesMajScriptRequest? cell)
+            {
+                UpdateCalls.Add(cell);
+                return Task.CompletedTask;
+            }
+            public Task UpdateGHZoneRegenAsync(string sessid, List<dynamic> cellToUpdate) => throw new NotSupportedException();
+            public Task UpdateCitizenAsync(GestHordesMajCitizenRequest ghUpdateCitizenRequest) => throw new NotSupportedException();
+            public Task UpdateCellItemAsync(GestHordesMajCaseRequestDto request)
+            {
+                CellItemCalls.Add(request);
+                return Task.CompletedTask;
+            }
         }
 
         private WebApplicationFactory<Program> Factory(FakeGestHordesRepository gh)
@@ -110,38 +116,59 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
-        public async Task ZombiesTues_EnvoyesDepuisLaCaseGestHordes_SansCorpsJson()
+        public async Task ZombiesTues_EnvoyesDansLaMiseAJour()
         {
             var gh = new FakeGestHordesRepository();
             using var factory = Factory(gh);
 
             var progress = await Run(factory, Request(new UpdateCellInfoDto { X = 2, Y = -1, DeadZombies = 3 }));
 
-            var sent = gh.CellZombiesCalls.Should().ContainSingle().Which;
-            sent.NbrKill.Should().Be(3);
+            var sent = gh.UpdateCalls.Should().ContainSingle().Which;
+            sent!.ZombieKill.Should().Be(3);
             sent.X.Should().Be(102);
             sent.Y.Should().Be(101);
-            gh.UpdateCalls.Should().ContainSingle().Which.Should().BeNull();
             gh.CellItemCalls.Should().BeEmpty();
             progress.Snapshot().Tools.Should().ContainSingle().Which.Status.Should().Be("success");
         }
 
         [Fact]
-        public async Task Chaos_CaseEnvoyeeDepuisLaCaseGestHordes()
+        public async Task Chaos_CaseEtPresentsEnvoyesDansLaMiseAJour()
         {
             var gh = new FakeGestHordesRepository();
             using var factory = Factory(gh);
-            var cell = new UpdateCellInfoDto { X = 2, Y = -1, Zombies = 1, ZoneEmpty = true, Objects = new List<UpdateObjectDto> { new() { Id = 5, Count = 2, IsBroken = false } } };
+            var cell = new UpdateCellInfoDto
+            {
+                X = 2, Y = -1, Zombies = 1, ZoneEmpty = true, CitizenId = new List<int> { 7, 9 },
+                Objects = new List<UpdateObjectDto> { new() { Id = 5, Count = 2, IsBroken = false } }
+            };
 
             await Run(factory, Request(cell, isChaos: true));
 
-            var sent = gh.CellItemCalls.Should().ContainSingle().Which;
-            sent.X.Should().Be(102);
+            var sent = gh.UpdateCalls.Should().ContainSingle().Which;
+            sent!.X.Should().Be(102);
             sent.Y.Should().Be(101);
             sent.NbrZombie.Should().Be(1);
-            sent.Epuise.Should().BeTrue();
+            sent.ZoneEpuisee.Should().BeTrue();
             sent.Items.Should().ContainSingle().Which.Nombre.Should().Be(2);
-            gh.CellZombiesCalls.Should().BeEmpty();
+            sent.PlayerList.Should().Equal(7, 9);
+            gh.CellItemCalls.Should().BeEmpty();
+        }
+
+        /// <summary>/majScript ignore une liste d'objets vide : seul /api/majCase vide le sol.</summary>
+        [Fact]
+        public async Task Chaos_SolVide_ViderParMajCase()
+        {
+            var gh = new FakeGestHordesRepository();
+            using var factory = Factory(gh);
+            var cell = new UpdateCellInfoDto { X = 2, Y = -1, Zombies = 0, ZoneEmpty = false, Objects = new List<UpdateObjectDto>() };
+
+            await Run(factory, Request(cell, isChaos: true));
+
+            gh.UpdateCalls.Should().ContainSingle().Which.Should().NotBeNull();
+            var cleared = gh.CellItemCalls.Should().ContainSingle().Which;
+            cleared.Items.Should().BeEmpty();
+            cleared.X.Should().Be(102);
+            cleared.Y.Should().Be(101);
         }
 
         [Fact]
@@ -151,9 +178,12 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             using var factory = Factory(gh);
             var shared = new UpdateCellInfoDto { X = 2, Y = -1, DeadZombies = 3, Objects = new List<UpdateObjectDto> { new() { Id = 5, Count = 2 } } };
 
-            await Run(factory, Request(new UpdateCellInfoDto { X = 2, Y = -1, ScavZoneLevel = 1 }, isChaos: true, sharedCell: shared));
+            // Mode case de l'addon actuel : sa case prime sur la case partagée
+            await Run(factory, Request(new UpdateCellInfoDto { X = 2, Y = -1, ScavZoneLevel = 1 }, isChaos: true, sharedCell: shared, isGestHordes: "cell"));
 
-            gh.CellZombiesCalls.Should().BeEmpty();
+            var sent = gh.UpdateCalls.Should().ContainSingle().Which;
+            sent!.ZombieKill.Should().BeNull();
+            sent.Items.Should().BeNull();
             gh.CellItemCalls.Should().BeEmpty();
         }
 
@@ -165,7 +195,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
             await Run(factory, Request(null, sharedCell: new UpdateCellInfoDto { X = 2, Y = -1, DeadZombies = 3 }, isGestHordes: "cell"));
 
-            gh.CellZombiesCalls.Should().ContainSingle().Which.NbrKill.Should().Be(3);
+            gh.UpdateCalls.Should().ContainSingle().Which!.ZombieKill.Should().Be(3);
         }
     }
 }

@@ -6,22 +6,9 @@ namespace MyHordesOptimizerApi
 {
     public partial class MhoContext : DbContext
     {
-        public ExpeditionBag GetExpeditionBag(int idExpeditionBag)
-        {
-            return ExpeditionBags.Where(bag => bag.IdExpeditionBag == idExpeditionBag)
-                         .Include(bag => bag.ExpeditionBagItems)
-                             .ThenInclude(bagItem => bagItem.IdItemNavigation)
-                         .Include(bag => bag.ExpeditionCitizens)
-                             .ThenInclude(citizen => citizen.IdExpeditionPartNavigation)
-                                .ThenInclude(part => part!.IdExpeditionNavigation)
-                         .Single();
-        }
-
         /// <summary>
-        /// Équivalent async de <see cref="GetExpeditionBag"/>, pour les appels faits sous un verrou
-        /// (dans une méthode async déjà entrée dans son <c>await using townLock</c>) : un
-        /// <c>Single()</c> synchrone y immobiliserait un thread du pool pendant l'I/O au lieu de le
-        /// libérer.
+        /// Sac d'expédition avec ses objets et ses citoyens (et leur expédition), lu en async : les appelants
+        /// tiennent un verrou de ville, un <c>Single()</c> synchrone y immobiliserait un thread du pool.
         /// </summary>
         public async Task<ExpeditionBag> GetExpeditionBagAsync(int idExpeditionBag)
         {

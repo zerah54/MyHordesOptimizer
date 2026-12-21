@@ -182,7 +182,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             /// <summary>Ville du joueur selon MyHordes : doit être celle de la requête, sinon la carte est refusée.</summary>
             public int MapId { get; set; }
 
-            public MyHordesUserDetailsDto GetMapForToolsUpdate() => new()
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => Task.FromResult<MyHordesUserDetailsDto>(new()
             {
                 MapId = MapId,
                 Map = new MyHordesMap
@@ -190,20 +190,20 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                     City = new MyHordesCity { X = TownX, Y = TownY },
                     Zones = new List<MyHordesZone> { new() { X = TownX, Y = TownY } }
                 }
-            };
+            });
 
-            public Dictionary<string, MyHordesItem> GetItems() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetMe() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetMeIdentity() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetUserPictos(int userId) => throw new NotImplementedException();
-            public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => throw new NotImplementedException();
-            public Dictionary<string, MyHordesApiPictoDto> GetPictos() => throw new NotImplementedException();
-            public Dictionary<string, MyHordesApiRuinDto> GetRuins() => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetMeAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId) => throw new NotImplementedException();
+            public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => throw new NotImplementedException();
             public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => throw new NotImplementedException();
-            public List<int> GetTownList(int? season = null) => throw new NotImplementedException();
-            public List<int> GetAlphaTownList() => throw new NotImplementedException();
-            public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids) => throw new NotImplementedException();
-            public MyHordesMap GetMapDetails(int mapId) => throw new NotImplementedException();
+            public Task<List<int>> GetTownListAsync(int? season = null) => throw new NotImplementedException();
+            public Task<List<int>> GetAlphaTownListAsync() => throw new NotImplementedException();
+            public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids) => throw new NotImplementedException();
+            public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => throw new NotImplementedException();
         }
 
         /// <summary>
@@ -262,24 +262,24 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
             public void Release() => _gate.TrySetResult();
 
-            public MyHordesUserDetailsDto GetMapForToolsUpdate()
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync()
             {
                 _gate.Task.GetAwaiter().GetResult();
                 throw new InvalidOperationException("test : mhoTask doit catcher cette exception et terminer normalement");
             }
 
-            public Dictionary<string, MyHordesItem> GetItems() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetMe() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetMeIdentity() => throw new NotImplementedException();
-            public MyHordesUserDetailsDto GetUserPictos(int userId) => throw new NotImplementedException();
-            public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => throw new NotImplementedException();
-            public Dictionary<string, MyHordesApiPictoDto> GetPictos() => throw new NotImplementedException();
-            public Dictionary<string, MyHordesApiRuinDto> GetRuins() => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetMeAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => throw new NotImplementedException();
+            public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId) => throw new NotImplementedException();
+            public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => throw new NotImplementedException();
+            public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => throw new NotImplementedException();
             public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => throw new NotImplementedException();
-            public List<int> GetTownList(int? season = null) => throw new NotImplementedException();
-            public List<int> GetAlphaTownList() => throw new NotImplementedException();
-            public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids) => throw new NotImplementedException();
-            public MyHordesMap GetMapDetails(int mapId) => throw new NotImplementedException();
+            public Task<List<int>> GetTownListAsync(int? season = null) => throw new NotImplementedException();
+            public Task<List<int>> GetAlphaTownListAsync() => throw new NotImplementedException();
+            public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids) => throw new NotImplementedException();
+            public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => throw new NotImplementedException();
         }
     }
 }

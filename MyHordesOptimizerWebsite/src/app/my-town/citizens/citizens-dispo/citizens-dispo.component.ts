@@ -15,6 +15,7 @@ import { Dig } from '../../../_abstract_model/types/dig.class';
 import { TypedCellDefDirective } from '../../../_core/directives/typed-cell-def.directive';
 import { ColumnIdPipe } from '../../../_core/pipes/column-id.pipe';
 import { getTown } from '../../../_core/utilities/localstorage.util';
+import { createFilterReader } from '../../../_core/utilities/table-filter.util';
 import { AvatarComponent } from '../../../_shared/avatar/avatar.component';
 import { CitizenInfoComponent } from '../../../_shared/citizen-info/citizen-info.component';
 import { DaySelectorComponent } from '../../../_shared/day-selector/day-selector.component';
@@ -92,9 +93,12 @@ export class CitizensDispoComponent implements OnInit {
         return Math.max(this.current_day, this.filters.selected_day) + 1;
     }
 
+    /** Filtre du tableau, désérialisé une fois par changement et non pour chaque ligne */
+    private readonly read_filter: (filter: string) => DispoFilter = createFilterReader<DispoFilter>();
+
     /** Remplace la fonction qui vérifie si un élément doit être remonté par le filtre */
     private customFilter(data: DispoByCitizen, filter: string): boolean {
-        const filter_object: DispoFilter = JSON.parse(filter.toLowerCase());
+        const filter_object: DispoFilter = this.read_filter(filter);
         if (!filter_object.citizen || filter_object.citizen.length === 0) return true;
         if (filter_object.citizen.some((citizen: Citizen) => citizen.id === data.citizen.id)) return true;
         return false;

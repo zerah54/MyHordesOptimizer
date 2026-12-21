@@ -54,13 +54,13 @@ namespace MyHordesOptimizerApiUnitTests.Repository
         }
 
         [Fact]
-        public void GetMeIdentity_ReponseHtmlDeMaintenance_LeveUneMyHordesApiExceptionServiceUnavailable()
+        public async Task GetMeIdentity_ReponseHtmlDeMaintenance_LeveUneMyHordesApiExceptionServiceUnavailable()
         {
             var handler = new StubHandler { ResponseBody = "<!DOCTYPE html><html><body>Maintenance Mode</body></html>" };
 
-            var act = () => NewRepository(handler).GetMeIdentity();
+            var act = () => NewRepository(handler).GetMeIdentityAsync();
 
-            act.Should().Throw<MyHordesApiException>().Which.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+            (await act.Should().ThrowAsync<MyHordesApiException>()).Which.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         }
     }
 }

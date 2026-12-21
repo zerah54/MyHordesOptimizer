@@ -208,9 +208,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var expeditionB = await SeedExpedition(townB);
             var orderB = (await AsAlive(townB).SavePartOrdersAsync(expeditionB.PartId, new List<ExpeditionOrderDto> { new ExpeditionOrderDto { Text = "consigne-b" } })).Single();
 
-            Action act = () => AsAlive(townA).UpdateExpeditionOrder(new ExpeditionOrderDto { Id = orderB.Id, IsDone = true });
+            Func<Task> act = () => AsAlive(townA).UpdateExpeditionOrderAsync(new ExpeditionOrderDto { Id = orderB.Id, IsDone = true });
 
-            act.Should().Throw<MhoForbiddenException>();
+            await act.Should().ThrowAsync<MhoForbiddenException>();
         }
 
         [Fact]
@@ -221,9 +221,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var expeditionB = await SeedExpedition(townB);
             var orderB = (await AsAlive(townB).SavePartOrdersAsync(expeditionB.PartId, new List<ExpeditionOrderDto> { new ExpeditionOrderDto { Text = "consigne-b" } })).Single();
 
-            Action act = () => AsAlive(townA).DeleteExpeditionOrder(orderB.Id!.Value);
+            Func<Task> act = () => AsAlive(townA).DeleteExpeditionOrderAsync(orderB.Id!.Value);
 
-            act.Should().Throw<MhoForbiddenException>();
+            await act.Should().ThrowAsync<MhoForbiddenException>();
             NewContext().ExpeditionOrders.AsNoTracking().Any(order => order.IdExpeditionOrder == orderB.Id).Should().BeTrue();
         }
 
@@ -250,9 +250,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var expeditionB = await SeedExpedition(townB);
             var bagB = await AsAlive(townB).UpdateExpeditionBag(expeditionB.CitizenId, new ExpeditionBagRequestDto { Items = new List<ExpeditionBagItemRequestDto>() });
 
-            Action act = () => AsAlive(townA).DeleteExpeditionBag(bagB.Id!.Value);
+            Func<Task> act = () => AsAlive(townA).DeleteExpeditionBagAsync(bagB.Id!.Value);
 
-            act.Should().Throw<MhoForbiddenException>();
+            await act.Should().ThrowAsync<MhoForbiddenException>();
             NewContext().ExpeditionBags.AsNoTracking().Any(bag => bag.IdExpeditionBag == bagB.Id).Should().BeTrue();
         }
 
@@ -262,9 +262,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var town = SeedTown();
             var expedition = await SeedExpedition(town);
 
-            Action act = () => NewService(town.OutsiderUserId, tokenMapId: null).DeleteExpedition(expedition.ExpeditionId);
+            Func<Task> act = () => NewService(town.OutsiderUserId, tokenMapId: null).DeleteExpeditionAsync(expedition.ExpeditionId);
 
-            act.Should().Throw<MhoForbiddenException>();
+            await act.Should().ThrowAsync<MhoForbiddenException>();
             NewContext().Expeditions.AsNoTracking().Any(e => e.IdExpedition == expedition.ExpeditionId).Should().BeTrue();
         }
     }

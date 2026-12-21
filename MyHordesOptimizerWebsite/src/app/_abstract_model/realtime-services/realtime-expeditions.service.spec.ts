@@ -4,7 +4,6 @@ import type { Mock } from 'vitest';
 import { ExpeditionOrderDTO } from '../dto/expedition-order.dto';
 import { ExpeditionPartShortDTO } from '../dto/expedition-part.dto';
 import { MapRouteDTO, MapRouteRequestDTO } from '../dto/map-route.dto';
-import { CitizenExpeditionBag } from '../types/citizen-expedition-bag.class';
 import { Expedition } from '../types/expedition.class';
 import { ExpeditionOrder } from '../types/expedition-order.class';
 import { ExpeditionPart } from '../types/expedition-part.class';
@@ -37,17 +36,6 @@ describe('RealtimeExpeditionsService', () => {
     beforeEach(() => {
         service = Object.create(RealtimeExpeditionsService.prototype);
         vi.spyOn(<HubInvoker><unknown>service, 'invokeHub').mockReturnValue(Promise.resolve());
-    });
-
-    describe('deleteExpeditionBag', () => {
-        it('invokes the DeleteExpeditionBag hub method with the bag id', async () => {
-            const bag: CitizenExpeditionBag = new CitizenExpeditionBag();
-            bag.bag_id = 42;
-
-            await service.deleteExpeditionBag(bag);
-
-            expect(invokeHub()).toHaveBeenCalledWith('DeleteExpeditionBag', 42);
-        });
     });
 
     describe('updateExpeditionPart', () => {

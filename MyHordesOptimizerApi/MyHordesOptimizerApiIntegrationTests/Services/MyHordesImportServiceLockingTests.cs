@@ -91,7 +91,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         /// qui verrouillent les deux MÊMES clés en rôles inversés (A : oldIdTown=-P→newIdTown=Q, donc
         /// clés {-P,-Q} ; B : oldIdTown=-Q→newIdTown=P, mêmes clés {-Q,-P}) provoqueraient un
         /// interblocage classique (A tient -P et attend -Q pendant que B tient -Q et attend -P).
-        /// L'ordre par valeur numérique (Math.Min/Math.Max dans MigrateTownId) élimine ce risque : les
+        /// L'ordre par valeur numérique (AcquireTownsAsync trie les clés) élimine ce risque : les
         /// deux migrations tentent de verrouiller la MÊME clé (la plus petite) en premier.
         /// </summary>
         [Fact]
@@ -285,24 +285,24 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                 _mapId = mapId;
             }
 
-            public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids) => new()
+            public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids) => Task.FromResult<List<MyHordesTownDetailsDto>>(new()
             {
                 new MyHordesTownDetailsDto { Id = _newIdTown, MapId = _mapId, Season = null, Citizens = null }
-            };
+            });
 
-            public MyHordesMap GetMapDetails(int mapId) => throw new InvalidOperationException("test : absorbé par le try/catch de ImportSingleTownAsync");
+            public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => throw new InvalidOperationException("test : absorbé par le try/catch de ImportSingleTownAsync");
 
-            public Dictionary<string, MyHordesItem> GetItems() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMe() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMapForToolsUpdate() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMeIdentity() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetUserPictos(int userId) => throw new NotSupportedException();
-            public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => throw new NotSupportedException();
-            public Dictionary<string, MyHordesApiPictoDto> GetPictos() => throw new NotSupportedException();
-            public Dictionary<string, MyHordesApiRuinDto> GetRuins() => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMeAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId) => throw new NotSupportedException();
+            public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => throw new NotSupportedException();
             public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => throw new NotSupportedException();
-            public List<int> GetTownList(int? season = null) => throw new NotSupportedException();
-            public List<int> GetAlphaTownList() => throw new NotSupportedException();
+            public Task<List<int>> GetTownListAsync(int? season = null) => throw new NotSupportedException();
+            public Task<List<int>> GetAlphaTownListAsync() => throw new NotSupportedException();
         }
 
         /// <summary>Comme <see cref="SingleTownMigrationRepository"/>, mais renvoie une réponse différente selon le mapId interrogé (ids[0]) — nécessaire pour faire tourner deux migrations distinctes en parallèle sur la même instance factice.</summary>
@@ -315,21 +315,21 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                 _byMapId = byMapId;
             }
 
-            public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids) => new() { _byMapId[ids[0]] };
+            public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids) => Task.FromResult<List<MyHordesTownDetailsDto>>(new() { _byMapId[ids[0]] });
 
-            public MyHordesMap GetMapDetails(int mapId) => throw new InvalidOperationException("test : absorbé par le try/catch de ImportSingleTownAsync");
+            public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => throw new InvalidOperationException("test : absorbé par le try/catch de ImportSingleTownAsync");
 
-            public Dictionary<string, MyHordesItem> GetItems() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMe() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMapForToolsUpdate() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMeIdentity() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetUserPictos(int userId) => throw new NotSupportedException();
-            public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => throw new NotSupportedException();
-            public Dictionary<string, MyHordesApiPictoDto> GetPictos() => throw new NotSupportedException();
-            public Dictionary<string, MyHordesApiRuinDto> GetRuins() => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMeAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId) => throw new NotSupportedException();
+            public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => throw new NotSupportedException();
             public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => throw new NotSupportedException();
-            public List<int> GetTownList(int? season = null) => throw new NotSupportedException();
-            public List<int> GetAlphaTownList() => throw new NotSupportedException();
+            public Task<List<int>> GetTownListAsync(int? season = null) => throw new NotSupportedException();
+            public Task<List<int>> GetAlphaTownListAsync() => throw new NotSupportedException();
         }
     }
 }

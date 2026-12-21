@@ -4,7 +4,7 @@ import { MapOptions } from './map.component';
 import { MapType } from './map-corners';
 
 /** Couleur d'une entrée : un palier de l'échelle de la carte (`--mho-map-l0` à `l3`) ou le fond « inconnu ». */
-export type MapLegendSwatch = 'level-0' | 'level-1' | 'level-2' | 'level-3' | 'unknown';
+type MapLegendSwatch = 'level-0' | 'level-1' | 'level-2' | 'level-3' | 'unknown';
 
 export interface MapLegendEntry {
     swatch: MapLegendSwatch;

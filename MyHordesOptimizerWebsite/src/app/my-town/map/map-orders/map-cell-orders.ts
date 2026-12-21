@@ -99,7 +99,7 @@ export function routeOrderCounts(index: CellOrderIndex): ReadonlyMap<number, Rou
 }
 
 /** Consigne qui s'adresse à l'utilisateur. */
-export interface CellOrderLine {
+interface CellOrderLine {
     readonly key: string;
     readonly entry: CellOrderEntry;
     /** « Moi » pour une consigne personnelle ; rien pour une consigne de toute la partie. */
@@ -109,7 +109,7 @@ export interface CellOrderLine {
 }
 
 /** Partie de l'utilisateur qui a des consignes sur la case, et celles qui s'adressent à lui. */
-export interface CellOrderGroup {
+interface CellOrderGroup {
     readonly key: string;
     readonly part: ExpeditionPart;
     readonly label: string;
@@ -119,7 +119,7 @@ export interface CellOrderGroup {
 }
 
 /** Consigne qui ne s'adresse pas à l'utilisateur, résumée. */
-export interface CellOrderOther {
+interface CellOrderOther {
     readonly key: string;
     readonly entry: CellOrderEntry;
     /** Qui : « Brindille (même expé) », « Expé 3 « Camping » », « Expé 3 · Bob ». */

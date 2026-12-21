@@ -55,6 +55,10 @@
                 .expedition {
                     background-color: var(--mho-surface);
                     border: 1px solid var(--mho-line);
+                    /* Le filet d'état double la pastille du bandeau, il ne la remplace pas :
+                       vert et rouge sont indiscernables pour une partie des joueurs. */
+                    border-left-width: 3px;
+                    border-left-style: solid;
 
                     &:not(.mat-expansion-panel-spacing) {
                         margin-bottom: 0.5em;
@@ -64,11 +68,6 @@
                         height: unset !important;
                         min-height: var(--mat-expansion-header-expanded-state-height);
                     }
-
-                    /* Le filet d'état double la pastille du bandeau, il ne la remplace pas :
-                       vert et rouge sont indiscernables pour une partie des joueurs. */
-                    border-left-width: 3px;
-                    border-left-style: solid;
 
                     &.ready {
                         border-left-color: var(--mho-success);
@@ -156,7 +155,7 @@
                                 tr {
                                     border-bottom: 1px solid var(--mho-line);
 
-                                    &.citizen, &.table-header {
+                                    &:is(.citizen, .table-header) {
 
                                         td > div.flex {
                                             display: flex;
@@ -177,7 +176,7 @@
                                             width: 100px;
                                         }
 
-                                        .is-thirsty, .base-ap, .sp, .shoes {
+                                        :is(.is-thirsty, .base-ap, .sp, .shoes) {
                                             width: 40px;
                                             text-align: center;
 
@@ -194,7 +193,7 @@
                                             }
                                         }
 
-                                        .job .mat-mdc-form-field, .pdc .mat-mdc-form-field {
+                                        :is(.job, .pdc) .mat-mdc-form-field {
                                             width: 60px;
                                         }
 
@@ -266,7 +265,7 @@
                                 /* Sous 600 px, chaque place devient une carte : la place, puis ses indicateurs, puis le
                                    reste en pleine largeur. L'en-tête ne garde que le total des PdC. */
                                 @media (max-width: 599.98px) {
-                                    &, thead, tbody, tfoot {
+                                    &, :is(thead, tbody, tfoot) {
                                         display: block;
                                     }
 
@@ -287,7 +286,7 @@
                                         gap: 4px 16px;
                                         padding: 0.5em 0;
 
-                                        > td, .action, .job, .is-thirsty, .base-ap, .sp, .shoes, .pdc {
+                                        > td, :is(.action, .job, .is-thirsty, .base-ap, .sp, .shoes, .pdc) {
                                             width: auto;
                                             padding: 0;
                                         }
@@ -297,7 +296,7 @@
                                             min-width: 0;
                                         }
 
-                                        .is-thirsty, .base-ap, .sp, .shoes, .pdc, .heroic {
+                                        :is(.is-thirsty, .base-ap, .sp, .shoes, .pdc, .heroic) {
                                             display: flex;
                                             align-items: center;
                                             gap: 4px;
@@ -317,7 +316,7 @@
                                             order: 1;
                                         }
 
-                                        .heroic, .citizen-orders, .bag {
+                                        :is(.heroic, .citizen-orders, .bag) {
                                             order: 3;
                                             flex-basis: 100%;
                                         }

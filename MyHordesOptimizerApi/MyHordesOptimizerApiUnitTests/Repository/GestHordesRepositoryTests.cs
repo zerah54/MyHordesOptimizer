@@ -2,11 +2,13 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using System;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using MyHordesOptimizerApi.Configuration.Interfaces.ExternalTools;
 using MyHordesOptimizerApi.Dtos.ExternalTools.GestHordes;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
+using MyHordesOptimizerApi.Exceptions;
 using MyHordesOptimizerApi.Providers.Interfaces;
 using MyHordesOptimizerApi.Repository.Impl.ExternalTools;
 using Xunit;
@@ -20,12 +22,13 @@ namespace MyHordesOptimizerApiUnitTests.Repository
         {
             public HttpRequestMessage? Request { get; private set; }
             public string? Body { get; private set; }
+            public string Response { get; init; } = "{\"retour\":1,\"lib\":\"Mise à jour OK.\"}";
 
             protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 Request = request;
                 Body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"retour\":1,\"lib\":\"Mise à jour OK.\"}") };
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Response) };
             }
         }
 
@@ -61,11 +64,11 @@ namespace MyHordesOptimizerApiUnitTests.Repository
         }
 
         [Fact]
-        public void Update_SansCase_PosteLaCleEnFormulaire()
+        public async Task Update_SansCase_PosteLaCleEnFormulaire()
         {
             var handler = new StubHandler();
 
-            NewRepository(handler).Update(null);
+            await NewRepository(handler).UpdateAsync(null);
 
             handler.Request!.RequestUri!.ToString().Should().Be("https://gh.test/majScript");
             handler.Request!.Content!.Headers.ContentType!.MediaType.Should().Be("application/x-www-form-urlencoded");
@@ -73,15 +76,25 @@ namespace MyHordesOptimizerApiUnitTests.Repository
         }
 
         [Fact]
-        public void Update_AvecCase_PosteLaCaseEnJsonAvecLaCleDuJoueur()
+        public async Task Update_AvecCase_PosteLaCaseEnJsonAvecLaCleDuJoueur()
         {
             var handler = new StubHandler();
 
-            NewRepository(handler).Update(new GestHordesMajScriptRequest { X = 12, Y = 11, FouilleLvl = 3 });
+            await NewRepository(handler).UpdateAsync(new GestHordesMajScriptRequest { X = 12, Y = 11, FouilleLvl = 3 });
 
             handler.Request!.RequestUri!.ToString().Should().Be("https://gh.test/majScript");
             handler.Request!.Content!.Headers.ContentType!.MediaType.Should().Be("application/json");
             handler.Body.Should().Be("{\"key\":\"cle\",\"x\":12,\"y\":11,\"fouille_lvl\":3}");
+        }
+
+        [Fact]
+        public async Task Update_RefusParGestHordes_LeveUneErreurAvecSonMessage()
+        {
+            var handler = new StubHandler { Response = "{\"retour\":0,\"lib\":\"MyHordes est en maintenance.\"}" };
+
+            Func<Task> update = () => NewRepository(handler).UpdateAsync(new GestHordesMajScriptRequest { X = 12, Y = 11 });
+
+            await update.Should().ThrowAsync<MhoTechnicalException>().WithMessage("*MyHordes est en maintenance.*");
         }
     }
 }

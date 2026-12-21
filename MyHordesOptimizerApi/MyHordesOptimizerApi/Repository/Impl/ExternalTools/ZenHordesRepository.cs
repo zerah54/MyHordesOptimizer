@@ -25,18 +25,13 @@ namespace MyHordesOptimizerApi.Repository.Impl.ExternalTools
             ZenHordesConfiguration = zenHordesConfiguration;
         }
 
-        public Task UpdateAsync(ZenHordesUpdateRequestDto updateRequest)
-        {
-            return Task.Run(() => Update(updateRequest));
-        }
-
         /// <summary>Un 200 portant <c>success: false</c> est un refus de ZenHordes, pas une réussite.</summary>
-        private void Update(ZenHordesUpdateRequestDto updateRequest)
+        public async Task UpdateAsync(ZenHordesUpdateRequestDto updateRequest)
         {
             try
             {
                 var url = $"{ZenHordesConfiguration.Url}/{EndpointUpdate}";
-                var response = Post<ZenHordesUpdateResponseDto>(url: url, body: updateRequest, mediaTypeOut: MediaTypeNames.Application.Json);
+                var response = await PostAsync<ZenHordesUpdateResponseDto>(url: url, body: updateRequest, mediaTypeOut: MediaTypeNames.Application.Json);
                 if (!response.Success)
                 {
                     throw new MhoTechnicalException($"ZenHordes a refusé la mise à jour : {response.Error}");

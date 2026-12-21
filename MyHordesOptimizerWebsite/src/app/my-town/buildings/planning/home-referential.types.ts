@@ -5,7 +5,7 @@ export interface HomeResourceDTO {
 }
 
 /** Niveau de maison (0 = lit de camp). */
-export interface HomeLevelDTO {
+interface HomeLevelDTO {
     level: number;
     label: string;
     icon: string;

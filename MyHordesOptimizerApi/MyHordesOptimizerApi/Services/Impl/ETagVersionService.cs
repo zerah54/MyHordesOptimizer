@@ -42,7 +42,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 _ => null
             };
 
-        // Fetcher/Bank sans townId synchronise MyHordes en écriture (voir MyHordesFetcherService.GetBank()) :
+        // Fetcher/Bank sans townId synchronise MyHordes en écriture (voir MyHordesFetcherService.GetBankAsync()) :
         // pas de version bon marché possible pour ce chemin, on ne met jamais en cache.
         // Town.Day inclus : il décide des versions visibles (voir BankHistoryRules.VisibleVersions).
         private string? BankVersion(int mapId)
@@ -162,18 +162,25 @@ namespace MyHordesOptimizerApi.Services.Impl
             return $"{nameof(MapHistoryVersion)}{headers}:{day}";
         }
 
+        // Nombre et maximum calculés par la base en une requête, sans rapatrier toutes les lignes.
         private static string? CountMaxVersion(IQueryable<int?> idLastUpdateInfos)
         {
-            var ids = idLastUpdateInfos.ToList();
-            if (ids.Count == 0) return null;
-            return $"{ids.Count}:{ids.Max(id => id ?? 0)}";
+            var aggregate = idLastUpdateInfos
+                .GroupBy(_ => 1)
+                .Select(group => new { Count = group.Count(), Max = group.Max(id => id ?? 0) })
+                .FirstOrDefault();
+            if (aggregate is null) return null;
+            return $"{aggregate.Count}:{aggregate.Max}";
         }
 
         private static string? NoteVersion(IQueryable<DateTime> updatedAtValues)
         {
-            var values = updatedAtValues.ToList();
-            if (values.Count == 0) return null;
-            return $"{values.Count}:{values.Max().Ticks}";
+            var aggregate = updatedAtValues
+                .GroupBy(_ => 1)
+                .Select(group => new { Count = group.Count(), Max = group.Max() })
+                .FirstOrDefault();
+            if (aggregate is null) return null;
+            return $"{aggregate.Count}:{aggregate.Max.Ticks}";
         }
     }
 }

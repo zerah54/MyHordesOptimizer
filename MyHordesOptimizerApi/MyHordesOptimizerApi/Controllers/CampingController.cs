@@ -29,7 +29,6 @@ namespace MyHordesOptimizerApi.Controllers
         [Route("Calculate")]
         public ActionResult<CampingOddsDto> PostCampingResult([FromBody] CampingParametersDto campingParameters)
         {
-            Logger.LogDebug($"test + {campingParameters.ToString()}");
             return Ok(CampingService.CalculateCamping(campingParameters));
         }
 

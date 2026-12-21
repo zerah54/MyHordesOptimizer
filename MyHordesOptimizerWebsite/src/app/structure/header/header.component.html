@@ -58,41 +58,44 @@
     }
 
     <mat-menu #userMenu="matMenu">
-        @if (!saved_external_app_id()) {
-            <div mat-menu-item (click)="$event.stopPropagation()">
-                <mat-form-field subscriptSizing="dynamic" class="external-app-id-input">
-                    <mat-label i18n>Identifiant d'app externe</mat-label>
-                    <input matInput type="text" placeholder="Identifiant externe pour les app" i18n-placeholder
-                           [ngModel]="external_app_id_field_value()" (ngModelChange)="external_app_id_field_value.set($event)">
-                    <button matSuffix mat-icon-button type="button" (click)="saveExternalAppId();" [disabled]="!external_app_id_field_value()">
-                        <mat-icon>check</mat-icon>
-                    </button>
-                </mat-form-field>
-            </div>
-        } @else {
-            <!-- Item factice, caché : mat-menu calcule le décalage de positionnement de ses sous-menus
-                 à partir de son PREMIER item direct (recherche qui ne traverse pas mho-header-citizen-menu).
-                 Sans lui, ce premier item devient « Mon compte » (après tout le bloc citoyen), ce qui
-                 décale tous les sous-menus de plusieurs centaines de pixels. -->
-            <button mat-menu-item disabled style="display: none" tabindex="-1"></button>
-            @if (me(); as me) {
-                @if (me.town_details.town_id) {
-                    <mho-header-citizen-menu></mho-header-citizen-menu>
+        <!-- Contenu créé à l'ouverture : le menu citoyen charge le citoyen et les objets. -->
+        <ng-template matMenuContent>
+            @if (!saved_external_app_id()) {
+                <div mat-menu-item (click)="$event.stopPropagation()">
+                    <mat-form-field subscriptSizing="dynamic" class="external-app-id-input">
+                        <mat-label i18n>Identifiant d'app externe</mat-label>
+                        <input matInput type="text" placeholder="Identifiant externe pour les app" i18n-placeholder
+                               [ngModel]="external_app_id_field_value()" (ngModelChange)="external_app_id_field_value.set($event)">
+                        <button matSuffix mat-icon-button type="button" (click)="saveExternalAppId();" [disabled]="!external_app_id_field_value()">
+                            <mat-icon>check</mat-icon>
+                        </button>
+                    </mat-form-field>
+                </div>
+            } @else {
+                <!-- Item factice, caché : mat-menu calcule le décalage de positionnement de ses sous-menus
+                     à partir de son PREMIER item direct (recherche qui ne traverse pas mho-header-citizen-menu).
+                     Sans lui, ce premier item devient « Mon compte » (après tout le bloc citoyen), ce qui
+                     décale tous les sous-menus de plusieurs centaines de pixels. -->
+                <button mat-menu-item disabled style="display: none" tabindex="-1"></button>
+                @if (me(); as me) {
+                    @if (me.town_details.town_id) {
+                        <mho-header-citizen-menu></mho-header-citizen-menu>
+                    }
+                    @if (me.id) {
+                        <a mat-menu-item [routerLink]="['/profile', me.id]" i18n>Mon compte</a>
+                        <a mat-menu-item routerLink="/pre-town">
+                            <span [matBadge]="unseen_pre_towns()" [matBadgeHidden]="unseen_pre_towns() === 0" matBadgeSize="small" matBadgeOverlap="false"
+                                  i18n-matBadgeDescription matBadgeDescription="Nouvelles pré-villes"><ng-container i18n>Mes pré-villes</ng-container></span>
+                        </a>
+                    }
                 }
-                @if (me.id) {
-                    <a mat-menu-item [routerLink]="['/profile', me.id]" i18n>Mon compte</a>
-                    <a mat-menu-item routerLink="/pre-town">
-                        <span [matBadge]="unseen_pre_towns()" [matBadgeHidden]="unseen_pre_towns() === 0" matBadgeSize="small" matBadgeOverlap="false"
-                              i18n-matBadgeDescription matBadgeDescription="Nouvelles pré-villes"><ng-container i18n>Mes pré-villes</ng-container></span>
-                    </a>
+                @if (admin_service.isAdmin()) {
+                    <a mat-menu-item [routerLink]="['/admin']" i18n>Administration</a>
                 }
+                <mat-divider></mat-divider>
+                <div mat-menu-item (click)="disconnect()" i18n>Déconnexion</div>
             }
-            @if (admin_service.isAdmin()) {
-                <a mat-menu-item [routerLink]="['/admin']" i18n>Administration</a>
-            }
-            <mat-divider></mat-divider>
-            <div mat-menu-item (click)="disconnect()" i18n>Déconnexion</div>
-        }
+        </ng-template>
     </mat-menu>
 
     <!-- Identité : l'avatar MyHordes quand le joueur en a un, ses initiales sinon. L'avatar était

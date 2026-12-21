@@ -32,9 +32,10 @@ import { MatSort } from '@angular/material/sort';
 import { MatTable, MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import moment from 'moment';
+import type { CellValue, SheetData } from 'read-excel-file/universal-single-thread';
 import { catchError, EMPTY, Observable, of, Subject } from 'rxjs';
 import { debounceTime, switchMap } from 'rxjs/operators';
-import { read, utils, WorkBook, WorkSheet, write } from 'xlsx';
+import type { Row as ExcelSheetRow } from 'write-excel-file/universal-single-thread';
 
 import { environment } from '../../../environments/environment';
 import { HORDES_IMG_REPO, WISHLIST_EDITION_MODE_KEY, WISHLIST_EXPANDED_GROUPS_KEY } from '../../_abstract_model/const';
@@ -55,6 +56,7 @@ import { ColumnIdPipe } from '../../_core/pipes/column-id.pipe';
 import { ClipboardService } from '../../_core/services/clipboard.service';
 import { MyGroupsStore } from '../../_core/services/my-groups-store.service';
 import { TownContextService } from '../../_core/services/town-context.service';
+import { createFilterReader } from '../../_core/utilities/table-filter.util';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../_shared/confirm-dialog/confirm-dialog.component';
 import { DeferredCellComponent } from '../../_shared/deferred-cell/deferred-cell.component';
 import { ItemMapComponent } from '../../_shared/item-map/item-map.component';
@@ -63,7 +65,6 @@ import { MenuAddComponent } from '../../_shared/list-elements-add-remove/menu-ad
 import { HeaderWithStringFilterComponent } from '../../_shared/lists/header-with-string-filter/header-with-string-filter.component';
 import { MyGroupsDialogComponent, MyGroupsDialogData } from '../../_shared/my-groups-dialog/my-groups-dialog.component';
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
-import { ItemAlreadyInListPipe } from './item-already-in-list.pipe';
 import { addMenuGroups } from './wishlist-criteria.util';
 import { blocksOf, buildWishlistRows, resetBlockPriorities, WishlistBlock, wishlistItemKey, WishlistRow } from './wishlist-rows.util';
 
@@ -78,7 +79,7 @@ const material_modules: Imports = [DragDropModule, MatButtonModule, MatCardModul
     templateUrl: './wishlist.component.html',
     styleUrls: ['./wishlist.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [...angular_common, ...components, ...directives, ...material_modules, ...pipes, ItemAlreadyInListPipe]
+    imports: [...angular_common, ...components, ...directives, ...material_modules, ...pipes]
 })
 export class WishlistComponent implements OnInit {
     public readonly table: Signal<MatTable<WishlistItem> | undefined> = viewChild(MatTable);
@@ -111,7 +112,7 @@ export class WishlistComponent implements OnInit {
     /** Carte de la ville pour la colonne Carte ; nulle tant qu'elle n'est pas chargée ou si elle est indisponible. */
     protected readonly map: Signal<Town | null> = toSignal(
         inject(TownService).getMap().pipe(catchError((): Observable<null> => of(null))), { initialValue: null });
-    protected wishlist_filters: WritableSignal<WishlistFilters> = signal({ items: '', depot: [] });
+    protected wishlist_filters: WritableSignal<WishlistFilters> = signal({ items: '' });
     protected current_zone_xp_pa_add_item: WritableSignal<number> = signal(0);
     protected readonly add_label: string = $localize`Ajouter à la liste de courses`;
     private readonly my_groups_store: MyGroupsStore = inject(MyGroupsStore);
@@ -148,6 +149,14 @@ export class WishlistComponent implements OnInit {
     protected readonly dragging_selection: WritableSignal<boolean> = signal(false);
     /** Objets présents deux fois dans une même zone : tant qu'il en reste, la liste n'est pas enregistrée. */
     protected readonly unsaved_duplicates: WritableSignal<string[]> = signal([]);
+    /**
+     * Clés `${id}_${zone}` en double, signalées sur leurs lignes. Les lignes étant modifiées en place, relu à chaque
+     * enregistrement (nouveau `unsaved_duplicates`) et à chaque nouvelle liste.
+     */
+    protected readonly duplicate_keys: Signal<ReadonlySet<string>> = computed((): ReadonlySet<string> => {
+        this.unsaved_duplicates();
+        return this.findDuplicates(this.wishlist_info()?.wishlist_items ?? []).keys;
+    });
     protected datasource: MatTableDataSource<WishlistRow> = new MatTableDataSource();
     protected wishlist_filters_change: EventEmitter<void> = new EventEmitter();
     private readonly clipboard: ClipboardService = inject(ClipboardService);
@@ -229,7 +238,7 @@ export class WishlistComponent implements OnInit {
 
         this.getWishlist();
 
-        this.api.getItems(true)
+        this.api.getTownItems()
             .pipe(takeUntilDestroyed(this.destroy_ref))
             .subscribe((items: Item[]): void => {
                 this.items.set(items);
@@ -354,7 +363,7 @@ export class WishlistComponent implements OnInit {
         const info: WishlistInfo | null = this.wishlist_info();
         if (!info) return;
 
-        const duplicates: string[] = this.findDuplicateLabels(info.wishlist_items);
+        const duplicates: string[] = this.findDuplicates(info.wishlist_items).labels;
         this.unsaved_duplicates.set(duplicates);
         if (duplicates.length > 0) return;
 
@@ -605,11 +614,6 @@ export class WishlistComponent implements OnInit {
             });
     }
 
-    /** Rattache un objet seul au groupe : il prend sa zone, son dépôt, sa priorité et son stock. */
-    protected joinGroup(item: WishlistItem, group: WishlistGroup): void {
-        this.joinItems([item], group);
-    }
-
     /** Fait rejoindre le groupe aux objets seuls donnés, en une seule mise à jour ; la sélection est vidée. */
     private joinItems(items: readonly WishlistItem[], group: WishlistGroup): void {
         const info: WishlistInfo | null = this.wishlist_info();
@@ -765,28 +769,21 @@ export class WishlistComponent implements OnInit {
         const info: WishlistInfo | null = this.wishlist_info();
         if (!info) return;
 
-        const workbook: WorkBook = {
-            Props: { Author: 'MyHordes Optimizer', Title: `MyHordes Optimizer - ${$localize`Liste de course`}` },
-            Sheets: {},
-            SheetNames: []
-        };
-
-        const data: WorkSheet = utils.json_to_sheet(this.buildExcelRows(info.wishlist_items, info.groups), { cellStyles: true });
-        workbook.SheetNames.push($localize`Liste de courses`);
-        workbook.Sheets[$localize`Liste de courses`] = data;
-
-        const u8: Uint8Array = write(workbook, { type: 'buffer', bookType: 'xlsx' });
-        /** xlsx.write() ne produit jamais de buffer partagé */
-        const blob: Blob = new Blob([u8 as Uint8Array<ArrayBuffer>], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        const url: string = URL.createObjectURL(blob);
-        const hidden_link: HTMLAnchorElement = this.document.createElement('a');
-        this.document.body.appendChild(hidden_link);
-        hidden_link.style.display = 'none';
-        hidden_link.href = url;
-        hidden_link.download = `MyHordes Optimizer - ${$localize`Liste de courses`}`;
-        hidden_link.click();
-        hidden_link.remove();
-        URL.revokeObjectURL(url);
+        // Bibliothèques Excel chargées au premier export ou import seulement
+        import('write-excel-file/universal-single-thread')
+            .then((excel: typeof import('write-excel-file/universal-single-thread')): Promise<Blob> =>
+                excel.default(this.buildExcelSheet(info.wishlist_items, info.groups), { sheet: $localize`Liste de courses` }).toBlob())
+            .then((blob: Blob): void => {
+                const url: string = URL.createObjectURL(blob);
+                const hidden_link: HTMLAnchorElement = this.document.createElement('a');
+                this.document.body.appendChild(hidden_link);
+                hidden_link.style.display = 'none';
+                hidden_link.href = url;
+                hidden_link.download = `MyHordes Optimizer - ${$localize`Liste de courses`}`;
+                hidden_link.click();
+                hidden_link.remove();
+                URL.revokeObjectURL(url);
+            });
     }
 
     protected importExcel(element: HTMLInputElement): void {
@@ -806,16 +803,50 @@ export class WishlistComponent implements OnInit {
                 const info: WishlistInfo | null = this.wishlist_info();
                 if (!info) return;
 
-                file.arrayBuffer().then((data: ArrayBuffer): void => {
-                    const workbook: WorkBook = read(data);
-                    const new_wishlist: WishlistInfo = this.rowsToWishlist(utils.sheet_to_json(workbook.Sheets[$localize`Liste de courses`]));
-                    new_wishlist.update_info = info.update_info;
-                    if (new_wishlist.wishlist_items.length) {
-                        this.wishlist_info.set(new_wishlist);
-                        this.triggerSave();
-                    }
-                });
+                import('read-excel-file/universal-single-thread')
+                    .then((excel: typeof import('read-excel-file/universal-single-thread')): Promise<SheetData> => excel.readSheet(file, $localize`Liste de courses`))
+                    .then((data: SheetData): void => {
+                        const new_wishlist: WishlistInfo = this.rowsToWishlist(this.sheetToExcelRows(data));
+                        new_wishlist.update_info = info.update_info;
+                        if (new_wishlist.wishlist_items.length) {
+                            this.wishlist_info.set(new_wishlist);
+                            this.triggerSave();
+                        }
+                    });
             });
+    }
+
+    /**
+     * Feuille de l'export Excel : ligne d'en-têtes puis lignes de {@link buildExcelRows}.
+     * @param {WishlistItem[]} items Lignes de la liste.
+     * @param {WishlistGroup[]} groups Groupes de la liste.
+     * @returns {ExcelSheetRow[]} Feuille.
+     */
+    protected buildExcelSheet(items: WishlistItem[], groups: readonly WishlistGroup[] = []): ExcelSheetRow[] {
+        const headers: string[] = Object.values(this.excel_headers).map((header: { label: string }): string => header.label);
+        const rows: ExcelSheetRow[] = this.buildExcelRows(items, groups)
+            .map((row: ExcelRow): ExcelSheetRow => headers.map((header: string): string | number => row[header]));
+        return [headers, ...rows];
+    }
+
+    /**
+     * Lignes d'une feuille Excel indexées par en-tête (première ligne), sans cellules ni lignes vides.
+     * @param {SheetData} data Feuille lue.
+     * @returns {ExcelRow[]} Lignes.
+     */
+    protected sheetToExcelRows(data: SheetData): ExcelRow[] {
+        const [headers = [], ...rows]: SheetData = data;
+        return rows
+            .map((cells: (CellValue | null)[]): ExcelRow => {
+                const row: ExcelRow = {};
+                cells.forEach((cell: CellValue | null, index: number): void => {
+                    const header: CellValue | null | undefined = headers[index];
+                    if (cell === null || header === null || header === undefined) return;
+                    row[String(header)] = typeof cell === 'number' || typeof cell === 'string' ? cell : String(cell);
+                });
+                return row;
+            })
+            .filter((row: ExcelRow): boolean => Object.keys(row).length > 0);
     }
 
     /**
@@ -885,19 +916,21 @@ export class WishlistComponent implements OnInit {
         return wishlist;
     }
 
-    /** Libellés, sans répétition, des objets présents au moins deux fois dans la même zone. */
-    private findDuplicateLabels(items: WishlistItem[]): string[] {
+    /** Objets présents au moins deux fois dans la même zone : clés `${id}_${zone}` et libellés, sans répétition. */
+    private findDuplicates(items: WishlistItem[]): { keys: Set<string>, labels: string[] } {
         const seen: Set<string> = new Set<string>();
+        const keys: Set<string> = new Set<string>();
         const labels: Set<string> = new Set<string>();
         for (const item of items) {
             const key: string = `${item.item.id}_${item.zone_x_pa}`;
             if (seen.has(key)) {
+                keys.add(key);
                 labels.add(item.item.label[this.locale]);
             } else {
                 seen.add(key);
             }
         }
-        return [...labels];
+        return { keys, labels: [...labels] };
     }
 
     /** Reconstruit la liste à partir de son état courant (tri par priorité) puis la sauvegarde. */
@@ -917,11 +950,13 @@ export class WishlistComponent implements OnInit {
         this.selection_anchor = null;
     }
 
+    /** Filtre du tableau, désérialisé une fois par changement et non pour chaque ligne */
+    private readonly read_filter: (filter: string) => WishlistFilters = createFilterReader<WishlistFilters>();
+
     private customFilter(data: WishlistItem, filter: string): boolean {
-        const filter_object: WishlistFilters = JSON.parse(filter.toLowerCase());
-        if (!filter_object || ((!filter_object.items || filter_object.items === '') && !filter_object.depot)) return true;
-        if (data.item.label[this.locale].toLocaleLowerCase().indexOf(filter_object.items.toLocaleLowerCase()) > -1) return true;
-        return false;
+        const filter_object: WishlistFilters = this.read_filter(filter);
+        if (!filter_object?.items) return true;
+        return data.item.label[this.locale].toLocaleLowerCase().indexOf(filter_object.items.toLocaleLowerCase()) > -1;
     }
 
     private getWishlist(): void {
@@ -980,7 +1015,6 @@ function readExpandedGroups(): Set<string> {
 
 interface WishlistFilters {
     items: string;
-    depot: WishlistDepot[];
 }
 
 type ExcelRow = Record<string, string | number>;

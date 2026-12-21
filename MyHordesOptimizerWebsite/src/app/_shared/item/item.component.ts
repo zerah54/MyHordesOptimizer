@@ -83,7 +83,7 @@ export interface ReloadSummary {
     detail: string;
 }
 
-export type DigBand = 'very-common' | 'common' | 'uncommon' | 'rare' | 'very-rare';
+type DigBand = 'very-common' | 'common' | 'uncommon' | 'rare' | 'very-rare';
 
 export interface DigChance {
     /** Probabilité de tomber sur l'objet, en pourcentage, pour la zone qui s'applique. */

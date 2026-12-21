@@ -49,7 +49,7 @@ namespace MyHordesOptimizerApi.Controllers
                     throw new MhoLockedException(holder.UserId);
                 }
             }
-            var updated = ExpeditionService.UpdateExpeditionOrder(new ExpeditionOrderDto { Id = orderId, IsDone = isDone });
+            var updated = await ExpeditionService.UpdateExpeditionOrderAsync(new ExpeditionOrderDto { Id = orderId, IsDone = isDone });
             await HubContext.Clients.Group(townId.ToString()).SendAsync(ExpeditionsHubEvent.ExpeditionOrderUpdated.GetDescription(), updated);
             return Ok(updated);
         }
@@ -64,9 +64,15 @@ namespace MyHordesOptimizerApi.Controllers
 
         [HttpGet]
         [Route("me/{day}")]
-        public ActionResult<List<ExpeditionDto>> GetMyExpeditions([FromRoute] int townId, [FromRoute] int day)
+        public ActionResult<List<ExpeditionDto>> GetMyExpeditions([FromRoute] int day)
         {
-            var expedition = ExpeditionService.GetUserExpeditionsByDay(UserInfoProvider.TownDetail!.TownId, UserInfoProvider.UserId, day);
+            // Jeton sans ville : aucune expédition, et non une erreur 500.
+            var townDetail = UserInfoProvider.TownDetail;
+            if (townDetail is null)
+            {
+                return Ok(new List<ExpeditionDto>());
+            }
+            var expedition = ExpeditionService.GetUserExpeditionsByDay(townDetail.TownId, UserInfoProvider.UserId, day);
             return Ok(expedition);
         }
 

@@ -30,7 +30,7 @@ namespace MyHordesOptimizerApi.Hubs
         protected IUserInfoProvider UserInfoProvider { get; init; }
         protected ILogger<AbstractMyHordesOptimizerControllerBase> Logger { get; init; }
 
-        private static readonly ConcurrentDictionary<int, ConcurrentDictionary<string, int>> _connectedUsersByTownByConnexionId = new();
+        private static readonly TownPresenceRegistry _presence = new();
 
         public NightwatchPlansHub(NightwatchPlanLockRegistry lockRegistry,
             ITownAccessService townAccessService,
@@ -121,9 +121,7 @@ namespace MyHordesOptimizerApi.Hubs
             {
                 return new List<int>();
             }
-            var usersIdByConnexionId = _connectedUsersByTownByConnexionId.GetOrAdd(townId, _ => new ConcurrentDictionary<string, int>());
-            usersIdByConnexionId[Context.ConnectionId] = UserInfoProvider.UserId;
-            var connectedUsers = usersIdByConnexionId.Values.Distinct().ToList();
+            var connectedUsers = _presence.Join(townId, Context.ConnectionId, UserInfoProvider.UserId);
             await Clients.Group(townId.ToString()).SendAsync(NightwatchPlansHubEvent.UserJoined.GetDescription(), connectedUsers.ToJson());
             return connectedUsers;
         }
@@ -199,19 +197,14 @@ namespace MyHordesOptimizerApi.Hubs
 
         private async Task LeavePresenceAsync(string connectionId, int userId, int townId)
         {
-            if (!_connectedUsersByTownByConnexionId.TryGetValue(townId, out var usersIdByConnexionId)
-                || !usersIdByConnexionId.TryRemove(connectionId, out _))
+            var connectedUsers = _presence.Leave(townId, connectionId);
+            if (connectedUsers is null)
             {
                 return;
             }
-            var connectedUsers = usersIdByConnexionId.Values.Distinct().ToList();
             if (!connectedUsers.Contains(userId))
             {
                 await Clients.Group(townId.ToString()).SendAsync(NightwatchPlansHubEvent.UserLeft.GetDescription(), connectedUsers.ToJson());
-            }
-            if (usersIdByConnexionId.IsEmpty)
-            {
-                _connectedUsersByTownByConnexionId.TryRemove(townId, out _);
             }
         }
 

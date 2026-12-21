@@ -1,4 +1,3 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { CommonModule } from '@angular/common';
 import {
@@ -13,7 +12,6 @@ import {
     inject,
     Injector,
     linkedSignal,
-    NgZone,
     OnInit,
     Signal,
     signal,
@@ -43,7 +41,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import moment from 'moment';
 import { catchError, EMPTY, first, map as rxMap, Observable, of, Subject, switchMap, tap } from 'rxjs';
 
-import { BREAKPOINTS, HORDES_IMG_REPO } from '../../_abstract_model/const';
+import { HORDES_IMG_REPO } from '../../_abstract_model/const';
 import { MapThemeDTO } from '../../_abstract_model/dto/map-theme.dto';
 import { Direction } from '../../_abstract_model/enum/direction.enum';
 import { isHubConflictError } from '../../_abstract_model/realtime-services/realtime-expeditions.service';
@@ -61,6 +59,7 @@ import { Ruin } from '../../_abstract_model/types/ruin.class';
 import { Town } from '../../_abstract_model/types/town.class';
 import { ScrollAuraDirective } from '../../_core/directives/scroll-aura.directive';
 import { LocalizedLabelPipe } from '../../_core/pipes/localized-label.pipe';
+import { BreakpointsService } from '../../_core/services/breakpoints.service';
 import { MapThemeStateService } from '../../_core/services/map-theme-state.service';
 import { MyGroupsStore } from '../../_core/services/my-groups-store.service';
 import { SnackbarService } from '../../_core/services/snackbar.service';
@@ -151,7 +150,6 @@ const material_modules: Imports = [MatAutocompleteModule, MatButtonModule, MatBu
     templateUrl: './map.component.html',
     styleUrls: ['./map.component.scss'],
     host: {
-        '(window:resize)': 'onResize()',
         '(document:keydown.escape)': 'onEscape($event)'
     },
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -180,7 +178,7 @@ export class MapComponent implements OnInit, AfterViewInit {
     private static readonly PANEL_WIDTH_MIN: number = 280;
     private static readonly PANEL_WIDTH_MAX: number = 900;
 
-    private readonly breakpoint_observer: BreakpointObserver = inject(BreakpointObserver);
+    private readonly breakpoints: BreakpointsService = inject(BreakpointsService);
 
     // Signaux (pas de simples champs) : réassignés depuis les subscribe() asynchrones de ngOnInit et
     // lus par le propre template (passés à mho-draw-map) — un champ simple ne marquerait pas la vue.
@@ -334,10 +332,9 @@ export class MapComponent implements OnInit, AfterViewInit {
         }
     });
 
-    /** Signal : réassigné depuis onResize() (HostListener migré), lu par le propre template. */
-    protected readonly is_gt_xs: WritableSignal<boolean> = signal(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-xs']));
+    protected readonly is_gt_xs: Signal<boolean> = this.breakpoints.gt_xs;
     /** Assez large pour mettre le type de carte dans la barre d'outils plutôt que dans le panneau. */
-    protected readonly is_gt_md: WritableSignal<boolean> = signal(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-md']));
+    protected readonly is_gt_md: Signal<boolean> = this.breakpoints.gt_md;
 
     private readonly default_options: MapOptions = {
         map_type: 'digs',
@@ -527,7 +524,6 @@ export class MapComponent implements OnInit, AfterViewInit {
     private readonly dialog: MatDialog = inject(MatDialog);
     private readonly snackbar: SnackbarService = inject(SnackbarService);
     private readonly destroy_ref: DestroyRef = inject(DestroyRef);
-    private readonly zone: NgZone = inject(NgZone);
     private readonly injector: Injector = inject(Injector);
     private readonly router: Router = inject(Router);
     private readonly activated_route: ActivatedRoute = inject(ActivatedRoute);
@@ -538,7 +534,7 @@ export class MapComponent implements OnInit, AfterViewInit {
     private panel_resize_origin: PanelResizeOrigin | null = null;
 
     /** Zoom à la molette : `passive: false` est indispensable pour neutraliser le zoom navigateur,
-     *  et l'écoute reste hors d'Angular pour ne pas déclencher une détection à chaque cran inutile.
+     *  d'où l'écoute native ; sans zone, seul un changement de zoom déclenche une détection.
      *  Les navigateurs traduisant le pincement du pavé tactile en `ctrlKey + wheel`, le pincement
      *  est couvert par la même ligne. */
     private readonly onWheel: (event: WheelEvent) => void = (event: WheelEvent): void => {
@@ -547,11 +543,9 @@ export class MapComponent implements OnInit, AfterViewInit {
         const direction: number = event.deltaY > 0 ? -1 : 1;
         const container: HTMLElement = this.map_container().nativeElement;
         const bounds: DOMRect = container.getBoundingClientRect();
-        this.zone.run((): void => {
-            this.setZoom(this.options().zoom + direction * MapComponent.ZOOM_STEP, {
-                x: event.clientX - bounds.left,
-                y: event.clientY - bounds.top
-            });
+        this.setZoom(this.options().zoom + direction * MapComponent.ZOOM_STEP, {
+            x: event.clientX - bounds.left,
+            y: event.clientY - bounds.top
         });
     };
 
@@ -660,12 +654,6 @@ export class MapComponent implements OnInit, AfterViewInit {
         });
     }
 
-    /** Migré depuis `@HostListener('window:resize')` vers `host: {}` (voir décorateur ci-dessus). */
-    protected onResize(): void {
-        this.is_gt_xs.set(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-xs']));
-        this.is_gt_md.set(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-md']));
-    }
-
     /** Échap en saisie de tracé : retire la dernière destination. Sauf si un menu, une fenêtre ou un champ
      *  l'a déjà pris pour lui. */
     protected onEscape(event: Event): void {
@@ -732,14 +720,12 @@ export class MapComponent implements OnInit, AfterViewInit {
 
     public ngAfterViewInit(): void {
         const container: HTMLElement = this.map_container().nativeElement;
-        this.zone.runOutsideAngular((): void => {
-            container.addEventListener('wheel', this.onWheel, { passive: false });
-            container.addEventListener('pointerdown', this.onPointerDown);
-            container.addEventListener('pointermove', this.onPointerMove);
-            container.addEventListener('pointerup', this.onPointerUp);
-            container.addEventListener('pointercancel', this.onPointerUp);
-            container.addEventListener('click', this.onClickCapture, { capture: true });
-        });
+        container.addEventListener('wheel', this.onWheel, { passive: false });
+        container.addEventListener('pointerdown', this.onPointerDown);
+        container.addEventListener('pointermove', this.onPointerMove);
+        container.addEventListener('pointerup', this.onPointerUp);
+        container.addEventListener('pointercancel', this.onPointerUp);
+        container.addEventListener('click', this.onClickCapture, { capture: true });
         this.destroy_ref.onDestroy((): void => {
             container.removeEventListener('wheel', this.onWheel);
             container.removeEventListener('pointerdown', this.onPointerDown);

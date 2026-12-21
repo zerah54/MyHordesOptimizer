@@ -41,7 +41,7 @@ describe('ItemsComponent', (): void => {
                 provideHttpClientTesting(),
                 provideRouter([{ path: 'wiki/items', children: [{ path: '', children: [] }, { path: ':item', children: [] }] }]),
                 { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
-                { provide: ApiService, useValue: { getItems: (): unknown => items_subject.asObservable() } }
+                { provide: ApiService, useValue: { getTownItems: (): unknown => items_subject.asObservable() } }
             ]
         }).compileComponents();
 

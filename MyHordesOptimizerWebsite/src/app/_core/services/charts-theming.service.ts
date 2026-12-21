@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
-import Chart from 'chart.js/auto';
+import type Chart from 'chart.js/auto';
 
 /** Rôles de couleur demandés par les graphiques. */
 type ColorRole = 'text' | 'muted' | 'grid' | 'surface';
@@ -34,15 +34,22 @@ export class ChartsThemingService {
     /** Couleurs du thème mises en cache pour un rendu donné ; vidées à chaque changement. */
     private cache: Map<string, string> = new Map<string, string>();
 
-    /** Applique au moteur ce qui vaut pour tous les graphiques : encre, grilles, bordures. */
+    /** Chart.js, confié par la première page qui dessine un graphique : il n'est pas chargé au démarrage. */
+    private chart: typeof Chart | null = null;
+
+    /** Thème changé : couleurs relues, et appliquées à Chart.js s'il est déjà chargé. */
     public defineColorsWithTheme(): void {
         this.cache.clear();
+        this.applyDefaults();
+    }
 
-        Chart.defaults.color = this.color('text');
-        // Grilles et axes seulement. La couleur de remplissage par défaut n'est volontairement pas
-        // touchée : la changer désactive le greffon « colors » de Chart.js, et tout graphique qui
-        // n'aurait pas ses couleurs explicites deviendrait monochrome sans prévenir.
-        Chart.defaults.borderColor = this.color('grid');
+    /**
+     * À appeler avant de créer un graphique : applique les couleurs du thème à Chart.js, puis à chaque changement de thème.
+     * @param {typeof Chart} chart Chart.js, importé par la page.
+     */
+    public useChart(chart: typeof Chart): void {
+        this.chart = chart;
+        this.applyDefaults();
     }
 
     /** Couleur d'un rôle du thème, résolue en `rgb()`. */
@@ -80,6 +87,18 @@ export class ChartsThemingService {
             return color;
         }
         return `rgba(${channels[0]}, ${channels[1]}, ${channels[2]}, ${alpha})`;
+    }
+
+    /** Ce qui vaut pour tous les graphiques : encre, grilles, bordures. */
+    private applyDefaults(): void {
+        if (this.chart === null) {
+            return;
+        }
+        this.chart.defaults.color = this.color('text');
+        // Grilles et axes seulement. La couleur de remplissage par défaut n'est volontairement pas
+        // touchée : la changer désactive le greffon « colors » de Chart.js, et tout graphique qui
+        // n'aurait pas ses couleurs explicites deviendrait monochrome sans prévenir.
+        this.chart.defaults.borderColor = this.color('grid');
     }
 
     private resolve(token: string): string {

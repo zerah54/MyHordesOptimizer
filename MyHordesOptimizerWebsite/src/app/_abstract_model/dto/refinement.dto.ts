@@ -35,10 +35,10 @@ export interface RefinementInputDTO {
     params: RefinementParamsDTO;
 }
 
-export type RefinementStatus = 'None' | 'Valid' | 'Invalid';
+type RefinementStatus = 'None' | 'Valid' | 'Invalid';
 
 /** Auteur d'un affinage. */
-export interface RefinementAuthorDTO {
+interface RefinementAuthorDTO {
     userName: string;
     updateTime: string;
 }

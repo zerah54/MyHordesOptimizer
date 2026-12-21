@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Primitives;
 using MyHordesOptimizerApi.Providers.Interfaces;
 using MyHordesOptimizerApi.Services.Interfaces;
@@ -40,8 +41,18 @@ namespace MyHordesOptimizerApi.Controllers.ActionFillters
             _userInfoProvider = userInfoProvider;
         }
 
+        /// <summary>Vrai quand l'action va refuser la requête : aucun ETag n'est alors calculé.</summary>
+        protected virtual bool IsRequestRefused(ActionExecutingContext context) => false;
+
+        protected IUserInfoProvider UserInfoProvider => _userInfoProvider;
+
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
+            if (IsRequestRefused(context))
+            {
+                await next();
+                return;
+            }
             var id = ExtractId(context);
             var rawVersion = _versionService.GetVersion(_resource, id, _userInfoProvider.UserId);
             if (rawVersion is null)
@@ -55,15 +66,35 @@ namespace MyHordesOptimizerApi.Controllers.ActionFillters
             // UserId plié dans le hash, en plus de Vary: Authorization : deux utilisateurs ne partagent
             // jamais un ETag même si un futur endpoint oublie de scoper sa version par utilisateur.
             var etag = ComputeETag($"{_userInfoProvider.UserId}:{rawVersion}");
-            SetCacheHeaders(context.HttpContext.Response, etag);
 
             if (MatchesIfNoneMatch(context.HttpContext.Request, etag))
             {
+                SetCacheHeaders(context.HttpContext.Response, etag);
                 context.Result = new StatusCodeResult(StatusCodes.Status304NotModified);
                 return;
             }
 
-            await next();
+            var executed = await next();
+            // Posé après l'action (la réponse n'est pas encore écrite) : pas d'ETag sur un 403 ou un 404.
+            if (IsSuccess(executed))
+            {
+                SetCacheHeaders(context.HttpContext.Response, etag);
+            }
+        }
+
+        private static bool IsSuccess(ActionExecutedContext executed)
+        {
+            if (executed.Exception != null && !executed.ExceptionHandled)
+            {
+                return false;
+            }
+            return executed.Result switch
+            {
+                IStatusCodeActionResult { StatusCode: int status } => status is >= 200 and < 300,
+                // Sans code explicite, ces résultats répondent 200.
+                ObjectResult or JsonResult or ContentResult => true,
+                _ => false
+            };
         }
 
         private int? ExtractId(ActionExecutingContext context)

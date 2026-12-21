@@ -86,7 +86,7 @@ export class ItemsComponent implements OnInit {
                 this.openRequestedItem();
             });
 
-        this.api.getItems(true)
+        this.api.getTownItems()
             .pipe(takeUntilDestroyed(this.destroy_ref))
             .subscribe((items: Item[]) => {
                 this.items = items;

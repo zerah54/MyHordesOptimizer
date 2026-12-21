@@ -31,6 +31,12 @@ const PROFILE_ROUTES: Route[] = [
                 canActivate: [profileSelfOnlyGuard],
                 loadComponent: () => import('./profile-map-theme/profile-map-theme.component')
                     .then((m: typeof import('./profile-map-theme/profile-map-theme.component')) => m.ProfileMapThemeComponent)
+            },
+            {
+                path: 'addon-options',
+                canActivate: [profileSelfOnlyGuard],
+                loadComponent: () => import('./profile-addon-param-sets/profile-addon-param-sets.component')
+                    .then((m: typeof import('./profile-addon-param-sets/profile-addon-param-sets.component')) => m.ProfileAddonParamSetsComponent)
             }
         ]
     }

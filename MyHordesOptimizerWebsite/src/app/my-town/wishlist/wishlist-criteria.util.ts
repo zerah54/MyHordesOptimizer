@@ -59,7 +59,7 @@ export function matchesCriteria(item: Item, criteria: readonly WishlistCriterion
 }
 
 /** Catalogue des objets par uid. */
-export function itemCatalog(items: readonly Item[]): ReadonlyMap<string, Item> {
+function itemCatalog(items: readonly Item[]): ReadonlyMap<string, Item> {
     return new Map(items.map((item: Item): [string, Item] => [item.uid, item]));
 }
 

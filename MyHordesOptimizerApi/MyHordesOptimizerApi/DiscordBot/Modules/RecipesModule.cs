@@ -42,7 +42,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             }
             catch (Exception e)
             {
-                _logger.LogError(e.ToString(), e);
+                _logger.LogError(e, "Échec du chargement des recettes");
             }
         }
 
@@ -68,7 +68,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             }
             catch (Exception e)
             {
-                _logger.LogError(e.ToString(), e);
+                _logger.LogError(e, "Échec de la commande recipe");
                 await ModifyOriginalResponseAsync(response => { response.Content = texts.RecipeError(e.Message); });
             }
         }
@@ -76,11 +76,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
         private List<ItemRecipeDto> GetRecipesFromResultItemName(string searchValue, Locales locale)
         {
             var filteredRecipes = _recipes!
-                .Where((recipe) =>
-                {
-                    _logger.LogDebug($"RECIPE{recipe}");
-                    return GetItemResultFromRecipe(searchValue, locale, recipe) != null;
-                })
+                .Where(recipe => GetItemResultFromRecipe(searchValue, locale, recipe) != null)
                 .ToList();
 
             return filteredRecipes;

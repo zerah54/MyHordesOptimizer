@@ -47,9 +47,9 @@ namespace MyHordesOptimizerApi.Hubs.HubFilters
         // appel.
         public void SetUserInfoProvider(HubCallerContext? context)
         {
-            int.TryParse(context?.User?.FindFirstValue(ClaimTypes.Upn), out var upn);
             var protectedUserKey = context?.User?.FindFirstValue(MhoClaimsType.UserKey);
-            UserInfoProvider.UserId = upn;
+            // Claim absent ou illisible : UserId à 0 (anonyme), voulu.
+            UserInfoProvider.UserId = int.TryParse(context?.User?.FindFirstValue(ClaimTypes.Upn), out var upn) ? upn : 0;
             UserInfoProvider.UserKey = Unprotect(protectedUserKey);
             UserInfoProvider.UserName = context?.User?.FindFirstValue(ClaimTypes.Name);
             UserInfoProvider.TownDetail = context?.User?.FindFirstValue(MhoClaimsType.Town)?.FromJson<SimpleMeTownDetailDto>();

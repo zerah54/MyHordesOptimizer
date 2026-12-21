@@ -1,6 +1,6 @@
 import { LogLevel } from '../types/_types';
 
-export interface LogEntryDTO {
+interface LogEntryDTO {
     timestamp: string;
     processId: number;
     threadId: number;

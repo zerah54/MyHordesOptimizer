@@ -1,26 +1,20 @@
 import { HttpClient, HttpContext, HttpErrorResponse, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
-import { AuthenticationService } from '../../_abstract_model/services/authentication.service';
 import { ApiAvailabilityService } from './api-availability.service';
 import { errorInterceptor } from './errors-interceptor.service';
-import { BYPASS_ERROR, SILENT_ERROR_STATUS } from './http-context-tokens';
+import { BYPASS_ERROR, FRESH_TOKEN, SILENT_ERROR_STATUS } from './http-context-tokens';
 import { SnackbarService } from './snackbar.service';
 
 describe('errorInterceptor', (): void => {
     let http_client: HttpClient;
     let http_mock: HttpTestingController;
-    let authentication_service_spy: MockedObject<AuthenticationService>;
     let snackbar_spy: MockedObject<SnackbarService>;
     let availability_spy: MockedObject<ApiAvailabilityService>;
 
     beforeEach((): void => {
-        authentication_service_spy = {
-            getMe: vi.fn().mockName('AuthenticationService.getMe')
-        } as unknown as MockedObject<AuthenticationService>;
         snackbar_spy = {
             errorSnackbar: vi.fn().mockName('SnackbarService.errorSnackbar')
         } as unknown as MockedObject<SnackbarService>;
@@ -34,7 +28,6 @@ describe('errorInterceptor', (): void => {
             providers: [
                 provideHttpClient(withXhr(), withInterceptors([errorInterceptor])),
                 provideHttpClientTesting(),
-                { provide: AuthenticationService, useValue: authentication_service_spy },
                 { provide: SnackbarService, useValue: snackbar_spy },
                 { provide: ApiAvailabilityService, useValue: availability_spy }
             ]
@@ -48,25 +41,29 @@ describe('errorInterceptor', (): void => {
         http_mock.verify();
     });
 
-    it('sur 401, déclenche une réauthentification en tâche de fond sans appeler retry', (): void => {
-        authentication_service_spy.getMe.mockReturnValue(of(null));
-
+    it('sur 401, n\'affiche rien : headersInterceptor rejoue l\'appel avec un jeton neuf', (): void => {
         http_client.get('/test').subscribe({ error: (): void => { } });
 
         const req: TestRequest = http_mock.expectOne('/test');
         req.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-        expect(authentication_service_spy.getMe).toHaveBeenCalled();
         expect(snackbar_spy.errorSnackbar).not.toHaveBeenCalled();
     });
 
-    it('sur 500, affiche un snackbar et ne déclenche pas de réauthentification', (): void => {
+    it('sur 401 d\'un appel portant un jeton neuf (pas de rejeu), affiche un snackbar', (): void => {
+        http_client.get('/test', { context: new HttpContext().set(FRESH_TOKEN, true) }).subscribe({ error: (): void => { } });
+
+        http_mock.expectOne('/test').flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+        expect(snackbar_spy.errorSnackbar).toHaveBeenCalledTimes(1);
+    });
+
+    it('sur 500, affiche un snackbar', (): void => {
         http_client.get('/test').subscribe({ error: (): void => { } });
 
         const req: TestRequest = http_mock.expectOne('/test');
         req.flush('boom', { status: 500, statusText: 'Internal Server Error' });
 
-        expect(authentication_service_spy.getMe).not.toHaveBeenCalled();
         expect(snackbar_spy.errorSnackbar).toHaveBeenCalled();
     });
 
@@ -86,7 +83,6 @@ describe('errorInterceptor', (): void => {
     });
 
     it('transmet aussi l\'HttpErrorResponse sur un 401, sans snackbar', (): void => {
-        authentication_service_spy.getMe.mockReturnValue(of(null));
         let received: unknown;
         http_client.get('/test').subscribe({
             error: (error: unknown): void => {
@@ -142,15 +138,6 @@ describe('errorInterceptor', (): void => {
         http_mock.expectOne('/test').flush('interdit', { status: 403, statusText: 'Forbidden' });
 
         expect(snackbar_spy.errorSnackbar).toHaveBeenCalledTimes(1);
-    });
-
-    it('sur un 401 avec statut silencieux, garde la réauthentification', (): void => {
-        authentication_service_spy.getMe.mockReturnValue(of(null));
-        http_client.get('/test', { context: new HttpContext().set(SILENT_ERROR_STATUS, 409) }).subscribe({ error: (): void => { } });
-
-        http_mock.expectOne('/test').flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
-
-        expect(authentication_service_spy.getMe).toHaveBeenCalled();
     });
 
     it.each([0, 502, 503, 504])('sur %i, délègue à la sonde de disponibilité sans snackbar et propage l\'erreur', (status: number): void => {

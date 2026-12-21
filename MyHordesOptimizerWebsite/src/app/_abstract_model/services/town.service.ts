@@ -5,6 +5,7 @@ import {
     BehaviorSubject,
     catchError,
     concat,
+    defer,
     EMPTY,
     exhaustMap,
     filter,
@@ -21,14 +22,7 @@ import {
 
 import { SnackbarService } from '../../_core/services/snackbar.service';
 import { TownContextService } from '../../_core/services/town-context.service';
-import {
-    getBankWithExpirationDate,
-    getExternalAppId,
-    getOwnTown,
-    getTown,
-    getUserId,
-    setBankWithExpirationDate,
-} from '../../_core/utilities/localstorage.util';
+import { getExternalAppId, getOwnTown, getTown, getUserId, } from '../../_core/utilities/localstorage.util';
 import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
 import { BankInfoDTO } from '../dto/bank-info.dto';
 import { BankVersionDTO } from '../dto/bank-version.dto';
@@ -91,43 +85,17 @@ export class TownService extends GlobalService {
     }
 
     /**
-     * Récupère les informations de la banque
+     * Récupère la banque de la ville affichée. Jamais mise en cache : elle change à chaque mise à jour, et un cache
+     * commun à toutes les villes resservait celle d'une autre ville.
      *
      * @returns {Observable<BankInfo>}
      */
-    public getBank(force?: boolean): Observable<BankInfo> {
-        return new Observable((sub: Subscriber<BankInfo>) => {
-            // Mode observateur : banque d'une ville tierce, en lecture pure côté serveur (?townId=),
-            // sans passer par le cache localStorage (non indexé par ville) pour ne pas le polluer.
-            if (this.town_context.isReadonly()) {
-                super.get<BankInfoDTO>(this.API_URL + `/Fetcher/bank?townId=${getTown()?.town_id}`)
-                    .subscribe({
-                        next: (response: HttpResponse<BankInfoDTO>) => {
-                            sub.next(new BankInfo(response.body));
-                        },
-                        error: (error: HttpErrorResponse) => {
-                            sub.error(error);
-                        }
-                    });
-                return;
-            }
-            const saved_bank: BankInfo | undefined = getBankWithExpirationDate();
-            if (saved_bank && saved_bank.items.length > 0 && !force) {
-                sub.next(saved_bank);
-            } else {
-                super.get<BankInfoDTO>(this.API_URL + '/Fetcher/bank')
-                    .subscribe({
-                        next: (response: HttpResponse<BankInfoDTO>) => {
-                            const bank: BankInfo = new BankInfo(response.body);
-                            setBankWithExpirationDate(bank);
-                            sub.next(bank);
-                        },
-                        error: (error: HttpErrorResponse) => {
-                            sub.error(error);
-                        }
-                    });
-            }
-        });
+    public getBank(): Observable<BankInfo> {
+        return defer((): Observable<HttpResponse<BankInfoDTO>> => super.get<BankInfoDTO>(this.town_context.isReadonly()
+            // Mode observateur : banque d'une ville tierce, en lecture pure côté serveur
+            ? this.API_URL + `/Fetcher/bank?townId=${getTown()?.town_id}`
+            : this.API_URL + '/Fetcher/bank'))
+            .pipe(map((response: HttpResponse<BankInfoDTO>): BankInfo => new BankInfo(response.body)));
     }
 
     /** Liste les versions de la banque d'une ville, de la plus ancienne à la plus récente. */

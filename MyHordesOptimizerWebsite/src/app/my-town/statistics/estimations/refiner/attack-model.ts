@@ -19,7 +19,7 @@
  * commentaire) — un seul endroit à éditer pour tester une hypothèse alternative (config serveur
  * possiblement différente du dépôt local). Piloté aussi par estimations.component.ts.
  */
-export const GAME_ESTIM_CONFIG: Record<'InitialShift' | 'Spread' | 'Variance' | 'OffsetMin' | 'OffsetMax', number> = {
+const GAME_ESTIM_CONFIG: Record<'InitialShift' | 'Spread' | 'Variance' | 'OffsetMin' | 'OffsetMax', number> = {
     InitialShift: 10, // estimation.shift (dépôt: 10)
     Spread: 10,        // estimation.spread (dépôt: 10)
     Variance: 48,      // estimation.variance (dépôt: 48)
@@ -60,7 +60,7 @@ export interface RefinerParams {
     /** Bornes théoriques du jour (difficulté normale). */
     min_global: number;
     max_global: number;
-    /** false si le gate (isReboundPossible) prouve qu'aucun rebound n'a pu avoir lieu. */
+    /** false si le gate de l'API (`RefinementModel.IsReboundPossible`) prouve qu'aucun rebound n'a pu avoir lieu. */
     rebound_possible: boolean;
     /**
      * true si les feux d'artifice ont explosé dans la nuit précédant le jour attaqué
@@ -275,55 +275,14 @@ export function offsetTrajectory(mt: PhpMt, offMinBase: number, offMaxBase: numb
     return traj;
 }
 
-/**
- * Gate « rebound » : détermine si le deshift des offsets (protect + ré-arrondis, donc plage de
- * bases élargie et sommes ±1) a PU se produire, à partir des seules valeurs saisies.
- *
- * Bornes garanties des cibles (off ≥ 0 et pf ≥ 1 dans le bon sens, valables pour toute
- * configuration) : targetMin ≥ max_q (min_q − 0,5)/pf et targetMax ≤ min_q (max_q + 0,5)/pf.
- * Le rebound se déclenche ssi targetMin·(1−o1) < minGlobal ou targetMax·(1+o2) > maxGlobal, avec
- * o1 ≤ f26r/100 et o2 ≤ (offSum−f5r)/100 avant rebound (les conditions croisées du deshift sont
- * dominées par celles-ci). Si les deux sont exclues avec une marge de 1 zombie → condition
- * nécessaire violée → aucun rebound possible, quel que soit le seed. Sinon, scan complet.
- */
-export function isReboundPossible(observed: Int32Array, params: RefinerParams): boolean {
-    if (params.fireworks) {
-        // Cibles décalées vers le bas après génération : les affichages ne majorent plus la cible
-        // max PRÉ-explosion (celle que le rebound a vue) → le gate ne peut rien prouver.
-        return true;
-    }
-    let t_lo: number = -1;
-    let t_hi: number = -1;
-    for (let q: number = 0; q <= 24; q++) {
-        for (const slot of [q, 50 + q]) {
-            const obMin: number = observed[slot];
-            if (obMin !== NO_CONSTRAINT) {
-                const pf: number = slot >= 50 ? params.soul_planif[q] : params.soul_tdg[q];
-                t_lo = Math.max(t_lo, (obMin - 0.5) / pf);
-            }
-        }
-        for (const slot of [25 + q, 75 + q]) {
-            const obMax: number = observed[slot];
-            if (obMax !== NO_CONSTRAINT) {
-                const pf: number = slot >= 75 ? params.soul_planif[q] : params.soul_tdg[q];
-                const bound: number = (obMax + 0.5) / pf;
-                t_hi = t_hi < 0 ? bound : Math.min(t_hi, bound);
-            }
-        }
-    }
-    const min_impossible: boolean = t_lo > 0 && t_lo * (1 - params.base_hi_rand / 100) > params.min_global + 1;
-    const max_impossible: boolean = t_hi > 0 && t_hi * (1 + (params.off_sum - params.base_lo_rand) / 100) < params.max_global - 1;
-    return !(min_impossible && max_impossible);
-}
-
 /** Configurations d'offsets (somme, plage de bases) à explorer selon la possibilité de rebound. */
-export interface OffsetConfig {
+interface OffsetConfig {
     sum: number;
     base_lo: number;
     base_hi: number;
 }
 
-export function offsetConfigs(params: RefinerParams): OffsetConfig[] {
+function offsetConfigs(params: RefinerParams): OffsetConfig[] {
     if (!params.rebound_possible) {
         // Rebound exclu par les bornes observées : offsets = tirages mt_rand purs.
         return [{ sum: params.off_sum, base_lo: params.base_lo_rand, base_hi: params.base_hi_rand }];
@@ -423,7 +382,7 @@ export interface OffsetPair {
  * pire cas adverse (saisie incohérente) 8 000 nœuds, 48 ms. 20 000 ne sert donc que de garde-fou
  * contre une explosion non vue, sans jamais trancher en pratique.
  */
-export const FEASIBILITY_BUDGET: number = 20000;
+const FEASIBILITY_BUDGET: number = 20000;
 /** Tolérance des comparaisons du filtre (erreurs f64 ~1e-13 sur des offsets ≤ 36). */
 const FEASIBILITY_EPS: number = 1e-9;
 /** Marge sur le cumul de décroissance lors du calcul des bornes cibles extrêmes. */

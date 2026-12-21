@@ -1,4 +1,3 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal, WritableSignal } from '@angular/core';
@@ -13,17 +12,14 @@ import { environment as prod_environment } from '../../../environments/environme
 import { AuthenticationService } from '../../_abstract_model/services/authentication.service';
 import { PreTownService } from '../../_abstract_model/services/pre-town.service';
 import { Me } from '../../_abstract_model/types/me.class';
+import { BreakpointsService } from '../../_core/services/breakpoints.service';
 import { setExternalAppId, setTown, setUser } from '../../_core/utilities/localstorage.util';
 import { HeaderComponent } from './header.component';
 import { HeaderService } from './header.service';
 
 interface TestableComponent {
-    is_gt_sm: {
-        (): boolean;
-    };
-    is_gt_md: {
-        (): boolean;
-    };
+    is_gt_sm: () => boolean;
+    is_gt_md: () => boolean;
     me: {
         (): Me | null;
     };
@@ -37,7 +33,6 @@ interface TestableComponent {
     is_in_town: {
         (): boolean;
     };
-    onResize(): void;
     saveExternalAppId(): void;
     disconnect(): void;
     reloadPage(): void;
@@ -74,17 +69,11 @@ describe('HeaderComponent', (): void => {
         setTown(null);
     });
 
-    it('onResize updates is_gt_sm and is_gt_md from the breakpoint observer', (): void => {
-        const before: boolean = testable.is_gt_sm();
-        // Discriminant : isMatched() renvoie systématiquement la même valeur en environnement de
-        // test (pas de simulation de changement de viewport) — sans cet espion, l'assertion serait
-        // vraie même si onResize() ne faisait rien.
-        vi.spyOn(TestBed.inject(BreakpointObserver), 'isMatched').mockReturnValue(!before);
+    it('suit les largeurs d\'écran partagées', (): void => {
+        const breakpoints: BreakpointsService = TestBed.inject(BreakpointsService);
 
-        testable.onResize();
-
-        expect(testable.is_gt_sm()).toBe(!before);
-        expect(testable.is_gt_md()).toBe(!before);
+        expect(testable.is_gt_sm).toBe(breakpoints.gt_sm);
+        expect(testable.is_gt_md).toBe(breakpoints.gt_md);
     });
 
     describe('ngOnInit / header_service.token_obs', (): void => {

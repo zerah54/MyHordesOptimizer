@@ -9,7 +9,8 @@
         "types": [
             "node",
             "@angular/localize"
-        ]
+        ],
+        "resolveJsonModule": true
     },
     "files": [
         "src/main.ts",

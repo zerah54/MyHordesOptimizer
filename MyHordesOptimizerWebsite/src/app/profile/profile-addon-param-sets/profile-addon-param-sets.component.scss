@@ -1,0 +1,60 @@
+:host {
+    display: block;
+
+    .mho-profile-addon-param-sets {
+        max-width: 640px;
+        padding-top: 1em;
+
+        section + section {
+            margin-top: 1.5em;
+        }
+    }
+
+    h3 {
+        margin: 0 0 0.5em;
+    }
+
+    .set-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .set-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5em;
+        padding: 0.25em 0.5em;
+        border-bottom: 1px solid var(--mho-line);
+
+        .set-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .set-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .name-field {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .link-field {
+            width: 160px;
+            flex-shrink: 0;
+        }
+
+        .set-actions {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+    }
+}

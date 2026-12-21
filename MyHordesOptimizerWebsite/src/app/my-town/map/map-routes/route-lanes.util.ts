@@ -1,7 +1,7 @@
 import { MapRoutePoint } from '../../../_abstract_model/types/map-route.class';
 
 /** Décalages possibles, en case, par ordre de préférence : au centre, puis de part et d'autre. */
-export const ROUTE_LANE_OFFSETS: readonly number[] = [0, -0.2, 0.2];
+const ROUTE_LANE_OFFSETS: readonly number[] = [0, -0.2, 0.2];
 
 export interface LaneRoute {
     readonly key: string;

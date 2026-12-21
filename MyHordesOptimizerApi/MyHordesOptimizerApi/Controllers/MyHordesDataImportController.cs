@@ -102,7 +102,7 @@ namespace MyHordesOptimizerApi.Controllers
 
         [HttpPost]
         [Route("Ruins")]
-        public ActionResult ImportRuins(string userKey)
+        public async Task<ActionResult> ImportRuins(string userKey)
         {
             if (string.IsNullOrWhiteSpace(userKey))
             {
@@ -111,7 +111,7 @@ namespace MyHordesOptimizerApi.Controllers
             UserInfoProvider.UserKey = userKey;
             try
             {
-                MyHordesImportService.ImportRuins();
+                await MyHordesImportService.ImportRuinsAsync();
             }
             finally
             {
@@ -122,14 +122,14 @@ namespace MyHordesOptimizerApi.Controllers
 
         [HttpPost]
         [Route("Pictos")]
-        public ActionResult ImportPictos(string userKey)
+        public async Task<ActionResult> ImportPictos(string userKey)
         {
             if (string.IsNullOrWhiteSpace(userKey))
             {
                 return BadRequest($"{nameof(userKey)} cannot be empty");
             }
             UserInfoProvider.UserKey = userKey;
-            MyHordesImportService.ImportPictos();
+            await MyHordesImportService.ImportPictosAsync();
             return Ok();
         }
 

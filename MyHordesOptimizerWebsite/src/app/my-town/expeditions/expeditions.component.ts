@@ -1002,7 +1002,6 @@ export class ExpeditionsComponent implements OnInit {
 
     /** Envoie la place au hub, recopiée au besoin sur les autres parties (cf. `saveCitizen`). */
     private async persistCitizen(expedition_part: ExpeditionPart, citizen: CitizenExpedition, expedition_part_index?: number, expedition?: Expedition, citizen_index?: number): Promise<void> {
-        console.log('expedition_part', expedition_part);
         if (expedition && expedition_part_index !== undefined && expedition_part_index !== null && citizen_index !== undefined && citizen_index !== null) {
             if (expedition_part_index === 0 && expedition?.parts.length > 1) {
                 await this.realtime_expeditions_service.updateExpeditionCitizen(expedition_part, citizen);

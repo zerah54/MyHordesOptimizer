@@ -91,9 +91,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var expedition = await NewService().SaveExpeditionAsync(new ExpeditionRequestDto { PartsId = new List<int>() }, townId, 4);
             SetTownDay(townId, 5);
 
-            System.Action act = () => NewService().DeleteExpedition(expedition.Id!.Value);
+            Func<Task> act = () => NewService().DeleteExpeditionAsync(expedition.Id!.Value);
 
-            act.Should().Throw<MhoTechnicalException>();
+            await act.Should().ThrowAsync<MhoTechnicalException>();
         }
 
         [Fact]
@@ -151,9 +151,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var part = await NewService().SaveExpeditionPartAsync(expedition.Id!.Value, new ExpeditionPartRequestDto { OrdersId = new List<int>(), CitizensId = new List<int>() });
             SetTownDay(townId, 5);
 
-            System.Action act = () => NewService().DeleteExpeditionPart(part.Id!.Value);
+            Func<Task> act = () => NewService().DeleteExpeditionPartAsync(part.Id!.Value);
 
-            act.Should().Throw<MhoTechnicalException>();
+            await act.Should().ThrowAsync<MhoTechnicalException>();
         }
 
         private async Task<int> NewPart(int townId, int expeditionDay)
@@ -207,9 +207,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var citizen = await NewService().SaveExpeditionCitizenAsync(partId, new ExpeditionCitizenRequestDto { OrdersId = new List<int>() });
             SetTownDay(townId, 5);
 
-            System.Action act = () => NewService().DeleteExpeditionCitizen(citizen.Id!.Value);
+            Func<Task> act = () => NewService().DeleteExpeditionCitizenAsync(citizen.Id!.Value);
 
-            act.Should().Throw<MhoTechnicalException>();
+            await act.Should().ThrowAsync<MhoTechnicalException>();
         }
 
         private async Task<int> NewCitizen(int townId, int expeditionDay)
@@ -251,9 +251,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var orders = await NewService().SaveCitizenOrdersAsync(citizenId, new List<ExpeditionOrderDto> { new ExpeditionOrderDto { Text = "test" } });
             SetTownDay(townId, 5);
 
-            System.Action act = () => NewService().DeleteExpeditionOrder(orders.Single().Id!.Value);
+            Func<Task> act = () => NewService().DeleteExpeditionOrderAsync(orders.Single().Id!.Value);
 
-            act.Should().Throw<MhoTechnicalException>();
+            await act.Should().ThrowAsync<MhoTechnicalException>();
         }
 
         [Fact]
@@ -264,9 +264,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var orders = await NewService().SaveCitizenOrdersAsync(citizenId, new List<ExpeditionOrderDto> { new ExpeditionOrderDto { Text = "test" } });
             SetTownDay(townId, 5);
 
-            System.Action act = () => NewService().UpdateExpeditionOrder(new ExpeditionOrderDto { Id = orders.Single().Id, IsDone = true });
+            Func<Task> act = () => NewService().UpdateExpeditionOrderAsync(new ExpeditionOrderDto { Id = orders.Single().Id, IsDone = true });
 
-            act.Should().Throw<MhoTechnicalException>();
+            await act.Should().ThrowAsync<MhoTechnicalException>();
         }
 
         [Fact]
@@ -306,9 +306,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var bagId = NewBag(citizenId);
             SetTownDay(townId, 5);
 
-            System.Action act = () => NewService().DeleteExpeditionBag(bagId);
+            Func<Task> act = () => NewService().DeleteExpeditionBagAsync(bagId);
 
-            act.Should().Throw<MhoTechnicalException>();
+            await act.Should().ThrowAsync<MhoTechnicalException>();
         }
 
         /// <summary>

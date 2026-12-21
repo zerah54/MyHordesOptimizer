@@ -38,11 +38,11 @@ export function getMaxAttack(day: number, town_type: TownTypeId): number {
 }
 
 /** Pénalité d'attaque par âme rouge sous le niveau SPA 2 (BuildingValueQuery::NightlyRedSoulPenalty par défaut). */
-export const RED_SOUL_PENALTY: number = 0.04;
+const RED_SOUL_PENALTY: number = 0.04;
 /** Pénalité réduite par âme rouge à partir du niveau SPA 2 (bâtiment votable item_soul_blue_static). */
-export const RED_SOUL_PENALTY_PURIFIED: number = 0.02;
+const RED_SOUL_PENALTY_PURIFIED: number = 0.02;
 /** Niveau du bâtiment SPA à partir duquel la pénalité par âme passe à 2 %. */
-export const PURIFIED_SPA_LEVEL: number = 2;
+const PURIFIED_SPA_LEVEL: number = 2;
 
 /**
  * Facteur d'attaque des âmes rouges : min(1 + p·âmes, plafond). p dépend du niveau SPA (0-3) en vigueur

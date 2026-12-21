@@ -22,9 +22,9 @@ namespace MyHordesOptimizerApi.Controllers.ActionFillters
 
         public void OnActionExecuting(ActionExecutingContext context)
         {
-            int.TryParse(context?.HttpContext?.User?.FindFirstValue(ClaimTypes.Upn), out var upn);
             var protectedUserKey = context?.HttpContext?.User?.FindFirstValue(MhoClaimsType.UserKey);
-            UserInfoProvider.UserId = upn;
+            // Claim absent ou illisible : UserId à 0 (anonyme), voulu.
+            UserInfoProvider.UserId = int.TryParse(context?.HttpContext?.User?.FindFirstValue(ClaimTypes.Upn), out var upn) ? upn : 0;
             UserInfoProvider.UserKey = Unprotect(protectedUserKey);
             UserInfoProvider.UserName = context?.HttpContext?.User?.FindFirstValue(ClaimTypes.Name);
             UserInfoProvider.TownDetail = context?.HttpContext?.User?.FindFirstValue(MhoClaimsType.Town)?.FromJson<SimpleMeTownDetailDto>();

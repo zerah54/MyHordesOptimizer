@@ -133,7 +133,7 @@ export class BankComponent implements OnInit {
     /** Affiche la banque courante (avec synchro), charge les versions, listées après la synchro, puis le jour du lien de la page. */
     private open(): Observable<BankInfo> {
         return new Observable<BankInfo>((subscriber: Subscriber<BankInfo>): (() => void) => {
-            const subscription: Subscription = this.town_service.getBank(true)
+            const subscription: Subscription = this.town_service.getBank()
                 .pipe(
                     tap((bank: BankInfo): void => subscriber.next(bank)),
                     switchMap((): Observable<BankInfo> => this.fetchVersions().pipe(

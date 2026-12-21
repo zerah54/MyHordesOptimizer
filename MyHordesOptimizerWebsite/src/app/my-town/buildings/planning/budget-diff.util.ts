@@ -3,7 +3,7 @@ import { PlanPool, PlanStepKind, ValidatedBudgetDTO } from './plan.types';
 import { DayEvaluation } from './plan-evaluation.util';
 
 /** Écart d'une étape entre le budget validé et le plan actuel. */
-export interface BudgetDiffStep {
+interface BudgetDiffStep {
     buildingId: number;
     kind: PlanStepKind;
     change: 'added' | 'removed' | 'changed';

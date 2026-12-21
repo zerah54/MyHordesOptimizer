@@ -56,6 +56,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         protected MhoContext DbContext { get; set; }
         protected ITownAccessService TownAccessService { get; set; }
         protected ISoulZoneService SoulZoneService { get; set; }
+        private ReferentialImportLock ReferentialImportLock { get; }
 
         public MyHordesFetcherService(ILogger<MyHordesFetcherService> logger,
             IMyHordesApiRepository myHordesJsonApiRepository,
@@ -67,9 +68,11 @@ namespace MyHordesOptimizerApi.Services.Impl
             TownSyncLock townSyncLock,
             MhoContext mhoContext,
             ITownAccessService townAccessService,
-            ISoulZoneService soulZoneService)
+            ISoulZoneService soulZoneService,
+            ReferentialImportLock referentialImportLock)
         {
             SoulZoneService = soulZoneService;
+            ReferentialImportLock = referentialImportLock;
             TownSyncLock = townSyncLock;
             Logger = logger;
             MyHordesJsonApiRepository = myHordesJsonApiRepository;
@@ -350,8 +353,8 @@ namespace MyHordesOptimizerApi.Services.Impl
         {
             var sw = new Stopwatch();
             sw.Start();
-            var myHordeMeResponse = MyHordesJsonApiRepository.GetMe();
-            Logger.LogDebug($"GetSimpleMeAsync MyHordesJsonApiRepository.GetMe() après {sw.Elapsed} ms");
+            var myHordeMeResponse = await MyHordesJsonApiRepository.GetMeAsync();
+            Logger.LogDebug("GetSimpleMeAsync MyHordesJsonApiRepository.GetMe() après {ElapsedMs} ms", sw.ElapsedMilliseconds);
             // userKey ET identité MyHordes vérifiés ensemble par l'appel ci-dessus : c'est le seul
             // endroit sûr pour alimenter le repli 429/503 de AuthenticationController (voir C2).
             RememberUserKeyToUserId(UserInfoProvider.UserKey!, myHordeMeResponse.Id!.Value);
@@ -361,53 +364,53 @@ namespace MyHordesOptimizerApi.Services.Impl
                 Logger.LogDebug("GetSimpleMeAsync Waiting for Lock");
                 // Clé de verrou : l'IdTown provisoire (-mapId) écrit par le mapping ci-dessous.
                 await using var townLock = await TownSyncLock.AcquireTownAsync(-myHordeMeResponse.MapId!.Value);
-                Logger.LogDebug($"GetSimpleMeAsync Lock ok après {sw.Elapsed} ms");
+                Logger.LogDebug("GetSimpleMeAsync Lock ok après {ElapsedMs} ms", sw.ElapsedMilliseconds);
                 if (!TownCreation.HasTownIdCollision(DbContext, myHordeMeResponse, Logger))
                 {
                     townSynchronized = true;
-                    Logger.LogDebug($"GetSimpleMeAsync User en ville !");
+                    Logger.LogDebug("GetSimpleMeAsync User en ville !");
 
-                    if (!DbContext.Users.Any(u => u.IdUser == UserInfoProvider.UserId))
+                    if (!await DbContext.Users.AnyAsync(u => u.IdUser == UserInfoProvider.UserId))
                     {
-                        Logger.LogDebug($"GetSimpleMeAsync Création du user en DB");
+                        Logger.LogDebug("GetSimpleMeAsync Création du user en DB");
 
                         var user = Mapper.Map<User>(myHordeMeResponse);
                         DbContext.Add(user);
-                        DbContext.SaveChanges();
+                        await DbContext.SaveChangesAsync();
                         DbContext.ChangeTracker.Clear();
-                        Logger.LogDebug($"GetSimpleMeAsync Création du user en DB après {sw.Elapsed} ms");
+                        Logger.LogDebug("GetSimpleMeAsync Création du user en DB après {ElapsedMs} ms", sw.ElapsedMilliseconds);
                     }
 
                     // Mise à jour de l'avatar à chaque connexion
                     // ExecuteUpdate : pas de tracking, évite tout conflit d'identité avec
                     // les User résolus plus loin (LastUpdateInfo, TownCitizen.IdUserNavigation)
-                    DbContext.Users
+                    await DbContext.Users
                         .Where(u => u.IdUser == UserInfoProvider.UserId && u.Avatar != myHordeMeResponse.Avatar)
-                        .ExecuteUpdate(setters => setters.SetProperty(u => u.Avatar, myHordeMeResponse.Avatar));
+                        .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.Avatar, myHordeMeResponse.Avatar));
 
                     using var historyScope = MapHistoryScope.Begin(-myHordeMeResponse.MapId!.Value,
                         myHordeMeResponse.Map.Days > 0 ? myHordeMeResponse.Map.Days : null, myHordeMeResponse.Id.Value);
-                    using var transaction = DbContext.Database.BeginTransaction();
+                    await using var transaction = await DbContext.Database.BeginTransactionAsync();
                     var newLastUpdate = DbContext.LastUpdateInfos.Update(Mapper.Map<LastUpdateInfo>(UserInfoProvider.GenerateLastUpdateInfo()));
-                    DbContext.SaveChanges();
-                    Logger.LogDebug($"GetSimpleMeAsync Génération du lastupdate {sw.Elapsed} ms");
-                    var lastUpdate = DbContext.LastUpdateInfos.First(x => x.IdLastUpdateInfo == newLastUpdate.Entity.IdLastUpdateInfo);
-                    Logger.LogDebug($"GetSimpleMeAsync Récupération du lastupdate {sw.Elapsed} ms");
-                    var existingTown = DbContext.Towns
+                    await DbContext.SaveChangesAsync();
+                    Logger.LogDebug("GetSimpleMeAsync Génération du lastupdate {ElapsedMs} ms", sw.ElapsedMilliseconds);
+                    var lastUpdate = await DbContext.LastUpdateInfos.FirstAsync(x => x.IdLastUpdateInfo == newLastUpdate.Entity.IdLastUpdateInfo);
+                    Logger.LogDebug("GetSimpleMeAsync Récupération du lastupdate {ElapsedMs} ms", sw.ElapsedMilliseconds);
+                    var existingTown = await DbContext.Towns
                         .Include(town => town.TownCitizens)
                         .Include(town => town.TownCadavers)
-                        .FirstOrDefault(t => t.IdTown == -myHordeMeResponse.MapId!.Value);
-                    Logger.LogDebug($"GetSimpleMeAsync Récupération de la town {sw.Elapsed} ms");
+                        .FirstOrDefaultAsync(t => t.IdTown == -myHordeMeResponse.MapId!.Value);
+                    Logger.LogDebug("GetSimpleMeAsync Récupération de la town {ElapsedMs} ms", sw.ElapsedMilliseconds);
                     if (existingTown == null)
                     {
-                        Logger.LogDebug($"GetSimpleMeAsync La Town n'existe pas !");
+                        Logger.LogDebug("GetSimpleMeAsync La Town n'existe pas !");
                         TownCreation.Create(DbContext, Mapper, myHordeMeResponse, lastUpdate, MyHordesScrutateurConfiguration);
-                        DbContext.SaveChanges();
-                        Logger.LogDebug($"GetSimpleMeAsync Création de la Town après {sw.Elapsed} ms");
+                        await DbContext.SaveChangesAsync();
+                        Logger.LogDebug("GetSimpleMeAsync Création de la Town après {ElapsedMs} ms", sw.ElapsedMilliseconds);
                     }
                     else
                     {
-                        Logger.LogDebug($"GetSimpleMeAsync La Town existe {existingTown.IdTown} !");
+                        Logger.LogDebug("GetSimpleMeAsync La Town existe {TownId} !", existingTown.IdTown);
                         var town = TownCreation.MapTown(DbContext, Mapper, myHordeMeResponse, lastUpdate);
                         var citizens = town.TownCitizens;
                         var bankItems = town.TownBankItems;
@@ -483,15 +486,15 @@ namespace MyHordesOptimizerApi.Services.Impl
                             () => DbContext.MapCells.Where(cell => cell.IdTown == existingTown.IdTown).ToList(),
                             myHordeMeResponse.Map,
                             MyHordesScrutateurConfiguration);
-                        DbContext.SaveChanges();
-                        Logger.LogDebug($"GetSimpleMeAsync Update de toute la Town après {sw.Elapsed} ms");
+                        await DbContext.SaveChangesAsync();
+                        Logger.LogDebug("GetSimpleMeAsync Update de toute la Town après {ElapsedMs} ms", sw.ElapsedMilliseconds);
                     }
-                    transaction.Commit();
-                    Logger.LogDebug($"GetSimpleMeAsync Transaction commit {sw.Elapsed} ms");
+                    await transaction.CommitAsync();
+                    Logger.LogDebug("GetSimpleMeAsync Transaction commit {ElapsedMs} ms", sw.ElapsedMilliseconds);
                 }
-                Logger.LogDebug($"GetSimpleMeAsync Lock released {sw.Elapsed} ms");
+                Logger.LogDebug("GetSimpleMeAsync Lock released {ElapsedMs} ms", sw.ElapsedMilliseconds);
             }
-            else if (DbContext.Users.Any(u => u.IdUser == myHordeMeResponse.Id.Value))
+            else if (await DbContext.Users.AnyAsync(u => u.IdUser == myHordeMeResponse.Id.Value))
             {
                 // Hors ville : rien d'autre à synchroniser ici, mais c'est le bon moment pour rafraîchir
                 // pictos/playedMaps (throttlé 24h dans ImportUserPictosAsync) — ce joueur vient
@@ -543,14 +546,14 @@ namespace MyHordesOptimizerApi.Services.Impl
             UserIdByUserKeyHash[HashUserKey(userKey)] = userId;
         }
 
-        public bool VerifyUserKeyOwnership(string userKey, int userId)
+        public async Task<bool> VerifyUserKeyOwnershipAsync(string userKey, int userId)
         {
             var hash = HashUserKey(userKey);
             if (UserIdByUserKeyHash.TryGetValue(hash, out var knownUserId))
             {
                 return knownUserId == userId;
             }
-            var identity = MyHordesJsonApiRepository.GetMeIdentity();
+            var identity = await MyHordesJsonApiRepository.GetMeIdentityAsync();
             RememberUserKeyToUserId(userKey, identity.Id!.Value);
             return identity.Id.Value == userId;
         }
@@ -668,10 +671,12 @@ namespace MyHordesOptimizerApi.Services.Impl
                     using var scope = ServiceScopeFactory.CreateScope();
                     var dbContext = scope.ServiceProvider.GetRequiredService<MhoContext>();
                     await using var townLock = await TownSyncLock.AcquireTownAsync(townId);
-                    UpsertCadaverPictos(dbContext, townId, cadavers);
+                    await UpsertCadaverPictosAsync(dbContext, townId, cadavers);
                 }
                 catch (Exception ex)
                 {
+                    // Date retirée (si personne ne l'a remplacée) : la connexion suivante retente sans attendre 15 min.
+                    LastCadaverPictosUpsert.TryRemove(new KeyValuePair<int, DateTime>(townId, now));
                     Logger.LogWarning(ex, "GetSimpleMeAsync: échec de la mise à jour des pictos des cadavers de la ville {TownId}", townId);
                 }
             });
@@ -706,19 +711,12 @@ namespace MyHordesOptimizerApi.Services.Impl
             });
         }
 
-        /// <summary>
-        /// Le référentiel Picto est commun à toutes les villes : deux villes synchronisées en
-        /// parallèle découvriraient le même picto inconnu et l'insèreraient deux fois (violation de
-        /// clé primaire). Le verrou de ville ne protège pas ce cas, celui-ci si.
-        /// </summary>
-        private static readonly SemaphoreSlim PictoReferentialLock = new SemaphoreSlim(1, 1);
-
         // Pictos obtenus par chaque mort DANS cette ville (champ `rewards` des cadavers).
         // Le référentiel Picto est complété à la volée : `rewards` porte les libellés dans les
         // 4 langues demandées, mais pas `community`, qui reste donc à sa valeur par défaut.
         // Ne couvre que les morts : les pictos d'un survivant ne remontent jamais par cette voie.
         // Le contexte est passé explicitement : l'appelant tourne en tâche de fond, avec le sien.
-        private void UpsertCadaverPictos(MhoContext dbContext, int townId, List<MyHordesCitizenRankingDto>? cadavers)
+        private async Task UpsertCadaverPictosAsync(MhoContext dbContext, int townId, List<MyHordesCitizenRankingDto>? cadavers)
         {
             // L'id du cadavre sert de clé (IdUser) : sans lui la ligne n'identifie personne.
             var cadaversWithPictos = cadavers?
@@ -732,14 +730,14 @@ namespace MyHordesOptimizerApi.Services.Impl
             var rewards = cadaversWithPictos.SelectMany(cadaver => cadaver.Rewards!.Values).ToList();
 
             // Référentiel d'abord : Picto porte la FK de TownCitizenPicto
-            var clesPictoParMhId = UpsertPictoReferential(dbContext, rewards);
+            var clesPictoParMhId = await UpsertPictoReferentialAsync(dbContext, rewards);
 
             var lastUpdate = DateTime.UtcNow;
             // Indexation par (citoyen, picto) : le rapprochement ligne à ligne était quadratique,
             // et une ville de fin de saison peut compter plusieurs centaines de lignes.
-            var existingLines = dbContext.TownCitizenPictos
+            var existingLines = await dbContext.TownCitizenPictos
                 .Where(picto => picto.IdTown == townId)
-                .ToDictionary(picto => (picto.IdUser, picto.IdPicto));
+                .ToDictionaryAsync(picto => (picto.IdUser, picto.IdPicto));
             foreach (var cadaver in cadaversWithPictos)
             {
                 // Une ligne de picto n'a de sens qu'avec son id ET son compteur. Si MyHordes ne les
@@ -773,21 +771,21 @@ namespace MyHordesOptimizerApi.Services.Impl
                     }
                 }
             }
-            dbContext.SaveChanges();
+            await dbContext.SaveChangesAsync();
         }
 
         /// <summary>
         /// Complète le référentiel des pictos avec ceux encore inconnus, sous
-        /// <see cref="PictoReferentialLock"/> et avec son propre enregistrement : les lignes de
+        /// <see cref="ReferentialImportLock"/> et avec son propre enregistrement : les lignes de
         /// détail qui les référencent ne peuvent être écrites qu'une fois ceux-ci en base.
         /// </summary>
-        private Dictionary<int, int> UpsertPictoReferential(MhoContext dbContext, List<MyHordesTownPictoDto> rewards)
+        private Task<Dictionary<int, int>> UpsertPictoReferentialAsync(MhoContext dbContext, List<MyHordesTownPictoDto> rewards)
         {
             var modeles = rewards
                 .Where(reward => reward.Id.HasValue)
                 .GroupBy(reward => reward.Id!.Value)
                 .ToDictionary(group => group.Key, group => group.First());
-            return ResoudreClesPictos(dbContext, modeles.Keys, mhId =>
+            return ResoudreClesPictosAsync(dbContext, modeles.Keys, mhId =>
             {
                 var reward = modeles[mhId];
                 return new Picto()
@@ -826,21 +824,22 @@ namespace MyHordesOptimizerApi.Services.Impl
         /// remplissage n'aurait pas encore traversée.
         /// </para>
         /// </remarks>
-        private Dictionary<int, int> ResoudreClesPictos(MhoContext dbContext, IEnumerable<int> mhIds, Func<int, Picto> creer)
+        private async Task<Dictionary<int, int>> ResoudreClesPictosAsync(MhoContext dbContext, IEnumerable<int> mhIds, Func<int, Picto> creer)
         {
-            PictoReferentialLock.Wait();
+            // Verrou du référentiel, partagé avec ImportPictosAsync : les deux créent des pictos sous la clé Max + 1.
+            await ReferentialImportLock.WaitAsync();
             try
             {
-                var parMhId = dbContext.Pictos
+                var parMhId = (await dbContext.Pictos
                     .Select(picto => new { picto.IdPicto, picto.MhId })
-                    .ToList()
+                    .ToListAsync())
                     .ToDictionary(picto => picto.MhId ?? picto.IdPicto, picto => picto.IdPicto);
                 var manquants = mhIds.Distinct().Where(mhId => !parMhId.ContainsKey(mhId)).ToList();
                 if (manquants.Count == 0)
                 {
                     return parMhId;
                 }
-                var prochaineCle = dbContext.Pictos.Any() ? dbContext.Pictos.Max(picto => picto.IdPicto) + 1 : 1;
+                var prochaineCle = (await dbContext.Pictos.MaxAsync(picto => (int?)picto.IdPicto) ?? 0) + 1;
                 foreach (var mhId in manquants)
                 {
                     var picto = creer(mhId);
@@ -849,12 +848,12 @@ namespace MyHordesOptimizerApi.Services.Impl
                     dbContext.Pictos.Add(picto);
                     parMhId[mhId] = picto.IdPicto;
                 }
-                dbContext.SaveChanges();
+                await dbContext.SaveChangesAsync();
                 return parMhId;
             }
             finally
             {
-                PictoReferentialLock.Release();
+                ReferentialImportLock.Release();
             }
         }
 
@@ -904,7 +903,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             await gate.WaitAsync();
             try
             {
-                var user = DbContext.Users.FirstOrDefault(u => u.IdUser == userId);
+                var user = await DbContext.Users.FirstOrDefaultAsync(u => u.IdUser == userId);
                 if (user == null)
                 {
                     throw new MhoTechnicalException($"Utilisateur introuvable : {userId}");
@@ -924,7 +923,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 MyHordesUserDetailsDto response;
                 try
                 {
-                    response = MyHordesJsonApiRepository.GetUserPictos(userId);
+                    response = await MyHordesJsonApiRepository.GetUserPictosAsync(userId);
                 }
                 catch
                 {
@@ -936,17 +935,17 @@ namespace MyHordesOptimizerApi.Services.Impl
                 // ce verrou, deux écritures concurrentes sur la même ville se marcheraient dessus.
                 // L'ensemble des villes touchées (l'historique de CE joueur) est connu à l'avance : un
                 // verrou ciblé sur ces villes suffit, pas besoin du verrou global qui bloquerait toutes
-                // les autres synchros du serveur pendant l'import. ResolveTownId (pas -mapId brut) :
-                // une ville de l'historique déjà migrée par un import de saison a un IdTown stable,
-                // différent de -mapId.
-                var townIds = (response.PlayedMaps ?? new List<MyHordesCitizenRankingDto>())
+                // les autres synchros du serveur pendant l'import. Clé -mapId brut, comme tous les
+                // écrivains (synchro, login, expéditions) : verrouiller l'IdTown résolu d'une ville
+                // migrée n'excluait personne, et coûtait une requête par ville jouée.
+                var townLockKeys = (response.PlayedMaps ?? new List<MyHordesCitizenRankingDto>())
                     .Where(played => played.MapId.HasValue)
-                    .Select(played => DbContext.ResolveTownId(played.MapId!.Value))
+                    .Select(played => -played.MapId!.Value)
                     .Distinct()
                     .ToList();
-                await using (await TownSyncLock.AcquireTownsAsync(townIds))
+                await using (await TownSyncLock.AcquireTownsAsync(townLockKeys))
                 {
-                    PersistUserPictos(response, userId, currentMapId);
+                    await PersistUserPictosAsync(response, userId, currentMapId);
                 }
                 return true;
             }
@@ -956,14 +955,14 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
         }
 
-        private void PersistUserPictos(MyHordesUserDetailsDto response, int userId, int? currentMapId)
+        private async Task PersistUserPictosAsync(MyHordesUserDetailsDto response, int userId, int? currentMapId)
         {
             // Les villes de l'historique doivent exister avant d'y rattacher des pictos (FK).
             // Attention : UpsertPlayedMaps se termine par un ChangeTracker.Clear(). Toute entité
             // chargée avant lui est détachée, et la modifier ensuite ne partirait jamais en base —
             // sans la moindre erreur. Rien ne doit donc être chargé avant cet appel pour être écrit
             // après (le `user` l'était, et sa date d'import était silencieusement perdue).
-            var townIdByPlayedMap = UpsertPlayedMaps(response.PlayedMaps, userId);
+            var townIdByPlayedMap = await UpsertPlayedMapsAsync(response.PlayedMaps, userId);
 
             var lastUpdate = DateTime.UtcNow;
             var rewards = response.Rewards ?? new List<MyHordesReward>();
@@ -989,7 +988,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 .ToList();
             var describedParMhId = describedRewards.ToDictionary(reward => reward.Id!.Value);
 
-            var clesPictoParMhId = ResoudreClesPictos(DbContext,
+            var clesPictoParMhId = await ResoudreClesPictosAsync(DbContext,
                 modelesParMhId.Keys.Concat(describedParMhId.Keys),
                 mhId =>
                 {
@@ -1029,7 +1028,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 });
 
             // Total du joueur
-            var existingTotals = DbContext.UserPictos.Where(picto => picto.IdUser == userId).ToList();
+            var existingTotals = await DbContext.UserPictos.Where(picto => picto.IdUser == userId).ToListAsync();
             // Id et compteur sont tous deux indispensables : sans eux la ligne n'est ni créée, ni
             // mise à jour — un total existant ne doit pas être écrasé par une valeur inventée.
             foreach (var reward in rewards.Where(reward => reward.Id.HasValue && reward.Number.HasValue))
@@ -1058,7 +1057,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
 
             // Détail par ville
-            var existingTownPictos = DbContext.TownCitizenPictos.Where(picto => picto.IdUser == userId).ToList();
+            var existingTownPictos = await DbContext.TownCitizenPictos.Where(picto => picto.IdUser == userId).ToListAsync();
             foreach (var played in pictosByTown)
             {
                 // Une vie écartée par UpsertPlayedMaps n'a pas de ville sûre : ses pictos ne sont pas rangés.
@@ -1095,13 +1094,13 @@ namespace MyHordesOptimizerApi.Services.Impl
 
             // Rechargé ici, et non réutilisé depuis l'appelant : le ChangeTracker.Clear() de
             // UpsertPlayedMaps aurait détaché l'instance chargée en amont.
-            var user = DbContext.Users.First(u => u.IdUser == userId);
+            var user = await DbContext.Users.FirstAsync(u => u.IdUser == userId);
             user.PictosHistoryImportedAt = lastUpdate;
             if (currentMapId.HasValue)
             {
                 user.PictosImportMapId = currentMapId.Value;
             }
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
             Logger.LogInformation("ImportUserPictos: {PictoCount} pictos et {TownCount} villes importés pour {UserId}",
                 rewards.Count, pictosByTown.Count, userId);
         }
@@ -1115,7 +1114,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         // `userId` est le joueur À QUI appartient cet historique : ce n'est pas toujours le joueur
         // connecté (l'import de pictos passe l'historique d'un tiers), et s'y tromper rattacherait
         // les villes d'autrui au compte courant.
-        private IReadOnlyDictionary<MyHordesCitizenRankingDto, int> UpsertPlayedMaps(List<MyHordesCitizenRankingDto>? playedMaps, int userId)
+        private async Task<IReadOnlyDictionary<MyHordesCitizenRankingDto, int>> UpsertPlayedMapsAsync(List<MyHordesCitizenRankingDto>? playedMaps, int userId)
         {
             // Par vie passée et non par mapId : un même mapId peut désigner une ville Twinoid et une
             // ville MyHordes dans le même historique.
@@ -1124,7 +1123,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             {
                 // Rien à importer, mais l'import a bien eu lieu : sans cette marque, un joueur sans
                 // historique (premier séjour) le retenterait à chacune de ses connexions.
-                MarkPlayedMapsImported(userId);
+                await MarkPlayedMapsImportedAsync(userId);
                 return townIdByPlayedMap;
             }
 
@@ -1134,13 +1133,13 @@ namespace MyHordesOptimizerApi.Services.Impl
             var mapIds = playedMaps.Where(p => p.MapId.HasValue).Select(p => p.MapId!.Value).Distinct().ToList();
             if (mapIds.Count == 0)
             {
-                MarkPlayedMapsImported(userId);
+                await MarkPlayedMapsImportedAsync(userId);
                 return townIdByPlayedMap;
             }
             var provisionalIds = mapIds.Select(id => -id).ToList();
-            var existingTowns = DbContext.Towns
+            var existingTowns = await DbContext.Towns
                 .Where(t => (t.MapId.HasValue && mapIds.Contains(t.MapId.Value)) || provisionalIds.Contains(t.IdTown))
-                .ToList();
+                .ToListAsync();
 
             // IdTown des villes de l'historique effectivement traitées : sert ensuite à rattacher
             // le joueur courant à ces villes via TownCitizen (le profil liste les villes par ce lien).
@@ -1206,20 +1205,20 @@ namespace MyHordesOptimizerApi.Services.Impl
                 }
             }
 
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
 
             // Rattache le joueur à chacune de ses villes d'historique. Sans ce lien TownCitizen,
             // ses villes terminées n'apparaîtraient pas dans son profil (qui liste les villes via
             // TownCitizen) : sur une ville terminée, le joueur n'est plus présent dans map.citizens et
             // n'est donc jamais rattaché par la synchro classique. On ne crée que les liens manquants,
             // et seulement si l'utilisateur existe déjà en base (playedMaps peut arriver hors ville).
-            if (userId > 0 && processedTownIds.Count > 0 && DbContext.Users.Any(u => u.IdUser == userId))
+            if (userId > 0 && processedTownIds.Count > 0 && await DbContext.Users.AnyAsync(u => u.IdUser == userId))
             {
                 var townIdList = processedTownIds.ToList();
-                var alreadyLinked = new HashSet<int>(DbContext.TownCitizens
+                var alreadyLinked = await DbContext.TownCitizens
                     .Where(c => c.IdUser == userId && townIdList.Contains(c.IdTown))
                     .Select(c => c.IdTown)
-                    .ToList());
+                    .ToHashSetAsync();
                 LastUpdateInfo? systemLastUpdate = null;
                 foreach (var townId in processedTownIds)
                 {
@@ -1241,14 +1240,14 @@ namespace MyHordesOptimizerApi.Services.Impl
                         IdLastUpdateInfoNavigation = systemLastUpdate
                     });
                 }
-                DbContext.SaveChanges();
+                await DbContext.SaveChangesAsync();
 
-                UpsertPlayedMapsCadavers(playedMaps, userId, townIdByPlayedMap);
-                DbContext.SaveChanges();
+                await UpsertPlayedMapsCadaversAsync(playedMaps, userId, townIdByPlayedMap);
+                await DbContext.SaveChangesAsync();
             }
 
             DbContext.ChangeTracker.Clear();
-            MarkPlayedMapsImported(userId);
+            await MarkPlayedMapsImportedAsync(userId);
             return townIdByPlayedMap;
         }
 
@@ -1268,7 +1267,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         /// après lui, toute entité chargée est détachée et l'écriture serait perdue en silence.
         /// </para>
         /// </remarks>
-        private void UpsertPlayedMapsCadavers(List<MyHordesCitizenRankingDto> playedMaps, int userId,
+        private async Task UpsertPlayedMapsCadaversAsync(List<MyHordesCitizenRankingDto> playedMaps, int userId,
             IReadOnlyDictionary<MyHordesCitizenRankingDto, int> townIdByPlayedMap)
         {
             var parTown = new Dictionary<int, MyHordesCitizenRankingDto>();
@@ -1292,15 +1291,15 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
 
             var townIds = parTown.Keys.ToList();
-            var cadavresExistants = DbContext.TownCadavers
+            var cadavresExistants = await DbContext.TownCadavers
                 .Where(cadaver => cadaver.IdUser == userId && townIds.Contains(cadaver.IdTown))
-                .ToList();
+                .ToListAsync();
             // Le drapeau `Dead` du citoyen conditionne l'affichage : GetCitizens ne rattache le
             // cadavre qu'aux citoyens morts. Sans lui, les points d'âme seraient écrits en base et
             // invisibles — c'est exactement ce qui arrivait avant cette correction.
-            var citoyens = DbContext.TownCitizens
+            var citoyens = await DbContext.TownCitizens
                 .Where(citizen => citizen.IdUser == userId && townIds.Contains(citizen.IdTown))
-                .ToList();
+                .ToListAsync();
 
             foreach (var (townId, played) in parTown)
             {
@@ -1339,15 +1338,15 @@ namespace MyHordesOptimizerApi.Services.Impl
         /// silence. Un joueur absent de la table n'est pas mis à jour (0 ligne) : sa date reste nulle
         /// et l'import sera retenté à sa prochaine connexion, une fois son compte créé.
         /// </summary>
-        private void MarkPlayedMapsImported(int userId)
+        private async Task MarkPlayedMapsImportedAsync(int userId)
         {
             if (userId <= 0)
             {
                 return;
             }
-            DbContext.Users
+            await DbContext.Users
                 .Where(u => u.IdUser == userId)
-                .ExecuteUpdate(setters => setters.SetProperty(u => u.PlayedMapsImportedAt, DateTime.UtcNow));
+                .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.PlayedMapsImportedAt, DateTime.UtcNow));
         }
 
         public IEnumerable<HeroSkillDto> GetHeroSkills()
@@ -1388,21 +1387,21 @@ namespace MyHordesOptimizerApi.Services.Impl
             return dtos;
         }
 
-        public BankLastUpdateDto GetBank()
+        public async Task<BankLastUpdateDto> GetBankAsync()
         {
             int lastUpdateId = -1;
             try
             {
-                var myHordeMeResponse = MyHordesJsonApiRepository.GetMe();
+                var myHordeMeResponse = await MyHordesJsonApiRepository.GetMeAsync();
                 // Même clé que le login et le flux ExternalTools (-mapId, jamais le townId résolu) :
                 // sans cet alignement, cette écriture et une synchro concurrente de la même ville
                 // verrouilleraient deux sémaphores différents et ne s'excluraient pas.
-                using var townLock = TownSyncLock.AcquireTownBlocking(-myHordeMeResponse.MapId!.Value);
+                await using var townLock = await TownSyncLock.AcquireTownAsync(-myHordeMeResponse.MapId!.Value);
                 // Enregistrer en base
-                using var transaction = DbContext.Database.BeginTransaction();
+                await using var transaction = await DbContext.Database.BeginTransactionAsync();
                 var newLastUpdate = DbContext.LastUpdateInfos.Update(Mapper.Map<LastUpdateInfo>(UserInfoProvider.GenerateLastUpdateInfo())).Entity;
-                DbContext.SaveChanges();
-                var allItems = DbContext.Items
+                await DbContext.SaveChangesAsync();
+                var allItems = await DbContext.Items
                     .Include(item => item.IdCategoryNavigation)
                     .AsSplitQuery()
                     .Include(item => item.PropertyNames)
@@ -1418,13 +1417,13 @@ namespace MyHordesOptimizerApi.Services.Impl
                         .ThenInclude(recipe => recipe.ProvokingItemNavigation)
                         .AsSplitQuery()
                     .Include(item => item.RecipeItemResults)
-                    .ToList();
-                var newTownlastUpdate = DbContext.LastUpdateInfos.First(x => x.IdLastUpdateInfo == newLastUpdate.IdLastUpdateInfo);
+                    .ToListAsync();
+                var newTownlastUpdate = await DbContext.LastUpdateInfos.FirstAsync(x => x.IdLastUpdateInfo == newLastUpdate.IdLastUpdateInfo);
                 myHordeMeResponse.Map!.LastUpdateInfo = newTownlastUpdate;
                 var town = Mapper.Map<Town>(myHordeMeResponse, opts => { opts.SetDbContext(DbContext); opts.SetAllItems(allItems); });
                 TownBankHistory.Record(DbContext, town.IdTown, myHordeMeResponse.Map.Days ?? town.Day, newTownlastUpdate.IdLastUpdateInfo, town.TownBankItems, myHordeMeResponse.Map.City?.Buildings);
-                DbContext.SaveChanges();
-                transaction.Commit();
+                await DbContext.SaveChangesAsync();
+                await transaction.CommitAsync();
                 lastUpdateId = newTownlastUpdate.IdLastUpdateInfo;
             }
             catch (Exception e)
@@ -1791,7 +1790,12 @@ namespace MyHordesOptimizerApi.Services.Impl
                             .ThenInclude(lastUpdate => lastUpdate!.IdUserNavigation)
                             .AsSplitQuery()
                 .AsNoTracking()
-                .First();
+                .FirstOrDefault();
+            // Ville inconnue : aucune fouille (comme GetMap, qui la sert vide), et non une erreur 500.
+            if (model is null)
+            {
+                return new List<MyHordesOptimizerMapDigDto>();
+            }
             var dtos = Mapper.Map<List<MyHordesOptimizerMapDigDto>>(model);
             return dtos;
         }
@@ -1825,13 +1829,18 @@ namespace MyHordesOptimizerApi.Services.Impl
             // Écart de fouilles réussies par case : les fouilles restantes en sont nettes (voir
             // MapCellDigsExtensions), toute correction doit donc s'y reporter.
             var successDeltaByCell = new Dictionary<int, int>();
+            // Fouilles déjà enregistrées, en une requête (sur-ensemble filtré par clé ensuite). Lecture non
+            // suivie : l'entité mise à jour est `model`, une autre instance de même clé.
+            var userIds = models.Select(model => model.IdUser).Distinct().ToList();
+            var days = models.Select(model => model.Day).Distinct().ToList();
+            var previousSuccessByKey = DbContext.MapCellDigs.AsNoTracking()
+                .Where(x => cellIds.Contains(x.IdCell) && userIds.Contains(x.IdUser) && days.Contains(x.Day))
+                .Select(x => new { x.IdCell, x.IdUser, x.Day, NbSucces = x.NbSucces ?? 0 })
+                .ToList()
+                .ToDictionary(x => (x.IdCell, x.IdUser, x.Day), x => x.NbSucces);
             foreach (var model in models)
             {
-                // Lecture non suivie : l'entité mise à jour est `model`, une autre instance de même clé.
-                int? previousSuccess = DbContext.MapCellDigs.AsNoTracking()
-                    .Where(x => x.IdCell == model.IdCell && x.IdUser == model.IdUser && x.Day == model.Day)
-                    .Select(x => (int?)(x.NbSucces ?? 0))
-                    .FirstOrDefault();
+                int? previousSuccess = previousSuccessByKey.TryGetValue((model.IdCell, model.IdUser, model.Day), out var success) ? success : null;
                 if (previousSuccess.HasValue)
                 {
                     toUpdate.Add(model);

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Logging;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Exception;
 using MyHordesOptimizerApi.Exceptions;
+using System;
 using System.Net;
 
 namespace MyHordesOptimizerApi.Controllers.ActionFillters;
@@ -31,10 +32,11 @@ public class ApiExceptionFilter : ExceptionFilterAttribute
             context.Result = result;
 
         }
-        else if (exception is WebApiException)
+        else if (exception is WebApiException webApiException)
         {
             Logger.LogError(exception, "WebApiException exception");
-            var result = new ObjectResult(exception.ToString());
+            // Sans la pile d'appels (ToString), qui reste dans le log : le client n'a besoin que de l'erreur distante.
+            var result = new ObjectResult($"{webApiException.Message}{Environment.NewLine}{webApiException.StatusCode}{Environment.NewLine}{webApiException.Response}");
             result.StatusCode = (int)HttpStatusCode.FailedDependency;
             context.Result = result;
         }

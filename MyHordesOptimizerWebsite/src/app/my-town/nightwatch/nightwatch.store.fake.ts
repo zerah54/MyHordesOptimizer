@@ -68,6 +68,7 @@ export interface FakeNightwatchStore {
     lock: WritableSignal<PlanLockState>;
     conflict: WritableSignal<PlanConflict | null>;
     save_state: WritableSignal<PlanSaveState>;
+    dirty: WritableSignal<boolean>;
     loading: WritableSignal<boolean>;
     copied_items: WritableSignal<Record<number, number> | null>;
     building_plans_of_day: WritableSignal<BuildingPlanDTO[]>;
@@ -127,6 +128,7 @@ export function createFakeNightwatchStore(content: NightwatchPlanContentDTO = em
         lock,
         conflict: signal<PlanConflict | null>(null),
         save_state: signal<PlanSaveState>('idle'),
+        dirty: signal(false),
         copied_items: signal<Record<number, number> | null>(null),
         building_plans_of_day: signal<BuildingPlanDTO[]>([]),
         planned_buildings: signal<PlannedBuildings | null>(null),

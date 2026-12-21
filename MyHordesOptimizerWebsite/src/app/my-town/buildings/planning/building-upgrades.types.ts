@@ -1,7 +1,7 @@
 import { I18nLabels } from '../../../_abstract_model/types/_types';
 
 /** Valeurs d'un effet d'évolution, du niveau 0 au niveau maximum (nulle quand le jeu la calcule). */
-export interface BuildingUpgradeEffectDTO {
+interface BuildingUpgradeEffectDTO {
     levels: (number | null)[];
     default: number | null;
     /** Fichier du jeu où la valeur est écrite. */
@@ -9,7 +9,7 @@ export interface BuildingUpgradeEffectDTO {
 }
 
 /** Évolutions d'un chantier (`Fetcher/BuildingUpgrades`, fichier de l'extracteur). */
-export interface BuildingUpgradeDTO {
+interface BuildingUpgradeDTO {
     maxLevel: number;
     /** Texte de base et un texte par niveau (`levels[0]` = niveau 1), traduits. */
     texts?: { base: I18nLabels | null; levels: I18nLabels[] };
@@ -21,9 +21,9 @@ export interface BuildingUpgradeDTO {
 export type BuildingUpgradesDTO = Record<string, BuildingUpgradeDTO>;
 
 /** Défense ajoutée par niveau (`BuildingUpgradeListener`). */
-export const DEFENSE_INCREMENT_EFFECT: string = 'defenseIncrement';
+const DEFENSE_INCREMENT_EFFECT: string = 'defenseIncrement';
 /** Multiple de la défense propre ajouté par niveau (`BuildingUpgradeListener`). */
-export const DEFENSE_MULTIPLIER_EFFECT: string = 'defenseMultiplier';
+const DEFENSE_MULTIPLIER_EFFECT: string = 'defenseMultiplier';
 /** Échelle de toute la défense par niveau de l'Ajustement défensif (`BuildingQueryListener`). */
 export const TOWN_DEFENSE_SCALE_EFFECT: string = 'OverallTownDefenseScale';
 /** Eau versée au puits à la construction, sans niveau (`BuildingConstructionListener`). */

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using AutoMapper;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -39,19 +40,19 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
     {
         private sealed class EmptyApiRepository : IMyHordesApiRepository
         {
-            public Dictionary<string, MyHordesItem> GetItems() => new();
-            public MyHordesUserDetailsDto GetMe() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMapForToolsUpdate() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMeIdentity() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetUserPictos(int userId) => throw new NotSupportedException();
-            public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => throw new NotSupportedException();
-            public Dictionary<string, MyHordesApiPictoDto> GetPictos() => throw new NotSupportedException();
-            public Dictionary<string, MyHordesApiRuinDto> GetRuins() => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => Task.FromResult<Dictionary<string, MyHordesItem>>(new());
+            public Task<MyHordesUserDetailsDto> GetMeAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId) => throw new NotSupportedException();
+            public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => throw new NotSupportedException();
+            public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => throw new NotSupportedException();
             public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => throw new NotSupportedException();
-            public List<int> GetTownList(int? season = null) => throw new NotSupportedException();
-            public List<int> GetAlphaTownList() => throw new NotSupportedException();
-            public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids) => throw new NotSupportedException();
-            public MyHordesMap GetMapDetails(int mapId) => throw new NotSupportedException();
+            public Task<List<int>> GetTownListAsync(int? season = null) => throw new NotSupportedException();
+            public Task<List<int>> GetAlphaTownListAsync() => throw new NotSupportedException();
+            public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids) => throw new NotSupportedException();
+            public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => throw new NotSupportedException();
         }
 
         private sealed class EmptyCodeRepository : IMyHordesCodeRepository
@@ -185,21 +186,19 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
             var referentialImportLock = new ReferentialImportLock();
             await referentialImportLock.WaitAsync();
 
-            // ImportRuins est synchrone : Task.Run pour pouvoir le soumettre à Task.WhenAny sans
-            // bloquer le thread du test pendant l'attente du verrou.
-            var ruinsTask = Task.Run(() => NewService(referentialImportLock).ImportRuins());
+            var ruinsTask = NewService(referentialImportLock).ImportRuinsAsync();
 
-            // EmptyApiRepository.GetRuins (premier appel du corps de la méthode, avant tout accès
+            // EmptyApiRepository.GetRuinsAsync (premier appel du corps de la méthode, avant tout accès
             // BDD) lève NotSupportedException. Si ruinsTask gagnait avant 2s, ReferentialImportLock
             // ne serait plus tenu en tête de méthode.
             var winner = await Task.WhenAny(ruinsTask, Task.Delay(TimeSpan.FromSeconds(2)));
             winner.Should().NotBeSameAs(ruinsTask,
-                "ImportRuins ne doit pas pouvoir progresser tant que ReferentialImportLock est tenu ailleurs");
+                "ImportRuinsAsync ne doit pas pouvoir progresser tant que ReferentialImportLock est tenu ailleurs");
 
             referentialImportLock.Release();
 
             Func<Task> act = () => ruinsTask;
-            await act.Should().ThrowAsync<NotSupportedException>("EmptyApiRepository.GetRuins n'est atteint qu'une fois le verrou obtenu");
+            await act.Should().ThrowAsync<NotSupportedException>("EmptyApiRepository.GetRuinsAsync n'est atteint qu'une fois le verrou obtenu");
         }
     }
 }

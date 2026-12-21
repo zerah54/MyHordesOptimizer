@@ -121,7 +121,7 @@ namespace MyHordesOptimizerApiUnitTests.Expeditions.Fakes
     {
         public List<MapRouteChangeDto> PendingMapRouteChanges { get; } = new();
 
-        public void DeleteExpedition(int expeditionId) => throw new NotSupportedException();
+        public Task DeleteExpeditionAsync(int expeditionId) => throw new NotSupportedException();
         public Task<List<ExpeditionDto>> GetExpeditionsByDayAsync(int townId, int day) => throw new NotSupportedException();
         public List<ExpeditionDto> GetUserExpeditionsByDay(int townId, int userId, int day) => throw new NotSupportedException();
         public ExpeditionInhorenceModel ValidateExpeditions(int townId, int day) => throw new NotSupportedException();
@@ -146,9 +146,9 @@ namespace MyHordesOptimizerApiUnitTests.Expeditions.Fakes
             }
             return Task.FromResult(new ExpeditionCitizenDto { Id = expeditionCitizen.Id, ExpeditionPartId = expeditionPartId });
         }
-        public void DeleteExpeditionCitizen(int expeditionCitizenId) => throw new NotSupportedException();
+        public Task DeleteExpeditionCitizenAsync(int expeditionCitizenId) => throw new NotSupportedException();
         public Task<ExpeditionPartDto> SaveExpeditionPartAsync(int expeditionId, ExpeditionPartRequestDto expeditionPart) => Task.FromResult(new ExpeditionPartDto { Id = expeditionPart.Id, ExpeditionId = expeditionId, MapRouteId = expeditionPart.MapRouteId });
-        public void DeleteExpeditionPart(int expeditionPartId) => throw new NotSupportedException();
+        public Task DeleteExpeditionPartAsync(int expeditionPartId) => throw new NotSupportedException();
         public Task<List<ExpeditionPartDto>> GetExpeditionPartsAsync(IReadOnlyCollection<int> expeditionPartIds) => Task.FromResult(expeditionPartIds.Select(id => new ExpeditionPartDto { Id = id }).ToList());
         public Task<List<ExpeditionOrderDto>> SaveCitizenOrdersAsync(int expeditionCitizenId, List<ExpeditionOrderDto> expeditionOrder) => throw new NotSupportedException();
         /// <summary>Nombre d'appels à SavePartOrdersAsync.</summary>
@@ -158,16 +158,16 @@ namespace MyHordesOptimizerApiUnitTests.Expeditions.Fakes
             SavePartOrdersCalls++;
             return Task.FromResult(expeditionOrder);
         }
-        public void DeleteExpeditionOrder(int expeditionOrderId) => throw new NotSupportedException();
-        /// <summary>Consigne reçue lors du dernier appel à UpdateExpeditionOrder, renvoyée telle quelle.</summary>
+        public Task DeleteExpeditionOrderAsync(int expeditionOrderId) => throw new NotSupportedException();
+        /// <summary>Consigne reçue lors du dernier appel à UpdateExpeditionOrderAsync, renvoyée telle quelle.</summary>
         public ExpeditionOrderDto? LastUpdatedOrder { get; private set; }
-        public ExpeditionOrderDto UpdateExpeditionOrder(ExpeditionOrderDto expeditionOrderDto)
+        public Task<ExpeditionOrderDto> UpdateExpeditionOrderAsync(ExpeditionOrderDto expeditionOrderDto)
         {
             LastUpdatedOrder = expeditionOrderDto;
-            return expeditionOrderDto;
+            return Task.FromResult(expeditionOrderDto);
         }
         public Task<ExpeditionBagDto> UpdateExpeditionBag(int citizenId, ExpeditionBagRequestDto expeditionBagDto) => throw new NotSupportedException();
-        public List<ExpeditionBagDto> DeleteExpeditionBag(int bagId) => throw new NotSupportedException();
+        public Task<List<ExpeditionBagDto>> DeleteExpeditionBagAsync(int bagId) => throw new NotSupportedException();
         public IReadOnlyList<MapRouteChangeDto> TakeMapRouteChanges()
         {
             var changes = PendingMapRouteChanges.ToList();

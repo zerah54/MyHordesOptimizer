@@ -68,10 +68,10 @@ namespace MyHordesOptimizerApiUnitTests.Expeditions
             GetTownIdBySocketToken().Should().NotContainKey(connectionId);
         }
 
-        private static ConcurrentDictionary<int, ConcurrentDictionary<string, int>> GetConnectedUsersByTownByConnexionId()
+        private static Dictionary<int, Dictionary<string, int>> GetConnectedUsersByTownByConnexionId()
         {
-            var field = typeof(ExpeditionsHub).GetField("_connectedUsersByTownByConnexionId", BindingFlags.NonPublic | BindingFlags.Static)!;
-            return (ConcurrentDictionary<int, ConcurrentDictionary<string, int>>)field.GetValue(null)!;
+            var field = typeof(ExpeditionsHub).GetField("_presence", BindingFlags.NonPublic | BindingFlags.Static)!;
+            return ((TownPresenceRegistry)field.GetValue(null)!).Snapshot();
         }
 
         [Fact]

@@ -35,7 +35,7 @@ export interface MapRouteDetail {
 }
 
 /** Partie d'expédition liée à un tracé : libellé et jour de l'expédition (nul s'il est inconnu). */
-export interface LinkedPartLink {
+interface LinkedPartLink {
     readonly label: string;
     readonly day: number | null;
 }

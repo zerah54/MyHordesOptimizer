@@ -41,7 +41,7 @@ namespace MyHordesOptimizerApiUnitTests.Securite
         }
 
         private static AuthenticationService NewAuthenticationService(IDataProtectionProvider dataProtectionProvider)
-            => new(NullLogger<AuthenticationService>.Instance, null!, new FakeAuthenticationConfiguration(), null!, dataProtectionProvider);
+            => new(new FakeAuthenticationConfiguration(), dataProtectionProvider);
 
         private static SimpleMeDto NewMe() => new() { Id = 42, UserName = "test-user" };
 

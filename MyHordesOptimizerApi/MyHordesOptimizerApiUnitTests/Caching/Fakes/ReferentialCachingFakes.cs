@@ -78,8 +78,8 @@ namespace MyHordesOptimizerApiUnitTests.Caching.Fakes
         public IEnumerable<string> GetItemUidsWithCitizenStateImpact() => throw new NotSupportedException();
         public Task<SimpleMeDto> GetSimpleMeAsync() => throw new NotSupportedException();
         public SimpleMeDto BuildSimpleMeFromDbByUserKey(string userKey) => throw new NotSupportedException();
-        public bool VerifyUserKeyOwnership(string userKey, int userId) => throw new NotSupportedException();
-        public BankLastUpdateDto GetBank() => throw new NotSupportedException();
+        public Task<bool> VerifyUserKeyOwnershipAsync(string userKey, int userId) => throw new NotSupportedException();
+        public Task<BankLastUpdateDto> GetBankAsync() => throw new NotSupportedException();
         public BankLastUpdateDto? GetBank(int townId, int? lastUpdateId) => throw new NotSupportedException();
         public List<BankVersionDto> GetBankVersions(int townId) => throw new NotSupportedException();
         public Task<bool> ImportUserPictosAsync(int userId, int? currentMapId = null) => throw new NotSupportedException();
@@ -130,8 +130,12 @@ namespace MyHordesOptimizerApiUnitTests.Caching.Fakes
         public Task ImportCauseOfDeath() { ThrowIfConfigured(); return Task.CompletedTask; }
         public void ImportCleanUpTypes() => ThrowIfConfigured();
         public Task ImportBuildingAsync() { ThrowIfConfigured(); return Task.CompletedTask; }
-        public void ImportRuins() => ThrowIfConfigured();
-        public void ImportPictos() { }
+        public Task ImportRuinsAsync()
+        {
+            ThrowIfConfigured();
+            return Task.CompletedTask;
+        }
+        public Task ImportPictosAsync() => Task.CompletedTask;
         public Task ImportCategoriesAsync() => Task.CompletedTask;
         public Task ImportItemsAsync() { ThrowIfConfigured(); return Task.CompletedTask; }
         public Task ImportAllAsync(Action<ImportStepProgress>? onStep = null) { ThrowIfConfigured(); return Task.CompletedTask; }

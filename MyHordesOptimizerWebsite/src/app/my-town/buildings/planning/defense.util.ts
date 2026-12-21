@@ -16,7 +16,7 @@ export interface DefenseInputs {
 }
 
 /** Nature d'un candidat du comparateur. */
-export type RankKind = 'building' | 'home' | 'source';
+type RankKind = 'building' | 'home' | 'source';
 
 /** Élément comparé : un chantier, une amélioration de maison ou une source de défense hors chantiers. */
 export interface RankCandidate {

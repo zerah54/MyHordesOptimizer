@@ -11,8 +11,8 @@ namespace MyHordesOptimizerApi.Services.Interfaces.Import
         Task ImportCauseOfDeath();
         void ImportCleanUpTypes();
         Task ImportBuildingAsync();
-        void ImportRuins();
-        void ImportPictos();
+        Task ImportRuinsAsync();
+        Task ImportPictosAsync();
         Task ImportCategoriesAsync();
         Task ImportItemsAsync();
         Task ImportAllAsync(Action<ImportStepProgress>? onStep = null);

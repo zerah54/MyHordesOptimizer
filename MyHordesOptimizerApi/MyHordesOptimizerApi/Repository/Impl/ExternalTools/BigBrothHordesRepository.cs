@@ -6,6 +6,7 @@ using MyHordesOptimizerApi.Repository.Interfaces.ExternalTools;
 using System;
 using System.Net.Http;
 using System.Web;
+using System.Threading.Tasks;
 
 namespace MyHordesOptimizerApi.Repository.Impl.ExternalTools
 {
@@ -29,12 +30,12 @@ namespace MyHordesOptimizerApi.Repository.Impl.ExternalTools
             BigBrothHordesConfiguration = bigBrothHordesConfiguration;
         }
 
-        public void Update()
+        public async Task UpdateAsync()
         {
             var url = GenerateUrl(_endpointUpdate);
             url = AddParameterToQuery(url, _parameterSid, BigBrothHordesConfiguration.SidMyHordes);
 
-            base.Post(url: url, body: null);
+            using var response = await base.PostAsync(url: url, body: null);
         }
 
         protected string GenerateUrl(string endpoint)

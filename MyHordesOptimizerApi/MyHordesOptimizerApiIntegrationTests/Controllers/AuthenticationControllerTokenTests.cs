@@ -46,20 +46,20 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
                 _userName = userName;
             }
 
-            public MyHordesUserDetailsDto GetMe() => new() { Id = _userId, Name = _userName, Map = null };
+            public Task<MyHordesUserDetailsDto> GetMeAsync() => Task.FromResult<MyHordesUserDetailsDto>(new() { Id = _userId, Name = _userName, Map = null });
 
-            public Dictionary<string, MyHordesItem> GetItems() => new();
-            public MyHordesUserDetailsDto GetMapForToolsUpdate() => throw new NotSupportedException();
-            public MyHordesUserDetailsDto GetMeIdentity() => new() { Id = _userId };
-            public MyHordesUserDetailsDto GetUserPictos(int userId) => throw new NotSupportedException();
-            public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => new();
-            public Dictionary<string, MyHordesApiPictoDto> GetPictos() => new();
-            public Dictionary<string, MyHordesApiRuinDto> GetRuins() => new();
+            public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => Task.FromResult<Dictionary<string, MyHordesItem>>(new());
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => throw new NotSupportedException();
+            public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => Task.FromResult<MyHordesUserDetailsDto>(new() { Id = _userId });
+            public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId) => throw new NotSupportedException();
+            public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => Task.FromResult<List<MyHordesUserDto>>(new());
+            public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => Task.FromResult<Dictionary<string, MyHordesApiPictoDto>>(new());
+            public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => Task.FromResult<Dictionary<string, MyHordesApiRuinDto>>(new());
             public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => Task.FromResult(new Dictionary<string, MyHordesApiBuildingDto>());
-            public List<int> GetTownList(int? season = null) => new();
-            public List<int> GetAlphaTownList() => new();
-            public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids) => new();
-            public MyHordesMap GetMapDetails(int mapId) => null!;
+            public Task<List<int>> GetTownListAsync(int? season = null) => Task.FromResult<List<int>>(new());
+            public Task<List<int>> GetAlphaTownListAsync() => Task.FromResult<List<int>>(new());
+            public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids) => Task.FromResult<List<MyHordesTownDetailsDto>>(new());
+            public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => Task.FromResult<MyHordesMap>(null!);
         }
 
         private HttpClient CreateClientWithGhostUser(int userId, string userName)

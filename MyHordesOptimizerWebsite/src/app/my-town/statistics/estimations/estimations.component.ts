@@ -101,10 +101,7 @@ export interface AttackGauge {
     templateUrl: './estimations.component.html',
     styleUrls: ['./estimations.component.scss'],
     imports: [...angular_common, ...components, ...material_modules, ...pipes],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    host: {
-        '(window:resize)': 'onResize()'
-    }
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class EstimationsComponent implements OnInit, OnDestroy {
     protected readonly tdg_values: number[] = TDG_VALUES;
@@ -209,7 +206,8 @@ export class EstimationsComponent implements OnInit, OnDestroy {
     private readonly router: Router = inject(Router);
     private readonly charts_theming: ChartsThemingService = inject(ChartsThemingService);
 
-    public onResize(): void {
+    /** Recalcule la taille des graphiques ; Chart.js suit seul les redimensionnements de la fenêtre. */
+    private resizeCharts(): void {
         if (this.today_estim_chart) {
             this.today_estim_chart.resize();
         }
@@ -225,6 +223,7 @@ export class EstimationsComponent implements OnInit, OnDestroy {
     }
 
     public ngOnInit(): void {
+        this.charts_theming.useChart(Chart);
         const linked: number | null = linkedDay(this.router);
         if (linked !== null && linked <= this.current_day) {
             this.selected_day = linked;
@@ -309,10 +308,15 @@ export class EstimationsComponent implements OnInit, OnDestroy {
     }
 
     protected getEstimations(): void {
+        const day: number = this.selected_day;
         this.town_statistics_service
-            .getEstimations(this.selected_day)
+            .getEstimations(day)
             .subscribe({
                 next: (estimations: Estimations) => {
+                    /** Jour changé entre-temps : la réponse d'un autre jour n'écrase pas l'affichage */
+                    if (day !== this.selected_day) {
+                        return;
+                    }
                     this.dirty_attack_days.clear();
                     this.estimations.set(estimations);
                     this.loadSouls(estimations);
@@ -359,8 +363,16 @@ export class EstimationsComponent implements OnInit, OnDestroy {
         }
     }
 
+    /** Calcule l'attaque d'un jour ; le résultat est ignoré si le jour affiché a changé entre-temps. */
     private calculateAttack(day: number, on_result: (result: EstimationsResult) => void): void {
-        this.town_statistics_service.getAttackCalculation(day, false).subscribe({ next: on_result });
+        const selected_day: number = this.selected_day;
+        this.town_statistics_service.getAttackCalculation(day, false).subscribe({
+            next: (result: EstimationsResult): void => {
+                if (selected_day === this.selected_day) {
+                    on_result(result);
+                }
+            }
+        });
     }
 
     /** Jour attaqué actuellement montré par la colonne de droite. */
@@ -377,7 +389,7 @@ export class EstimationsComponent implements OnInit, OnDestroy {
         this.chart_day.set(day);
         // Un graphique masqué par `display: none` mesure zéro : sans ce redimensionnement une fois
         // révélé, il reste écrasé à la hauteur qu'il avait pendant qu'il était caché.
-        afterNextRender((): void => this.onResize(), { injector: this.injector });
+        afterNextRender((): void => this.resizeCharts(), { injector: this.injector });
     }
 
     protected offsetMode(): boolean {

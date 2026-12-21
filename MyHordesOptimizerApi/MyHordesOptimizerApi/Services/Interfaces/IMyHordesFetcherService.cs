@@ -35,13 +35,13 @@ namespace MyHordesOptimizerApi.Services.Interfaces
         /// clé connue → comparaison directe, zéro appel MyHordes. Clé inconnue → un seul appel
         /// GetMeIdentity() pour amorcer le cache, jamais revu ensuite pour cette clé.
         /// </summary>
-        bool VerifyUserKeyOwnership(string userKey, int userId);
+        Task<bool> VerifyUserKeyOwnershipAsync(string userKey, int userId);
 
         IEnumerable<HeroSkillDto> GetHeroSkills();
         IEnumerable<CauseOfDeathDto> GetCausesOfDeath();
         IEnumerable<CleanUpTypeDto> GetCleanUpTypes();
         IEnumerable<ItemRecipeDto> GetRecipes();
-        BankLastUpdateDto GetBank();
+        Task<BankLastUpdateDto> GetBankAsync();
         /// <summary>Banque d'une ville (version donnée ou la plus récente) ; null si la version n'existe pas pour cette ville.</summary>
         BankLastUpdateDto? GetBank(int townId, int? lastUpdateId);
         /// <summary>Versions visibles de la banque, triées par id croissant.</summary>

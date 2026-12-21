@@ -49,7 +49,7 @@ export interface PlanningDay {
 }
 
 /** Provenance d'une prévision d'attaque : affinée, estimée (calcul ou TDG) ou max théorique du jeu. */
-export type AttackKind = 'refined' | 'estimated' | 'theoretical';
+type AttackKind = 'refined' | 'estimated' | 'theoretical';
 
 /** Attaque d'un jour et sa provenance ; `kind` est nul si l'attaque est inconnue ou n'est pas une prévision (surcharge). */
 export interface DayAttack {

@@ -82,7 +82,7 @@ export const HOME_FIELDS: readonly HomeEnum[] = [
  * @param {string} id Identifiant de champ.
  * @returns {HeroSkillFamily | undefined} Groupe, absent pour un autre champ.
  */
-export function heroSkillFamilyOf(id: string): HeroSkillFamily | undefined {
+function heroSkillFamilyOf(id: string): HeroSkillFamily | undefined {
     return HERO_SKILL_FAMILIES.find((family: HeroSkillFamilyInfo): boolean => HERO_SKILL_ID_PREFIX + family.key === id)?.key;
 }
 
@@ -93,7 +93,7 @@ export function heroSkillFamilyOf(id: string): HeroSkillFamily | undefined {
  * @param {string} key Clé de l'action.
  * @returns {boolean} Vrai si l'action est faite ce jour-là.
  */
-export function hasDailyActionOn(actions: DailyAction[] | undefined, day: number, key: string): boolean {
+function hasDailyActionOn(actions: DailyAction[] | undefined, day: number, key: string): boolean {
     return (actions ?? []).some((action: DailyAction): boolean => action.day === day && action.action_key === key && !!action.update_info);
 }
 
@@ -143,7 +143,7 @@ export function citizenBoolValue(citizen: Citizen, id: string, day: number): boo
  * @param {string} id Identifiant du champ.
  * @returns {number} Valeur.
  */
-export function citizenNumericValue(citizen: Citizen, id: string): number {
+function citizenNumericValue(citizen: Citizen, id: string): number {
     if (id === POTIONS_ID) {
         return citizen.chamanic_detail?.nb_potion_shaman ?? 0;
     }
@@ -235,7 +235,7 @@ export function activeCitizenFilterCount(criteria: CitizenFilterCriteria): numbe
  * Champs filtrables par valeur : potions, campings, compétences, actions héroïques et améliorations à niveaux.
  * @returns {string[]} Identifiants de champ.
  */
-export function citizenValueFieldIds(): string[] {
+function citizenValueFieldIds(): string[] {
     return [
         POTIONS_ID,
         CAMPING_COUNT_ID,

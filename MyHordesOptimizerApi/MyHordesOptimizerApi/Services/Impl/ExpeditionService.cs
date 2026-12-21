@@ -282,19 +282,21 @@ namespace MyHordesOptimizerApi.Services.Impl
             await DbContext.SaveChangesAsync();
         }
 
-        public void DeleteExpedition(int expeditionId)
+        public async Task DeleteExpeditionAsync(int expeditionId)
         {
-            EnsureExpeditionWritable(expeditionId);
-            var expedition = DbContext.Expeditions.Single(expedition => expedition.IdExpedition == expeditionId);
-            var linkedRouteIds = DbContext.ExpeditionParts
+            var targetTown = EnsureExpeditionWritable(expeditionId);
+            // Même verrou que les sauvegardes : une suppression ne se croise pas avec une écriture de la ville.
+            await using var townLock = await TownSyncLock.AcquireTownAsync(targetTown.LockKey);
+            var expedition = await DbContext.Expeditions.SingleAsync(expedition => expedition.IdExpedition == expeditionId);
+            var linkedRouteIds = await DbContext.ExpeditionParts
                 .Where(part => part.IdExpedition == expeditionId && part.IdMapRoute != null)
                 .Select(part => part.IdMapRoute!.Value)
                 .Distinct()
-                .ToList();
-            FreezeRouteStates(linkedRouteIds);
+                .ToListAsync();
+            await FreezeRouteStatesAsync(linkedRouteIds);
             DbContext.Remove(expedition);
-            DbContext.SaveChanges();
-            BumpRouteVersions(linkedRouteIds);
+            await DbContext.SaveChangesAsync();
+            await BumpRouteVersionsAsync(linkedRouteIds);
         }
 
         /// <summary>Tout ce que <see cref="ExpeditionExtensions.Copy"/> recopie, et les tracés liés.</summary>
@@ -725,12 +727,13 @@ namespace MyHordesOptimizerApi.Services.Impl
             throw new MhoLockedException(occupant.Value);
         }
 
-        public void DeleteExpeditionCitizen(int expeditionCitizenId)
+        public async Task DeleteExpeditionCitizenAsync(int expeditionCitizenId)
         {
-            EnsureCitizenWritable(expeditionCitizenId);
-            var expeditionCitizen = DbContext.ExpeditionCitizens.Single(expedition => expedition.IdExpeditionCitizen == expeditionCitizenId);
+            var targetTown = EnsureCitizenWritable(expeditionCitizenId);
+            await using var townLock = await TownSyncLock.AcquireTownAsync(targetTown.LockKey);
+            var expeditionCitizen = await DbContext.ExpeditionCitizens.SingleAsync(expedition => expedition.IdExpeditionCitizen == expeditionCitizenId);
             DbContext.Remove(expeditionCitizen);
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
         }
 
         #endregion
@@ -838,20 +841,21 @@ namespace MyHordesOptimizerApi.Services.Impl
             return parts.Select(part => Mapper.Map<ExpeditionPartDto>(part)).ToList();
         }
 
-        public void DeleteExpeditionPart(int expeditionPartId)
+        public async Task DeleteExpeditionPartAsync(int expeditionPartId)
         {
-            EnsurePartWritable(expeditionPartId);
-            var expeditionPart = DbContext.ExpeditionParts.Single(part => part.IdExpeditionPart == expeditionPartId);
+            var targetTown = EnsurePartWritable(expeditionPartId);
+            await using var townLock = await TownSyncLock.AcquireTownAsync(targetTown.LockKey);
+            var expeditionPart = await DbContext.ExpeditionParts.SingleAsync(part => part.IdExpeditionPart == expeditionPartId);
             var linkedRouteId = expeditionPart.IdMapRoute;
             if (linkedRouteId.HasValue)
             {
-                FreezeRouteStates(new[] { linkedRouteId.Value });
+                await FreezeRouteStatesAsync(new[] { linkedRouteId.Value });
             }
             DbContext.Remove(expeditionPart);
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
             if (linkedRouteId.HasValue)
             {
-                BumpRouteVersions(new[] { linkedRouteId.Value });
+                await BumpRouteVersionsAsync(new[] { linkedRouteId.Value });
             }
         }
 
@@ -980,39 +984,6 @@ namespace MyHordesOptimizerApi.Services.Impl
                 .ExecuteUpdateAsync(setters => setters.SetProperty(route => route.IsReady, route => route.IsReady || readyRouteIds.Contains(route.IdMapRoute)));
         }
 
-        /// <inheritdoc cref="FreezeRouteStatesAsync"/>
-        private void FreezeRouteStates(IReadOnlyCollection<int> routeIds)
-        {
-            if (routeIds.Count == 0)
-            {
-                return;
-            }
-            var readyRouteIds = DbContext.ExpeditionParts
-                .Where(part => part.IdMapRoute != null && routeIds.Contains(part.IdMapRoute.Value) && part.IdExpeditionNavigation!.State == ExpeditionConstants.ExpeditionStateReady)
-                .Select(part => part.IdMapRoute!.Value)
-                .Distinct()
-                .ToList();
-            DbContext.MapRoutes
-                .Where(route => routeIds.Contains(route.IdMapRoute))
-                .ExecuteUpdate(setters => setters.SetProperty(route => route.IsReady, route => route.IsReady || readyRouteIds.Contains(route.IdMapRoute)));
-        }
-
-        /// <inheritdoc cref="BumpRouteVersionsAsync"/>
-        private void BumpRouteVersions(IReadOnlyCollection<int> routeIds)
-        {
-            if (routeIds.Count == 0)
-            {
-                return;
-            }
-            DbContext.MapRoutes
-                .Where(route => routeIds.Contains(route.IdMapRoute))
-                .ExecuteUpdate(setters => setters.SetProperty(route => route.Version, route => route.Version + 1));
-            _mapRouteChanges.AddRange(DbContext.MapRoutes.AsNoTracking()
-                .Where(route => routeIds.Contains(route.IdMapRoute))
-                .Select(route => new MapRouteChangeDto { Id = route.IdMapRoute, Version = route.Version })
-                .ToList());
-        }
-
         #endregion
 
         #region Orders
@@ -1117,30 +1088,20 @@ namespace MyHordesOptimizerApi.Services.Impl
             return results;
         }
 
-        public void DeleteExpeditionOrder(int expeditionOrderId)
+        public async Task DeleteExpeditionOrderAsync(int expeditionOrderId)
         {
-            var expeditionOrder = DbContext.ExpeditionOrders
-                .Include(order => order.IdExpeditionCitizenNavigation)
-                    .ThenInclude(citizen => citizen!.IdExpeditionPartNavigation)
-                        .ThenInclude(part => part!.IdExpeditionNavigation)
-                .Include(order => order.IdExpeditionParts)
-                    .ThenInclude(part => part.IdExpeditionNavigation)
-                .Single(order => order.IdExpeditionOrder == expeditionOrderId);
-            EnsureOrderWritable(expeditionOrder);
+            var expeditionOrder = await LoadOrderWithExpeditionsAsync(expeditionOrderId);
+            var lockKeys = EnsureOrderWritable(expeditionOrder);
+            await using var townLock = await TownSyncLock.AcquireTownsAsync(lockKeys);
             DbContext.Remove(expeditionOrder);
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
         }
 
-        public ExpeditionOrderDto UpdateExpeditionOrder(ExpeditionOrderDto expeditionOrderDto)
+        public async Task<ExpeditionOrderDto> UpdateExpeditionOrderAsync(ExpeditionOrderDto expeditionOrderDto)
         {
-            var expeditionOrderModel = DbContext.ExpeditionOrders
-                .Include(order => order.IdExpeditionCitizenNavigation)
-                    .ThenInclude(citizen => citizen!.IdExpeditionPartNavigation)
-                        .ThenInclude(part => part!.IdExpeditionNavigation)
-                .Include(order => order.IdExpeditionParts)
-                    .ThenInclude(part => part.IdExpeditionNavigation)
-                .Single(order => order.IdExpeditionOrder == expeditionOrderDto.Id!.Value);
-            EnsureOrderWritable(expeditionOrderModel);
+            var expeditionOrderModel = await LoadOrderWithExpeditionsAsync(expeditionOrderDto.Id!.Value);
+            var lockKeys = EnsureOrderWritable(expeditionOrderModel);
+            await using var townLock = await TownSyncLock.AcquireTownsAsync(lockKeys);
             var modelFromDto = Mapper.Map<ExpeditionOrder>(expeditionOrderDto);
             // Case et type ne changent que par SavePartOrdersAsync / SaveCitizenOrdersAsync, qui les valident :
             // ici (cocher, texte), ils restent ceux de la base (ignoreNull).
@@ -1157,9 +1118,21 @@ namespace MyHordesOptimizerApi.Services.Impl
             modelFromDto.Note = null;
             expeditionOrderModel.UpdateAllButKeysProperties(modelFromDto, ignoreNull: true);
             DbContext.Update(expeditionOrderModel);
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
             var returnedDto = Mapper.Map<ExpeditionOrderDto>(expeditionOrderModel);
             return returnedDto;
+        }
+
+        /// <summary>Consigne avec ses expéditions (par le citoyen ou par les parties), pour le contrôle d'écriture.</summary>
+        private Task<ExpeditionOrder> LoadOrderWithExpeditionsAsync(int expeditionOrderId)
+        {
+            return DbContext.ExpeditionOrders
+                .Include(order => order.IdExpeditionCitizenNavigation)
+                    .ThenInclude(citizen => citizen!.IdExpeditionPartNavigation)
+                        .ThenInclude(part => part!.IdExpeditionNavigation)
+                .Include(order => order.IdExpeditionParts)
+                    .ThenInclude(part => part.IdExpeditionNavigation)
+                .SingleAsync(order => order.IdExpeditionOrder == expeditionOrderId);
         }
 
         #endregion
@@ -1213,20 +1186,23 @@ namespace MyHordesOptimizerApi.Services.Impl
             return result;
         }
 
-        public List<ExpeditionBagDto> DeleteExpeditionBag(int bagId)
+        public async Task<List<ExpeditionBagDto>> DeleteExpeditionBagAsync(int bagId)
         {
-            var expeditionBag = DbContext.ExpeditionBags
+            var expeditionBag = await DbContext.ExpeditionBags
                 .Include(bag => bag.ExpeditionCitizens)
-                .Single(bag => bag.IdExpeditionBag == bagId);
+                .SingleAsync(bag => bag.IdExpeditionBag == bagId);
             if (expeditionBag.ExpeditionCitizens.Count == 0)
             {
                 // Sac orphelin : aucune ville à laquelle vérifier l'appartenance.
                 throw new MhoForbiddenException($"Le sac d'expédition {bagId} n'est rattaché à aucun citoyen.");
             }
-            foreach (var citizen in expeditionBag.ExpeditionCitizens)
-            {
-                EnsureCitizenWritable(citizen.IdExpeditionCitizen);
-            }
+            var lockKeys = expeditionBag.ExpeditionCitizens
+                .Select(citizen => EnsureCitizenWritable(citizen.IdExpeditionCitizen).LockKey)
+                .Distinct()
+                .ToList();
+            await using var townLock = await TownSyncLock.AcquireTownsAsync(lockKeys);
+            // Tout ou rien : un échec en cours de route ne laisse aucun citoyen sans sac.
+            await using var transaction = await DbContext.Database.BeginTransactionAsync();
             var citizenIds = expeditionBag.ExpeditionCitizens.Select(citizen => citizen.IdExpeditionCitizen).ToList();
             // On détache d'abord les citoyens du sac : ExpeditionCitizen_ibfk_4 est ON DELETE CASCADE,
             // les supprimer avec le sac encore référencé supprimerait aussi les citoyens.
@@ -1234,20 +1210,26 @@ namespace MyHordesOptimizerApi.Services.Impl
             {
                 citizen.IdExpeditionBag = null;
             }
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
             DbContext.Remove(expeditionBag);
-            DbContext.SaveChanges();
+            await DbContext.SaveChangesAsync();
 
             // Chaque citoyen qui avait ce sac reçoit un sac vide de remplacement, créé une seule fois côté
             // serveur (et non par chaque client connecté à la ville qui recevait l'événement de suppression).
-            var replacementBags = new List<ExpeditionBagDto>();
+            var newBags = new List<ExpeditionBag>();
             foreach (var citizenId in citizenIds)
             {
-                var citizen = DbContext.ExpeditionCitizens.Single(c => c.IdExpeditionCitizen == citizenId);
+                var citizen = await DbContext.ExpeditionCitizens.SingleAsync(c => c.IdExpeditionCitizen == citizenId);
                 var newBag = DbContext.Add(new ExpeditionBag()).Entity;
                 citizen.IdExpeditionBagNavigation = newBag;
-                DbContext.SaveChanges();
-                replacementBags.Add(Mapper.Map<ExpeditionBagDto>(DbContext.GetExpeditionBag(newBag.IdExpeditionBag)));
+                newBags.Add(newBag);
+            }
+            await DbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
+            var replacementBags = new List<ExpeditionBagDto>();
+            foreach (var newBag in newBags)
+            {
+                replacementBags.Add(Mapper.Map<ExpeditionBagDto>(await DbContext.GetExpeditionBagAsync(newBag.IdExpeditionBag)));
             }
             return replacementBags;
         }
@@ -1309,7 +1291,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         /// Rejette l'écriture si l'utilisateur courant n'a pas accès à la ville (cf. <see cref="ITownAccessService"/>)
         /// ou si le jour est antérieur au jour actuel de la ville. Requête projetée unique (MapId + jour).
         /// </summary>
-        private void EnsureTownWritable(int townId, int? day)
+        private WritableTown EnsureTownWritable(int townId, int? day)
         {
             var town = DbContext.Towns
                 .Where(town => town.IdTown == townId)
@@ -1317,6 +1299,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 .Single();
             TownAccessService.EnsureCanWriteTown(townId, town.MapId);
             ThrowIfDayLocked(day, town.Day);
+            return new WritableTown(townId, ComputeTownLockKey(townId, town.MapId));
         }
 
         /// <summary>
@@ -1466,7 +1449,8 @@ namespace MyHordesOptimizerApi.Services.Impl
         /// soit directement à une ou plusieurs parties (cf. ExpeditionMappingProfiles) : chaque expédition
         /// concernée doit être accessible et de jour non passé. Une consigne sans ville est refusée.
         /// </summary>
-        private void EnsureOrderWritable(ExpeditionOrder order)
+        /// <returns>Les clés de verrou des villes concernées.</returns>
+        private List<int> EnsureOrderWritable(ExpeditionOrder order)
         {
             List<Expedition?> expeditions = order.IdExpeditionCitizenNavigation is not null
                 ? new List<Expedition?> { order.IdExpeditionCitizenNavigation.IdExpeditionPartNavigation?.IdExpeditionNavigation }
@@ -1475,14 +1459,16 @@ namespace MyHordesOptimizerApi.Services.Impl
             {
                 throw new MhoForbiddenException($"La consigne {order.IdExpeditionOrder} n'est rattachée à aucune expédition.");
             }
+            var lockKeys = new List<int>();
             foreach (var expedition in expeditions)
             {
                 if (expedition?.IdTown is null)
                 {
                     throw new MhoForbiddenException($"La consigne {order.IdExpeditionOrder} n'est rattachée à aucune ville.");
                 }
-                EnsureTownWritable(expedition.IdTown.Value, expedition.Day);
+                lockKeys.Add(EnsureTownWritable(expedition.IdTown.Value, expedition.Day).LockKey);
             }
+            return lockKeys.Distinct().ToList();
         }
 
         /// <summary>

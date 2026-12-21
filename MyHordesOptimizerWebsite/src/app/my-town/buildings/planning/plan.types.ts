@@ -32,7 +32,7 @@ export interface PlanStepDTO {
 }
 
 /** Consigne textuelle insérée dans un programme. */
-export interface PlanInstructionDTO {
+interface PlanInstructionDTO {
     kind: 'instruction';
     text: string;
 }
@@ -180,7 +180,7 @@ export interface BuildingPlanDTO {
 }
 
 /** Droits de l'utilisateur sur les plans de la ville. */
-export interface BuildingPlanAccessDTO {
+interface BuildingPlanAccessDTO {
     isCitizen: boolean;
     canEdit: boolean;
 }

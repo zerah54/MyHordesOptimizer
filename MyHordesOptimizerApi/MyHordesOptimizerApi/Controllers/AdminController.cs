@@ -175,11 +175,11 @@ namespace MyHordesOptimizerApi.Controllers
         [HttpPost("import/ruins")]
         [Authorize]
         [AdminOnly]
-        public ActionResult ImportRuins()
+        public async Task<ActionResult> ImportRuins()
         {
             try
             {
-                _importService.ImportRuins();
+                await _importService.ImportRuinsAsync();
             }
             finally
             {
@@ -191,9 +191,9 @@ namespace MyHordesOptimizerApi.Controllers
         [HttpPost("import/pictos")]
         [Authorize]
         [AdminOnly]
-        public ActionResult ImportPictos()
+        public async Task<ActionResult> ImportPictos()
         {
-            _importService.ImportPictos();
+            await _importService.ImportPictosAsync();
             return Ok();
         }
 

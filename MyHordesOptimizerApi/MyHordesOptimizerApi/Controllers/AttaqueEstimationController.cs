@@ -93,9 +93,10 @@ namespace MyHordesOptimizerApi.Controllers
                 return BadRequest($"{nameof(request)} cannot be null");
             }
 
-            if (request.Day == null)
+            // Day est un int : absent du corps, il arrive à 0.
+            if (request.Day <= 0)
             {
-                return BadRequest($"{nameof(request.Day)} cannot be null");
+                return BadRequest($"{nameof(request.Day)} must be greater than 0");
             }
 
             if (!SoulsAreValid(request.EstimSouls, request.EstimSpaLevel, EstimationPercents.Tdg)

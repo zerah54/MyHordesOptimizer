@@ -1,14 +1,12 @@
 import { computed, Signal, signal, WritableSignal } from '@angular/core';
 import { Moment } from 'moment';
-import moment from 'moment-timezone';
+import moment from 'moment-timezone/builds/moment-timezone-with-data-10-year-range';
 
-import { BANK_KEY, EXTERNAL_APP_ID_KEY, ITEMS_KEY, RUINS_KEY, TOKEN_KEY } from '../../_abstract_model/const';
-import { BankInfoDTO } from '../../_abstract_model/dto/bank-info.dto';
+import { EXTERNAL_APP_ID_KEY, ITEMS_KEY, RUINS_KEY, TOKEN_KEY } from '../../_abstract_model/const';
 import { ItemDTO } from '../../_abstract_model/dto/item.dto';
 import { RuinDTO } from '../../_abstract_model/dto/ruin.dto';
 import { TokenWithMeDTO } from '../../_abstract_model/dto/token-with-me.dto';
 import { dtoToModelArray, modelToDtoArray } from '../../_abstract_model/types/_common.class';
-import { BankInfo } from '../../_abstract_model/types/bank-info.class';
 import { Item } from '../../_abstract_model/types/item.class';
 import { Me } from '../../_abstract_model/types/me.class';
 import { Ruin } from '../../_abstract_model/types/ruin.class';
@@ -85,6 +83,11 @@ export function getOwnTown(): TownDetails | null {
  * sans recopie figée à la construction. */
 export const town: Signal<TownDetails | null> = computed(() => observed_town() ?? current_town());
 
+/** Fin du jour en cours à Paris : expiration des caches du catalogue (objets, ruines). */
+export function endOfParisDay(): Moment {
+    return moment().utc().tz('Europe/Paris').endOf('day');
+}
+
 export function getItemsWithExpirationDate(): Item[] {
     const local_storage: string | null = browserStorage()?.getItem(ITEMS_KEY) || '';
     const element_with_expiration: ElementWithExpiration<ItemDTO[]> = local_storage ? JSON.parse(local_storage) : undefined;
@@ -97,28 +100,10 @@ export function getItemsWithExpirationDate(): Item[] {
 
 export function setItemsWithExpirationDate(items: Item[]): void {
     const element_with_expiration: ElementWithExpiration<ItemDTO[] | null> = {
-        expire_at: moment().utc().tz('Europe/Paris').endOf('day'),
+        expire_at: endOfParisDay(),
         element: modelToDtoArray(items)
     };
-    browserStorage()?.setItem(ITEMS_KEY, JSON.stringify(element_with_expiration));
-}
-
-export function getBankWithExpirationDate(): BankInfo | undefined {
-    const local_storage: string | null = browserStorage()?.getItem(BANK_KEY) || '';
-    const element_with_expiration: ElementWithExpiration<BankInfoDTO> = local_storage ? JSON.parse(local_storage) : undefined;
-    if (!element_with_expiration || moment(element_with_expiration.expire_at).isBefore(moment())) {
-        return undefined;
-    } else {
-        return new BankInfo(element_with_expiration.element);
-    }
-}
-
-export function setBankWithExpirationDate(bank: BankInfo): void {
-    const element_with_expiration: ElementWithExpiration<BankInfoDTO | null> = {
-        expire_at: moment().utc().tz('Europe/Paris').endOf('day'),
-        element: bank.modelToDto()
-    };
-    browserStorage()?.setItem(BANK_KEY, JSON.stringify(element_with_expiration));
+    setCacheEntry(ITEMS_KEY, element_with_expiration);
 }
 
 export function getRuinsWithExpirationDate(): Ruin[] {
@@ -133,22 +118,25 @@ export function getRuinsWithExpirationDate(): Ruin[] {
 
 export function setRuinsWithExpirationDate(items: Ruin[]): void {
     const element_with_expiration: ElementWithExpiration<RuinDTO[] | null> = {
-        expire_at: moment().utc().tz('Europe/Paris').endOf('day'),
+        expire_at: endOfParisDay(),
         element: modelToDtoArray(items)
     };
-    browserStorage()?.setItem(RUINS_KEY, JSON.stringify(element_with_expiration));
+    setCacheEntry(RUINS_KEY, element_with_expiration);
 }
 
 
+/** Dernier jeton lu, réutilisé tant que l'entrée stockée ne change pas (lu à chaque requête HTTP). */
+let token_cache: { raw: string, token: TokenWithMe | null } | null = null;
+
 export function getTokenWithMeWithExpirationDate(): TokenWithMe | null {
-    const local_storage: string | null = browserStorage()?.getItem(TOKEN_KEY) || '';
-    const element_with_expiration: ElementWithExpiration<TokenWithMeDTO> = local_storage ? JSON.parse(local_storage) : undefined;
-    if (!element_with_expiration) return null;
-    if (!isValidToken(new TokenWithMe(element_with_expiration.element))) {
-        return null;
-    } else {
-        return new TokenWithMe(element_with_expiration.element);
+    const local_storage: string = browserStorage()?.getItem(TOKEN_KEY) || '';
+    if (!local_storage) return null;
+    if (token_cache?.raw !== local_storage) {
+        const element_with_expiration: ElementWithExpiration<TokenWithMeDTO> | null = JSON.parse(local_storage);
+        token_cache = { raw: local_storage, token: element_with_expiration ? new TokenWithMe(element_with_expiration.element) : null };
     }
+    // Validité relue à chaque appel : elle dépend de l'heure
+    return token_cache.token && isValidToken(token_cache.token) ? token_cache.token : null;
 }
 
 export function setTokenWithMeWithExpirationDate(token?: TokenWithMe): void {
@@ -157,9 +145,28 @@ export function setTokenWithMeWithExpirationDate(token?: TokenWithMe): void {
             expire_at: moment(token.token.valid_to),
             element: token.modelToDto()
         };
-        browserStorage()?.setItem(TOKEN_KEY, JSON.stringify(element_with_expiration));
+        setCacheEntry(TOKEN_KEY, element_with_expiration);
     } else {
         browserStorage()?.removeItem(TOKEN_KEY);
+    }
+}
+
+/**
+ * Écrit une entrée de cache. Quota dépassé ou stockage refusé : l'entrée est abandonnée et la donnée reste servie sans être
+ * gardée, au lieu de faire échouer l'appel qui l'a obtenue.
+ * @param {string} key Clé.
+ * @param {unknown} value Valeur, sérialisée en JSON.
+ */
+function setCacheEntry(key: string, value: unknown): void {
+    const storage: Storage | null = browserStorage();
+    if (!storage) {
+        return;
+    }
+    try {
+        storage.setItem(key, JSON.stringify(value));
+    } catch (error: unknown) {
+        storage.removeItem(key);
+        console.warn(`Cache ${key} non enregistré`, error);
     }
 }
 

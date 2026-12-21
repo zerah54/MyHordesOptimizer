@@ -17,6 +17,7 @@ using MyHordesOptimizerApi.Services.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Buildings;
 
 namespace MyHordesOptimizerApi.Controllers
@@ -101,7 +102,7 @@ namespace MyHordesOptimizerApi.Controllers
         [Route("Bank")]
         [Authorize]
         [TypeFilter(typeof(ETagCacheFilter), Arguments = new object[] { ETagResource.Bank, "townId" })]
-        public ActionResult<BankLastUpdateDto> GetBank(int? townId, int? lastUpdateId)
+        public async Task<ActionResult<BankLastUpdateDto>> GetBank(int? townId, int? lastUpdateId)
         {
             if (lastUpdateId.HasValue && !townId.HasValue)
             {
@@ -110,7 +111,7 @@ namespace MyHordesOptimizerApi.Controllers
             // Avec townId : lecture pure en base (mode observateur), sans synchro MyHordes
             if (!townId.HasValue)
             {
-                return _myHordesFetcherService.GetBank();
+                return await _myHordesFetcherService.GetBankAsync();
             }
             var bank = _myHordesFetcherService.GetBank(townId.Value, lastUpdateId);
             return bank is null ? NotFound() : bank;
@@ -132,7 +133,7 @@ namespace MyHordesOptimizerApi.Controllers
 
         [HttpGet]
         [Route("Citizens")]
-        [TypeFilter(typeof(ETagCacheFilter), Arguments = new object[] { ETagResource.Citizens, "townId" })]
+        [TypeFilter(typeof(OwnUserETagCacheFilter), Arguments = new object[] { ETagResource.Citizens, "townId", "userId" })]
         public ActionResult<CitizensLastUpdateDto> GetCitizens(int? townId, int? userId)
         {
             if (!townId.HasValue)

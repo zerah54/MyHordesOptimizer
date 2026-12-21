@@ -16,22 +16,13 @@ namespace MyHordesOptimizerApi.Services.Impl.Locking
     /// la MÊME ville, ce que traduit le verrou par ville.
     /// </para>
     /// <para>
-    /// Un import qui écrit sur plusieurs villes à la fois ne peut pas prendre N verrous de ville sans
-    /// risque d'interblocage : il prend le verrou global en exclusif (<see cref="AcquireAllTownsAsync"/>),
-    /// que les synchronisations tiennent en partagé. Le tourniquet <c>_entryGate</c> donne la priorité
-    /// à l'écrivain : sans lui, un flux continu de connexions l'affamerait indéfiniment.
+    /// Un traitement qui écrit sur plusieurs villes les verrouille toutes via <see cref="AcquireTownsAsync"/>,
+    /// dans un ordre fixe. L'ancien verrou global exclusif (AcquireAllTownsAsync) n'avait plus d'appelant :
+    /// retiré avec sa couche lecteur/écrivain, qui interbloquait avec une prise imbriquée de plusieurs villes.
     /// </para>
     /// </summary>
     public sealed class TownSyncLock
     {
-        /// <summary>Tenu par l'écrivain global pendant toute son attente : bloque les nouveaux lecteurs.</summary>
-        private readonly SemaphoreSlim _entryGate = new(1, 1);
-        /// <summary>Protège <see cref="_readerCount"/>.</summary>
-        private readonly SemaphoreSlim _readerCountGate = new(1, 1);
-        /// <summary>Pris par le premier lecteur et relâché par le dernier ; pris tel quel par l'écrivain.</summary>
-        private readonly SemaphoreSlim _writeGate = new(1, 1);
-        private int _readerCount;
-
         /// <summary>
         /// Un sémaphore par ville. Jamais retiré : une entrée pèse quelques dizaines d'octets et le
         /// nombre de villes vues par une instance reste de l'ordre du millier, alors qu'un retrait
@@ -40,23 +31,13 @@ namespace MyHordesOptimizerApi.Services.Impl.Locking
         private readonly ConcurrentDictionary<int, SemaphoreSlim> _townGates = new();
 
         /// <summary>
-        /// Réserve l'écriture sur une ville. Le verrou global n'est tenu qu'en partagé : les autres
-        /// villes continuent de se synchroniser en parallèle.
+        /// Réserve l'écriture sur une ville ; les autres villes continuent de se synchroniser en parallèle.
         /// </summary>
         public async Task<IAsyncDisposable> AcquireTownAsync(int townId)
         {
-            await AcquireSharedAsync();
             var townGate = _townGates.GetOrAdd(townId, _ => new SemaphoreSlim(1, 1));
-            try
-            {
-                await townGate.WaitAsync();
-            }
-            catch
-            {
-                await ReleaseSharedAsync();
-                throw;
-            }
-            return new Releaser(this, townGate);
+            await townGate.WaitAsync();
+            return new Releaser(townGate);
         }
 
         /// <summary>
@@ -64,8 +45,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Locking
         /// touche plusieurs villes, mais toujours les mêmes, connues à l'avance). Trie et déduplique
         /// avant d'acquérir chaque verrou de ville un par un via <see cref="AcquireTownAsync"/> : l'ordre
         /// fixe est ce qui exclut l'interblocage entre deux appels concurrents aux ensembles qui se
-        /// chevauchent, sans bloquer les villes hors de cet ensemble comme le ferait
-        /// <see cref="AcquireAllTownsAsync"/>.
+        /// chevauchent, sans bloquer les villes hors de cet ensemble.
         /// </summary>
         public async Task<IAsyncDisposable> AcquireTownsAsync(IEnumerable<int> townIds)
         {
@@ -89,100 +69,23 @@ namespace MyHordesOptimizerApi.Services.Impl.Locking
             return new MultiReleaser(acquired);
         }
 
-        /// <summary>
-        /// Réserve l'écriture sur l'ensemble des villes, pour un traitement qui touche un ensemble de
-        /// villes trop large ou inconnu à l'avance pour <see cref="AcquireTownsAsync"/>. Attend que
-        /// toutes les synchronisations en cours soient terminées et empêche les suivantes de démarrer.
-        /// </summary>
-        public async Task<IAsyncDisposable> AcquireAllTownsAsync()
-        {
-            await _entryGate.WaitAsync();
-            try
-            {
-                await _writeGate.WaitAsync();
-            }
-            catch
-            {
-                _entryGate.Release();
-                throw;
-            }
-            return new Releaser(this, townGate: null);
-        }
-
-        private async Task AcquireSharedAsync()
-        {
-            // Le tourniquet est tenu pendant toute la section : un écrivain qui l'obtient est certain
-            // qu'aucun lecteur ne peut plus incrémenter le compteur derrière lui.
-            await _entryGate.WaitAsync();
-            try
-            {
-                await _readerCountGate.WaitAsync();
-                try
-                {
-                    if (++_readerCount == 1)
-                    {
-                        await _writeGate.WaitAsync();
-                    }
-                }
-                finally
-                {
-                    _readerCountGate.Release();
-                }
-            }
-            finally
-            {
-                _entryGate.Release();
-            }
-        }
-
-        private async Task ReleaseSharedAsync()
-        {
-            await _readerCountGate.WaitAsync();
-            try
-            {
-                if (--_readerCount == 0)
-                {
-                    _writeGate.Release();
-                }
-            }
-            finally
-            {
-                _readerCountGate.Release();
-            }
-        }
-
-        private void ReleaseExclusive()
-        {
-            _writeGate.Release();
-            _entryGate.Release();
-        }
-
         private sealed class Releaser : IAsyncDisposable
         {
-            private readonly TownSyncLock _owner;
-            private readonly SemaphoreSlim? _townGate;
-            private bool _released;
+            private readonly SemaphoreSlim _townGate;
+            private int _released;
 
-            public Releaser(TownSyncLock owner, SemaphoreSlim? townGate)
+            public Releaser(SemaphoreSlim townGate)
             {
-                _owner = owner;
                 _townGate = townGate;
             }
 
-            public async ValueTask DisposeAsync()
+            public ValueTask DisposeAsync()
             {
-                if (_released)
+                if (Interlocked.Exchange(ref _released, 1) == 0)
                 {
-                    return;
+                    _townGate.Release();
                 }
-                _released = true;
-                if (_townGate == null)
-                {
-                    _owner.ReleaseExclusive();
-                    return;
-                }
-                _townGate.Release();
-                await _owner.ReleaseSharedAsync();
+                return ValueTask.CompletedTask;
             }
         }
 
@@ -218,9 +121,8 @@ namespace MyHordesOptimizerApi.Services.Impl.Locking
     /// ailleurs dans le dépôt pour adapter une API async à un appelant synchrone).
     /// </summary>
     /// <remarks>
-    /// ponytail : le thread reste bloqué pendant toute l'attente (y compris le temps d'un import
-    /// global sous <see cref="TownSyncLock.AcquireAllTownsAsync"/>). Passer ces méthodes en async de
-    /// bout en bout (interfaces + contrôleurs) si la pression sur le thread pool le justifie un jour.
+    /// Le thread reste bloqué pendant toute l'attente. Passer ces méthodes en async de bout en bout
+    /// (interfaces + contrôleurs) si la pression sur le thread pool le justifie un jour.
     /// </remarks>
     public static class TownSyncLockSyncExtensions
     {
@@ -234,7 +136,8 @@ namespace MyHordesOptimizerApi.Services.Impl.Locking
         {
             private readonly IAsyncDisposable _inner;
             public BlockingReleaser(IAsyncDisposable inner) => _inner = inner;
-            public void Dispose() => _inner.DisposeAsync().GetAwaiter().GetResult();
+            // La libération d'un verrou de ville est synchrone (ValueTask déjà terminée) : aucun blocage ici.
+            public void Dispose() => _inner.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 }

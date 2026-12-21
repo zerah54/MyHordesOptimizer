@@ -1,4 +1,4 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, input, InputSignal, output, OutputEmitterRef, PLATFORM_ID, signal } from '@angular/core';
@@ -6,7 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSidenavContainer } from '@angular/material/sidenav';
 import { provideRouter } from '@angular/router';
 import moment from 'moment';
-import type { Mock } from 'vitest';
+import { BehaviorSubject } from 'rxjs';
 
 import { environment } from '../environments/environment';
 import { ApiAvailabilityService } from './_core/services/api-availability.service';
@@ -86,13 +86,14 @@ describe('AppComponent', (): void => {
         expect(sidenav.classList).toContain('mat-drawer-over');
     });
 
-    it('switches the sidenav mode when the window is resized (HostListener migrated to host binding)', (): void => {
+    it('switches the sidenav mode when the gt-xs breakpoint is crossed', (): void => {
+        const states: BehaviorSubject<BreakpointState> = new BehaviorSubject<BreakpointState>({ matches: true, breakpoints: {} });
+        vi.spyOn(breakpointObserver, 'observe').mockReturnValue(states);
         create(true);
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('mat-sidenav').classList).toContain('mat-drawer-side');
 
-        (breakpointObserver.isMatched as Mock).mockReturnValue(false);
-        window.dispatchEvent(new Event('resize'));
+        states.next({ matches: false, breakpoints: {} });
         fixture.detectChanges();
 
         expect(fixture.nativeElement.querySelector('mat-sidenav').classList).toContain('mat-drawer-over');

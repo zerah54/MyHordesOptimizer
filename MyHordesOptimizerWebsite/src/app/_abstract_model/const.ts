@@ -11,7 +11,6 @@ export const CITIZENS_LIST_DISPLAY_MODE_KEY: string = 'citizens_list_display_mod
 export const MINESWEEPER_ZOOM_KEY: string = 'minesweeper_zoom_level';
 export const MINESWEEPER_THEME_KEY: string = 'minesweeper_theme';
 export const ITEMS_KEY: string = 'all_items';
-export const BANK_KEY: string = 'bank_cache';
 export const RUINS_KEY: string = 'all_ruins';
 export const TOKEN_KEY: string = 'MHO_TOKEN';
 /** Préfixe de la clé `localStorage` des presets d'un outil, suivi de l'identifiant de l'outil. */

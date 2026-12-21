@@ -75,7 +75,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             }
             catch (Exception e)
             {
-                _logger.LogError(e.ToString(), e);
+                _logger.LogError(e, "Échec de la commande Discord attack");
                 await Context.Interaction.SendEphemeralAsync(texts.AttackError(e.Message), isDeferredEphemeral: privateMsg);
             }
         }

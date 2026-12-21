@@ -1,4 +1,3 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
 import { CommonModule, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
     ChangeDetectionStrategy,
@@ -30,12 +29,12 @@ import { Router, RouterLink } from '@angular/router';
 import { skip } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { BREAKPOINTS } from '../../_abstract_model/const';
 import { AdminService } from '../../_abstract_model/services/admin.service';
 import { AuthenticationService } from '../../_abstract_model/services/authentication.service';
 import { PreTownService } from '../../_abstract_model/services/pre-town.service';
 import { Imports } from '../../_abstract_model/types/_types';
 import { Me } from '../../_abstract_model/types/me.class';
+import { BreakpointsService } from '../../_core/services/breakpoints.service';
 import { TownContextService } from '../../_core/services/town-context.service';
 import { getExternalAppId, setExternalAppId, setTokenWithMeWithExpirationDate, town, user } from '../../_core/utilities/localstorage.util';
 import { AvatarComponent } from '../../_shared/avatar/avatar.component';
@@ -55,14 +54,11 @@ const material_modules: Imports = [MatBadgeModule, MatButtonModule, MatDividerMo
     templateUrl: './header.component.html',
     styleUrls: ['./header.component.scss'],
     imports: [...angular_common, ...components, ...material_modules, ...pipes],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    host: {
-        '(window:resize)': 'onResize()'
-    }
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HeaderComponent implements OnInit {
     public readonly router: Router = inject(Router);
-    private breakpoint_observer: BreakpointObserver = inject(BreakpointObserver);
+    private readonly breakpoints: BreakpointsService = inject(BreakpointsService);
 
     public changeSidenavStatus: OutputEmitterRef<void> = output();
 
@@ -93,8 +89,8 @@ export class HeaderComponent implements OnInit {
      * mise à jour en icônes ; sous 600 px la pastille de ville passe dans le menu (CSS) ; sous
      * 400 px le titre disparaît (CSS).
      */
-    protected readonly is_gt_md: WritableSignal<boolean> = signal(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-md']));
-    protected readonly is_gt_sm: WritableSignal<boolean> = signal(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-sm']));
+    protected readonly is_gt_md: Signal<boolean> = this.breakpoints.gt_md;
+    protected readonly is_gt_sm: Signal<boolean> = this.breakpoints.gt_sm;
 
     /** L'entrée Administration vit dans le menu utilisateur, et n'apparaît que pour un admin. */
     protected readonly admin_service: AdminService = inject(AdminService);
@@ -107,12 +103,6 @@ export class HeaderComponent implements OnInit {
 
     /** Pré-villes non vues : pastille du bouton de profil et de l'entrée « Mes pré-villes ». */
     protected readonly unseen_pre_towns: Signal<number> = this.pre_town_service.unseenPreTownCount;
-
-    /** Migré depuis `@HostListener('window:resize')` vers `host: {}` (voir décorateur ci-dessus). */
-    protected onResize(): void {
-        this.is_gt_md.set(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-md']));
-        this.is_gt_sm.set(this.breakpoint_observer.isMatched(BREAKPOINTS['gt-sm']));
-    }
 
     public constructor() {
         this.title = this.title_service.getTitle();

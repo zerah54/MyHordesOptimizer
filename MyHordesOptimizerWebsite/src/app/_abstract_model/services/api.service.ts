@@ -1,9 +1,10 @@
 import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import moment from 'moment';
-import { catchError, map, Observable, of, Subscriber } from 'rxjs';
+import { catchError, defer, map, Observable, of, shareReplay, Subscriber, tap } from 'rxjs';
 
 import {
+    endOfParisDay,
     getItemsWithExpirationDate,
     getRuinsWithExpirationDate,
     getTown,
@@ -29,6 +30,9 @@ export class ApiService extends GlobalService {
     /** La locale */
     private readonly locale: string = moment.locale();
 
+    /** Catalogue partagé en mémoire jusqu'à minuit (heure de Paris), comme le cache local ; null tant qu'il n'est pas demandé. */
+    private catalog: { items$: Observable<Item[]>, expire_at: number } | null = null;
+
     /**
      * Récupère la balise forum des objets ; vide si l'API ne la fournit pas, les posts restent alors sans emote.
      * @returns {Observable<ItemEmotesDTO>} Balises par uid.
@@ -41,31 +45,58 @@ export class ApiService extends GlobalService {
     }
 
     /**
-     * Récupère la liste des objets existants
+     * Catalogue des objets, sans données de ville ; gardé en mémoire et en cache local jusqu'à minuit.
      *
      * @returns {Observable<Item[]>}
      */
-    public getItems(force?: boolean): Observable<Item[]> {
-        return new Observable((sub: Subscriber<Item[]>) => {
-            const saved_items: Item[] = getItemsWithExpirationDate();
-            if (saved_items && saved_items.length > 0 && !force) {
-                sub.next(saved_items);
-                sub.complete();
-            } else {
-                super.get<ItemDTO[]>(`${this.API_URL}/Fetcher/items?${getTown()?.town_id ? 'townId=' + getTown()?.town_id : ''}`)
-                    .subscribe({
-                        next: (response: HttpResponse<ItemDTO[]>) => {
-                            const items: Item[] = dtoToModelArray(Item, response.body).filter((item: Item) => item.id !== 302);
-                            setItemsWithExpirationDate(items);
-                            sub.next(items);
-                            sub.complete();
-                        },
-                        error: (error: HttpErrorResponse) => {
-                            sub.error(error);
-                        }
-                    });
+    public getItems(): Observable<Item[]> {
+        return defer((): Observable<Item[]> => {
+            if (this.catalog === null || Date.now() >= this.catalog.expire_at) {
+                this.catalog = {
+                    // Un échec n'est pas gardé (shareReplay se réabonne), une liste vide non plus
+                    items$: this.loadItems().pipe(
+                        tap((items: Item[]): void => {
+                            if (items.length === 0) this.catalog = null;
+                        }),
+                        shareReplay({ bufferSize: 1, refCount: false })
+                    ),
+                    expire_at: endOfParisDay().valueOf()
+                };
             }
+            // Copie : un appelant peut trier sa liste sur place ; les objets, eux, ne sont que lus
+            return this.catalog.items$.pipe(map((items: Item[]): Item[] => [...items]));
         });
+    }
+
+    /**
+     * Catalogue des objets avec les quantités en banque et en liste de courses de la ville affichée ; jamais mis en
+     * cache, ces quantités changent à chaque mise à jour. Sans ville, le catalogue seul.
+     *
+     * @returns {Observable<Item[]>}
+     */
+    public getTownItems(): Observable<Item[]> {
+        return defer((): Observable<Item[]> => {
+            const town_id: number | undefined = getTown()?.town_id;
+            return town_id ? this.fetchItems(town_id) : this.getItems();
+        });
+    }
+
+    /** Catalogue du cache local, sinon de l'API. */
+    private loadItems(): Observable<Item[]> {
+        return defer((): Observable<Item[]> => {
+            const saved_items: Item[] = getItemsWithExpirationDate();
+            if (saved_items.length > 0) {
+                return of(saved_items);
+            }
+            return this.fetchItems(null).pipe(tap((items: Item[]): void => setItemsWithExpirationDate(items)));
+        });
+    }
+
+    /** Appel du catalogue ; avec `town_id`, enrichi des données de la ville. */
+    private fetchItems(town_id: number | null): Observable<Item[]> {
+        return super.get<ItemDTO[]>(`${this.API_URL}/Fetcher/items${town_id ? '?townId=' + town_id : ''}`).pipe(
+            map((response: HttpResponse<ItemDTO[]>): Item[] => dtoToModelArray(Item, response.body).filter((item: Item) => item.id !== 302))
+        );
     }
 
     /**

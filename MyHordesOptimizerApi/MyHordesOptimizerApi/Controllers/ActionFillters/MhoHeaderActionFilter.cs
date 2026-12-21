@@ -84,7 +84,7 @@ namespace MyHordesOptimizerApi.Controllers.ActionFillters
                 }
                 catch (Exception e)
                 {
-                    context.Result = new BadRequestObjectResult($"Error while verifying version (incoming : {addon_version}, expected {expectedAddonVersion}) for Controller {controllerName} and method {methodName} : {e.ToString()}");
+                    context.Result = new BadRequestObjectResult($"Error while verifying version (incoming : {addon_version}, expected {expectedAddonVersion}) for Controller {controllerName} and method {methodName} : {e.Message}");
                 }
             }
         }

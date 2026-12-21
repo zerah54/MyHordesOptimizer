@@ -34,7 +34,7 @@ namespace MyHordesOptimizerApi.Repository.Impl.ExternalTools
             {
                 updateRequest.AccessKey = FataMorganaConfiguration.ApiKey;
                 var url = $"{FataMorganaConfiguration.Url}/{_endpointMho}";
-                var response = base.Post(url: url, body: updateRequest);
+                using var response = await base.PostAsync(url: url, body: updateRequest);
             }
             catch (Exception e)
             {

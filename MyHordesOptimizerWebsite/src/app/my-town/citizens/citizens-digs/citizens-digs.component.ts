@@ -17,6 +17,7 @@ import { TypedCellDefDirective } from '../../../_core/directives/typed-cell-def.
 import { ColumnIdPipe } from '../../../_core/pipes/column-id.pipe';
 import { TownContextService } from '../../../_core/services/town-context.service';
 import { getTown } from '../../../_core/utilities/localstorage.util';
+import { createFilterReader } from '../../../_core/utilities/table-filter.util';
 import { AvatarComponent } from '../../../_shared/avatar/avatar.component';
 import { CitizenInfoComponent } from '../../../_shared/citizen-info/citizen-info.component';
 import { DaySelectorComponent } from '../../../_shared/day-selector/day-selector.component';
@@ -127,9 +128,12 @@ export class CitizensDigsComponent implements OnInit {
         this.createDigsByCitizenAndDay();
     }
 
+    /** Filtre du tableau, désérialisé une fois par changement et non pour chaque ligne */
+    private readonly read_filter: (filter: string) => DigFilter = createFilterReader<DigFilter>();
+
     /** Remplace la fonction qui vérifie si un élément doit être remonté par le filtre */
     private customFilter(data: DigsByCitizen, filter: string): boolean {
-        const filter_object: DigFilter = JSON.parse(filter.toLowerCase());
+        const filter_object: DigFilter = this.read_filter(filter);
         if (!filter_object.citizen || filter_object.citizen.length === 0) return true;
         if (filter_object.citizen.some((citizen: Citizen) => citizen.id === data.citizen.id)) return true;
         return false;

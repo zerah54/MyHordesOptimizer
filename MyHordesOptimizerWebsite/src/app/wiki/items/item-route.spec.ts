@@ -61,7 +61,7 @@ describe('item pages routing', { timeout: 30_000 }, (): void => {
                 { provide: TitleStrategy, useClass: SeoTitleStrategy },
                 { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
                 { provide: LOCALE_ID, useValue: 'fr' },
-                { provide: ApiService, useValue: { getItems: (): Observable<Item[]> => items$ } }
+                { provide: ApiService, useValue: { getItems: (): Observable<Item[]> => items$, getTownItems: (): Observable<Item[]> => items$ } }
             ]
         });
         harness = await RouterTestingHarness.create();

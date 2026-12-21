@@ -71,7 +71,9 @@ builder.Services.AddControllers(config =>
 builder.Services.AddHttpClient();
 builder.Services.AddTransient<IMyHordesOptimizerSqlConfiguration, MyHordesOptimizerSqlConfiguration>();
 builder.Services.AddScoped<MapHistoryInterceptor>();
-builder.Services.AddDbContext<MhoContext>((sp, options) => options.AddInterceptors(sp.GetRequiredService<MapHistoryInterceptor>()), ServiceLifetime.Transient);
+builder.Services.AddDbContext<MhoContext>((sp, options) => options
+    .AddInterceptors(sp.GetRequiredService<MapHistoryInterceptor>())
+    .EnableDetailedErrors(), ServiceLifetime.Transient);
 
 // IUserInfoProvider/AutoMapper : requis par JwtActionFilter/ApiExceptionFilter, sans quoi le
 // contrôleur de test lui-même échoue à se construire (voir MinesweeperController).
@@ -110,6 +112,9 @@ builder.Services.AddScoped<IPreTownMerger, MyHordesOptimizerApi.Services.Impl.Pr
 
 // Requis par MapThemeServiceTests.
 builder.Services.AddScoped<IMapThemeService, MapThemeService>();
+// Requis par AddonParamSetServiceTests.
+builder.Services.AddScoped<IAddonParamSetService, AddonParamSetService>();
+builder.Services.AddScoped<IForumStyleSetService, ForumStyleSetService>();
 // Requis par UserWishListGroupServiceTests.
 builder.Services.AddScoped<IUserWishListGroupService, UserWishListGroupService>();
 

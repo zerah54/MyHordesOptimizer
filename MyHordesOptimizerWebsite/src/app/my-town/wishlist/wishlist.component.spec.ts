@@ -9,8 +9,10 @@ import { MatTableDataSource } from '@angular/material/table';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import moment from 'moment';
+import { readSheet, SheetData } from 'read-excel-file/universal-single-thread';
 import { of, Subject, throwError } from 'rxjs';
 import type { MockInstance } from 'vitest';
+import writeXlsxFile, { Row as ExcelSheetRow } from 'write-excel-file/universal-single-thread';
 
 import { WISHLIST_EXPANDED_GROUPS_KEY } from '../../_abstract_model/const';
 import { UserWishlistGroupDTO } from '../../_abstract_model/dto/user-wishlist-group.dto';
@@ -53,6 +55,9 @@ interface TestableComponent {
     setGroupZone(group: WishlistGroup, zone: number | null): void;
     buildExcelRows(items: WishlistItem[], groups?: WishlistGroup[]): Record<string, string | number>[];
     rowsToWishlist(rows: Record<string, string | number>[]): WishlistInfo;
+    buildExcelSheet(items: WishlistItem[], groups?: WishlistGroup[]): ExcelSheetRow[];
+    sheetToExcelRows(data: SheetData): Record<string, string | number>[];
+    importExcel(element: HTMLInputElement): void;
     item_emotes: WritableSignal<Record<string, string>>;
     forumLabel(item: Item): string;
     shareWishlistForum(): void;
@@ -65,7 +70,6 @@ interface TestableComponent {
     removeFromGroup(item: WishlistItem): void;
     renameGroup(group: WishlistGroup, name: string): void;
     removeGroup(group: WishlistGroup): void;
-    joinGroup(item: WishlistItem, group: WishlistGroup): void;
     trackDropTarget(row: WishlistRow, event: CdkDragMove): void;
 }
 
@@ -313,6 +317,40 @@ describe('WishlistComponent', (): void => {
             expect(result.groups).toEqual([]);
             expect(result.wishlist_items.map((row: WishlistItem): number => row.item.id)).toEqual([1, 2]);
             expect(result.wishlist_items.every((row: WishlistItem): boolean => row.group_uid === null)).toBe(true);
+        });
+
+        it('relit un fichier .xlsx exporté avec ses groupes', async (): Promise<void> => {
+            const source: WishlistInfo = groupedInfo();
+            const file: ArrayBuffer = await writeXlsxFile(testable.buildExcelSheet(source.wishlist_items, source.groups), { sheet: 'Liste de courses' }).toArrayBuffer();
+
+            const result: WishlistInfo = testable.rowsToWishlist(testable.sheetToExcelRows(await readSheet(file, 'Liste de courses')));
+
+            expect(result.groups.map((group: WishlistGroup): (string | number)[] => [group.name, group.count, group.zone_x_pa, group.depot.value.count])).toEqual([['B6', 30, 5, 1]]);
+            expect(result.wishlist_items.map((row: WishlistItem): number => row.item.id)).toEqual([3, 1, 2]);
+        });
+
+        it('indexe les cellules par en-tête en ignorant cellules vides, colonnes sans en-tête et lignes vides', (): void => {
+            const rows: Record<string, string | number>[] = testable.sheetToExcelRows([
+                ['Identifiant', 'Groupe', null],
+                [1, null, 'x'],
+                [null, null, null],
+                [2, true, null]
+            ]);
+
+            expect(rows).toEqual([{ Identifiant: 1 }, { Identifiant: 2, Groupe: 'true' }]);
+        });
+
+        it('remplace la liste par celle du fichier importé après confirmation', async (): Promise<void> => {
+            vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(true) } as ReturnType<MatDialog['open']>);
+            const save_spy: MockInstance<() => void> = vi.spyOn(testable, 'triggerSave').mockImplementation((): void => undefined);
+            const source: WishlistInfo = groupedInfo();
+            const file: Blob = await writeXlsxFile(testable.buildExcelSheet(source.wishlist_items, source.groups), { sheet: 'Liste de courses' }).toBlob();
+            testable.wishlist_info.set(new WishlistInfo({ wishList: [buildRowDto(1, 0, 1)], lastUpdateInfo: null }));
+
+            testable.importExcel({ files: [file] } as unknown as HTMLInputElement);
+
+            await vi.waitFor((): void => expect(save_spy).toHaveBeenCalled());
+            expect(testable.wishlist_info()?.groups.map((group: WishlistGroup): string => group.name)).toEqual(['B6']);
         });
     });
 
@@ -896,18 +934,6 @@ describe('WishlistComponent', (): void => {
             expect(ids()).toEqual(before);
         });
 
-        it('fait rejoindre le groupe à un objet seul, avec zone, dépôt, priorité et stock du groupe', (): void => {
-            testable.joinGroup(itemOf(9), info().groups[0]);
-
-            const joined: WishlistItem = itemOf(9);
-            const group: WishlistGroup = info().groups[0];
-            expect(joined.group_uid).toBe('g1');
-            expect(joined.zone_x_pa).toBe(group.zone_x_pa);
-            expect(joined.count).toBe(group.count);
-            expect(joined.depot.value.count).toBe(group.depot.value.count);
-            expect(joined.priority).toBe(group.priority);
-        });
-
         describe('dépôt d\'un objet seul dans un groupe déplié', (): void => {
             /** Lignes affichées : 8, groupe g1, membre 2, membre 3, 9 (index 0 à 4). */
             function dropAt(id: number, previous_index: number, current_index: number): void {
@@ -916,10 +942,16 @@ describe('WishlistComponent', (): void => {
                 testable.sortWishlist({ item: { data: itemOf(id) }, previousIndex: previous_index, currentIndex: current_index } as unknown as CdkDragDrop<MatTableDataSource<WishlistRow>>);
             }
 
-            it('entre deux objets du groupe, en remontant : l\'objet rejoint le groupe', (): void => {
+            it('entre deux objets du groupe, en remontant : l\'objet rejoint le groupe, avec zone, dépôt, priorité et stock du groupe', (): void => {
                 dropAt(9, 4, 3);
-                expect(itemOf(9).group_uid).toBe('g1');
-                expect(itemOf(9).zone_x_pa).toBe(4);
+
+                const joined: WishlistItem = itemOf(9);
+                const group: WishlistGroup = info().groups[0];
+                expect(joined.group_uid).toBe('g1');
+                expect(joined.zone_x_pa).toBe(4);
+                expect(joined.count).toBe(group.count);
+                expect(joined.depot.value.count).toBe(group.depot.value.count);
+                expect(joined.priority).toBe(group.priority);
             });
 
             it('entre deux objets du groupe, en descendant : l\'objet rejoint le groupe', (): void => {

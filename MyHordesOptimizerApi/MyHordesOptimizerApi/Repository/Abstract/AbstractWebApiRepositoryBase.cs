@@ -28,178 +28,95 @@ namespace MyHordesOptimizerApi.Repository.Abstract
             HttpClientFactory = httpClientFactory;
         }
 
+        // Appels asynchrones de bout en bout : l'attente d'une réponse distante (jusqu'au délai du client)
+        // ne bloque plus de thread du pool.
+
         #region Post
 
-        public TResult Post<TResult>(string url,
+        public async Task<TResult> PostAsync<TResult>(string url,
             object? body,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeader = null,
             string mediaTypeIn = MediaTypeNames.Application.Json,
             string? mediaTypeOut = null)
         {
-            var response = Post(url: url,
+            using var response = await PostAsync(url: url,
                 body: body,
                 ensureStatusCode: ensureStatusCode,
                 customHeaders: customHeader,
                 mediaTypeIn: mediaTypeIn);
-            var stringResult = response.Content.ReadAsStringAsync().Result;
+            var stringResult = await response.Content.ReadAsStringAsync();
             return GetResult<TResult>(mediaTypeOut, stringResult);
-
         }
 
-        public HttpResponseMessage Post(string url,
+        public Task<HttpResponseMessage> PostAsync(string url,
             object? body,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeaders = null,
             string mediaTypeIn = MediaTypeNames.Application.Json)
         {
-            try
-            {
-                var client = CreateClient();
-                AddCustomHeaders(client, customHeaders);
-                Logger.LogDebug($"POST call initiated [HttpRequestUrl={LogRedaction.Redact(url)}]");
-                var content = GenerateContent(mediaTypeIn, body);
-                var response = client.PostAsync(url, content).Result;
-                Logger.LogDebug($"Async POST call completed [HttpRequestUrl={LogRedaction.Redact(url)}] [HttpResponseStatus={response.StatusCode}]");
-
-                if (ensureStatusCode)
-                {
-                    response.EnsureSuccessStatusCodeEnriched();
-                }
-
-                return response;
-            }
-            catch (AggregateException e)
-            {
-                var uri = new Uri(url);
-                if (e.InnerExceptions.Count == 1 && e.InnerException is TaskCanceledException)
-                {
-                    throw new MhoTechnicalException($"Timeout sur l'appel POST à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
-                }
-                throw;
-            }
-            catch (TaskCanceledException e)
-            {
-                var uri = new Uri(url);
-                throw new MhoTechnicalException($"Timeout sur l'appel POST à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
-            }
+            return SendAsync("POST", url, ensureStatusCode, customHeaders,
+                client => client.PostAsync(url, GenerateContent(mediaTypeIn, body)));
         }
 
         #endregion
 
         #region Patch
 
-        public TResult Patch<TResult>(string url,
+        public async Task<TResult> PatchAsync<TResult>(string url,
             object? body,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeader = null,
             string mediaTypeIn = MediaTypeNames.Application.Json,
             string? mediaTypeOut = null)
         {
-            var response = Patch(url: url,
+            using var response = await PatchAsync(url: url,
                 body: body,
                 ensureStatusCode: ensureStatusCode,
                 customHeaders: customHeader,
                 mediaTypeIn: mediaTypeIn);
-            var stringResult = response.Content.ReadAsStringAsync().Result;
+            var stringResult = await response.Content.ReadAsStringAsync();
             return GetResult<TResult>(mediaTypeOut, stringResult);
-
         }
 
-        public HttpResponseMessage Patch(string url,
+        public Task<HttpResponseMessage> PatchAsync(string url,
             object? body,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeaders = null,
             string mediaTypeIn = MediaTypeNames.Application.Json)
         {
-            try
-            {
-                var client = CreateClient();
-                AddCustomHeaders(client, customHeaders);
-                Logger.LogDebug($"PATCH call initiated [HttpRequestUrl={LogRedaction.Redact(url)}]");
-                var content = GenerateContent(mediaTypeIn, body);
-                var response = client.PatchAsync(url, content).Result;
-                Logger.LogDebug($"Async PATCH call completed [HttpRequestUrl={LogRedaction.Redact(url)}] [HttpResponseStatus={response.StatusCode}]");
-
-                if (ensureStatusCode)
-                {
-                    response.EnsureSuccessStatusCodeEnriched();
-                }
-
-                return response;
-            }
-            catch (AggregateException e)
-            {
-                var uri = new Uri(url);
-                if (e.InnerExceptions.Count == 1 && e.InnerException is TaskCanceledException)
-                {
-                    throw new MhoTechnicalException($"Timeout sur l'appel PATCH à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
-                }
-                throw;
-            }
-            catch (TaskCanceledException e)
-            {
-                var uri = new Uri(url);
-                throw new MhoTechnicalException($"Timeout sur l'appel PATCH à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
-            }
+            return SendAsync("PATCH", url, ensureStatusCode, customHeaders,
+                client => client.PatchAsync(url, GenerateContent(mediaTypeIn, body)));
         }
 
         #endregion
 
         #region Put
 
-        public TResult Put<TResult>(string url,
+        public async Task<TResult> PutAsync<TResult>(string url,
             object? body,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeaders = null,
             string mediaTypeIn = MediaTypeNames.Application.Json,
             string? mediaTypeOut = null)
         {
-            var response = Put(url: url,
+            using var response = await PutAsync(url: url,
                body: body,
                ensureStatusCode: ensureStatusCode,
                customHeaders: customHeaders,
                mediaTypeIn: mediaTypeIn);
-            var stringResult = response.Content.ReadAsStringAsync().Result;
+            var stringResult = await response.Content.ReadAsStringAsync();
             return GetResult<TResult>(mediaTypeOut, stringResult);
         }
 
-        public HttpResponseMessage Put(string url,
+        public Task<HttpResponseMessage> PutAsync(string url,
             object? body,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeaders = null,
             string mediaTypeIn = MediaTypeNames.Application.Json)
         {
-            try
-            {
-                var client = CreateClient();
-                AddCustomHeaders(client, customHeaders);
-                Logger.LogDebug($"PUT call initiated [HttpRequestUrl={LogRedaction.Redact(url)}]");
-                var content = GenerateContent(mediaTypeIn, body);
-                var response = client.PutAsync(url, content).Result;
-                Logger.LogDebug($"Async PUT call completed [HttpRequestUrl={LogRedaction.Redact(url)}] [HttpResponseStatus={response.StatusCode}]");
-
-                if (ensureStatusCode)
-                {
-                    response.EnsureSuccessStatusCodeEnriched();
-                }
-
-                return response;
-            }
-            catch (AggregateException e)
-            {
-                var uri = new Uri(url);
-                if (e.InnerExceptions.Count == 1 && e.InnerException is TaskCanceledException)
-                {
-                    throw new MhoTechnicalException($"Timeout sur l'appel PUT à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
-                }
-                throw;
-            }
-            catch (TaskCanceledException e)
-            {
-                var uri = new Uri(url);
-                throw new MhoTechnicalException($"Timeout sur l'appel PUT à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
-            }
+            return SendAsync("PUT", url, ensureStatusCode, customHeaders,
+                client => client.PutAsync(url, GenerateContent(mediaTypeIn, body)));
         }
 
         #endregion
@@ -207,57 +124,66 @@ namespace MyHordesOptimizerApi.Repository.Abstract
 
         #region Get
 
-        public TResult Get<TResult>(string url,
+        public async Task<TResult> GetAsync<TResult>(string url,
             Dictionary<string, string>? parameters = null,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeaders = null,
             string? mediaTypeOut = null)
         {
-            var response = Get(url: url,
+            using var response = await GetAsync(url: url,
+              parameters: parameters,
               ensureStatusCode: ensureStatusCode,
               customHeaders: customHeaders);
-            var stringResult = response.Content.ReadAsStringAsync().Result;
+            var stringResult = await response.Content.ReadAsStringAsync();
             return GetResult<TResult>(mediaTypeOut, stringResult);
         }
 
-        public HttpResponseMessage Get(string url,
+        public Task<HttpResponseMessage> GetAsync(string url,
             Dictionary<string, string>? parameters = null,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeaders = null)
+        {
+            var query = parameters != null ? QueryHelpers.AddQueryString(url, parameters!) : url;
+            return SendAsync("GET", url, ensureStatusCode, customHeaders, client => client.GetAsync(query));
+        }
+
+        #endregion
+
+        private async Task<HttpResponseMessage> SendAsync(string verb,
+            string url,
+            bool ensureStatusCode,
+            Dictionary<string, string>? customHeaders,
+            Func<HttpClient, Task<HttpResponseMessage>> send)
         {
             try
             {
                 var client = CreateClient();
                 AddCustomHeaders(client, customHeaders);
-                Logger.LogDebug($"GET call initiated [HttpRequestUrl={LogRedaction.Redact(url)}]");
-                var query = parameters != null ? QueryHelpers.AddQueryString(url, parameters!) : url;
-                var response = client.GetAsync(query).Result;
-                Logger.LogDebug($"Async GET call completed [HttpRequestUrl={LogRedaction.Redact(url)}] [HttpResponseStatus={response.StatusCode}]");
+                Logger.LogDebug("{Verb} call initiated [HttpRequestUrl={HttpRequestUrl}]", verb, LogRedaction.Redact(url));
+                var response = await send(client);
+                Logger.LogDebug("{Verb} call completed [HttpRequestUrl={HttpRequestUrl}] [HttpResponseStatus={HttpResponseStatus}]", verb, LogRedaction.Redact(url), response.StatusCode);
 
                 if (ensureStatusCode)
                 {
-                    response.EnsureSuccessStatusCodeEnriched();
+                    try
+                    {
+                        await response.EnsureSuccessStatusCodeEnrichedAsync();
+                    }
+                    catch
+                    {
+                        response.Dispose();
+                        throw;
+                    }
                 }
 
                 return response;
             }
-            catch (AggregateException e)
+            catch (TaskCanceledException e)
             {
                 var uri = new Uri(url);
-                if(e.InnerExceptions.Count == 1 && e.InnerException is TaskCanceledException)
-                {
-                    throw new MhoTechnicalException($"Timeout sur l'appel GET à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
-                }
-                throw;
-            }
-            catch(TaskCanceledException e)
-            {
-                var uri = new Uri(url);
-                throw new MhoTechnicalException($"Timeout sur l'appel GET à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
+                throw new MhoTechnicalException($"Timeout sur l'appel {verb} à l'url {uri.GetLeftPart(UriPartial.Path)} : {e.Message}", e);
             }
         }
-
-        #endregion
 
         protected virtual void AddCustomHeaders(HttpClient client, Dictionary<string, string>? customHeaders = null)
         {
@@ -278,8 +204,6 @@ namespace MyHordesOptimizerApi.Repository.Abstract
                 return HttpClientFactory.CreateClient();
 
             var client = HttpClientFactory.CreateClient(HttpClientName);
-            if (client == null)
-                throw new Exception($"HttpClient not found with name : {HttpClientName}");
             CustomizeHttpClient(client);
             return client;
         }
@@ -322,9 +246,7 @@ namespace MyHordesOptimizerApi.Repository.Abstract
                     }
                 case "application/x-www-form-urlencoded":
                     {
-                        var content = body!.ToFormUrlEncodedContent();
-                        Logger.LogDebug($"Request [HttpBody={content.ToString()}]");
-                        return content;
+                        return body!.ToFormUrlEncodedContent();
                     }
                 case MediaTypeNames.Text.Plain:
                     {
@@ -333,7 +255,7 @@ namespace MyHordesOptimizerApi.Repository.Abstract
                         {
                             stringBody = string.Empty;
                         }
-                        Logger.LogDebug($"Request [HttpBody={LogRedaction.Redact(stringBody)}]");
+                        Logger.LogDebug("Request [HttpBody={HttpBody}]", LogRedaction.Redact(stringBody));
                         return new StringContent(stringBody, Encoding.UTF8, mediaTypeName);
                     }
                 default:
@@ -351,7 +273,7 @@ namespace MyHordesOptimizerApi.Repository.Abstract
             {
                 stringBody = string.Empty;
             }
-            Logger.LogDebug($"Request [HttpBody={LogRedaction.Redact(stringBody)}]");
+            Logger.LogDebug("Request [HttpBody={HttpBody}]", LogRedaction.Redact(stringBody));
             return new StringContent(stringBody, Encoding.UTF8, MediaTypeNames.Application.Json);
         }
     }

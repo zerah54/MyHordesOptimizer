@@ -19,7 +19,7 @@
                             [attr.y]="colIndex"
                             (click)="onCellClick(rowIndex, colIndex)">
                             @if (cell) {
-                                <img [src]="HORDES_IMG_REPO + $safeNavigationMigration(cell?.img)" [alt]="$safeNavigationMigration(cell?.img)"
+                                <img [src]="HORDES_IMG_REPO + cell.img" [alt]="cell.img"
                                      [class.to-remove]="cell?.to_remove"/>
                             }
                         </div>

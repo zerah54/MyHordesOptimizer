@@ -17,16 +17,16 @@ export class ItemsGroupByCategoryPipe implements PipeTransform {
 
     /**
      * Regroupe les objets par catégorie, catégories dans l'ordre du jeu.
-     * @param {Item[]} items Objets (triés sur place).
+     * @param {Item[]} items Objets (non modifiés : le tri porte sur une copie).
      * @param {'inventory'} order_by `inventory` : objets dans l'ordre de la banque du jeu ; sinon par libellé.
      * @returns {CategoryWithItem[]} Groupes.
      */
     public transform(items: Item[], order_by?: 'inventory'): CategoryWithItem[] {
-        items = items.sort((item_a: Item, item_b: Item) => {
+        const sorted_items: Item[] = [...items].sort((item_a: Item, item_b: Item) => {
             return normalizeString(localizedLabel(item_a.label, this.locale))
                 .localeCompare(normalizeString(localizedLabel(item_b.label, this.locale)));
         });
-        const items_by_categories: Item[][] = groupBy(items, (item: Item) => item.category.id_category);
+        const items_by_categories: Item[][] = groupBy(sorted_items, (item: Item) => item.category.id_category);
 
         let categories: CategoryWithItem[] = items_by_categories.map((items_for_category: Item[]): CategoryWithItem => {
             return {

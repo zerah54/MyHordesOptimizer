@@ -9,21 +9,21 @@ namespace MyHordesOptimizerApi.Repository.Interfaces
 {
     public interface IMyHordesApiRepository
     {
-        Dictionary<string, MyHordesItem> GetItems();
-        MyHordesUserDetailsDto GetMe();
-        MyHordesUserDetailsDto GetMapForToolsUpdate();
+        Task<Dictionary<string, MyHordesItem>> GetItemsAsync();
+        Task<MyHordesUserDetailsDto> GetMeAsync();
+        Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync();
         /// <summary>Gazette du jour seule (2e appel minimal de la MAJ outils).</summary>
-        MyHordesUserDetailsDto GetGazette() => new();
-        MyHordesUserDetailsDto GetMeIdentity();
-        MyHordesUserDetailsDto GetUserPictos(int userId);
-        List<MyHordesUserDto> GetUsersIdentity(List<int> ids);
-        Dictionary<string, MyHordesApiPictoDto> GetPictos();
-        Dictionary<string, MyHordesApiRuinDto> GetRuins();
+        Task<MyHordesUserDetailsDto> GetGazetteAsync() => Task.FromResult(new MyHordesUserDetailsDto());
+        Task<MyHordesUserDetailsDto> GetMeIdentityAsync();
+        Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId);
+        Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids);
+        Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync();
+        Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync();
         Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync();
-        List<int> GetTownList(int? season = null);
+        Task<List<int>> GetTownListAsync(int? season = null);
         /// <summary>Villes de saison nulle : <c>/json/townlist?season=a</c>.</summary>
-        List<int> GetAlphaTownList();
-        List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids);
-        MyHordesMap GetMapDetails(int mapId);
+        Task<List<int>> GetAlphaTownListAsync();
+        Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids);
+        Task<MyHordesMap> GetMapDetailsAsync(int mapId);
     }
 }

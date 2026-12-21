@@ -23,7 +23,7 @@ namespace MyHordesOptimizerApi.Controllers
         private readonly ITokenRateLimiter _tokenRateLimiter;
         private readonly IAuthenticationConfiguration _authenticationConfiguration;
 
-        public AuthenticationController(ILogger<FetcherController> logger,
+        public AuthenticationController(ILogger<AuthenticationController> logger,
             IAuthenticationService authenticationService,
             IMyHordesFetcherService myHordesFetcherService,
             ITokenRateLimiter tokenRateLimiter,
@@ -100,7 +100,7 @@ namespace MyHordesOptimizerApi.Controllers
                 return BadRequest($"{nameof(key)} cannot be empty");
             }
             
-            return Redirect($"{_authenticationConfiguration.FrontendUrl}/login?token={key}");
+            return Redirect($"{_authenticationConfiguration.FrontendUrl}/login?token={System.Uri.EscapeDataString(key)}");
         }
     }
 }

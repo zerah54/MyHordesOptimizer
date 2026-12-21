@@ -7,9 +7,9 @@ import { ListForAddRemove } from '../../_abstract_model/types/_types';
 import { Item } from '../../_abstract_model/types/item.class';
 
 
+/** Pur : les listes reçues sont remplacées, jamais modifiées sur place (cf. `slots` du composant). */
 @Pipe({
-    name: 'countAvailableAp',
-    pure: false
+    name: 'countAvailableAp'
 })
 export class CountAvailableApPipe implements PipeTransform {
     public transform(list: (Item | StatusEnum)[], all_lists: ListForAddRemove[]): number {

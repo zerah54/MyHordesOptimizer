@@ -22,19 +22,19 @@ namespace MyHordesOptimizerApiIntegrationTests.Fakes
             _userName = userName;
         }
 
-        public Dictionary<string, MyHordesItem> GetItems() => new();
-        public MyHordesUserDetailsDto GetMe() => Build();
-        public MyHordesUserDetailsDto GetMapForToolsUpdate() => Build();
-        public MyHordesUserDetailsDto GetMeIdentity() => Build();
-        public MyHordesUserDetailsDto GetUserPictos(int userId) => Build();
-        public List<MyHordesUserDto> GetUsersIdentity(List<int> ids) => new();
-        public Dictionary<string, MyHordesApiPictoDto> GetPictos() => new();
-        public Dictionary<string, MyHordesApiRuinDto> GetRuins() => new();
+        public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => Task.FromResult<Dictionary<string, MyHordesItem>>(new());
+        public Task<MyHordesUserDetailsDto> GetMeAsync() => Task.FromResult<MyHordesUserDetailsDto>(Build());
+        public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => Task.FromResult<MyHordesUserDetailsDto>(Build());
+        public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => Task.FromResult<MyHordesUserDetailsDto>(Build());
+        public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId) => Task.FromResult<MyHordesUserDetailsDto>(Build());
+        public Task<List<MyHordesUserDto>> GetUsersIdentityAsync(List<int> ids) => Task.FromResult<List<MyHordesUserDto>>(new());
+        public Task<Dictionary<string, MyHordesApiPictoDto>> GetPictosAsync() => Task.FromResult<Dictionary<string, MyHordesApiPictoDto>>(new());
+        public Task<Dictionary<string, MyHordesApiRuinDto>> GetRuinsAsync() => Task.FromResult<Dictionary<string, MyHordesApiRuinDto>>(new());
         public Task<Dictionary<string, MyHordesApiBuildingDto>> GetBuildingAsync() => Task.FromResult(new Dictionary<string, MyHordesApiBuildingDto>());
-        public List<int> GetTownList(int? season = null) => new();
-        public List<int> GetAlphaTownList() => new();
-        public List<MyHordesTownDetailsDto> GetTownDetails(List<int> ids) => new();
-        public MyHordesMap GetMapDetails(int mapId) => null!;
+        public Task<List<int>> GetTownListAsync(int? season = null) => Task.FromResult<List<int>>(new());
+        public Task<List<int>> GetAlphaTownListAsync() => Task.FromResult<List<int>>(new());
+        public Task<List<MyHordesTownDetailsDto>> GetTownDetailsAsync(List<int> ids) => Task.FromResult<List<MyHordesTownDetailsDto>>(new());
+        public Task<MyHordesMap> GetMapDetailsAsync(int mapId) => Task.FromResult<MyHordesMap>(null!);
 
         private MyHordesUserDetailsDto Build() => new()
         {

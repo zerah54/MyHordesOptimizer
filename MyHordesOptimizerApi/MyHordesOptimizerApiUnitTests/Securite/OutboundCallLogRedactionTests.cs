@@ -32,11 +32,11 @@ namespace MyHordesOptimizerApiUnitTests.Securite
         }
 
         [Fact]
-        public void Get_ne_journalise_pas_les_cles_de_l_url()
+        public async Task Get_ne_journalise_pas_les_cles_de_l_url()
         {
             var logger = new CapturingLogger<AbstractWebApiRepositoryBase>();
 
-            new TestRepository(logger).Get("https://myhord.es/api/x/json/me?appkey=APPSECRET&userkey=USERSECRET");
+            await new TestRepository(logger).GetAsync("https://myhord.es/api/x/json/me?appkey=APPSECRET&userkey=USERSECRET");
 
             var messages = string.Join("\n", logger.Entries.Select(entry => entry.Message));
             messages.Should().Contain("myhord.es/api/x/json/me");
@@ -44,11 +44,11 @@ namespace MyHordesOptimizerApiUnitTests.Securite
         }
 
         [Fact]
-        public void Post_ne_journalise_pas_les_cles_du_corps_json()
+        public async Task Post_ne_journalise_pas_les_cles_du_corps_json()
         {
             var logger = new CapturingLogger<AbstractWebApiRepositoryBase>();
 
-            new TestRepository(logger).Post("https://fatamorgana.test/mho", new { accessKey = "FATASECRET", userKey = "USERSECRET", x = 3 });
+            using var response = await new TestRepository(logger).PostAsync("https://fatamorgana.test/mho", new { accessKey = "FATASECRET", userKey = "USERSECRET", x = 3 });
 
             var messages = string.Join("\n", logger.Entries.Select(entry => entry.Message));
             messages.Should().Contain("HttpBody=");

@@ -17,7 +17,7 @@ export type GlobalSearchGroupId = 'pages' | 'items' | 'buildings' | 'ruins' | 'c
  * cherchés par l'API et affichés après eux : leurs réponses arrivent plus tard, elles s'ajoutent
  * sous des résultats déjà lus au lieu de les déplacer.
  */
-export const GLOBAL_SEARCH_GROUPS: readonly GlobalSearchGroupId[] = ['pages', 'items', 'buildings', 'ruins', 'citizens'];
+const GLOBAL_SEARCH_GROUPS: readonly GlobalSearchGroupId[] = ['pages', 'items', 'buildings', 'ruins', 'citizens'];
 
 /** Groupes de l'annuaire, cherchés côté serveur. */
 export const GLOBAL_SEARCH_DIRECTORY_GROUPS: readonly GlobalSearchGroupId[] = ['players', 'towns'];
@@ -32,7 +32,7 @@ export const GLOBAL_SEARCH_DIRECTORY_EXPANDED_LIMIT: number = 50;
 export const GLOBAL_SEARCH_DIRECTORY_MIN_LENGTH: number = 2;
 
 /** Destination d'un résultat : un chemin du routeur (sans « / » initial) et ses paramètres de lien profond. */
-export interface GlobalSearchLink {
+interface GlobalSearchLink {
     readonly path: string;
     readonly query_params: Readonly<Record<string, number>> | null;
 }

@@ -1,4 +1,4 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import {
@@ -17,7 +17,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import moment from 'moment';
-import { Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 
 import { MapRouteDTO, MapRouteRequestDTO } from '../../_abstract_model/dto/map-route.dto';
@@ -359,13 +359,14 @@ describe('MapComponent', (): void => {
         expect(mapTypeToggle('Fouilles').classList).toContain('mat-button-toggle-checked');
     });
 
-    it('renders the sidenav in "side" mode when the gt-xs breakpoint matches, and "over" when it does not', (): void => {
+    it('renders the sidenav in "side" mode when the gt-xs breakpoint matches, and "over" once it no longer does', (): void => {
+        const states: BehaviorSubject<BreakpointState> = new BehaviorSubject<BreakpointState>({ matches: true, breakpoints: {} });
+        vi.spyOn(breakpointObserver, 'observe').mockReturnValue(states);
         create(true);
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('mat-sidenav').classList).toContain('mat-drawer-side');
 
-        (breakpointObserver.isMatched as Mock).mockReturnValue(false);
-        window.dispatchEvent(new Event('resize'));
+        states.next({ matches: false, breakpoints: {} });
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('mat-sidenav').classList).toContain('mat-drawer-over');
     });

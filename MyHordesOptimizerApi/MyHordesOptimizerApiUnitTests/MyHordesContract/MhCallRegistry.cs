@@ -14,22 +14,22 @@ namespace MyHordesOptimizerApiUnitTests.MyHordesContract
     /// </summary>
     public static class MhCallRegistry
     {
-        // GetTownList est absent volontairement : /json/townlist ne prend pas de paramètre
+        // GetTownListAsync est absent volontairement : /json/townlist ne prend pas de paramètre
         // fields=, il n'y a donc aucun chemin à confronter au DTO.
         public static IReadOnlyList<MhCall> All { get; } = new List<MhCall>
         {
-            new(nameof(MyHordesApiRepository.GetRuins), MhEndpoints.Ruins,
+            new(nameof(MyHordesApiRepository.GetRuinsAsync), MhEndpoints.Ruins,
                 typeof(MyHordesApiRuinDto),
                 "id,name,desc,explorable,img"),
 
-            new(nameof(MyHordesApiRepository.GetPictos), MhEndpoints.Pictos,
+            new(nameof(MyHordesApiRepository.GetPictosAsync), MhEndpoints.Pictos,
                 typeof(MyHordesApiPictoDto),
                 "id,img,name,desc,community,rare"),
 
             // `count` et `broken` sont demandés alors que le référentiel ne les émet jamais : ils
             // viennent de getArrayItem (banque, sol des zones), pas de getItemPrototypesData.
             // Les retirer de la chaîne serait un changement de comportement — chantier D.
-            new(nameof(MyHordesApiRepository.GetItems), MhEndpoints.Items,
+            new(nameof(MyHordesApiRepository.GetItemsAsync), MhEndpoints.Items,
                 typeof(MyHordesItem),
                 "id,name,count,broken,img,cat,heavy,deco,guard,desc"),
 
@@ -40,29 +40,29 @@ namespace MyHordesOptimizerApiUnitTests.MyHordesContract
             // Vérifie au passage que [MhBare] laisse bien passer `playedMaps.rewards` demandé NU,
             // et que le `rewards` racine — branche getRewardsData, qui accepte des sous-champs —
             // n'est pas soumis à la même contrainte.
-            new(nameof(MyHordesApiRepository.GetUserPictos), MhEndpoints.User,
+            new(nameof(MyHordesApiRepository.GetUserPictosAsync), MhEndpoints.User,
                 typeof(MyHordesUserDetailsDto),
                 "id,rewards.fields(id,rare,number,img,name,desc),playedMaps.fields(mapId,mapName,season,phase,score,type,day,rewards)"),
 
-            new(nameof(MyHordesApiRepository.GetUsersIdentity), MhEndpoints.Users,
+            new(nameof(MyHordesApiRepository.GetUsersIdentityAsync), MhEndpoints.Users,
                 typeof(MyHordesUserDto),
                 "id,name,avatar"),
 
-            new(nameof(MyHordesApiRepository.GetMe), MhEndpoints.Me,
+            new(nameof(MyHordesApiRepository.GetMeAsync), MhEndpoints.Me,
                 typeof(MyHordesUserDetailsDto),
                 MyHordesApiRepository.MeFields),
 
-            new(nameof(MyHordesApiRepository.GetMapForToolsUpdate), MhEndpoints.Me,
+            new(nameof(MyHordesApiRepository.GetMapForToolsUpdateAsync), MhEndpoints.Me,
                 typeof(MyHordesUserDetailsDto),
                 MyHordesApiRepository.ToolsUpdateFields),
 
-            new(nameof(MyHordesApiRepository.GetMapDetails), MhEndpoints.Map,
+            new(nameof(MyHordesApiRepository.GetMapDetailsAsync), MhEndpoints.Map,
                 typeof(MyHordesMap),
                 "season,phase,wid,hei,city.fields(type,chaos,devast,door,water,x,y),citizens.fields(id,name,avatar,homeMessage),cadavers.fields(id,name,avatar,survival,score,dtype,msg,comment)"),
 
             // Vérifie aussi que [MhUnavailableOn(Towns)] sur `sp` ne se déclenche pas à tort :
             // le champ n'est pas demandé ici, aucune violation n'est donc attendue.
-            new(nameof(MyHordesApiRepository.GetTownDetails), MhEndpoints.Towns,
+            new(nameof(MyHordesApiRepository.GetTownDetailsAsync), MhEndpoints.Towns,
                 typeof(MyHordesTownDetailsDto),
                 "id,mapId,day,mapName,language,season,phase,score,citizens.fields(id,name,survival,avatar,dtype,score,msg,comment)"),
         };

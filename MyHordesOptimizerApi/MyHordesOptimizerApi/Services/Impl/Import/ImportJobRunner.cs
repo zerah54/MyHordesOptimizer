@@ -1,10 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MyHordesOptimizerApi.Models.Import;
 using MyHordesOptimizerApi.Providers.Interfaces;
+using MyHordesOptimizerApi.Services.Impl.Jobs;
 using MyHordesOptimizerApi.Services.Interfaces.Import;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MyHordesOptimizerApi.Services.Impl.Import
@@ -14,14 +17,16 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
     /// Ces imports durent plusieurs minutes en production : les faire dans la requête la fait couper
     /// par le reverse proxy (504) alors que le traitement, lui, continue. Le client lance l'import puis
     /// interroge <see cref="GetState"/> pour en connaître l'avancement et l'issue.
-    /// Singleton : l'état survit à la requête qui l'a déclenché.
+    /// Singleton : l'état survit à la requête qui l'a déclenché. Service hébergé : un arrêt de
+    /// l'application attend les imports en cours (délai d'arrêt de l'hôte), puis journalise les interrompus.
     /// </summary>
-    public class ImportJobRunner
+    public class ImportJobRunner : IHostedService
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ImportJobRunner> _logger;
         private readonly object _lock = new();
         private readonly Dictionary<string, ImportJobState> _states = new();
+        private readonly TrackedBackgroundTasks _running = new();
 
         public ImportJobRunner(IServiceScopeFactory scopeFactory, ILogger<ImportJobRunner> logger)
         {
@@ -64,9 +69,13 @@ namespace MyHordesOptimizerApi.Services.Impl.Import
                     StartedAt = DateTime.UtcNow
                 };
             }
-            _ = Task.Run(() => RunAsync(jobKey, userId, userKey, userName, work));
+            _running.Run($"Import {jobKey}", () => RunAsync(jobKey, userId, userKey, userName, work));
             return true;
         }
+
+        public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StopAsync(CancellationToken cancellationToken) => _running.WaitAllAsync(_logger, cancellationToken);
 
         public ImportJobState GetState(string jobKey)
         {

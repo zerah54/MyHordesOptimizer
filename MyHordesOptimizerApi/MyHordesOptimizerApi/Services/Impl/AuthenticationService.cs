@@ -17,10 +17,7 @@ namespace MyHordesOptimizerApi.Services.Impl
 {
     public class AuthenticationService : IAuthenticationService
     {
-        protected ILogger<AuthenticationService> Logger { get; set; }
-        protected IMyHordesApiRepository MyHordesJsonApiRepository { get; set; }
         protected IAuthenticationConfiguration Configuration { get; set; }
-        protected IMyHordesFetcherService MyHordesFetcherService { get; set; }
 
         // Purpose dédié (voir MhoClaimsType.UserKeyProtectorPurpose) : le claim MHO_UserKey porte la
         // clé d'application MyHordes de l'utilisateur, en clair sinon décodable par quiconque
@@ -28,12 +25,9 @@ namespace MyHordesOptimizerApi.Services.Impl
         // claim indépendamment d'autres usages futurs de Data Protection dans ce projet.
         protected IDataProtector UserKeyProtector { get; set; }
 
-        public AuthenticationService(ILogger<AuthenticationService> logger, IMyHordesApiRepository myHordesJsonApiRepository, IAuthenticationConfiguration configuration, IMyHordesFetcherService myHordesFetcherService, IDataProtectionProvider dataProtectionProvider)
+        public AuthenticationService(IAuthenticationConfiguration configuration, IDataProtectionProvider dataProtectionProvider)
         {
-            Logger = logger;
-            MyHordesJsonApiRepository = myHordesJsonApiRepository;
             Configuration = configuration;
-            MyHordesFetcherService = myHordesFetcherService;
             UserKeyProtector = dataProtectionProvider.CreateProtector(MhoClaimsType.UserKeyProtectorPurpose);
         }
 

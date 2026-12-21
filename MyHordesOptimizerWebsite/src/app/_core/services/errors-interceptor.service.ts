@@ -2,15 +2,13 @@ import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpRequest, HttpResponse 
 import { inject } from '@angular/core';
 import { catchError, Observable, tap, throwError } from 'rxjs';
 
-import { AuthenticationService } from '../../_abstract_model/services/authentication.service';
 import { ApiAvailabilityService } from './api-availability.service';
-import { BYPASS_ERROR, SILENT_ERROR_STATUS } from './http-context-tokens';
+import { BYPASS_ERROR, FRESH_TOKEN, SILENT_ERROR_STATUS } from './http-context-tokens';
 import { SnackbarService } from './snackbar.service';
 
-/** Intercepte les appels REST pour afficher un loader */
+/** Affiche les erreurs HTTP que l'appelant ne gère pas (`BYPASS_ERROR`, `SILENT_ERROR_STATUS`) et suit la disponibilité de l'API */
 export function errorInterceptor(request: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
     const snackbar: SnackbarService = inject(SnackbarService);
-    const authentication_service: AuthenticationService = inject(AuthenticationService);
     const availability: ApiAvailabilityService = inject(ApiAvailabilityService);
     return next(request)
         .pipe(
@@ -21,7 +19,7 @@ export function errorInterceptor(request: HttpRequest<unknown>, next: HttpHandle
             }),
             catchError((error: HttpErrorResponse) => request.context.get(BYPASS_ERROR) || isSilentStatus(request.context.get(SILENT_ERROR_STATUS), error.status)
                 ? throwError(() => error)
-                : handleError(error, snackbar, authentication_service, availability))
+                : handleError(error, snackbar, availability, request.context.get(FRESH_TOKEN)))
         );
 }
 
@@ -35,18 +33,16 @@ function isSilentStatus(silent: number | readonly number[] | null, status: numbe
  *
  * @param {HttpErrorResponse} error
  * @param {SnackbarService} snackbar
- * @param {AuthenticationService} authentication_service
  * @param {ApiAvailabilityService} availability
+ * @param {boolean} fresh_token L'appel portait un jeton neuf : un 401 ne sera pas rejoué par headersInterceptor, il est affiché
  *
  * @return {Observable<never>}
  */
-function handleError(error: HttpErrorResponse, snackbar: SnackbarService, authentication_service: AuthenticationService, availability: ApiAvailabilityService): Observable<never> {
+function handleError(error: HttpErrorResponse, snackbar: SnackbarService, availability: ApiAvailabilityService, fresh_token: boolean): Observable<never> {
     if (error.status === 0) {
         /** A client-side or network error occurred. Handle it accordingly. */
         console.error(`Erreur ${error.status} du client ou de réseau : \n`, error.error);
-    } else if (error.status === 401) {
-        authentication_service.getMe().subscribe();
-    } else {
+    } else if (error.status !== 401) {
         /**
          * The backend returned an unsuccessful response code.
          * The response body may contain clues as to what went wrong.
@@ -57,7 +53,7 @@ function handleError(error: HttpErrorResponse, snackbar: SnackbarService, authen
     return throwError(() => {
         if (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504) {
             availability.reportFailure((): void => showErrorSnackbar(error, snackbar));
-        } else if (error.status !== 401) {
+        } else if (error.status !== 401 || fresh_token) {
             showErrorSnackbar(error, snackbar);
         }
         return error;

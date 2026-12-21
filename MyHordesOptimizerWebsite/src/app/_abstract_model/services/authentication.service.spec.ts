@@ -61,6 +61,18 @@ describe('AuthenticationService', (): void => {
             expect(req.request.context.get(BYPASS_LOADING)).toBe(true);
             req.flush(flushBody);
         });
+
+        it('partage l\'obtention en cours, puis en relance une nouvelle une fois terminée', (): void => {
+            let received: number = 0;
+            service.getToken().subscribe((): void => { received++; });
+            service.getToken(true).subscribe((): void => { received++; });
+
+            httpMock.expectOne((r: HttpRequest<unknown>): boolean => r.url.startsWith(`${environment.api_url}/Authentication/Token`)).flush(flushBody);
+            expect(received).toBe(2);
+
+            service.getToken().subscribe();
+            httpMock.expectOne((r: HttpRequest<unknown>): boolean => r.url.startsWith(`${environment.api_url}/Authentication/Token`)).flush(flushBody);
+        });
     });
 
     describe('getMe', (): void => {

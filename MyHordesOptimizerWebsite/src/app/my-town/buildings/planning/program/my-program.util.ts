@@ -5,7 +5,7 @@ import { CitizenRef, DayEvaluation } from '../plan-evaluation.util';
 import { taskLabel } from '../planning-labels.util';
 
 /** Avertissement affiché sur « Mon programme ». */
-export type MyProgramNotice = 'pairs' | 'banned-forbidden' | 'over-committed';
+type MyProgramNotice = 'pairs' | 'banned-forbidden' | 'over-committed';
 
 /** Élément du programme d'un citoyen : étape évaluée, consigne ou consigne globale (copie du citoyen), dans l'ordre de sa section. */
 export type MyProgramItem = { kind: 'step'; result: StepResult } | { kind: 'instruction'; text: string } | { kind: 'task'; task: PlanTaskDTO; note: string | null };

@@ -46,3 +46,6 @@ Thumbs.db
 
 # Sentry Config File
 .sentryclirc
+
+# Traductions JSON générées depuis les XLF (npm run i18n:json)
+/src/i18n/generated

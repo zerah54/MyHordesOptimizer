@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 
+import { environment } from '../../../environments/environment';
 import { getTown } from '../../_core/utilities/localstorage.util';
 import { CitizenExpeditionDTO } from '../dto/citizen-expedition.dto';
 import { CitizenExpeditionBagDTO } from '../dto/citizen-expedition-bag.dto';
@@ -105,9 +106,6 @@ export class RealtimeExpeditionsService extends RealtimeGlobalService {
     private expedition_order_deleted_subject: Subject<number> = new Subject<number>();
     public expedition_order_deleted$: Observable<number> = this.expedition_order_deleted_subject.asObservable();
 
-    private expedition_orders_updated_subject: Subject<Expedition> = new Subject<Expedition>();
-    public expedition_orders_updated$: Observable<Expedition> = this.expedition_orders_updated_subject.asObservable();
-
     private expedition_order_updated_subject: Subject<ExpeditionOrder> = new Subject<ExpeditionOrder>();
     public expedition_order_updated$: Observable<ExpeditionOrder> = this.expedition_order_updated_subject.asObservable();
 
@@ -152,97 +150,102 @@ export class RealtimeExpeditionsService extends RealtimeGlobalService {
         this.defineConnexion('expeditions').then(() => {
 
             this.hubConnection.on('ExpeditionUpdated', (expedition: ExpeditionDTO) => {
-                console.log('receive', 'ExpeditionUpdated', expedition);
+                this.trace('receive', 'ExpeditionUpdated', expedition);
                 this.expedition_updated_subject.next(new Expedition(expedition));
             });
 
             this.hubConnection.on('ExpeditionsUpdated', (expeditions: ExpeditionDTO[]) => {
-                console.log('receive', 'ExpeditionsUpdated', expeditions);
+                this.trace('receive', 'ExpeditionsUpdated', expeditions);
                 this.expeditions_updated_subject.next(dtoToModelArray(Expedition, expeditions));
             });
 
             this.hubConnection.on('ExpeditionDeleted', (expedition_id: number) => {
-                console.log('receive', 'ExpeditionDeleted', expedition_id);
+                this.trace('receive', 'ExpeditionDeleted', expedition_id);
                 this.expedition_deleted_subject.next(expedition_id);
             });
 
             this.hubConnection.on('ExpeditionPartUpdated', (expedition_part: ExpeditionPartDTO) => {
-                console.log('receive', 'ExpeditionPartUpdated', expedition_part);
+                this.trace('receive', 'ExpeditionPartUpdated', expedition_part);
                 this.expedition_part_updated_subject.next(new ExpeditionPart(expedition_part));
             });
 
             this.hubConnection.on('ExpeditionPartDeleted', (expedition_part_id: number) => {
-                console.log('receive', 'ExpeditionPartDeleted', expedition_part_id);
+                this.trace('receive', 'ExpeditionPartDeleted', expedition_part_id);
                 this.expedition_part_deleted_subject.next(expedition_part_id);
             });
 
             this.hubConnection.on('ExpeditionCitizenUpdated', (expedition_citizen: CitizenExpeditionDTO) => {
-                console.log('receive', 'ExpeditionCitizenUpdated', expedition_citizen);
+                this.trace('receive', 'ExpeditionCitizenUpdated', expedition_citizen);
                 this.expedition_citizen_updated_subject.next(new CitizenExpedition(expedition_citizen));
             });
 
             this.hubConnection.on('ExpeditionCitizenDeleted', (expedition_citizen_id: number) => {
-                console.log('receive', 'ExpeditionCitizenDeleted', expedition_citizen_id);
+                this.trace('receive', 'ExpeditionCitizenDeleted', expedition_citizen_id);
                 this.expedition_citizen_deleted_subject.next(expedition_citizen_id);
             });
 
             this.hubConnection.on('ExpeditionPartOrdersUpdated', (expedition_orders: ExpeditionOrderDTO[], part_id?: number) => {
-                console.log('receive', 'ExpeditionPartOrdersUpdated', expedition_orders, part_id);
+                this.trace('receive', 'ExpeditionPartOrdersUpdated', expedition_orders, part_id);
                 this.expedition_part_orders_updated_subject.next({ owner_id: part_id ?? null, orders: dtoToModelArray(ExpeditionOrder, expedition_orders) });
             });
 
             this.hubConnection.on('ExpeditionCitizenOrdersUpdated', (expedition_orders: ExpeditionOrderDTO[], citizen_id?: number) => {
-                console.log('receive', 'ExpeditionCitizenOrdersUpdated', expedition_orders, citizen_id);
+                this.trace('receive', 'ExpeditionCitizenOrdersUpdated', expedition_orders, citizen_id);
                 this.expedition_citizen_orders_updated_subject.next({ owner_id: citizen_id ?? null, orders: dtoToModelArray(ExpeditionOrder, expedition_orders) });
             });
 
             this.hubConnection.on('ExpeditionOrderDeleted', (expedition_order_id: number) => {
-                console.log('receive', 'ExpeditionOrderDeleted', expedition_order_id);
+                this.trace('receive', 'ExpeditionOrderDeleted', expedition_order_id);
                 this.expedition_order_deleted_subject.next(expedition_order_id);
             });
 
             this.hubConnection.on('ExpeditionOrderUpdated', (expedition_order: ExpeditionOrderDTO) => {
-                console.log('receive', 'ExpeditionOrderUpdated', expedition_order);
+                this.trace('receive', 'ExpeditionOrderUpdated', expedition_order);
                 this.expedition_order_updated_subject.next(new ExpeditionOrder(expedition_order));
             });
 
             this.hubConnection.on('ExpeditionBagUpdated', (expedition_citizen_bag: CitizenExpeditionBagDTO) => {
-                console.log('receive', 'ExpeditionBagUpdated', expedition_citizen_bag);
+                this.trace('receive', 'ExpeditionBagUpdated', expedition_citizen_bag);
                 this.expedition_bag_updated_subject.next(new CitizenExpeditionBag(expedition_citizen_bag));
             });
 
             this.hubConnection.on('ExpeditionBagDeleted', (expedition_citizen_bag_id: number) => {
-                console.log('receive', 'ExpeditionBagDeleted', expedition_citizen_bag_id);
+                this.trace('receive', 'ExpeditionBagDeleted', expedition_citizen_bag_id);
                 this.expedition_bag_deleted_subject.next(expedition_citizen_bag_id);
             });
 
             this.hubConnection.on('MapRouteChanged', (change: MapRouteChangeDTO) => {
-                console.log('receive', 'MapRouteChanged', change);
+                this.trace('receive', 'MapRouteChanged', change);
                 this.map_route_changed_subject.next(toMapRouteChange(change));
             });
 
             this.hubConnection.on('MapRouteDeleted', (route_id: number) => {
-                console.log('receive', 'MapRouteDeleted', route_id);
+                this.trace('receive', 'MapRouteDeleted', route_id);
                 this.map_route_deleted_subject.next(route_id);
             });
 
             this.hubConnection.on('ExpeditionLockChanged', (lock: ExpeditionLockDTO) => {
-                console.log('receive', 'ExpeditionLockChanged', lock);
+                this.trace('receive', 'ExpeditionLockChanged', lock);
                 this.expedition_lock_changed_subject.next(lock);
             });
 
             this.hubConnection.on('UserJoined', (user_ids: string) => {
-                console.log('receive', 'UserJoined', user_ids);
+                this.trace('receive', 'UserJoined', user_ids);
                 this.user_joined_subject.next(JSON.parse(user_ids));
             });
 
             this.hubConnection.on('UserLeft', (user_ids: string) => {
-                console.log('receive', 'UserLeft', user_ids);
+                this.trace('receive', 'UserLeft', user_ids);
                 this.user_left_subject.next(JSON.parse(user_ids));
             });
 
             this.hubConnection.onreconnected((): void => {
                 void this.onReconnected();
+            });
+
+            // Reconnexion automatique abandonnée (API arrêtée plus longtemps) : relance sans fin, en espaçant les essais.
+            this.hubConnection.onclose((): void => {
+                void this.ensureConnected().then((): Promise<void> => this.onReconnected());
             });
         });
     }
@@ -252,7 +255,7 @@ export class RealtimeExpeditionsService extends RealtimeGlobalService {
      * revient à la sienne. Le hub refuse une ville dont il n'est pas citoyen : l'erreur est rejetée telle quelle.
      */
     public async joinTown(map_id: number): Promise<void> {
-        console.log('send', 'JoinTown', map_id);
+        this.trace('send', 'JoinTown', map_id);
         await this.invokeHub('JoinTown', map_id);
         this.followed_town_id = map_id;
     }
@@ -268,13 +271,13 @@ export class RealtimeExpeditionsService extends RealtimeGlobalService {
 
     /** Retire la présence (page fermée) ; les événements de la ville continuent d'arriver. */
     public async leavePresence(): Promise<void> {
-        console.log('send', 'LeavePresence');
+        this.trace('send', 'LeavePresence');
         this.presence_requested = false;
         await this.invokeHub('LeavePresence');
     }
 
     private async declarePresence(): Promise<void> {
-        console.log('send', 'JoinPresence');
+        this.trace('send', 'JoinPresence');
         const user_ids: number[] = await this.invokeHub<number[]>('JoinPresence');
         this.user_joined_subject.next(user_ids);
     }
@@ -299,74 +302,64 @@ export class RealtimeExpeditionsService extends RealtimeGlobalService {
     }
 
     public async updateExpedition(day: number, expedition: Expedition): Promise<void> {
-        console.log('send', 'PostExpedition', getTown()?.town_id, day, expedition.modelToDtoShort());
+        this.trace('send', 'PostExpedition', getTown()?.town_id, day, expedition.modelToDtoShort());
         await this.invokeHub('PostExpedition', getTown()?.town_id, day, JSON.stringify(expedition.modelToDtoShort()));
     }
 
     public async deleteExpedition(expedition: Expedition): Promise<void> {
-        console.log('send', 'DeleteExpedition', expedition.id);
+        this.trace('send', 'DeleteExpedition', expedition.id);
         await this.invokeHub('DeleteExpedition', expedition.id);
     }
 
     public async copyExpeditions(from_day: number, to_day: number): Promise<void> {
-        console.log('send', 'CopyExpeditions', getTown()?.town_id, from_day, to_day);
+        this.trace('send', 'CopyExpeditions', getTown()?.town_id, from_day, to_day);
         await this.invokeHub('CopyExpeditions', getTown()?.town_id, from_day, to_day);
     }
 
     /** Copie une expédition dans son jour : la copie arrive complète par `ExpeditionUpdated`. */
     public async duplicateExpedition(expedition: Expedition, label: string | null, choices: ExpeditionDuplicateChoices): Promise<void> {
-        console.log('send', 'DuplicateExpedition', expedition.id, label, choices);
+        this.trace('send', 'DuplicateExpedition', expedition.id, label, choices);
         await this.invokeHub('DuplicateExpedition', expedition.id, label, choices.keepRoute, choices.keepGeneralOrders, choices.keepRouteOrders);
     }
 
     public async updateExpeditionPart(expedition: Expedition, part: ExpeditionPart): Promise<void> {
-        console.log('send', 'PostExpeditionPart', expedition.id, part.modelToDtoShort());
+        this.trace('send', 'PostExpeditionPart', expedition.id, part.modelToDtoShort());
         await this.invokeHub('PostExpeditionPart', expedition.id, JSON.stringify(part.modelToDtoShort()));
     }
 
     public async deleteExpeditionPart(part: ExpeditionPart): Promise<void> {
-        console.log('send', 'DeleteExpeditionPart', part.id);
+        this.trace('send', 'DeleteExpeditionPart', part.id);
         await this.invokeHub('DeleteExpeditionPart', part.id);
     }
 
     public async updateExpeditionCitizen(part: ExpeditionPart, citizen: CitizenExpedition): Promise<void> {
-        console.log('send', 'PostExpeditionCitizen', part.id, citizen.modelToDtoShort());
+        this.trace('send', 'PostExpeditionCitizen', part.id, citizen.modelToDtoShort());
         await this.invokeHub('PostExpeditionCitizen', part.id, JSON.stringify(citizen.modelToDtoShort()));
     }
 
     public async deleteExpeditionCitizen(citizen: CitizenExpedition): Promise<void> {
-        console.log('send', 'DeleteExpeditionCitizen', citizen.id);
+        this.trace('send', 'DeleteExpeditionCitizen', citizen.id);
         await this.invokeHub('DeleteExpeditionCitizen', citizen.id);
     }
 
     public async updateExpeditionPartOrders(part: ExpeditionPart, orders: ExpeditionOrder[]): Promise<void> {
-        console.log('send', 'PostPartOrders', part.id, modelToDtoArray(orders));
+        this.trace('send', 'PostPartOrders', part.id, modelToDtoArray(orders));
         await this.invokeHub('PostPartOrders', part.id, JSON.stringify(modelToDtoArray(orders)));
     }
 
     public async updateExpeditionCitizenOrders(citizen: CitizenExpedition, orders: ExpeditionOrder[]): Promise<void> {
-        console.log('send', 'PostCitizenOrders', citizen.id, modelToDtoArray(orders));
+        this.trace('send', 'PostCitizenOrders', citizen.id, modelToDtoArray(orders));
         await this.invokeHub('PostCitizenOrders', citizen.id, JSON.stringify(modelToDtoArray(orders)));
     }
 
-    public async deleteExpeditionOrder(order: ExpeditionOrder): Promise<void> {
-        console.log('send', 'DeleteExpeditionOrder', order.id);
-        await this.invokeHub('DeleteExpeditionOrder', order.id);
-    }
-
     public async updateExpeditionOrder(order: ExpeditionOrder): Promise<void> {
-        console.log('send', 'SaveExpeditionOrder', order.modelToDto());
+        this.trace('send', 'SaveExpeditionOrder', order.modelToDto());
         await this.invokeHub('SaveExpeditionOrder', JSON.stringify(order.modelToDto()));
     }
 
     public async updateExpeditionBag(citizen: CitizenExpedition): Promise<void> {
-        console.log('send', 'SaveExpeditionBag', citizen.id, citizen.bag.modelToDtoShort());
+        this.trace('send', 'SaveExpeditionBag', citizen.id, citizen.bag.modelToDtoShort());
         await this.invokeHub('SaveExpeditionBag', citizen.id, JSON.stringify(citizen.bag.modelToDtoShort()));
-    }
-
-    public async deleteExpeditionBag(bag: CitizenExpeditionBag): Promise<void> {
-        console.log('send', 'DeleteExpeditionBag', bag.bag_id);
-        await this.invokeHub('DeleteExpeditionBag', bag.bag_id);
     }
 
     /**
@@ -374,14 +367,14 @@ export class RealtimeExpeditionsService extends RealtimeGlobalService {
      * reconnu par `isHubConflictError`.
      */
     public async saveMapRoute(map_id: number, route: MapRouteRequestDTO): Promise<MapRoute> {
-        console.log('send', 'SaveMapRoute', map_id, route);
+        this.trace('send', 'SaveMapRoute', map_id, route);
         const saved: MapRouteDTO = await this.invokeHub<MapRouteDTO>('SaveMapRoute', map_id, JSON.stringify(route));
         return new MapRoute(saved);
     }
 
     /** Copie un itinéraire du jeu en tracé MHO ; renvoie le tracé créé. */
     public async copyGameRoute(map_id: number, game_route_id: number): Promise<MapRoute> {
-        console.log('send', 'CopyGameRoute', map_id, game_route_id);
+        this.trace('send', 'CopyGameRoute', map_id, game_route_id);
         const saved: MapRouteDTO = await this.invokeHub<MapRouteDTO>('CopyGameRoute', map_id, game_route_id);
         return new MapRoute(saved);
     }
@@ -412,7 +405,14 @@ export class RealtimeExpeditionsService extends RealtimeGlobalService {
     }
 
     public async deleteMapRoute(route_id: number): Promise<void> {
-        console.log('send', 'DeleteMapRoute', route_id);
+        this.trace('send', 'DeleteMapRoute', route_id);
         await this.invokeHub('DeleteMapRoute', route_id);
+    }
+
+    /** Trace des échanges avec le hub, en développement seulement. */
+    private trace(...args: unknown[]): void {
+        if (!environment.production) {
+            console.log(...args);
+        }
     }
 }

@@ -319,7 +319,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             await AsAlive(town).SaveExpeditionPartAsync(expeditionId, PartRequest(partId, routeId));
             var service = AsAlive(town);
 
-            service.DeleteExpeditionPart(partId);
+            await service.DeleteExpeditionPartAsync(partId);
 
             service.TakeMapRouteChanges().Should().ContainSingle(change => change.Id == routeId && change.Version == 2);
         }
@@ -368,7 +368,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var town = SeedTown();
             var (_, partId, routeId) = await SeedReadyLinked(town);
 
-            AsAlive(town).DeleteExpeditionPart(partId);
+            await AsAlive(town).DeleteExpeditionPartAsync(partId);
 
             LoadRoute(routeId).IsReady.Should().BeTrue();
         }
@@ -379,7 +379,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var town = SeedTown();
             var (expeditionId, _, routeId) = await SeedReadyLinked(town);
 
-            AsAlive(town).DeleteExpedition(expeditionId);
+            await AsAlive(town).DeleteExpeditionAsync(expeditionId);
 
             LoadRoute(routeId).IsReady.Should().BeTrue();
         }
@@ -697,7 +697,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
                 new() { Type = "checkbox", X = 3, Y = 4, Kind = ExpeditionOrderKinds.Camp }
             })).Single();
 
-            var updated = AsAlive(town).UpdateExpeditionOrder(new ExpeditionOrderDto { Id = saved.Id, Type = "checkbox", IsDone = true, X = 39, Y = 39, Kind = ExpeditionOrderKinds.Explore });
+            var updated = await AsAlive(town).UpdateExpeditionOrderAsync(new ExpeditionOrderDto { Id = saved.Id, Type = "checkbox", IsDone = true, X = 39, Y = 39, Kind = ExpeditionOrderKinds.Explore });
 
             updated.IsDone.Should().BeTrue();
             updated.X.Should().Be(3);

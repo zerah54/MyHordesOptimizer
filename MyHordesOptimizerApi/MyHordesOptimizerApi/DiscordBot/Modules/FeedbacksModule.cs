@@ -45,7 +45,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             }
             catch (Exception e)
             {
-                _logger.LogError(e.ToString(), e);
+                _logger.LogError(e, "Échec de l'envoi du retour Discord");
                 await RespondAsync(texts.GenericError(e.Message), ephemeral: true);
             }
         }
@@ -73,7 +73,7 @@ namespace MyHordesOptimizerApi.DiscordBot.Modules
             }
             catch (Exception e)
             {
-                _logger.LogError(e.ToString(), e);
+                _logger.LogError(e, "Échec de l'envoi du retour Discord");
                 await RespondAsync(texts.GenericError(e.Message), ephemeral: true);
             }
         }

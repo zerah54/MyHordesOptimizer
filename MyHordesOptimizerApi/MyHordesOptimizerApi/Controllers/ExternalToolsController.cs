@@ -51,7 +51,7 @@ namespace MyHordesOptimizerApi.Controllers
         /// 403 si le userId de la query ne correspond pas au claim JWT courant (UserInfoProvider.UserId,
         /// peuplé par JwtActionFilter sur toute requête portant un Bearer valide), ou si aucun Bearer
         /// n'est présent. Réservée à Update/Status et Update/Start : Update (sans JWT, scripts tiers)
-        /// utilise VerifyUserKeyOwnership à la place — voir docs/superpowers/specs/2026-09-08-
+        /// utilise VerifyUserKeyOwnershipAsync à la place — voir docs/superpowers/specs/2026-09-08-
         /// externaltools-update-userkey-ownership-design.md.
         /// Sans cette garde, connaître le userId d'un tiers (public, annuaire) suffisait
         /// à lire l'avancement de sa mise à jour — et le JWT 14 jours qu'elle peut porter.
@@ -108,7 +108,7 @@ namespace MyHordesOptimizerApi.Controllers
             }
 
             UserInfoProvider.UserKey = userKey;
-            if (!MyHordesFetcherService.VerifyUserKeyOwnership(userKey, userId))
+            if (!await MyHordesFetcherService.VerifyUserKeyOwnershipAsync(userKey, userId))
             {
                 return Forbid();
             }
@@ -161,7 +161,7 @@ namespace MyHordesOptimizerApi.Controllers
 
         [HttpPost]
         [Route("UpdateGHZoneRegen")]
-        public ActionResult<List<CaseGH>> UpdateGHZoneRegen([FromBody] UpdateZoneRegenDto requestDto)
+        public async Task<ActionResult<List<CaseGH>>> UpdateGHZoneRegen([FromBody] UpdateZoneRegenDto requestDto)
         {
             if (requestDto == null)
             {
@@ -172,8 +172,11 @@ namespace MyHordesOptimizerApi.Controllers
             {
                 requestDto.DynamicsCells.Add(JObject.Parse(cell.ToString()));
             }
-            var cases = ExternalToolsService.UpdateGHZoneRegen(requestDto);
-            Logger.LogTrace($"[ExternalToolsController][UpdateGHZoneRegen] {requestDto.ToJson()} {Environment.NewLine} {cases.ToJson()}");
+            var cases = await ExternalToolsService.UpdateGHZoneRegenAsync(requestDto);
+            if (Logger.IsEnabled(LogLevel.Trace))
+            {
+                Logger.LogTrace("[ExternalToolsController][UpdateGHZoneRegen] {Request} {Cases}", requestDto.ToJson(), cases.ToJson());
+            }
             return cases;
         }
 

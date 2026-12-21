@@ -54,6 +54,7 @@ export class ProfileComponent implements OnInit {
         ];
         if (this.isSelf()) {
             links.push({ label: $localize`Thème de la carte`, link: 'theme' });
+            links.push({ label: $localize`Options de l'addon`, link: 'addon-options' });
         }
         return links;
     });

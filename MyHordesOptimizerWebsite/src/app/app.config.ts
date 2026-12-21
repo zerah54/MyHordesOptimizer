@@ -27,6 +27,7 @@ import { errorInterceptor } from './_core/services/errors-interceptor.service';
 import { headersInterceptor } from './_core/services/headers-interceptor.service';
 import { loadingInterceptor } from './_core/services/loading-interceptor.service';
 import { MapThemeStateService } from './_core/services/map-theme-state.service';
+import { MhoErrorHandler } from './_core/services/mho-error-handler';
 import { ReloadableRouteReuseStrategy } from './_core/services/page-reload.service';
 import { SeoTitleStrategy } from './_core/services/seo-title-strategy';
 import { ROUTES, ROUTES_OPTIONS } from './routes';
@@ -67,7 +68,7 @@ export const appConfig: ApplicationConfig = {
         }),
         {
             provide: ErrorHandler,
-            useValue: Sentry.createErrorHandler(),
+            useFactory: (): ErrorHandler => new MhoErrorHandler(Sentry.createErrorHandler()),
         },
         {
             provide: Sentry.TraceService,

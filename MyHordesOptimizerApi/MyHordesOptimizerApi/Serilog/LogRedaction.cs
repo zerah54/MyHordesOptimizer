@@ -7,7 +7,7 @@ namespace MyHordesOptimizerApi.Serilog
     public static class LogRedaction
     {
         // Query et corps portent la clé joueur et le JWT : exclus du journal HTTP.
-        public const HttpLoggingFields HttpLoggingFields = HttpLoggingFields.All & ~(HttpLoggingFields.RequestQuery | HttpLoggingFields.RequestBody | HttpLoggingFields.ResponseBody);
+        public const HttpLoggingFields HttpLoggingFields = Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.All & ~(Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestQuery | Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestBody | Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.ResponseBody);
 
         private const string Mask = "***";
         private const string SecretNames = "userkey|appkey|accesskey|apikey|key|token|access_token|accesstoken|myhordeskey";

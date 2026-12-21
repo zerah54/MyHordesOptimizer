@@ -1,4 +1,4 @@
-import { AfterViewInit, Directive, ElementRef, inject,NgZone, OnDestroy, Renderer2 } from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, inject, OnDestroy, Renderer2 } from '@angular/core';
 
 /**
  * Détecte la présence de scroll dans un conteneur et pose les classes `can-scroll-{up,down,
@@ -16,7 +16,6 @@ export class ScrollAuraDirective implements AfterViewInit, OnDestroy {
 
     private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
     private readonly renderer: Renderer2 = inject(Renderer2);
-    private readonly zone: NgZone = inject(NgZone);
 
     private resizeObserver: ResizeObserver | null = null;
     private mutationObserver: MutationObserver | null = null;
@@ -24,18 +23,16 @@ export class ScrollAuraDirective implements AfterViewInit, OnDestroy {
     private readonly scheduleUpdate: () => void = (): void => this.requestUpdate();
 
     public ngAfterViewInit(): void {
-        this.zone.runOutsideAngular((): void => {
-            const element: HTMLElement = this.elementRef.nativeElement;
-            element.addEventListener('scroll', this.scheduleUpdate, { passive: true });
+        const element: HTMLElement = this.elementRef.nativeElement;
+        element.addEventListener('scroll', this.scheduleUpdate, { passive: true });
 
-            this.resizeObserver = new ResizeObserver(this.scheduleUpdate);
-            this.resizeObserver.observe(element);
+        this.resizeObserver = new ResizeObserver(this.scheduleUpdate);
+        this.resizeObserver.observe(element);
 
-            this.mutationObserver = new MutationObserver(this.scheduleUpdate);
-            this.mutationObserver.observe(element, { childList: true, subtree: true });
+        this.mutationObserver = new MutationObserver(this.scheduleUpdate);
+        this.mutationObserver.observe(element, { childList: true, subtree: true });
 
-            this.update();
-        });
+        this.update();
     }
 
     public ngOnDestroy(): void {

@@ -292,42 +292,24 @@ namespace MyHordesOptimizerApi.Services.Impl
             using var transaction = DbContext.Database.BeginTransaction();
             DbContext.Database.ExecuteSqlRaw("SET FOREIGN_KEY_CHECKS = 0");
 
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownEstimation WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownAttackSetting WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownAttackRefinement WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownWishListItem WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownWishListGroup WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownBankItem WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownBankSnapshot WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownGazette WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapCellHistory WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapCitizenHistory WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapHistoryVersion WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapSoulZone WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownCitizenDailyAction WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownCadaver WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownCitizen WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapCellDigUpdate WHERE idTown = {0}", townId);
+            // D'abord les tables filles sans idTown, retrouvées par leur parent tant qu'il existe encore.
             DbContext.Database.ExecuteSqlRaw("DELETE FROM MapCellDig WHERE idCell IN (SELECT idCell FROM MapCell WHERE idTown = {0})", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM MapCellItem WHERE idCell IN (SELECT idCell FROM MapCell WHERE idTown = {0})", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapCell WHERE idTown = {0}", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM ExpeditionOrder WHERE idExpeditionCitizen IN (SELECT idExpeditionCitizen FROM ExpeditionCitizen WHERE idExpeditionPart IN (SELECT idExpeditionPart FROM ExpeditionPart WHERE idExpedition IN (SELECT idExpedition FROM Expedition WHERE idTown = {0})))", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM ExpeditionBagItem WHERE idExpeditionBag IN (SELECT idExpeditionBag FROM ExpeditionCitizen WHERE idExpeditionPart IN (SELECT idExpeditionPart FROM ExpeditionPart WHERE idExpedition IN (SELECT idExpedition FROM Expedition WHERE idTown = {0})))", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM ExpeditionBag WHERE idExpeditionBag IN (SELECT idExpeditionBag FROM ExpeditionCitizen WHERE idExpeditionPart IN (SELECT idExpeditionPart FROM ExpeditionPart WHERE idExpedition IN (SELECT idExpedition FROM Expedition WHERE idTown = {0})))", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM ExpeditionCitizen WHERE idExpeditionPart IN (SELECT idExpeditionPart FROM ExpeditionPart WHERE idExpedition IN (SELECT idExpedition FROM Expedition WHERE idTown = {0}))", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM ExpeditionPart WHERE idExpedition IN (SELECT idExpedition FROM Expedition WHERE idTown = {0})", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM Expedition WHERE idTown = {0}", townId);
             // Contrôles de clés étrangères désactivés : ni la cascade MapRoute → MapRouteShare ni le
             // SET NULL de ExpeditionPart.idMapRoute ne jouent, d'où la suppression explicite.
             DbContext.Database.ExecuteSqlRaw("DELETE FROM MapRouteShare WHERE idMapRoute IN (SELECT idMapRoute FROM MapRoute WHERE idTown = {0})", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapRoute WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM MapRouteGame WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownBuilding WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownDefense WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownBuildingPlan WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownBuildingPlanSettings WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownNightwatchPlan WHERE idTown = {0}", townId);
-            DbContext.Database.ExecuteSqlRaw("DELETE FROM TownNightwatchSimulation WHERE idTown = {0}", townId);
+            // Puis toute table du modèle portant un idTown (même liste que MigrateTownIdAsync) : une liste codée en
+            // dur oubliait TownCitizenPicto, TownNote et UserNote, laissés orphelins.
+            foreach (var (table, column) in DbContext.GetTownScopedTables())
+            {
+                var sql = $"DELETE FROM `{table}` WHERE `{column}` = {{0}}";
+                DbContext.Database.ExecuteSqlRaw(sql, townId);
+            }
             DbContext.Database.ExecuteSqlRaw("UPDATE PreTown SET linkedIdTown = NULL, linkedMapId = NULL WHERE linkedIdTown = {0}", townId);
             DbContext.Database.ExecuteSqlRaw("DELETE FROM Town WHERE idTown = {0}", townId);
 

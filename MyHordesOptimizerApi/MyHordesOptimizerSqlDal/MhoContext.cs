@@ -146,6 +146,10 @@ public partial class MhoContext : DbContext
 
     public virtual DbSet<UserMapThemePreference> UserMapThemePreferences { get; set; }
 
+    public virtual DbSet<UserAddonParamSet> UserAddonParamSets { get; set; }
+
+    public virtual DbSet<UserForumStyleSet> UserForumStyleSets { get; set; }
+
 
     public virtual DbSet<MinesweeperGame> MinesweeperGames { get; set; }
 

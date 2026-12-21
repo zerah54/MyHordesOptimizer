@@ -23,21 +23,25 @@ namespace MyHordesOptimizerApi.MappingProfiles
                 .ForMember(dest => dest.Items, opt => opt.MapFrom(src => (src.Map!.GestHordesCell ?? src.Map.Cell!).Objects))
                 .ForMember(dest => dest.UserKey, opt => opt.Ignore());
 
+            // Sol, zombies, épuisement et présents : relevés propres au chaos, l'API MyHordes les donne sinon
             CreateMap<UpdateRequestDto, GestHordesMajScriptRequest>()
                 .ForMember(dest => dest.Key, opt => opt.Ignore())
-                .ForMember(dest => dest.X, opt => opt.MapFrom(src => src.TownDetails.TownX + src.Map!.GestHordesCell!.X))
-                .ForMember(dest => dest.Y, opt => opt.MapFrom(src => src.TownDetails.TownY - src.Map!.GestHordesCell!.Y))
-                .ForMember(dest => dest.FouilleLvl, opt => opt.MapFrom(src => src.Map!.GestHordesCell!.ScavZoneLevel))
-                .ForMember(dest => dest.BalisageLvl, opt => opt.MapFrom(src => src.Map!.GestHordesCell!.ScoutZoneLvl))
-                .ForMember(dest => dest.EstimationZombie, opt => opt.MapFrom(src => src.Map!.GestHordesCell!.ScoutNextCells))
-                .ForMember(dest => dest.RegenerationZone, opt => opt.MapFrom(src => src.Map!.GestHordesCell!.ScavNextCells));
-
-            CreateMap<UpdateRequestDto, GestHordesMajCaseZombiesDto>()
-                .ForMember(dest => dest.UserKey, opt => opt.Ignore())
-                .ForMember(dest => dest.IdMap, opt => opt.MapFrom(src => src.TownDetails.TownId))
-                .ForMember(dest => dest.NbrKill, opt => opt.MapFrom(src => (src.Map!.GestHordesCell ?? src.Map.Cell!).DeadZombies))
+                .ForMember(dest => dest.X, opt => opt.MapFrom(src => src.TownDetails.TownX + (src.Map!.GestHordesCell ?? src.Map.Cell!).X))
                 .ForMember(dest => dest.Y, opt => opt.MapFrom(src => src.TownDetails.TownY - (src.Map!.GestHordesCell ?? src.Map.Cell!).Y))
-                .ForMember(dest => dest.X, opt => opt.MapFrom(src => src.TownDetails.TownX + (src.Map!.GestHordesCell ?? src.Map.Cell!).X));
+                .ForMember(dest => dest.FouilleLvl, opt => opt.MapFrom(src => (src.Map!.GestHordesCell ?? src.Map.Cell!).ScavZoneLevel))
+                .ForMember(dest => dest.BalisageLvl, opt => opt.MapFrom(src => (src.Map!.GestHordesCell ?? src.Map.Cell!).ScoutZoneLvl))
+                .ForMember(dest => dest.EstimationZombie, opt => opt.MapFrom(src => (src.Map!.GestHordesCell ?? src.Map.Cell!).ScoutNextCells))
+                .ForMember(dest => dest.RegenerationZone, opt => opt.MapFrom(src => (src.Map!.GestHordesCell ?? src.Map.Cell!).ScavNextCells))
+                .ForMember(dest => dest.ZombieKill, opt => opt.MapFrom(src => (src.Map!.GestHordesCell ?? src.Map.Cell!).DeadZombies))
+                .ForMember(dest => dest.Items, opt => { opt.AllowNull(); opt.MapFrom(src => src.TownDetails.IsChaos ? (src.Map!.GestHordesCell ?? src.Map.Cell!).Objects : null); })
+                .ForMember(dest => dest.NbrZombie, opt => opt.MapFrom(src => src.TownDetails.IsChaos ? (src.Map!.GestHordesCell ?? src.Map.Cell!).Zombies : null))
+                .ForMember(dest => dest.ZoneEpuisee, opt => opt.MapFrom(src => src.TownDetails.IsChaos ? (src.Map!.GestHordesCell ?? src.Map.Cell!).ZoneEmpty : null))
+                .ForMember(dest => dest.PlayerList, opt => { opt.AllowNull(); opt.MapFrom(src => src.TownDetails.IsChaos ? (src.Map!.GestHordesCell ?? src.Map.Cell!).CitizenId : null); });
+
+            CreateMap<UpdateObjectDto, GestHordesMajScriptItem>()
+                .ForMember(dest => dest.ItemId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.Nombre, opt => opt.MapFrom(src => src.Count))
+                .ForMember(dest => dest.Broken, opt => opt.MapFrom(src => src.IsBroken));
 
             CreateMap<UpdateObjectDto, GestHordesMajCaseItemDto>()
                 .ForMember(dest => dest.Type, opt => opt.MapFrom(src => src.IsBroken ? 2 : 1))

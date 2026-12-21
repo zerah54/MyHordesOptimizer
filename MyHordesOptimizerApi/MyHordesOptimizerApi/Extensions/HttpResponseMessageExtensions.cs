@@ -1,13 +1,19 @@
 ﻿using MyHordesOptimizerApi.Exceptions;
 using System.Net.Http;
+using System.Threading.Tasks;
 
 namespace MyHordesOptimizerApi.Extensions
 {
     public static class HttpResponseMessageExtensions
     {
-        public static void EnsureSuccessStatusCodeEnriched(this HttpResponseMessage response)
+        /// <summary>Comme EnsureSuccessStatusCode, avec le corps de la réponse en erreur ; lu seulement en cas d'échec.</summary>
+        public static async Task EnsureSuccessStatusCodeEnrichedAsync(this HttpResponseMessage response)
         {
-            var content = response.Content.ReadAsStringAsync().Result;
+            if (response.IsSuccessStatusCode)
+            {
+                return;
+            }
+            var content = await response.Content.ReadAsStringAsync();
             try
             {
                 response.EnsureSuccessStatusCode();

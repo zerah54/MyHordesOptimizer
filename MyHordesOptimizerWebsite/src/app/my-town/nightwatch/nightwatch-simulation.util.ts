@@ -19,7 +19,7 @@ export interface CityDefenseValues {
 }
 
 /** Bonus de l'Autel du Dernier Désespoir par niveau (-1 = non construit). */
-export const AD_COEFFICIENTS: Readonly<Record<number, number>> = { [-1]: 0, 0: 0.10, 1: 0.11, 2: 0.12, 3: 0.13 };
+const AD_COEFFICIENTS: Readonly<Record<number, number>> = { [-1]: 0, 0: 0.10, 1: 0.11, 2: 0.12, 3: 0.13 };
 
 const DEFENSE_KEYS: readonly (keyof CityDefenseValues)[] = [
     'buildings', 'upgrades', 'wall', 'bankDefenseItems', 'homes', 'guardians', 'guardTowerPa', 'souls',

@@ -19,6 +19,6 @@ namespace MyHordesOptimizerApi.Services.Interfaces
         Task CaptureAsync(bool refresh, IReadOnlyCollection<int>? onlyRankingIds, Action<ImportStepProgress>? onStep);
 
         /// <summary>Une classe par ville (la première qui s'applique), clés négatives exclues.</summary>
-        IReadOnlyList<(int RankingId, string SuspectClass)> SelectCandidates();
+        Task<IReadOnlyList<(int RankingId, string SuspectClass)>> SelectCandidatesAsync();
     }
 }

@@ -49,6 +49,7 @@ export class DoorsRegistryComponent {
     }
 
     private createDoorsCanvas(): void {
+        this.charts_theming.useChart(Chart);
         const polar_ctx: CanvasRenderingContext2D = this.doors_canvas().nativeElement.getContext('2d');
         this.doors_chart = new Chart<'bar'>(polar_ctx, {
             type: 'bar',

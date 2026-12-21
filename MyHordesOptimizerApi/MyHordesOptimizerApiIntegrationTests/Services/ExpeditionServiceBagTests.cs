@@ -62,7 +62,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var citizen = await NewService().SaveExpeditionCitizenAsync(part.Id!.Value, new ExpeditionCitizenRequestDto { OrdersId = new List<int>() });
             var bag = await NewService().UpdateExpeditionBag(citizen.Id!.Value, new ExpeditionBagRequestDto { Items = new List<ExpeditionBagItemRequestDto>() });
 
-            NewService().DeleteExpeditionBag(bag.Id!.Value);
+            await NewService().DeleteExpeditionBagAsync(bag.Id!.Value);
 
             var scope = _factory.Services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<MhoContext>();
@@ -78,7 +78,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var citizen = await NewService().SaveExpeditionCitizenAsync(part.Id!.Value, new ExpeditionCitizenRequestDto { OrdersId = new List<int>() });
             var bag = await NewService().UpdateExpeditionBag(citizen.Id!.Value, new ExpeditionBagRequestDto { Items = new List<ExpeditionBagItemRequestDto>() });
 
-            var replacementBags = NewService().DeleteExpeditionBag(bag.Id!.Value);
+            var replacementBags = await NewService().DeleteExpeditionBagAsync(bag.Id!.Value);
 
             replacementBags.Should().ContainSingle();
             var scope = _factory.Services.CreateScope();

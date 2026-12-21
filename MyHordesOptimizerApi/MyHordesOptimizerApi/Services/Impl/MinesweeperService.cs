@@ -52,6 +52,11 @@ public class MinesweeperService : IMinesweeperService
         (int width, int height, int mineCount) = ResolveDimensions(request);
         int? userId = UserInfoProvider.UserId > 0 ? UserInfoProvider.UserId : null;
 
+        if (!userId.HasValue)
+        {
+            await PurgeStaleAnonymousGamesAsync();
+        }
+
         if (request.Mode == "daily")
         {
             return await CreateOrResumeDailyGameAsync(request.SizeId, width, height, mineCount, userId);
@@ -104,6 +109,18 @@ public class MinesweeperService : IMinesweeperService
         await DbContext.SaveChangesAsync();
 
         return ToStartedDto(game, board, timerStarted: true);
+    }
+
+    // Délai au-delà duquel une partie anonyme non terminée est abandonnée : personne ne peut la reprendre.
+    private static readonly TimeSpan AnonymousGameLifetime = TimeSpan.FromHours(24);
+
+    // Création anonyme sans limite (jeu ouvert sans compte) : les parties anonymes laissées en cours sont supprimées.
+    private async Task PurgeStaleAnonymousGamesAsync()
+    {
+        DateTime limit = DateTime.UtcNow - AnonymousGameLifetime;
+        await DbContext.MinesweeperGames
+            .Where(g => g.IdUser == null && g.Status == "in_progress" && g.CreatedAt < limit)
+            .ExecuteDeleteAsync();
     }
 
     // Marque abandonnées toutes les parties "in_progress" d'un joueur (autres que celle en cours de création/reprise).

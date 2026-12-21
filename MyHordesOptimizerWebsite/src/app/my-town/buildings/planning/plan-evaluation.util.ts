@@ -140,7 +140,7 @@ export interface EveningVote {
 }
 
 /** Défense gagnée dans la journée, par origine ; `total` = défense projetée − défense de départ. */
-export interface DefenseGains {
+interface DefenseGains {
     /** Chantiers terminés dans la journée (effets indirects compris). */
     buildings: number;
     repairs: number;

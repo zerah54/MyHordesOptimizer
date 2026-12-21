@@ -18,17 +18,14 @@ namespace MyHordesOptimizerApi.Controllers
     public class WishListController : AbstractMyHordesOptimizerControllerBase
     {
         private readonly IWishListService _wishListService;
-        private readonly IMemoryCache _cache;
         private readonly IUserWishListGroupService _userGroupService;
 
         public WishListController(ILogger<AbstractMyHordesOptimizerControllerBase> logger,
             IUserInfoProvider userKeyProvider,
             IWishListService wishListService,
-            IMemoryCache cache,
             IUserWishListGroupService userGroupService) : base(logger, userKeyProvider)
         {
             _wishListService = wishListService;
-            _cache = cache;
             _userGroupService = userGroupService;
         }
 
