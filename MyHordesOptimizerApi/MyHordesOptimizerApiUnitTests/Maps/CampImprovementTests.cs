@@ -54,5 +54,23 @@ namespace MyHordesOptimizerApiUnitTests.Maps
             CampImprovement.Apply(49, null, 0, 1, 5, 9).Should().Be(58);
             CampImprovement.Apply(58, null, 1, 0, 5, 9).Should().Be(63);
         }
+
+        [Theory]
+        // Tout passe dans n'importe quel ordre
+        [InlineData(35, 1, 2, 54, 0, false)]
+        // 39 + 5 + 5 = 49, puis l'objet de défense ; posé en premier, la seconde amélioration serait refusée à 53
+        [InlineData(39, 1, 2, 58, 0, true)]
+        // L'objet de défense seul fait mieux que l'amélioration, qui l'empêcherait
+        [InlineData(46, 1, 1, 55, 1, false)]
+        // Trois améliorations avant l'objet de défense le feraient refuser : une est de trop
+        [InlineData(39, 1, 3, 58, 1, true)]
+        // Dernier objet de défense de trop
+        [InlineData(0, 7, 0, 54, 1, false)]
+        [InlineData(0, 0, 12, 50, 2, false)]
+        [InlineData(50, 1, 1, 50, 2, false)]
+        public void ApplyPlanned_OrdreQuiMonteLePlusHaut(int level, int defenseObjects, int improvements, int expected, int refused, bool defenseObjectsLast)
+        {
+            CampImprovement.ApplyPlanned(level, defenseObjects, improvements, 9, 5).Should().Be(new PlannedImprovement(expected, refused, defenseObjectsLast));
+        }
     }
 }

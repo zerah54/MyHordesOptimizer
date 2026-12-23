@@ -16,6 +16,7 @@ describe('campings-suggestion.util', (): void => {
         const first: string | null = withHints('Partir à 14 h', ['DefenseObjectsFirst', 'LastTakesTomb']);
         expect(first).toBe(`Partir à 14 h\n${hintText('DefenseObjectsFirst')}\n${hintText('LastTakesTomb')}`);
         expect(withHints(first, ['LastTakesTombAndObjects'])).toBe(`Partir à 14 h\n${hintText('LastTakesTombAndObjects')}`);
+        expect(withHints(first, ['DefenseObjectsLast', 'LastTakesTomb'])).toBe(`Partir à 14 h\n${hintText('DefenseObjectsLast')}\n${hintText('LastTakesTomb')}`);
         expect(withHints(hintText('LastTakesTomb'), [])).toBeNull();
         expect(withHints(null, [])).toBeNull();
     });

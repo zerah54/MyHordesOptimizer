@@ -112,7 +112,7 @@ namespace MyHordesOptimizerApi.Services.Impl.CampingPlans
             {
                 living[rank].Odds = group.Odds[rank];
             }
-            result.Hints = GetHints(spot, living, tombs);
+            result.Hints = GetHints(spot, improvement.DefenseObjectsLast, living, tombs);
             result.ExpectedSurvivors = group.ExpectedSurvivors;
             result.BestExpectedSurvivors = group.BestExpectedSurvivors;
             if (group.BestExpectedSurvivors > group.ExpectedSurvivors + 1e-9)
@@ -124,12 +124,12 @@ namespace MyHordesOptimizerApi.Services.Impl.CampingPlans
             return result;
         }
 
-        private static List<CampingHint> GetHints(CampingSpotDto spot, List<CampingCamperNightDto> living, HashSet<int> tombs)
+        private static List<CampingHint> GetHints(CampingSpotDto spot, bool defenseObjectsLast, List<CampingCamperNightDto> living, HashSet<int> tombs)
         {
             var hints = new List<CampingHint>();
             if (spot.DefenseObjects > 0 && spot.Improvements > 0)
             {
-                hints.Add(CampingHint.DefenseObjectsFirst);
+                hints.Add(defenseObjectsLast ? CampingHint.DefenseObjectsLast : CampingHint.DefenseObjectsFirst);
             }
             var last = living[^1];
             var hasTomb = tombs.Contains(last.UserId);
@@ -179,7 +179,7 @@ namespace MyHordesOptimizerApi.Services.Impl.CampingPlans
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private readonly record struct SpotImprovement(int Previous, CampingImprovementSource Source, int Level, int Refused);
+        private readonly record struct SpotImprovement(int Previous, CampingImprovementSource Source, int Level, int Refused, bool DefenseObjectsLast);
 
         /// <summary>
         /// Aménagement de la case du lieu au jour demandé : suit la case depuis la première nuit prévue ou la saisie de la carte.
@@ -227,12 +227,12 @@ namespace MyHordesOptimizerApi.Services.Impl.CampingPlans
                     source = isKnown ? CampingImprovementSource.Cell : CampingImprovementSource.None;
                 }
 
-                var (after, refused) = CampImprovement.ApplyPlanned(previous, planned?.DefenseObjects ?? 0, planned?.Improvements ?? 0, _defenseObjectValue, _improveValue);
+                var (after, refused, defenseObjectsLast) = CampImprovement.ApplyPlanned(previous, planned?.DefenseObjects ?? 0, planned?.Improvements ?? 0, _defenseObjectValue, _improveValue);
                 if (isKnown)
                 {
                     after = current < townDay ? knownLevel : Math.Max(after, knownLevel);
                 }
-                result = new SpotImprovement(previous, source, after, refused);
+                result = new SpotImprovement(previous, source, after, refused, defenseObjectsLast);
                 level = after;
                 lastDay = current;
                 source = isKnown && current < townDay ? CampingImprovementSource.Cell : CampingImprovementSource.Plan;

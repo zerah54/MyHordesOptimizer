@@ -90,13 +90,13 @@ namespace MyHordesOptimizerApiUnitTests.Camping
         }
 
         [Fact]
-        public void Amenagement_ObjetsDeDefenseEnPremier_LeResteEstRefuse()
+        public void Amenagement_AuDelaDe50_LeResteEstRefuse()
         {
             var spot = SpotOf(Today, Town(), (Today, Plan(Spot(1, 7, 3))));
 
-            // 27 avec les objets, puis 32, 37, 42, 47, 52 : deux améliorations de trop
-            spot.Improvement.Should().Be(52);
-            spot.RefusedImprovements.Should().Be(2);
+            // 30 avec six améliorations, puis 39, 48, 57 : la septième est de trop
+            spot.Improvement.Should().Be(57);
+            spot.RefusedImprovements.Should().Be(1);
         }
 
         [Fact]
@@ -220,13 +220,17 @@ namespace MyHordesOptimizerApiUnitTests.Camping
         }
 
         [Fact]
-        public void Consignes_ObjetsDeDefenseEnPremier_EtDernierInterchangeable()
+        public void Consignes_OrdreDesObjetsDeDefense_EtDernierInterchangeable()
         {
             var spot = Spot(1, 2, 1, 1, 2);
             (spot.Campers[1].Tomb, spot.Campers[1].Objects) = (true, 1);
             SpotOf(Today, Town(), (Today, Plan(spot))).Hints.Should().Equal(CampingHint.DefenseObjectsFirst, CampingHint.LastTakesTombAndObjects);
 
-            (spot.DefenseObjects, spot.Campers[1].Objects) = (0, 0);
+            // 39 + 5 + 5, puis l'objet de défense : l'ordre inverse ferait refuser une amélioration
+            spot.PreviousImprovement = 39;
+            SpotOf(Today, Town(), (Today, Plan(spot))).Hints.Should().Equal(CampingHint.DefenseObjectsLast, CampingHint.LastTakesTombAndObjects);
+
+            (spot.PreviousImprovement, spot.DefenseObjects, spot.Campers[1].Objects) = (null, 0, 0);
             SpotOf(Today, Town(), (Today, Plan(spot))).Hints.Should().Equal(CampingHint.LastTakesTomb);
 
             // Un camping de plus : les deux campeurs ne s'échangent plus

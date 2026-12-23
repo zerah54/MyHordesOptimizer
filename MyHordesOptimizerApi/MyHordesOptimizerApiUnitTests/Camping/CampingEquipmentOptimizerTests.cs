@@ -85,6 +85,13 @@ namespace MyHordesOptimizerApiUnitTests.Camping
         }
 
         [Fact]
+        public void ObjetDeDefenseEnDernier_CompteJusquA11Virgule6()
+        {
+            // 19 points manquent à tous : 39 + 5 + 5, puis l'objet de défense
+            Optimize(Limits(defenseObjects: 1), false, Spot(39, 41, 41, 41, 41)).Single().Should().BeEquivalentTo(new { Improvements = 2, DefenseObjects = 1 });
+        }
+
+        [Fact]
         public void AmenagementDejaAtteintDansLaJournee_EstCompte()
         {
             // 24 ce matin, 39 déjà relevés
@@ -198,8 +205,9 @@ namespace MyHordesOptimizerApiUnitTests.Camping
             var campers = equipments.ToList();
             for (var defenseObjects = 0; defenseObjects <= limits.DefenseObjects && (defenseObjects == 0 || spot.StartLevel + (9 * (defenseObjects - 1)) < 50); defenseObjects++)
             {
+                // Tout passe si le niveau est sous 50 avant le dernier aménagement, un objet de défense s'il y en a un
                 var level = spot.StartLevel + (9 * defenseObjects);
-                for (var improvements = 0; improvements == 0 || level + (5 * (improvements - 1)) < 50; improvements++)
+                for (var improvements = 0; improvements == 0 || level + (5 * improvements) - (defenseObjects > 0 ? 9 : 5) < 50; improvements++)
                 {
                     foreach (var equipment in campers)
                     {

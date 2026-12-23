@@ -30,6 +30,8 @@ export function hintText(hint: CampingHint): string {
     switch (hint) {
         case 'DefenseObjectsFirst':
             return $localize`Installation d'OD en premier`;
+        case 'DefenseObjectsLast':
+            return $localize`Installation d'OD en dernier`;
         case 'LastTakesTomb':
             return $localize`C'est le dernier à se coucher qui prend la tombe`;
         case 'LastTakesObjects':
@@ -39,7 +41,7 @@ export function hintText(hint: CampingHint): string {
     }
 }
 
-const HINTS: readonly CampingHint[] = ['DefenseObjectsFirst', 'LastTakesTomb', 'LastTakesObjects', 'LastTakesTombAndObjects'];
+const HINTS: readonly CampingHint[] = ['DefenseObjectsFirst', 'DefenseObjectsLast', 'LastTakesTomb', 'LastTakesObjects', 'LastTakesTombAndObjects'];
 
 /** Consignes déduites qui ne sont pas encore dans celles du lieu. */
 export function missingHints(instructions: string | null, hints: readonly CampingHint[]): CampingHint[] {

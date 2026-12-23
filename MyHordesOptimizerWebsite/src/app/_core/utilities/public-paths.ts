@@ -30,6 +30,7 @@ export const PUBLIC_PATHS: readonly string[] = [
     'tutorials/site/my-town',
     'tutorials/site/buildings',
     'tutorials/site/nightwatch',
+    'tutorials/site/campings',
     'tutorials/site/pre-town',
     'tutorials/site/tools',
     'tutorials/site/wiki',

@@ -54,6 +54,8 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Camping.Plans
     {
         /// <summary>Installer les objets de défense avant les améliorations simples : le jeu les refuse à partir de 50 points.</summary>
         DefenseObjectsFirst,
+        /// <summary>Finir au contraire par eux : posés en premier, ils feraient refuser une amélioration prévue.</summary>
+        DefenseObjectsLast,
         /// <summary>Campeurs interchangeables : la tombe revient au dernier qui se cache, quel qu'il soit.</summary>
         LastTakesTomb,
         /// <summary>De même pour les objets de camping.</summary>

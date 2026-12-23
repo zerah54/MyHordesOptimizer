@@ -15,6 +15,7 @@ import { SCRIPT_EXTENSION_TOOLS } from './content/script-extension/tools.content
 import { SCRIPT_EXTENSION_WIKI } from './content/script-extension/wiki.content';
 import { SITE_ACCOUNT } from './content/site/account.content';
 import { SITE_BUILDINGS } from './content/site/buildings.content';
+import { SITE_CAMPINGS } from './content/site/campings.content';
 import { SITE_DIRECTORY } from './content/site/directory.content';
 import { SITE_GAMES } from './content/site/games.content';
 import { SITE_MY_TOWN } from './content/site/my-town.content';
@@ -72,6 +73,7 @@ export default [
             tutorialRoute('my-town', SITE, SITE_MY_TOWN),
             tutorialRoute('buildings', SITE, SITE_BUILDINGS),
             tutorialRoute('nightwatch', SITE, SITE_NIGHTWATCH),
+            tutorialRoute('campings', SITE, SITE_CAMPINGS),
             tutorialRoute('pre-town', SITE, SITE_PRE_TOWN),
             tutorialRoute('tools', SITE, SITE_TOOLS),
             tutorialRoute('wiki', SITE, SITE_WIKI),

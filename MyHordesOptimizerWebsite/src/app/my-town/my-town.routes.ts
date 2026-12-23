@@ -27,7 +27,6 @@ export const MY_TOWN_ROUTES: Route[] = [
         loadComponent: () => import('./campings/campings.component')
             .then((m: typeof import('./campings/campings.component')) => m.CampingsComponent),
         title: 'MyHordes Optimizer' + ' - ' + $localize`Ma ville` + ' - ' + $localize`Campings`,
-        canActivate: [(): boolean | UrlTree => inject(InDevModeGuard).canActivate()]
     },
     {
         path: 'citizens',

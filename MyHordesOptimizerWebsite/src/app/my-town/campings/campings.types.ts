@@ -115,10 +115,10 @@ export interface CampingCamperNightDTO {
 }
 
 /**
- * Consigne qui découle du plan d'un lieu : objets de défense avant les améliorations simples (refusés à partir de 50 points), ou tombe et
- * objets de camping au dernier qui se cache quand les campeurs sont interchangeables.
+ * Consigne qui découle du plan d'un lieu : objets de défense avant les améliorations simples (refusés à partir de 50 points) ou après si
+ * tout ne passe que dans cet ordre, tombe et objets de camping au dernier qui se cache quand les campeurs sont interchangeables.
  */
-export type CampingHint = 'DefenseObjectsFirst' | 'LastTakesTomb' | 'LastTakesObjects' | 'LastTakesTombAndObjects';
+export type CampingHint = 'DefenseObjectsFirst' | 'DefenseObjectsLast' | 'LastTakesTomb' | 'LastTakesObjects' | 'LastTakesTombAndObjects';
 
 export interface CampingSpotNightDTO {
     readonly spotId: number;

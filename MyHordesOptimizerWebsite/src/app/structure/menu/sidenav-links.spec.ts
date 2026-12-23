@@ -1,4 +1,7 @@
+import { environment } from '../../../environments/environment';
+import { TownDetails } from '../../_abstract_model/types/town-details.class';
 import { TownContextService } from '../../_core/services/town-context.service';
+import { setTown } from '../../_core/utilities/localstorage.util';
 import { sitePage } from '../../_core/utilities/site-pages';
 import { ProgramMenuService } from '../../my-town/program/program-menu.service';
 import { buildSidenavLinks, SidenavLinks } from './sidenav-links';
@@ -60,6 +63,22 @@ describe('buildSidenavLinks', (): void => {
         expect(bank?.label).toBe(sitePage('townBank').label);
         expect(bank && 'icon' in bank).toBe(true);
         expect(bank?.icon).toBe(sitePage('townBank').icon);
+    });
+
+    it('en production, propose « Campings » dès qu\'on est en ville', (): void => {
+        const entry: SidenavLinks | undefined = townPages().find((link: SidenavLinks): boolean => link.townSuffix === 'campings');
+        const production: boolean = environment.production;
+        try {
+            environment.production = true;
+            setTown(null);
+            expect(entry?.authorized()).toBe(false);
+
+            setTown(Object.assign(new TownDetails(), { town_id: 42, day: 5 }));
+            expect(entry?.authorized()).toBe(true);
+        } finally {
+            environment.production = production;
+            setTown(null);
+        }
     });
 
     it('cache « Mon programme » quand le service le dit', (): void => {

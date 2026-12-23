@@ -311,7 +311,7 @@ namespace MyHordesOptimizerApi.Services.Impl.CampingPlans
             return Apply(spot, defenseObjects, improvements).Refused == 0;
         }
 
-        private (int Level, int Refused) Apply(CampingEquipmentSpot spot, int defenseObjects, int improvements)
+        private PlannedImprovement Apply(CampingEquipmentSpot spot, int defenseObjects, int improvements)
         {
             return CampImprovement.ApplyPlanned(spot.StartLevel, defenseObjects, improvements, _values.DefenseObject, _values.Improvement);
         }

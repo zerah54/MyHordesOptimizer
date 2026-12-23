@@ -2,6 +2,11 @@ using System;
 
 namespace MyHordesOptimizerApi.Services.Impl.Maps
 {
+    /// <summary>Niveau d'une case après les aménagements prévus.</summary>
+    /// <param name="Refused">Aménagements que le jeu refuse, même dans le meilleur ordre.</param>
+    /// <param name="DefenseObjectsLast">Il faut finir par les objets de défense : posés en premier, le niveau serait moins haut.</param>
+    public readonly record struct PlannedImprovement(int Level, int Refused, bool DefenseObjectsLast);
+
     /// <summary>
     /// Aménagement d'une zone pour le camping (<c>Zone::improvementLevel</c> de MyHordes). MHO ne peut
     /// pas le relever : il est saisi depuis le site, avec son jour, et chaque nuit le fait baisser.
@@ -35,20 +40,37 @@ namespace MyHordesOptimizerApi.Services.Impl.Maps
         }
 
         /// <summary>
-        /// Niveau après les aménagements prévus, dans la limite du jeu : objets de défense d'abord, car un niveau de 50 atteint
-        /// avec des améliorations simples empêcherait de les installer. <c>Refused</c> compte ceux qui ne passent pas.
+        /// Niveau après les aménagements prévus, dans la limite du jeu et dans l'ordre qui monte le plus haut : le dernier aménagement
+        /// accepté peut dépasser <see cref="ImprovableBelow"/>, autant que ce soit un objet de défense (49 + 9 = 58).
+        /// À niveau égal, objets de défense en premier : une amélioration imprévue ne risque pas d'empêcher de les installer.
         /// </summary>
-        public static (int Level, int Refused) ApplyPlanned(int level, int defenseObjects, int improvements, int defenseObjectValue, int improveValue)
+        public static PlannedImprovement ApplyPlanned(int level, int defenseObjects, int improvements, int defenseObjectValue, int improveValue)
+        {
+            var best = new PlannedImprovement(0, 0, false);
+            for (var before = 0; before == 0 || (before <= improvements && best.Refused > 0 && level + (before * improveValue) < ImprovableBelow); before++)
+            {
+                var (reached, refused) = Install(level, before, defenseObjects, improvements - before, defenseObjectValue, improveValue);
+                if (before == 0 || reached > best.Level)
+                {
+                    best = new PlannedImprovement(reached, refused, before > 0);
+                }
+            }
+            return best;
+        }
+
+        /// <summary>Améliorations simples, puis objets de défense, puis le reste des améliorations simples.</summary>
+        private static (int Level, int Refused) Install(int level, int improvementsBefore, int defenseObjects, int improvementsAfter, int defenseObjectValue, int improveValue)
         {
             var refused = 0;
-            for (var action = 0; action < defenseObjects + improvements; action++)
+            for (var action = 0; action < improvementsBefore + defenseObjects + improvementsAfter; action++)
             {
                 if (level >= ImprovableBelow)
                 {
                     refused++;
                     continue;
                 }
-                level += action < defenseObjects ? defenseObjectValue : improveValue;
+                var isDefenseObject = action >= improvementsBefore && action < improvementsBefore + defenseObjects;
+                level += isDefenseObject ? defenseObjectValue : improveValue;
             }
             return (level, refused);
         }

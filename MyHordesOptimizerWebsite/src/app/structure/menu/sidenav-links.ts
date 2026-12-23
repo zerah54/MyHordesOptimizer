@@ -54,7 +54,7 @@ export function buildSidenavLinks(town_context: TownContextService, program_menu
                     townLink('townExpeditions', 'expeditions'),
                     townLink('townBuildings', 'buildings'),
                     townLink('townNightwatch', 'nightwatch'),
-                    townLink('townCampings', 'campings', (): boolean => isInTown() && !environment.production),
+                    townLink('townCampings', 'campings'),
                     townLink('townProgram', 'program', (): boolean => isInTown() && program_menu.visible())
                 ])
             ], spoil: false
@@ -119,6 +119,7 @@ export function buildSidenavLinks(town_context: TownContextService, program_menu
                         tutorialLink($localize`Ma ville`, 'site/my-town'),
                         tutorialLink($localize`Chantiers`, 'site/buildings'),
                         tutorialLink($localize`Veilles`, 'site/nightwatch'),
+                        tutorialLink($localize`Campings`, 'site/campings'),
                         tutorialLink($localize`Pré-villes`, 'site/pre-town'),
                         tutorialLink($localize`Outils`, 'site/tools'),
                         tutorialLink($localize`Wiki`, 'site/wiki'),

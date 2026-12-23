@@ -338,6 +338,9 @@
             <trans-unit id="3398530390425915671" datatype="html">
                 <source>Nom du thème</source>
             </trans-unit>
+            <trans-unit id="3399432343968579277" datatype="html">
+                <source>Lieux et campeurs</source>
+            </trans-unit>
             <trans-unit id="8780270810415322734" datatype="html">
                 <source>Second Souffle</source>
             </trans-unit>
@@ -638,6 +641,9 @@
             <trans-unit id="833051056758972638" datatype="html">
                 <source>aller simple · retour +<x id="back" equiv-text="back"/> PA</source>
             </trans-unit>
+            <trans-unit id="8331895047404862183" datatype="html">
+                <source>&lt;p&gt;Un scénario est une suite de nuits. Créez-en plusieurs pour comparer des stratégies ; son menu permet de le renommer, de le dupliquer ou de le supprimer.&lt;/p&gt; &lt;p&gt;« Retenir pour la ville » désigne le scénario suivi par la ville, marqué d&apos;une étoile. Il ne peut pas être supprimé. Les nuits passées sont communes à tous les scénarios et ne se modifient plus.&lt;/p&gt;</source>
+            </trans-unit>
             <trans-unit id="8332478813279888013" datatype="html">
                 <source>Aucun résultat</source>
             </trans-unit>
@@ -658,6 +664,9 @@
             </trans-unit>
             <trans-unit id="8351709155803852805" datatype="html">
                 <source>Tenue de camouflage à porter</source>
+            </trans-unit>
+            <trans-unit id="3010030709566514145" datatype="html">
+                <source>Modifier le plan à plusieurs</source>
             </trans-unit>
             <trans-unit id="3010819442113072629" datatype="html">
                 <source>Empêche d&apos;être terrorisé à cause d&apos;un objet</source>
@@ -781,6 +790,9 @@
             </trans-unit>
             <trans-unit id="9198102479076144688" datatype="html">
                 <source>Encombrant</source>
+            </trans-unit>
+            <trans-unit id="848343661851944609" datatype="html">
+                <source>Régler un campeur</source>
             </trans-unit>
             <trans-unit id="8487168000877643051" datatype="html">
                 <source>Ressource</source>
@@ -931,6 +943,9 @@
             </trans-unit>
             <trans-unit id="8648912876673109537" datatype="html">
                 <source>Ne pas ramener</source>
+            </trans-unit>
+            <trans-unit id="864967038483526541" datatype="html">
+                <source>Calcul et proposition</source>
             </trans-unit>
             <trans-unit id="5382458688695417420" datatype="html">
                 <source>Banque</source>
@@ -1313,8 +1328,8 @@
             <trans-unit id="6908960104248423987" datatype="html">
                 <source>Pertes prévues cette nuit</source>
             </trans-unit>
-            <trans-unit id="6913107867687575453" datatype="html">
-                <source>Les pages de « Ma ville » rassemblent ce que la ville sait d&apos;elle-même : carte, banque, citoyens, statistiques, liste de courses, expéditions, chantiers et veilles. Elles apparaissent dans le menu quand vous êtes connecté et incarné dans une ville. Les pages Chantiers et Veilles ont leur propre tutoriel.</source>
+            <trans-unit id="4885669511392278827" datatype="html">
+                <source>Les pages de « Ma ville » rassemblent ce que la ville sait d&apos;elle-même : carte, banque, citoyens, statistiques, liste de courses, expéditions, chantiers, veilles et campings. Elles apparaissent dans le menu quand vous êtes connecté et incarné dans une ville. Les pages Chantiers, Veilles et Campings ont leur propre tutoriel.</source>
             </trans-unit>
             <trans-unit id="6915017092560181799" datatype="html">
                 <source>Liste de taches</source>
@@ -1346,6 +1361,9 @@
             <trans-unit id="4891425129271004735" datatype="html">
                 <source>Objet de décoration</source>
             </trans-unit>
+            <trans-unit id="4893071030998457969" datatype="html">
+                <source>La page Campings de MyHordes Optimizer : préparer un camping massif, répartir les campeurs et calculer leurs chances de survie.</source>
+            </trans-unit>
             <trans-unit id="4893719607784277279" datatype="html">
                 <source>le groupe</source>
             </trans-unit>
@@ -1363,6 +1381,9 @@
             </trans-unit>
             <trans-unit id="5684971926721196687" datatype="html">
                 <source>Thème de la carte</source>
+            </trans-unit>
+            <trans-unit id="5686686131524747008" datatype="html">
+                <source>&lt;p&gt;« Proposer » calcule les améliorations, les objets et les tombes de toute la nuit ; « Proposer l&apos;équipement… », dans le menu d&apos;un lieu, ne porte que sur ce lieu.&lt;/p&gt; &lt;ul&gt; &lt;li&gt;« Assurer cette nuit » amène chacun à son plafond pour le moins de PA ;&lt;/li&gt; &lt;li&gt;« Préparer la suite » améliore en plus les cases pour les nuits suivantes ;&lt;/li&gt; &lt;li&gt;limitez les objets de défense, les objets de camping (au total et par campeur) et les PA.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Le résultat compare avant et après ; rien ne change avant « Appliquer ». L&apos;ordre des campeurs n&apos;est pas revu : appliquez d&apos;abord l&apos;ordre conseillé. Pour toute la nuit, les lieux prêts restent tels quels.&lt;/p&gt;</source>
             </trans-unit>
             <trans-unit id="5687940404519702050" datatype="html">
                 <source>en banque</source>
@@ -2110,6 +2131,9 @@
             </trans-unit>
             <trans-unit id="3485164006062720488" datatype="html">
                 <source>Revalider le budget</source>
+            </trans-unit>
+            <trans-unit id="3486809344048125291" datatype="html">
+                <source>&lt;ul&gt; &lt;li&gt;saisissez les améliorations simples et les objets de défense prévus ; l&apos;aménagement est affiché avant et après la journée ;&lt;/li&gt; &lt;li&gt;l&apos;aménagement de départ vient de la carte ou des nuits précédentes du plan. Le crayon le corrige ;&lt;/li&gt; &lt;li&gt;à 10 améliorations, la case n&apos;en accepte plus : une alerte signale celles en trop ;&lt;/li&gt; &lt;li&gt;le nombre de zombies vient de la carte, et se corrige aussi.&lt;/li&gt; &lt;/ul&gt;</source>
             </trans-unit>
             <trans-unit id="3487914015264584995" datatype="html">
                 <source>Dézoomer</source>
@@ -3389,6 +3413,9 @@
             <trans-unit id="2946654520146782781" datatype="html">
                 <source>Aucun score pour l&apos;instant.</source>
             </trans-unit>
+            <trans-unit id="8163527652076144454" datatype="html">
+                <source>Placer les campeurs</source>
+            </trans-unit>
             <trans-unit id="8168765646794661881" datatype="html">
                 <source>Retour</source>
             </trans-unit>
@@ -3890,6 +3917,9 @@
             <trans-unit id="6120652998427729762" datatype="html">
                 <source>Manque</source>
             </trans-unit>
+            <trans-unit id="6122927637929892007" datatype="html">
+                <source>Appliquer </source>
+            </trans-unit>
             <trans-unit id="612607195050082912" datatype="html">
                 <source>Au moins un mort</source>
             </trans-unit>
@@ -4021,6 +4051,9 @@
             </trans-unit>
             <trans-unit id="3684500265697292670" datatype="html">
                 <source>Terminer</source>
+            </trans-unit>
+            <trans-unit id="3687147923784024551" datatype="html">
+                <source>&lt;p&gt;Choisissez un jour, puis « Nuit vide » ou « Reprendre la nuit du jour… », qui recopie les lieux et les campeurs de la dernière nuit prévue. Chaque nuit est numérotée : CM1, CM2…&lt;/p&gt; &lt;p&gt;Trois cases s&apos;appliquent à toute la nuit :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Nuit&lt;/strong&gt; : les campeurs se cachent à partir de 19 h ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Phare&lt;/strong&gt; : reprend les chantiers de la ville, et se corrige à la main ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Ville dévastée&lt;/strong&gt; : à cocher pour prévoir la dévastation. La case ne se modifie plus quand la ville est déjà dévastée.&lt;/li&gt; &lt;/ul&gt;</source>
             </trans-unit>
             <trans-unit id="3696553302854150474" datatype="html">
                 <source>serveur Discord de MyHordes Optimizer</source>
@@ -4163,6 +4196,9 @@
             <trans-unit id="552612047982754572" datatype="html">
                 <source>Raccourcir le scénario</source>
             </trans-unit>
+            <trans-unit id="5526675701973036268" datatype="html">
+                <source>La page « Campings » de « Ma ville » prépare un camping à plusieurs, nuit après nuit : qui dort où, dans quel ordre, avec quel équipement et avec quelles chances de survie. Seuls les citoyens de la ville peuvent la modifier.</source>
+            </trans-unit>
             <trans-unit id="5538995656858426728" datatype="html">
                 <source>Courant</source>
             </trans-unit>
@@ -4285,6 +4321,9 @@
             </trans-unit>
             <trans-unit id="8134020872097067377" datatype="html">
                 <source>Aucune consigne</source>
+            </trans-unit>
+            <trans-unit id="8136981719903256573" datatype="html">
+                <source>&lt;p&gt;Plusieurs citoyens peuvent modifier le plan en même temps. Chaque modification est enregistrée aussitôt et apparaît chez les autres.&lt;/p&gt;</source>
             </trans-unit>
             <trans-unit id="8138603639839515061" datatype="html">
                 <source>Du haut des remparts, Vous vous sentez hésitant et le moral faible. Il n&apos;y aura peut-être pas de lendemain pour vous...</source>
@@ -4430,8 +4469,8 @@
             <trans-unit id="2475763617807812340" datatype="html">
                 <source>En veille</source>
             </trans-unit>
-            <trans-unit id="4160637687093543290" datatype="html">
-                <source>Appliquer</source>
+            <trans-unit id="1231338574796030400" datatype="html">
+                <source> Appliquer </source>
             </trans-unit>
             <trans-unit id="4160937902456696686" datatype="html">
                 <source>&lt;p&gt;Ajoute un champ de recherche (sans tenir compte des majuscules ni des accents) aux listes choisies :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Chantiers&lt;/strong&gt;, avec « Masquer les chantiers terminés » (un chantier terminé mais endommagé reste affiché) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Destinataires&lt;/strong&gt; d&apos;un message depuis votre maison ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Décharge&lt;/strong&gt;, avec les cases « Peut être jeté » et « Peut être récupéré » ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Appâts&lt;/strong&gt; des pièges ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Registre&lt;/strong&gt; : la recherche porte sur les lignes affichées ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Liste des citoyens&lt;/strong&gt; : nom, connexion, métier, habitation, dehors ou en ville, banni ou non ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Omniscience&lt;/strong&gt; : nom, connexion, habitation, métier, contenu du coffre (ou coffre vide), activité.&lt;/li&gt; &lt;/ul&gt;</source>
@@ -4645,6 +4684,9 @@
             </trans-unit>
             <trans-unit id="6991726837977069835" datatype="html">
                 <source>Aller simple · <x id="link" equiv-text="link"/></source>
+            </trans-unit>
+            <trans-unit id="6992486335138312680" datatype="html">
+                <source>&lt;p&gt;« Ajouter un lieu » cherche une case par bâtiment ou par coordonnées ; les cases les plus favorables sont en premier. Une case ne peut servir qu&apos;à un seul lieu.&lt;/p&gt; &lt;p&gt;Chaque lieu tient sur une ligne ; la flèche le déplie pour le modifier. Son menu permet de nommer le groupe, de changer de case ou de supprimer le lieu.&lt;/p&gt;</source>
             </trans-unit>
             <trans-unit id="1010971657496305969" datatype="html">
                 <source>Blessé (PA max réduit)</source>
@@ -4891,6 +4933,9 @@
             </trans-unit>
             <trans-unit id="5956461158010502750" datatype="html">
                 <source>Enregistrer dans un fichier Excel</source>
+            </trans-unit>
+            <trans-unit id="5964948104649110683" datatype="html">
+                <source>Nuits</source>
             </trans-unit>
             <trans-unit id="6533959590839709981" datatype="html">
                 <source>Proposées à chacun</source>
@@ -5678,6 +5723,9 @@
             <trans-unit id="5737526992758767493" datatype="html">
                 <source>Noël</source>
             </trans-unit>
+            <trans-unit id="5739519733992781813" datatype="html">
+                <source>Proposer l&apos;équipement</source>
+            </trans-unit>
             <trans-unit id="8180162587413296657" datatype="html">
                 <source>Halloween</source>
             </trans-unit>
@@ -5689,6 +5737,9 @@
             </trans-unit>
             <trans-unit id="5344623683730509987" datatype="html">
                 <source>Un grand merci à Renack, sans qui ni le script ni le site n&apos;existeraient puisqu&apos;il a fait tout le backend !</source>
+            </trans-unit>
+            <trans-unit id="5346221458140118508" datatype="html">
+                <source>Consignes et lieu prêt</source>
             </trans-unit>
             <trans-unit id="3079822284604019418" datatype="html">
                 <source>Merci aussi à Bigonoud, qui a accepté de mettre les mains dans le code pour nous aider au développement.</source>
@@ -5866,6 +5917,9 @@
             </trans-unit>
             <trans-unit id="2203355246154702076" datatype="html">
                 <source>Ancienneté</source>
+            </trans-unit>
+            <trans-unit id="1408576892844635070" datatype="html">
+                <source>&lt;p&gt;Un lieu et un campeur peuvent avoir leurs consignes. Pour un lieu, la page en suggère d&apos;après le plan, par exemple qui doit prendre la tombe ou s&apos;il faut finir par les objets de défense : cliquez dessus pour les ajouter.&lt;/p&gt; &lt;p&gt;Cochez « Prêt » quand la préparation du lieu est terminée.&lt;/p&gt;</source>
             </trans-unit>
             <trans-unit id="2204515186863985500" datatype="html">
                 <source>Le calcul a échoué.</source>
@@ -6082,6 +6136,9 @@
             </trans-unit>
             <trans-unit id="6170567665994422959" datatype="html">
                 <source>reste</source>
+            </trans-unit>
+            <trans-unit id="6175831187821216509" datatype="html">
+                <source>&lt;ul&gt; &lt;li&gt;glissez un citoyen de « Non placés » vers un lieu, ou choisissez-le dans « Ajouter un campeur… » ;&lt;/li&gt; &lt;li&gt;l&apos;ordre des campeurs est leur ordre de cachette : glissez-les pour le changer ;&lt;/li&gt; &lt;li&gt;si un autre ordre donne plus de survivants, « Ordre conseillé » le propose et « Appliquer » le met en place.&lt;/li&gt; &lt;/ul&gt;</source>
             </trans-unit>
             <trans-unit id="4237269440618232008" datatype="html">
                 <source>Reprend le jour, le chaos, la dévastation et l&apos;attaque estimée de votre ville</source>
@@ -6626,6 +6683,9 @@
             <trans-unit id="7448527258168728306" datatype="html">
                 <source>En tant qu&apos;application (recommandé)</source>
             </trans-unit>
+            <trans-unit id="744921139187806435" datatype="html">
+                <source>&lt;p&gt;Dans un lieu déplié, chaque campeur a ses réglages :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;le nombre de campings avant cette nuit, nuits du plan comprises ;&lt;/li&gt; &lt;li&gt;le niveau de sa capacité Repos, s&apos;il en a une ;&lt;/li&gt; &lt;li&gt;ses objets de camping : ceux de son sac, ou le nombre que vous saisissez ;&lt;/li&gt; &lt;li&gt;la tombe et, pour un éclaireur, la tenue de camouflage.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Les campings et le niveau de Repos sont enregistrés sur la fiche du citoyen, et pas seulement dans le plan.&lt;/p&gt;</source>
+            </trans-unit>
             <trans-unit id="5076656428261469244" datatype="html">
                 <source>Cassés en banque</source>
             </trans-unit>
@@ -6730,6 +6790,9 @@
             </trans-unit>
             <trans-unit id="4950790309610034661" datatype="html">
                 <source>Rouge</source>
+            </trans-unit>
+            <trans-unit id="4952918787187990395" datatype="html">
+                <source>Installation d&apos;OD en dernier</source>
             </trans-unit>
             <trans-unit id="4953585636073109797" datatype="html">
                 <source><x id="passage" equiv-text="passage"/>e passage</source>
@@ -6853,6 +6916,9 @@
             </trans-unit>
             <trans-unit id="3943521149039151436" datatype="html">
                 <source>Modifier le groupe</source>
+            </trans-unit>
+            <trans-unit id="3944351301963926650" datatype="html">
+                <source>&lt;p&gt;Chaque campeur a sa chance de survie. Son survol donne la phrase du jeu, puis sa marge ou ce qu&apos;il lui manque pour atteindre son plafond.&lt;/p&gt; &lt;p&gt;L&apos;en-tête résume la nuit : survivants attendus, campeurs sous leur plafond, citoyens non placés, places libres et PA de camping. Les objets de camping et de défense prévus sont comparés à ceux des sacs, des coffres, de la banque et de la carte.&lt;/p&gt;</source>
             </trans-unit>
             <trans-unit id="3944681034821004227" datatype="html">
                 <source>&lt;p&gt;L&apos;onglet n&apos;apparaît que si vous êtes incarné dans une ville. Il liste les objets de la banque et leur quantité ; un objet cassé porte la mention « (Cassé) » et une bordure rouge. Un clic sur un objet affiche son détail (mêmes informations que les tooltips détaillés).&lt;/p&gt; &lt;p&gt;Les objets absents de la liste de courses sont suivis d&apos;un bouton caddie : un clic les y ajoute.&lt;/p&gt;</source>
@@ -7231,6 +7297,9 @@
             </trans-unit>
             <trans-unit id="3467702983559704700" datatype="html">
                 <source>Actions sur le lieu</source>
+            </trans-unit>
+            <trans-unit id="3467768713072046779" datatype="html">
+                <source>Aménager la case</source>
             </trans-unit>
             <trans-unit id="6165437996825931371" datatype="html">
                 <source>Paramètre</source>
