@@ -1,4 +1,5 @@
 import { getToken, isTokenRequestInFlight } from '../api/token';
+import { lang } from '../config/constants';
 import { state } from '../state';
 import { displayAntiAbuseCounter } from '../ui/anti-abuse';
 import { freezeAvatarsAnimations } from '../ui/avatars';
@@ -35,7 +36,7 @@ import { displayEstimationsOnWatchtower } from '../ui/watchtower';
 import { createWikiToolsWindow } from '../ui/window';
 import { displayPriorityOnItems, displayWishlistInApp } from '../ui/wishlist';
 import { displayNbDeadZombies, notifyOnSearchEnd } from '../ui/zombie-counter';
-import { isValidToken } from './misc';
+import { hasUnexpiredToken, isValidToken } from './misc';
 import { getScriptInfo } from './version';
 
 /**
@@ -129,20 +130,27 @@ export function initOptionsWithoutLoginNeeded(): void {
  * (ville ou jour du jeton en retard sur l'horloge, cf. `shouldRefreshMe()`), un appel imbriqué qui attendrait
  * `getToken()` réattendrait la même promesse en cours — qui ne se résout qu'une fois ces
  * chargements terminés. Un appel imbriqué part donc sans Bearer plutôt que de bloquer
- * indéfiniment ; c'est déjà le comportement observé avant ce correctif pour tout appel.
+ * indéfiniment.
  * `fetcher_options.wait_for_token` force l'attente du jeton (routes réservées aux citoyens connectés).
  */
 export async function updateFetchRequestOptions(options?: any, fetcher_options?: FetcherOptions): Promise<any> {
-    const update = { ...options };
-    update.headers = {
-        ...update.headers,
-        'Mho-Origin': 'mho-addon',
-        'Mho-Addon-Version': getScriptInfo().version,
-    };
     if (!isValidToken() && (fetcher_options?.wait_for_token === true || !isTokenRequestInFlight())) {
         await getToken();
     }
-    if (isValidToken()) {
+    return updateFetchRequestOptionsWithCurrentToken(options, fetcher_options);
+}
+
+
+/** Le jeton du moment convient à la requête : jamais celui d'une autre ville pour une route qui dépend de la ville. */
+function canSendCurrentToken(fetcher_options?: FetcherOptions): boolean {
+    return fetcher_options?.town_independent === true ? hasUnexpiredToken() : isValidToken();
+}
+
+
+/** Ajoute le jeton du moment s'il convient, sans chercher à le renouveler. */
+function updateFetchRequestOptionsWithCurrentToken(options?: any, fetcher_options?: FetcherOptions): any {
+    const update: any = updateFetchRequestOptionsWithoutBearer(options);
+    if (canSendCurrentToken(fetcher_options)) {
         update.headers.Authorization = `Bearer ${state.token.token.accessToken?.toString()}`;
     }
     return update;
@@ -153,6 +161,7 @@ export function updateFetchRequestOptionsWithoutBearer(options?: any) {
     const update = { ...options };
     update.headers = {
         ...update.headers,
+        'Accept-Language': lang,
         'Mho-Origin': 'mho-addon',
         'Mho-Addon-Version': getScriptInfo().version,
     };
@@ -179,10 +188,12 @@ function fetchWithTimeout(url: string, options?: any): Promise<Response> {
 /**
  * Options de `fetcher()`. `wait_for_token` : attend un jeton valide même si une authentification est déjà en
  * cours — réservé aux appels hors de la chaîne `tokenReceived()` (sinon elle s'attendrait elle-même), requis
- * par les routes réservées aux citoyens connectés.
+ * par les routes réservées aux citoyens connectés. `town_independent` : route liée au compte et non à la ville,
+ * un jeton non expiré suffit.
  */
 export interface FetcherOptions {
     wait_for_token?: boolean;
+    town_independent?: boolean;
 }
 
 /**
@@ -196,10 +207,10 @@ export async function fetcher(url: string, options?: any, fetcher_options?: Fetc
         return response;
     }
     await getToken(true);
-    if (!isValidToken()) {
+    if (!canSendCurrentToken(fetcher_options)) {
         return response;
     }
-    return fetchWithTimeout(url, await updateFetchRequestOptions(options, fetcher_options));
+    return fetchWithTimeout(url, updateFetchRequestOptionsWithCurrentToken(options, fetcher_options));
 }
 
 

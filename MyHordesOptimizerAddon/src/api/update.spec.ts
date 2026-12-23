@@ -91,6 +91,7 @@ describe('updateExternalTools', () => {
         const status_call: unknown[] | undefined = fetcherMock.mock.calls.find((call: unknown[]): boolean => String(call[0]).includes('/externaltools/update/status'));
         expect(start_call?.[2]).toEqual({ wait_for_token: true });
         expect(status_call?.[2]).toEqual({ wait_for_token: true });
+        expect(fetcherMock.mock.calls.filter((call: unknown[]): boolean => String(call[0]).includes('app-id'))).toEqual([]);
     });
 
     it('redessine le bloc « Informations complémentaires » une fois la carte rechargée', async () => {

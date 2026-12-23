@@ -205,20 +205,27 @@ export interface WishlistItem {
     chestCitizens: string[];
     /** Quantité posée sur les cases de la carte (toutes cases de la ville confondues). */
     mapCellItemCount: number;
+    /** 0 : à ramener, -1000 : ne pas ramener */
     depot: number;
     priority: number;
+    /** Début de la zone en PA */
+    zoneMin?: number;
+    /** Fin de la zone en PA, 0 : sans limite */
     zoneXPa: number;
+    /** Clé de `wishlist_instructions` */
+    instruction?: string | null;
     isWorkshop: boolean;
     shouldSignal: boolean;
     /** Groupe de la liste de courses auquel appartient la ligne, absent pour une ligne seule. */
     groupUid?: string | null;
 }
 
-/** Groupe d'objets de la liste de courses : priorité, zone, dépôt et stock communs. */
+/** Groupe d'objets de la liste de courses : priorité, zone, « ne pas ramener » et stock communs. */
 export interface WishlistGroup {
     uid: string;
     name: string;
     priority: number;
+    zoneMin?: number;
     zoneXPa: number;
     depot: number;
     count: number;

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getToken, isTokenRequestInFlight } from '../api/token';
+import { lang } from '../config/constants';
 import { state } from '../state';
 import { fetch_timeout_ms, fetcher, fetcherWithoutBearer } from './fetch';
 
@@ -24,6 +25,7 @@ beforeEach(() => {
     isTokenRequestInFlightMock.mockReset();
     isTokenRequestInFlightMock.mockReturnValue(false);
     state.token = undefined;
+    state.mh_user = undefined;
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(200, {})));
 });
 
@@ -31,6 +33,12 @@ afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
 });
+
+/** Affiche une ville différente de celle du joueur : `isValidToken()` devient faux sans que le jeton ait expiré. */
+function showAnotherTown(): void {
+    document.body.innerHTML = '<div class="game-clock" data-town-id="6"></div>';
+    state.mh_user = { id: 1, townDetails: { townId: 5, day: 3 } } as any;
+}
 
 /** Simule le comportement de fetch() : rejette dès que son AbortSignal se déclenche, sinon ne répond jamais. */
 function neverSettlingFetchMock(): ReturnType<typeof vi.fn> {
@@ -82,6 +90,32 @@ describe('fetcher', () => {
         const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
         const options = fetchMock.mock.calls[0][1];
         expect(options.headers.Authorization).toBe('Bearer fresh-jwt');
+    });
+
+    it('envoie un jeton non expiré aux routes indépendantes de la ville même si la ville affichée diffère de celle du joueur', async (): Promise<void> => {
+        showAnotherTown();
+        state.token = validToken('non-expire');
+
+        await fetcher('https://api.test/x', undefined, { town_independent: true });
+
+        expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].headers.Authorization).toBe('Bearer non-expire');
+    });
+
+    it('n\'envoie pas le jeton d\'une autre ville aux autres routes', async (): Promise<void> => {
+        showAnotherTown();
+        state.token = validToken('autre-ville');
+
+        await fetcher('https://api.test/x', undefined, { wait_for_token: true });
+
+        expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].headers.Authorization).toBeUndefined();
+    });
+
+    it('n\'envoie pas un jeton expiré', async (): Promise<void> => {
+        state.token = { token: { accessToken: 'expire', validTo: new Date(Date.now() - 1000).toISOString() } } as any;
+
+        await fetcher('https://api.test/x', undefined, { town_independent: true });
+
+        expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].headers.Authorization).toBeUndefined();
     });
 
     it('ne redemande pas de jeton quand isValidToken() est déjà vrai', async () => {
@@ -155,6 +189,12 @@ describe('fetcher', () => {
 });
 
 describe('fetcherWithoutBearer', () => {
+    it('demande les messages dans la langue du jeu', async (): Promise<void> => {
+        await fetcherWithoutBearer('https://api.test/x');
+
+        expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].headers['Accept-Language']).toBe(lang);
+    });
+
     it('abandonne une requête qui ne répond jamais, au lieu de rester bloquée indéfiniment (même garde-fou que fetcher)', async () => {
         vi.useFakeTimers();
         vi.stubGlobal('fetch', neverSettlingFetchMock());
@@ -192,6 +232,20 @@ describe('fetcher : relance après une 401', () => {
         expect(second.body).toBe('{"a":1}');
         expect(second.method).toBe('POST');
         expect(response.status).toBe(200);
+    });
+
+    it('rejoue avec le jeton renouvelé même si la ville affichée diffère encore, sans le redemander', async (): Promise<void> => {
+        showAnotherTown();
+        fetchMock().mockResolvedValueOnce(jsonResponse(401, {})).mockResolvedValueOnce(jsonResponse(200, {}));
+        getTokenMock.mockImplementation(async (force?: boolean): Promise<void> => {
+            state.token = validToken(force ? 'neuf' : 'ancien');
+        });
+
+        const response: Response = await fetcher(`${api_url}/x`, undefined, { town_independent: true });
+
+        expect(response.status).toBe(200);
+        expect(fetchMock().mock.calls[1][1].headers.Authorization).toBe('Bearer neuf');
+        expect(getTokenMock).toHaveBeenCalledTimes(2);
     });
 
     it('ne rejoue qu\'une fois', async (): Promise<void> => {

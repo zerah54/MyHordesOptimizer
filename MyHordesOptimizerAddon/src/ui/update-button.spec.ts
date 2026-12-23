@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, type MockInstan
 
 import { type ExternalToolsUpdateJobState, updateExternalTools } from '../api/update';
 import { mh_update_external_tools_id, mho_warn_missing_logs_id } from '../config/constants';
+import { texts } from '../i18n/texts';
 import { state } from '../state';
+import { getI18N } from '../utils/i18n';
 import { createSmallUpdateExternalToolsButton, createUpdateExternalToolsButton } from './update-button';
 
 vi.mock('../utils/version', () => ({ getScriptInfo: (): { name: string; version: string } => ({ name: 'MHO Addon', version: '0.0.0' }), convertResponsePromiseToError: vi.fn() }));
@@ -161,6 +163,23 @@ describe('createSmallUpdateExternalToolsButton', () => {
         finish({ ...final_state, tools: [{ tool: 'gestHordes', status: 'error', errors: [] }] });
         await flushPromises();
         expect(on_done).toHaveBeenCalledTimes(1);
+    });
+
+    it('le détail d\'une erreur nomme l\'élément sans identifiant brut', async () => {
+        const error_spy: MockInstance = vi.spyOn(console, 'error').mockImplementation((): void => undefined);
+        vi.mocked(updateExternalTools).mockResolvedValue({
+            ...final_state,
+            tools: [{ tool: 'gestHordes', status: 'error', errors: [{ unit: 'bags', message: 'uno' }, { unit: 'job', message: 'dos' }] }]
+        });
+        const button: HTMLElement = createSmallUpdateExternalToolsButton(null);
+
+        button.click();
+        await flushPromises();
+
+        error_spy.mockRestore();
+
+        const title: string | undefined = button.querySelector<HTMLElement>('[title]')?.title;
+        expect(title).toBe(`Gest'Hordes : ${getI18N(texts.update_external_tools_tool_error)}\n${getI18N(texts.update_external_tools_unit_bags)} : uno\ndos`);
     });
 
     it('on_done n\'est pas appelé quand la mise à jour échoue', async () => {

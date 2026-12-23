@@ -173,6 +173,20 @@ describe('getToken(true) : cooldown après un 429 (incident prod 2026-09-09)', (
     });
 });
 
+describe('getToken() : clé utilisateur', () => {
+    it('envoie la clé dans le corps, jamais dans l\'adresse', async (): Promise<void> => {
+        const fetchMock: ReturnType<typeof vi.fn> = stubAuthenticationFetch();
+
+        await getToken(true);
+
+        const [url, options]: [string, RequestInit] = fetchMock.mock.calls.find((call: unknown[]): boolean => String(call[0]).includes('/Authentication/Token')) as [string, RequestInit];
+        expect(url).not.toContain('app-id');
+        expect(options.method).toBe('POST');
+        expect(options.headers).toMatchObject({ 'Content-Type': 'application/json' });
+        expect(JSON.parse(options.body as string)).toEqual({ userKey: 'app-id' });
+    });
+});
+
 describe('tokenReceived hors désert', () => {
     it('ne charge la liste de courses qu\'une seule fois', async () => {
         getWishlistMock.mockClear();

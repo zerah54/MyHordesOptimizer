@@ -86,7 +86,7 @@ const polling_timeout_ms: number = 120000;
 
 /** Envoie la mise à jour aux outils externes et en suit l'avancement ; ses appels à l'API attendent le jeton. */
 export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJobState) => void): Promise<ExternalToolsUpdateJobState> {
-    const { mh_user, mho_parameters, api_url, external_app_id } = state as any;
+    const { mh_user, mho_parameters, api_url } = state as any;
     const collectAndSend = async (resolve: (final_state: ExternalToolsUpdateJobState) => void, reject: (error: unknown) => void): Promise<void> => {
 
         const data: any = {};
@@ -514,7 +514,7 @@ export function updateExternalTools(on_progress?: (state: ExternalToolsUpdateJob
         /** Envoi des informations */
         console.log('MHO - Envoyé pour enregistrement :', data);
 
-        fetcher(api_url + '/externaltools/update/start?userKey=' + external_app_id + '&userId=' + mh_user.id, {
+        fetcher(api_url + '/externaltools/update/start?userId=' + mh_user.id, {
             method: 'POST',
             body: JSON.stringify(data),
             headers: {
@@ -583,7 +583,7 @@ async function followUpdateJob(initial_state: ExternalToolsUpdateJobState, on_pr
 
         let next_state: ExternalToolsUpdateJobState;
         try {
-            const response: Response = await fetcher(state.api_url + '/externaltools/update/status?userKey=' + state.external_app_id + '&userId=' + state.mh_user.id + '&jobId=' + current_state.jobId, undefined, { wait_for_token: true });
+            const response: Response = await fetcher(state.api_url + '/externaltools/update/status?userId=' + state.mh_user.id + '&jobId=' + current_state.jobId, undefined, { wait_for_token: true });
             if (response.status !== 200) {
                 continue;
             }

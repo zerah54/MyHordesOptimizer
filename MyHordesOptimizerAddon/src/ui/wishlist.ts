@@ -1,8 +1,8 @@
 import { getWishlist } from '../api/wishlist';
 import { mh_optimizer_icon, repo_img_hordes_url } from '../config/constants';
-import { texts, wishlist_depot, wishlist_headers, wishlist_title } from '../i18n/texts';
+import { texts, wishlist_bring_back, wishlist_do_not_bring_back, wishlist_headers, wishlist_instructions, wishlist_title } from '../i18n/texts';
 import { state } from '../state';
-import type { ApiWishlist, MhoItem, WishlistGroup, WishlistItem } from '../types';
+import type { ApiWishlist, I18nLabel, MhoItem, WishlistGroup, WishlistItem } from '../types';
 import { escapeHtml } from '../utils/dom';
 import { getI18N } from '../utils/i18n';
 import { getItemFromImg } from '../utils/item-lookup';
@@ -35,15 +35,43 @@ const wishlist_header_icons: Record<string, string> = {
 };
 
 /** Ligne affichée : ligne seule, ou ligne de groupe portant le nom et les objets présents du groupe */
-export type WishlistDisplayRow = WishlistItem & { group_name?: string; group_items?: MhoItem[] };
+export type WishlistDisplayRow = WishlistItem & { group_name?: string; group_items?: WishlistItem[] };
+
+/** Valeur de `depot` d'un objet à laisser sur place */
+const do_not_bring_back_depot: number = -1000;
+
+export function isDoNotBringBack(item: WishlistItem): boolean {
+    return item.depot === do_not_bring_back_depot;
+}
+
+/** Libellé de la consigne de la ligne, absent sans consigne ou si la clé est inconnue de cette version */
+export function getInstructionLabel(item: WishlistItem): string | undefined {
+    const label: I18nLabel | undefined = item.instruction ? wishlist_instructions[item.instruction] : undefined;
+    return label ? getI18N(label) : undefined;
+}
+
+/** « À ramener » ou « Ne pas ramener » */
+export function getBringBackLabel(item: WishlistItem): string {
+    return getI18N(isDoNotBringBack(item) ? wishlist_do_not_bring_back : wishlist_bring_back);
+}
+
+/** Ce qu'il faut faire de l'objet ; dans un groupe, la consigne est propre à chaque objet */
+function renderInstruction(item: WishlistDisplayRow): string {
+    const lines: string[] = [getBringBackLabel(item)];
+    (item.group_items ?? [item]).forEach((member: WishlistItem) => {
+        const label: string | undefined = getInstructionLabel(member);
+        if (!label) return;
+        lines.push(item.group_items ? `<img src="${repo_img_hordes_url + member.item.img}" style="margin-right: 2px" />${label}` : label);
+    });
+    return `<span class="small">${lines.join('<br />')}</span>`;
+}
 
 /** Contenu de chaque colonne de données, indexé sur l'`id` de `wishlist_headers` */
 const wishlist_cell_renderers: Record<string, (item: WishlistDisplayRow) => string> = {
     label: (item: WishlistDisplayRow): string => item.group_name !== undefined
-        ? item.group_items.map((member: MhoItem) => `<img src="${repo_img_hordes_url + member.img}" style="margin-right: 2px" />`).join('') + `<span class="small" style="margin-left: 3px">${escapeHtml(item.group_name)}</span>`
+        ? item.group_items.map((member: WishlistItem) => `<img src="${repo_img_hordes_url + member.item.img}" style="margin-right: 2px" />`).join('') + `<span class="small" style="margin-left: 3px">${escapeHtml(item.group_name)}</span>`
         : `<img src="${repo_img_hordes_url + item.item.img}" style="margin-right: 5px" /><span class="small">${getI18N(item.item.label)}</span>`,
-    depot: (item: WishlistDisplayRow): string =>
-        `<span class="small">${getI18N(wishlist_depot.find((depot) => item.depot === depot.value).label)}</span>`,
+    instruction: renderInstruction,
     bank_count: (item: WishlistDisplayRow): string => `<span class="small">${item.bankCount ?? 0}</span>`,
     bag_count: (item: WishlistDisplayRow): string => `<span class="small">${item.bagCount ?? 0}</span>`,
     chest_count: (item: WishlistDisplayRow): string => `<span class="small">${item.chestCount ?? 0}</span>`,
@@ -70,7 +98,7 @@ export function collapseGroupRows(list_to_display: WishlistItem[], wishlist: Api
         }
         const existing: WishlistDisplayRow | undefined = collapsed.get(group.uid);
         if (existing) {
-            existing.group_items.push(item.item);
+            existing.group_items.push(item);
             return;
         }
         const members: WishlistItem[] = (wishlist.wishList ?? []).filter((m: WishlistItem) => m.groupUid === group.uid);
@@ -83,7 +111,7 @@ export function collapseGroupRows(list_to_display: WishlistItem[], wishlist: Api
             chestCount: sum('chestCount'),
             mapCellItemCount: sum('mapCellItemCount'),
             group_name: group.name,
-            group_items: [item.item]
+            group_items: [item]
         };
         collapsed.set(group.uid, row);
         rows.push(row);
@@ -129,7 +157,7 @@ function bindWishlistSignals(): void {
  */
 function buildContentSignature(is_workshop: boolean, list_to_display: WishlistDisplayRow[]): string {
     const rows: string[] = list_to_display
-        .map((item: WishlistDisplayRow) => `${item.group_name ?? ''}/${item.group_items?.length ?? 0}/${item.item.id}/${item.depot}/${item.bankCount}/${item.bagCount}/${item.chestCount}/${item.mapCellItemCount}/${item.count}`)
+        .map((item: WishlistDisplayRow) => `${item.group_name ?? ''}/${(item.group_items ?? [item]).map((member: WishlistItem) => `${member.item.id}:${member.instruction ?? ''}`).join(',')}/${item.depot}/${item.bankCount}/${item.bagCount}/${item.chestCount}/${item.mapCellItemCount}/${item.count}`)
         .sort();
 
     return `${is_workshop ? 'w' : 'd'}|${rows.join(';')}`;
@@ -445,7 +473,7 @@ export function displayPriorityOnItems() {
                         .filter((present_item: PresentItem) => present_item.img_path.indexOf(wishlist_item.item.img) > 0)
                         .map((present_item: PresentItem) => present_item.element)
                         .forEach((present_item: HTMLElement) => {
-                            if (wishlist_item.depot >= -1) {
+                            if (!isDoNotBringBack(wishlist_item)) {
                                 let priority_in = false;
 
                                 if (count < item_count) {
@@ -465,7 +493,7 @@ export function displayPriorityOnItems() {
                                 } else {
                                     present_item.classList.add('priority_out');
                                 }
-                            } else if (wishlist_item.depot < -1) {
+                            } else {
                                 present_item.classList.add('priority_trash');
                             }
                         });
@@ -475,19 +503,44 @@ export function displayPriorityOnItems() {
 }
 
 
+/** Fin de zone comparable, 0 signifiant « sans limite » */
+function getZoneEnd(item: WishlistItem): number {
+    return item.zoneXPa > 0 ? item.zoneXPa : Infinity;
+}
+
+/** Négatif si la zone de `item_a` est la plus étroite ; entre deux zones sans limite, celle qui commence le plus loin */
+function compareZoneWidth(item_a: WishlistItem, item_b: WishlistItem): number {
+    const start_a: number = item_a.zoneMin ?? 0;
+    const start_b: number = item_b.zoneMin ?? 0;
+    const width_a: number = getZoneEnd(item_a) - start_a;
+    const width_b: number = getZoneEnd(item_b) - start_b;
+    return width_a === width_b ? start_b - start_a : width_a - width_b;
+}
+
+/**
+ * Lignes applicables à la case, par priorité décroissante. Un objet présent dans plusieurs
+ * zones qui se recouvrent ne garde que la plus étroite : une seule consigne par objet.
+ */
 export function getWishlistForZone(): WishlistItem[] {
     if (!state.wishlist || !state.wishlist.wishList) return undefined;
     if (!pageIsDesert()) return [...state.wishlist.wishList];
 
     const position = getCurrentPosition();
-    const current_zone = (Math.abs(position[0]) + Math.abs(position[1])) * 2 - 3;
+    /** Négatif aux portes de la ville, où une zone commençant à 0 doit s'appliquer */
+    const current_zone: number = Math.max(0, (Math.abs(position[0]) + Math.abs(position[1])) * 2 - 3);
 
-    const used_wishlist = [...state.wishlist.wishList.filter((wishlist_item) => wishlist_item.zoneXPa === 0 || wishlist_item.zoneXPa >= current_zone)];
-    used_wishlist?.sort((item_a, item_b) => {
-        return item_b.priority - item_a.priority;
-    });
+    const by_item: Map<number, WishlistItem> = new Map<number, WishlistItem>();
+    state.wishlist.wishList
+        .filter((item: WishlistItem) => (item.zoneMin ?? 0) <= current_zone && getZoneEnd(item) >= current_zone)
+        .forEach((item: WishlistItem) => {
+            const kept: WishlistItem | undefined = by_item.get(item.item.id);
+            const width_order: number = kept ? compareZoneWidth(item, kept) : -1;
+            if (width_order < 0 || (width_order === 0 && item.priority > kept.priority)) {
+                by_item.set(item.item.id, item);
+            }
+        });
 
-    return used_wishlist;
+    return [...by_item.values()].sort((item_a: WishlistItem, item_b: WishlistItem) => item_b.priority - item_a.priority);
 }
 
 /** @param {HTMLElement} tooltip_container */

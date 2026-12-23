@@ -1,4 +1,14 @@
 export const changelogs: Record<string, string> = {
+    '1.1.73': `
+        [Nouveauté] Liste de courses : consignes par objet (ouvrir, assembler ou recharger dehors, ou ne pas le faire), affichées dans la liste et dans l'infobulle de l'objet
+        [Nouveauté] Liste de courses : zones avec un début et une fin en PA ; si plusieurs zones d'un même objet se recouvrent, la plus étroite s'applique
+
+        [Amélioration] Liste de courses : le dépôt est remplacé par « À ramener » ou « Ne pas ramener »
+        [Amélioration] Messages d'erreur affichés dans votre langue
+
+        [Correction] Sets d'options et de styles forum : plus d'erreur quand la ville ou le jour vient de changer
+        [Correction] Extension : les requêtes n'échouent plus quand l'extension se met à jour alors que la page est ouverte
+        `,
     '1.1.72': `
         [Nouveauté] Paramètres : sets d'options enregistrés sur le compte ; le set choisi est mémorisé par navigateur
         [Nouveauté] Forum : sets de styles de sujets enregistrés sur le compte, gérés depuis la fenêtre des styles

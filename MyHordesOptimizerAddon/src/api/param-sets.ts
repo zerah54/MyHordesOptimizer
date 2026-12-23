@@ -21,7 +21,7 @@ function sortByName<T extends { name: string }>(sets: T[]): T[] {
 /** Envoie la requête, rejette sur un statut inattendu et signale l'erreur */
 async function request<T>(url: string, options: RequestInit, expected_status: number, read_body: boolean): Promise<T> {
     try {
-        const response: Response = await fetcher(url, options, { wait_for_token: true });
+        const response: Response = await fetcher(url, options, { wait_for_token: true, town_independent: true });
         if (response.status !== expected_status) {
             return await convertResponsePromiseToError(response);
         }

@@ -24,7 +24,7 @@ export const tabs_list: TabsList = {
                 en: 'Recipes',
                 fr: 'Recettes',
                 de: 'Rezepte',
-                es: 'Transformaciones'
+                es: 'Recetas'
             },
             icon: repo_img_hordes_url + 'emotes/refine.gif'
         },
@@ -72,7 +72,7 @@ export const tabs_list: TabsList = {
                 en: 'Camping',
                 fr: 'Camping',
                 de: 'Camping',
-                es: 'Camping'
+                es: 'Acampada'
             },
             icon: repo_img_hordes_url + 'emotes/camp.gif',
             needs_town: false,

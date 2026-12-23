@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getWishlist } from '../api/wishlist';
+import { wishlist_bring_back, wishlist_instructions } from '../i18n/texts';
 import { state } from '../state';
 import type { ApiWishlist, MhoItem, WishlistItem } from '../types';
-import { collapseGroupRows, displayPriorityOnItems, displayWishlistInApp, getItemIdsInCell } from './wishlist';
+import { getI18N } from '../utils/i18n';
+import { collapseGroupRows, displayPriorityOnItems, displayWishlistInApp, getItemIdsInCell, getWishlistForZone } from './wishlist';
 
 vi.mock('../api/wishlist', () => ({ getWishlist: vi.fn() }));
 
@@ -246,7 +248,7 @@ describe('displayWishlistInApp — ligne de groupe', () => {
         const b6b: MhoItem = { id: 11, img: 'item/b6b.png', label: { fr: 'B' } } as any;
         const base = { count: 10, chestCount: 0, chestCitizens: [], mapCellItemCount: 0, depot: 0, priority: 0, zoneXPa: 0, isWorkshop: true, shouldSignal: false, groupUid: 'g1' };
         const a: WishlistItem = { ...base, item: b6a, bankCount: 2, bagCount: 1 };
-        const b: WishlistItem = { ...base, item: b6b, bankCount: 3, bagCount: 0 };
+        const b: WishlistItem = { ...base, item: b6b, bankCount: 3, bagCount: 0, instruction: 'do_not_open' };
         document.body.innerHTML = '<div class="row-table"></div>';
         state.mho_parameters = { display_wishlist: true };
         state.wishlist = { wishList: [a, b], groups: [{ uid: 'g1', name: 'B6', priority: 0, zoneXPa: 0, depot: 0, count: 10 }] };
@@ -257,6 +259,66 @@ describe('displayWishlistInApp — ligne de groupe', () => {
         expect(rows.length).toBe(1);
         const cells = Array.from(rows[0].querySelectorAll('.cell')) as HTMLElement[];
         expect(cells[0].textContent).toContain('B6');
+        expect(cells[1].textContent).toBe(getI18N(wishlist_bring_back) + getI18N(wishlist_instructions.do_not_open));
+        expect(cells[1].querySelector('img').getAttribute('src')).toContain('b6b.png');
         expect(cells[cells.length - 1].textContent).toBe('4');
+    });
+});
+
+describe('getWishlistForZone', () => {
+    function row(item: MhoItem, overrides: Partial<WishlistItem> = {}): WishlistItem {
+        return {
+            item, count: 1, bankCount: 0, bagCount: 0, chestCount: 0, chestCitizens: [], mapCellItemCount: 0,
+            depot: 0, priority: 0, zoneMin: 0, zoneXPa: 0, isWorkshop: false, shouldSignal: false, ...overrides
+        };
+    }
+
+    /** Place le joueur sur une case, à `(|x| + |y|) * 2 - 3` PA */
+    function moveTo(x: number, y: number): void {
+        const location: HTMLDivElement = document.createElement('div');
+        location.classList.add('current-location');
+        location.innerText = `Position : ${x}/${y}`;
+        document.body.replaceChildren(location);
+    }
+
+    beforeEach(() => {
+        page.is_desert = true;
+    });
+
+    afterEach(() => {
+        page.is_desert = false;
+    });
+
+    it('ne garde que les lignes dont la zone contient la case, bornes comprises', () => {
+        state.wishlist = { wishList: [row(helmet, { zoneMin: 5, zoneXPa: 9 }), row(bread, { zoneMin: 9 })] };
+        const idsAt = (x: number, y: number): number[] => {
+            moveTo(x, y);
+            return getWishlistForZone().map((item: WishlistItem) => item.item.id);
+        };
+
+        expect(idsAt(2, -1)).toEqual([]); // 3 PA
+        expect(idsAt(-2, 2)).toEqual([helmet.id]); // 5 PA
+        expect(idsAt(3, 3)).toEqual([helmet.id, bread.id]); // 9 PA
+        expect(idsAt(4, 3)).toEqual([bread.id]); // 11 PA
+    });
+
+    it('applique une zone commençant à 0 aux portes de la ville, et une ligne sans début (ancienne API)', () => {
+        state.wishlist = { wishList: [row(helmet, { zoneXPa: 3 }), row(bread, { zoneMin: undefined })] };
+        moveTo(0, 1);
+
+        expect(getWishlistForZone().length).toBe(2);
+    });
+
+    it('ne garde que la zone la plus étroite d\'un même objet', () => {
+        const everywhere: WishlistItem = row(helmet, { priority: 5 });
+        const far: WishlistItem = row(helmet, { zoneMin: 7 });
+        const near: WishlistItem = row(helmet, { zoneMin: 2, zoneXPa: 10, depot: -1000 });
+        moveTo(3, 3);
+
+        state.wishlist = { wishList: [everywhere, near, far] };
+        expect(getWishlistForZone()).toEqual([near]);
+
+        state.wishlist = { wishList: [everywhere, far] };
+        expect(getWishlistForZone()).toEqual([far]);
     });
 });

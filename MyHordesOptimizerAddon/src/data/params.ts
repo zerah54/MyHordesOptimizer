@@ -9,8 +9,8 @@ export const params_categories: ParamCategory[] = [
         label: {
             en: 'External tools',
             fr: 'Outils externes',
-            de: 'Externen Tool',
-            es: 'Aplicaciones externas'
+            de: 'Externe Tools',
+            es: 'Herramientas externas'
         },
         params: [
             {
@@ -38,7 +38,7 @@ export const params_categories: ParamCategory[] = [
                                     en: 'Record the number of zombies killed',
                                     fr: 'Enregistrer le nombre de zombies tués',
                                     de: 'Notieren Sie die Anzahl der getöteten Zombies',
-                                    es: 'Registrar el número de zombis asesinados'
+                                    es: 'Registrar el número de zombies asesinados'
                                 },
                             },
                             {
@@ -122,7 +122,7 @@ export const params_categories: ParamCategory[] = [
                                     en: 'Status',
                                     fr: 'États',
                                     de: 'Status',
-                                    es: 'Estatus'
+                                    es: 'Estados'
                                 },
                             },
                             {
@@ -130,8 +130,8 @@ export const params_categories: ParamCategory[] = [
                                 label: {
                                     en: 'Daily actions',
                                     fr: 'Actions quotidiennes',
-                                    de: 'Tägliche Handlungen',
-                                    es: 'Acciones cotidianas'
+                                    de: 'Tägliche Aktionen',
+                                    es: 'Acciones diarias'
                                 },
                             },
                             {
@@ -211,7 +211,7 @@ export const params_categories: ParamCategory[] = [
                                     en: 'Record the number of zombies killed',
                                     fr: 'Enregistrer le nombre de zombies tués',
                                     de: 'Notieren Sie die Anzahl der getöteten Zombies',
-                                    es: 'Registrar el número de zombis asesinados'
+                                    es: 'Registrar el número de zombies asesinados'
                                 },
                             },
                             {
@@ -262,7 +262,7 @@ export const params_categories: ParamCategory[] = [
                                     en: 'Status',
                                     fr: 'États',
                                     de: 'Status',
-                                    es: 'Estatus'
+                                    es: 'Estados'
                                 },
                             },
                             {
@@ -298,7 +298,7 @@ export const params_categories: ParamCategory[] = [
                                     en: 'Record the number of zombies killed',
                                     fr: 'Enregistrer le nombre de zombies tués',
                                     de: 'Notieren Sie die Anzahl der getöteten Zombies',
-                                    es: 'Registrar el número de zombis asesinados'
+                                    es: 'Registrar el número de zombies asesinados'
                                 },
                             },
                             {
@@ -392,10 +392,10 @@ export const params_categories: ParamCategory[] = [
                     es: 'Muestra Información miscelánea de MyHordes Optimizer'
                 },
                 help: {
-                    en: 'Displays the note of the box, if it exists.',
+                    en: 'Displays the note of the zone, if it exists.',
                     fr: 'Affiche la note de la case, si elle existe.',
-                    de: 'Zeigt die Notiz der Box an, falls vorhanden.',
-                    es: 'Muestra la nota de la caja, si existe.'
+                    de: 'Zeigt die Notiz des Feldes an, falls vorhanden.',
+                    es: 'Muestra la nota de la casilla, si existe.'
                 },
             },
             {
@@ -410,7 +410,7 @@ export const params_categories: ParamCategory[] = [
                     en: 'My expeditions and my construction site instructions of the day.',
                     fr: 'Mes expéditions et mes consignes de chantiers du jour.',
                     de: 'Meine Expeditionen und meine Konstruktionsanweisungen des Tages.',
-                    es: 'Mis expediciones y mis consignas de construcciones del día.'
+                    es: 'Mis expediciones y mis instrucciones de construcciones del día.'
                 },
             },
             {
@@ -442,10 +442,10 @@ export const params_categories: ParamCategory[] = [
     {
         id: 'additionnal_info',
         label: {
-            en: 'Further information',
+            en: 'Additional information',
             fr: 'Informations complémentaires',
             de: 'Weitere Informationen',
-            es: 'Informaciones complementarias'
+            es: 'Información adicional'
         },
         params: [
             {
@@ -469,10 +469,10 @@ export const params_categories: ParamCategory[] = [
                             {
                                 id: 'enhanced_tooltips_item_quantities',
                                 label: {
-                                    en: 'Bank quantity & wishlist',
+                                    en: 'Bank quantity & shopping list',
                                     fr: 'Quantité en banque & liste de courses',
-                                    de: 'Bankbestand & Wunschzettel',
-                                    es: 'Cantidad en banco & lista de deseos'
+                                    de: 'Bankbestand & Einkaufsliste',
+                                    es: 'Cantidad en el almacén & lista de la compra'
                                 },
                             },
                             {
@@ -499,7 +499,7 @@ export const params_categories: ParamCategory[] = [
                                     en: 'Recipes',
                                     fr: 'Recettes',
                                     de: 'Rezepte',
-                                    es: 'Transformaciones'
+                                    es: 'Recetas'
                                 },
                             },
                             {
@@ -516,10 +516,10 @@ export const params_categories: ParamCategory[] = [
                     {
                         id: 'enhanced_tooltips_statuses',
                         label: {
-                            en: 'Statuses',
+                            en: 'Status',
                             fr: 'États',
                             de: 'Status',
-                            es: 'Estatus'
+                            es: 'Estados'
                         },
                     },
                 ]
@@ -527,10 +527,10 @@ export const params_categories: ParamCategory[] = [
             {
                 id: 'display_wishlist',
                 label: {
-                    en: 'Wishlist in interface',
+                    en: 'Shopping list in the interface',
                     fr: 'Liste de courses dans l\'interface',
-                    de: 'Wunschzettel in der Benutzeroberfläche',
-                    es: 'Lista de deseos en la interfaz'
+                    de: 'Einkaufsliste in der Oberfläche',
+                    es: 'Lista de la compra en la interfaz'
                 },
             },
             {
@@ -538,17 +538,17 @@ export const params_categories: ParamCategory[] = [
                 label: {
                     en: 'Estimates saved on the watchtower page',
                     fr: 'Estimations enregistrées sur la page de la tour de guet',
-                    de: 'Schätzungen, die auf der Wachturm aufgezeichnet wurden',
-                    es: 'Estimaciones registradas en la página de la torre de vigilancia'
+                    de: 'Auf der Wachturm-Seite gespeicherte Schätzungen',
+                    es: 'Estimaciones guardadas en la página de la torre de vigilancia'
                 },
             },
             {
                 id: 'display_camping_predict',
                 label: {
-                    en: 'Camping predictions in area information',
+                    en: 'Camping predictions in the zone information',
                     fr: 'Prédictions de camping dans les informations du secteur',
-                    de: 'Campingvorhersagen in Gebietsinformationen',
-                    es: 'Predicciones para acampar en la información del área'
+                    de: 'Campingvorhersagen in den Zoneninformationen',
+                    es: 'Predicciones de acampada en la información de la zona'
                 },
             },
             {
@@ -563,7 +563,7 @@ export const params_categories: ParamCategory[] = [
                     en: 'Add a note on a town, on a citizen for that town, or globally on a player. Only visible to you.',
                     fr: 'Ajoute une note sur une ville, sur un citoyen pour cette ville, ou globalement sur un joueur. Visible uniquement par vous.',
                     de: 'Fügt eine Notiz zu einer Stadt, zu einem Bürger für diese Stadt oder allgemein zu einem Spieler hinzu. Nur für Sie sichtbar.',
-                    es: 'Añade una nota sobre un pueblo, sobre un ciudadano para ese pueblo, o globalmente sobre un jugador. Solo visible para ti.'
+                    es: 'Añade una nota sobre un pueblo, sobre un habitante para ese pueblo, o globalmente sobre un jugador. Solo visible para ti.'
                 },
             },
         ]
@@ -580,10 +580,10 @@ export const params_categories: ParamCategory[] = [
             {
                 id: 'sort_and_filter',
                 label: {
-                    en: 'Sorts and filters',
+                    en: 'Sorting and filters',
                     fr: 'Tris et filtres',
-                    de: 'Sortierungen und Filter',
-                    es: 'Ordena y filtra'
+                    de: 'Sortierung und Filter',
+                    es: 'Ordenación y filtros'
                 },
                 children: [
                     {
@@ -600,7 +600,7 @@ export const params_categories: ParamCategory[] = [
                                 label: {
                                     en: 'Hide completed projects',
                                     fr: 'Masquer les chantiers terminés',
-                                    de: 'Abgeschlossene Bauprojekte ausblenden',
+                                    de: 'Abgeschlossene Konstruktionen ausblenden',
                                     es: 'Ocultar obras completados'
                                 },
                             },
@@ -609,7 +609,7 @@ export const params_categories: ParamCategory[] = [
                                 label: {
                                     en: 'Search for a construction site',
                                     fr: 'Rechercher un chantier',
-                                    de: 'Baustelle suchen',
+                                    de: 'Konstruktion suchen',
                                     es: 'Buscar una construcción'
                                 },
                             },
@@ -661,7 +661,7 @@ export const params_categories: ParamCategory[] = [
                                     en: 'Search the citizens list',
                                     fr: 'Rechercher dans la liste des citoyens',
                                     de: 'Durchsuchen Sie die Bürgerliste',
-                                    es: 'Buscar en el lista ciudadanos'
+                                    es: 'Buscar en la lista de habitantes'
                                 }
                             },
                             {
@@ -678,10 +678,10 @@ export const params_categories: ParamCategory[] = [
                     {
                         id: 'sort_lists',
                         label: {
-                            en: 'Additional sorts',
+                            en: 'Additional sorting',
                             fr: 'Tris supplémentaires',
-                            de: 'Zusätzliche Sorten',
-                            es: 'Tipos adicionales'
+                            de: 'Zusätzliche Sortierungen',
+                            es: 'Ordenaciones adicionales'
                         },
                         children: [
                             {
@@ -690,7 +690,7 @@ export const params_categories: ParamCategory[] = [
                                     en: 'List of citizens',
                                     fr: 'Liste des citoyens',
                                     de: 'Liste der Bürger',
-                                    es: 'Lista de ciudadanos',
+                                    es: 'Lista de habitantes',
                                 }
                             },
                             {
@@ -734,7 +734,7 @@ export const params_categories: ParamCategory[] = [
                                 label: {
                                     en: 'Built constructions',
                                     fr: 'Chantiers construits',
-                                    de: 'Gebaute Baustellen',
+                                    de: 'Gebaute Konstruktionen',
                                     es: 'Obras construidas',
                                 }
                             }
@@ -748,12 +748,12 @@ export const params_categories: ParamCategory[] = [
                     en: 'Additional tabs on the citizens page',
                     fr: 'Onglets supplémentaires sur la page des citoyens',
                     de: 'Zusätzliche Registerkarten auf der Bürgerseite',
-                    es: 'Pestañas adicionales en la página de ciudadanos'
+                    es: 'Pestañas adicionales en la página de habitantes'
                 },
                 children: [
                     {
                         id: 'citizen_tab_homes',
-                        label: { en: 'Homes', fr: 'Maisons', de: 'Häuser', es: 'Viviendas' },
+                        label: { en: 'Homes', fr: 'Maisons', de: 'Häuser', es: 'Casas' },
                     },
                     {
                         id: 'citizen_tab_heroics',
@@ -802,10 +802,10 @@ export const params_categories: ParamCategory[] = [
             {
                 id: 'display_nb_dead_zombies',
                 label: {
-                    en: 'Number of zombie that died today',
+                    en: 'Number of zombies dead today',
                     fr: 'Nombre de zombies morts aujourd\'hui',
-                    de: 'Anzahl der Zombies die heute hier gestorben sind',
-                    es: 'Cantidad de zombis que murieron hoy'
+                    de: 'Anzahl der heute gestorbenen Zombies',
+                    es: 'Número de zombies muertos hoy'
                 },
                 help: {
                     en: 'Allows to display the number of blood splatters on the map',
@@ -819,8 +819,8 @@ export const params_categories: ParamCategory[] = [
                 label: {
                     en: 'Missing AP to repair construction sites',
                     fr: 'PA manquants pour réparer les chantiers',
-                    de: 'Fehlende AP, um Konstruktionen zu reparieren',
-                    es: 'PA faltantes para reparar las construcciones'
+                    de: 'Fehlende AP zum Reparieren der Konstruktionen',
+                    es: 'PA que faltan para reparar las construcciones'
                 },
                 help: {
                     en: 'In Pandemonium (Hardcore towns), the construction sites are damaged during the attack. The damages can amount to 70% max of the construction\'s life points (rounded up to the nearest whole number). This option displays over the constructions the number of AP needed to keep them safe.',
@@ -832,10 +832,10 @@ export const params_categories: ParamCategory[] = [
             {
                 id: 'display_translate_tool',
                 label: {
-                    en: 'MyHordes\' item translation bar',
+                    en: 'MyHordes element translation bar',
                     fr: 'Barre de traduction des éléments de MyHordes',
-                    de: 'Übersetzungsleiste für MyHordes Elemente',
-                    es: 'Barra de traducción de elementos de MyHordes'
+                    de: 'Übersetzungsleiste für MyHordes-Elemente',
+                    es: 'Barra de traducción de los elementos de MyHordes'
                 },
                 help: {
                     en: 'Shows a translation bar. You must choose the initial language, then type the searched element to get the other translations.',
@@ -858,16 +858,16 @@ export const params_categories: ParamCategory[] = [
                 label: {
                     en: 'Counter to manage anti-abuse',
                     fr: 'Compteur pour gérer l\'anti-abus',
-                    de: 'Zähler zur Verwaltung der Missbrauchsbekämpfung an',
-                    es: 'Contador para gestionar anti-abuso'
+                    de: 'Zähler zur Verwaltung der Missbrauchsbekämpfung',
+                    es: 'Contador para gestionar el antiabuso'
                 },
             },
             {
                 id: 'display_ghoul_voracity_percent',
                 label: {
-                    en: 'Percentage on the voracity gauge',
+                    en: 'Percentage on the hunger gauge',
                     fr: 'Pourcentage sur la jauge de voracité',
-                    de: 'Prozentsatz der Unersättlichkeitsanzeige an',
+                    de: 'Prozentsatz auf der Hungeranzeige',
                     es: 'Porcentaje en el indicador de voracidad'
                 },
             },
@@ -883,10 +883,10 @@ export const params_categories: ParamCategory[] = [
             {
                 id: 'display_counter_on_input_registry',
                 label: {
-                    en: 'Character counter on the chatcase.',
+                    en: 'Character counter in the zone chat',
                     fr: 'Compteur de caractères sur le chatcase',
-                    de: 'Zeichenzähler im Chatcase an',
-                    es: 'Contador de caracteres en el caso de chat'
+                    de: 'Zeichenzähler im Zonenchat',
+                    es: 'Contador de caracteres en el chat de la zona'
                 },
             },
             {

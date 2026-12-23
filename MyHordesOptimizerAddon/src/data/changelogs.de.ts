@@ -1,4 +1,14 @@
 export const changelogs: Record<string, string> = {
+    '1.1.73': `
+        [Neu] Einkaufsliste: Anweisungen pro Gegenstand (draußen öffnen, zusammenbauen oder aufladen, oder es nicht tun), in der Liste und im Tooltip des Gegenstands angezeigt
+        [Neu] Einkaufsliste: Zonen mit Anfang und Ende in AP; überschneiden sich mehrere Zonen desselben Gegenstands, gilt die engste
+
+        [Verbesserung] Einkaufsliste: Der Ort wird durch „Mitbringen“ oder „Nicht mitbringen“ ersetzt
+        [Verbesserung] Fehlermeldungen in Ihrer Sprache angezeigt
+
+        [Korrektur] Optionssätze und Forum-Stilsätze: kein Fehler mehr, wenn die Stadt oder der Tag gerade gewechselt hat
+        [Korrektur] Erweiterung: Anfragen schlagen nicht mehr fehl, wenn die Erweiterung bei geöffneter Seite aktualisiert wird
+        `,
     '1.1.72': `
         [Neu] Einstellungen: Optionssätze im Konto gespeichert; der gewählte Satz wird pro Browser gemerkt
         [Neu] Forum: Stilsätze für Themen im Konto gespeichert, verwaltet im Stilfenster

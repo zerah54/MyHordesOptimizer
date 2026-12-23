@@ -79,17 +79,17 @@ export const table_ruins_headers = [
     },
     {
         id: 'minDist',
-        label: { en: 'Minimum distance', fr: 'Distance minimum', de: 'Mindestabstand', es: 'Distancia mínima' },
+        label: { en: 'Minimum distance', fr: 'Distance minimum', de: 'Mindestentfernung', es: 'Distancia mínima' },
         type: 'td'
     },
     {
         id: 'maxDist',
-        label: { en: 'Maximum distance', fr: 'Distance maximum', de: 'Maximale Entfernung', es: 'Distancia máxima' },
+        label: { en: 'Maximum distance', fr: 'Distance maximum', de: 'Maximalentfernung', es: 'Distancia máxima' },
         type: 'td'
     },
     {
         id: 'camping',
-        label: { en: 'Camping bonus', fr: 'Bonus en camping', de: 'Campingbonus', es: 'Bono de acampada' },
+        label: { en: 'Camping bonus', fr: 'Bonus en camping', de: 'Campingbonus', es: 'Bonus de acampada' },
         type: 'td'
     },
     {
@@ -101,7 +101,7 @@ export const table_ruins_headers = [
 ];
 
 export const added_ruins = [
-    { id: '-1000', camping: 0, label: { en: 'None', fr: 'Aucun', de: 'Kein', es: 'Ninguna' } }
+    { id: '-1000', camping: 0, label: { en: 'None', fr: 'Aucun', de: 'Keine', es: 'Ninguna' } }
 ];
 
 export const town_type = [

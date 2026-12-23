@@ -126,7 +126,23 @@ export function isScript(): boolean {
     return getOrigin() === 'script';
 }
 
-export function getScriptInfo() {
+interface ScriptInfo {
+    name: string;
+    version?: string;
+    updateURL?: string;
+}
+
+/** Dernières informations lues : l'extension devient illisible depuis la page quand elle est mise à jour */
+let last_script_info: ScriptInfo | undefined;
+
+/** Informations du script ou de l'extension ; à défaut de lecture, les dernières connues. */
+export function getScriptInfo(): ScriptInfo {
+    last_script_info = readScriptInfo() ?? last_script_info;
+    return last_script_info ?? { name: 'MHO Addon' };
+}
+
+/** Lit les informations auprès du gestionnaire de scripts ou du navigateur. */
+function readScriptInfo(): ScriptInfo | undefined {
     try {
         return GM_info.script;
     } catch (error) {
@@ -141,7 +157,7 @@ export function getScriptInfo() {
         }
     }
 
-    return { name: 'MHO Addon' };
+    return undefined;
 }
 
 export function getChangelog(): string {

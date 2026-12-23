@@ -1,4 +1,14 @@
 export const changelogs: Record<string, string> = {
+    '1.1.73': `
+        [New] Shopping list: instructions per item (open, assemble or reload outside, or do not), shown in the list and in the item tooltip
+        [New] Shopping list: zones with a start and an end in AP; if several zones of the same item overlap, the narrowest one applies
+
+        [Improvement] Shopping list: the location is replaced by "Bring back" or "Do not bring back"
+        [Improvement] Error messages shown in your language
+
+        [Fix] Option sets and forum style sets: no more error when the town or the day has just changed
+        [Fix] Extension: requests no longer fail when the extension updates while the page is open
+        `,
     '1.1.72': `
         [New] Settings: option sets saved to your account; the selected set is remembered per browser
         [New] Forum: thread style sets saved to your account, managed from the styles window

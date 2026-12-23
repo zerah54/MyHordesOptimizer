@@ -21,7 +21,7 @@ export function getRuins(): Promise<any> {
 function requestRuins(): Promise<any> {
     return new Promise<any>((resolve, reject) => {
         if (!state.ruins) {
-            fetcher(state.api_url + '/Fetcher/ruins?userKey=' + state.external_app_id)
+            fetcher(state.api_url + '/Fetcher/ruins')
                 .then((response) => {
                     if (response.status === 200) {
                         return response.json();

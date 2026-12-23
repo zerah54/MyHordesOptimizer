@@ -125,7 +125,11 @@ function requestToken(force?: boolean, stop?: boolean): Promise<void> {
             };
 
             if (!isValidToken() || force) {
-                fetcherWithoutBearer(state.api_url + '/Authentication/Token?userKey=' + state.external_app_id)
+                fetcherWithoutBearer(state.api_url + '/Authentication/Token', {
+                    method: 'POST',
+                    body: JSON.stringify({ userKey: state.external_app_id }),
+                    headers: { 'Content-Type': 'application/json' }
+                })
                     .then((response) => {
                         if (response.status === 200) {
                             return response.json();

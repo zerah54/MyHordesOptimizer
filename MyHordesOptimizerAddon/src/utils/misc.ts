@@ -18,11 +18,15 @@ export function fixMhCompiledImg(img) {
 }
 
 
-export function isValidToken() {
+/** Le jeton est accepté par l'API : présent et non expiré, même si la ville ou le jour affichés ont changé depuis */
+export function hasUnexpiredToken(): boolean {
     if (!state.token || !state.token.token || !state.token.token.accessToken) return false;
-    const expiration_date = new Date(state.token.token.validTo).getTime();
-    const current_date = new Date().getTime();
-    return !shouldRefreshMe() && current_date < expiration_date;
+    return Date.now() < new Date(state.token.token.validTo).getTime();
+}
+
+/** Le jeton n'a pas à être renouvelé : non expiré, et à jour de la ville et du jour affichés */
+export function isValidToken(): boolean {
+    return hasUnexpiredToken() && !shouldRefreshMe();
 }
 
 

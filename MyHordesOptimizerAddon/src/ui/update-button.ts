@@ -14,6 +14,7 @@ import {
 } from '../config/constants';
 import { texts } from '../i18n/texts';
 import { state } from '../state';
+import type { I18nLabel } from '../types';
 import { cancelWaitForElement, waitForElement } from '../utils/dom-wait';
 import { getI18N } from '../utils/i18n';
 import { pageIsAmelio, pageIsDoors, pageIsHouse } from '../utils/page';
@@ -215,6 +216,18 @@ function renderToolsProgress(container: HTMLElement, job_state: ExternalToolsUpd
     });
 }
 
+/** Une erreur d'outil, précédée de l'élément concerné ; l'échec global (« job ») n'en a pas */
+function buildErrorLine(error: ExternalToolUpdateError): string {
+    const unit_labels: Record<string, I18nLabel> = {
+        map: texts.update_external_tools_unit_map,
+        bags: texts.update_external_tools_unit_bags,
+        citizen: texts.update_external_tools_unit_citizen,
+        digs: texts.update_external_tools_unit_digs
+    };
+    const label: string | undefined = getI18N(unit_labels[error.unit]);
+    return label ? `${label} : ${error.message}` : error.message;
+}
+
 function buildToolTitle(name: string, tool_state: ExternalToolUpdateState): string {
     if (tool_state.status === 'pending') {
         return `${name} : ${getI18N(texts.update_external_tools_tool_pending)}`;
@@ -222,7 +235,7 @@ function buildToolTitle(name: string, tool_state: ExternalToolUpdateState): stri
     if (tool_state.status === 'success') {
         return `${name} : ${getI18N(texts.update_external_tools_tool_success)}`;
     }
-    const messages: string = tool_state.errors.map((error: ExternalToolUpdateError) => `${error.unit} : ${error.message}`).join('\n');
+    const messages: string = tool_state.errors.map(buildErrorLine).join('\n');
     return `${name} : ${getI18N(texts.update_external_tools_tool_error)}\n${messages}`;
 }
 

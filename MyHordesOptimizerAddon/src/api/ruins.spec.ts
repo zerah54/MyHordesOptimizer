@@ -35,6 +35,7 @@ describe('getRuins : déduplication en vol', (): void => {
         const [first, second]: unknown[] = await Promise.all([getRuins(), getRuins()]);
 
         expect(fetcherMock).toHaveBeenCalledTimes(1);
+        expect(fetcherMock).toHaveBeenCalledWith('https://api.test/Fetcher/ruins');
         expect(second).toBe(first);
     });
 

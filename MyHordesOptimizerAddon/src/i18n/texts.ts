@@ -20,14 +20,14 @@ export const texts = {
     building_sort_tree: {
         en: 'Construction tree',
         fr: 'Arbre des chantiers',
-        de: 'Baustellenbaum',
+        de: 'Konstruktionsbaum',
         es: 'Árbol de obras'
     },
     building_sort_defense: {
-        en: 'Defense',
+        en: 'Defense contributed',
         fr: 'Défense apportée',
-        de: 'Verteidigung',
-        es: 'Defensa'
+        de: 'Verteidigungswert',
+        es: 'Defensa aportada'
     },
     foreign_home_update_btn: {
         en: 'Update this house in MyHordes Optimizer',
@@ -49,15 +49,15 @@ export const texts = {
         de: 'Wird gesendet, sobald du in der Stadt bist',
         es: 'Se enviará una vez en el pueblo'
     },
-    homes_tab_title: { en: 'Homes', fr: 'Maisons', de: 'Häuser', es: 'Viviendas' },
+    homes_tab_title: { en: 'Homes', fr: 'Maisons', de: 'Häuser', es: 'Casas' },
     homes_filter_yes: { en: 'Yes', fr: 'Oui', de: 'Ja', es: 'Sí' },
     homes_filter_no: { en: 'No', fr: 'Non', de: 'Nein', es: 'No' },
     heroics_tab_title: { en: 'Heroic Actions', fr: 'Actions héroïques', de: 'Heldentaten', es: 'Acciones heroicas' },
-    homes_search_name: { en: 'Search a citizen', fr: 'Rechercher un citoyen', de: 'Bürger suchen', es: 'Buscar un ciudadano' },
-    homes_column_name: { en: 'Citizen', fr: 'Citoyen', de: 'Bürger', es: 'Ciudadano' },
+    homes_search_name: { en: 'Search a citizen', fr: 'Rechercher un citoyen', de: 'Bürger suchen', es: 'Buscar un habitante' },
+    homes_column_name: { en: 'Citizen', fr: 'Citoyen', de: 'Bürger', es: 'Habitante' },
     homes_column_update: { en: 'Updated', fr: 'MàJ', de: 'Aktualisiert', es: 'Actualizado' },
     homes_never: { en: 'never', fr: 'jamais', de: 'nie', es: 'nunca' },
-    homes_col_house: { en: 'House', fr: 'Habitation', de: 'Behausung', es: 'Vivienda' },
+    homes_col_house: { en: 'Home', fr: 'Habitation', de: 'Behausung', es: 'Vivienda' },
     homes_col_kitchen: { en: 'Kitchen', fr: 'Cuisine', de: 'Küche', es: 'Cocina' },
     homes_col_labo: { en: 'Home Laboratory', fr: 'Cave-laboratoire', de: 'Hobbylabor', es: 'Sótano laboratorio' },
     homes_col_chest: { en: 'More Storage', fr: 'Rangements', de: 'Stauraum', es: 'Compartimentos' },
@@ -70,7 +70,7 @@ export const texts = {
     homes_col_rescue: { en: 'Rescue', fr: 'Sauvetage', de: 'Rettung', es: 'Rescate' },
     homes_col_uppercut: { en: 'Vicious Uppercut', fr: 'Uppercut Sauvage', de: 'Wildstyle Uppercut', es: 'Puñetazo salvaje' },
     homes_col_second_wind: { en: 'Second wind', fr: 'Second Souffle', de: 'Zweite Lunge', es: 'Segundo aliento' },
-    homes_col_lucky_find: { en: 'Seeker', fr: 'Trouvaille', de: 'Fund', es: 'Hallazgo' },
+    homes_col_lucky_find: { en: 'Lucky Find', fr: 'Trouvaille', de: 'Schönes Fundstück', es: 'Hallazgo' },
     homes_col_cheat_death: { en: 'Cheat Death', fr: 'Vaincre la Mort', de: 'Den Tod besiegen', es: 'Vencer a la muerte' },
     homes_col_heroic_return: { en: 'Heroic Return', fr: 'Retour du Héro', de: 'Die Rückkehr des Helden', es: 'El retorno del Héroe' },
     homes_col_break_through: { en: 'Break Through', fr: 'Passage en force', de: 'Durchgang in Kraft', es: 'Pasaje en vigor' },
@@ -103,7 +103,7 @@ export const texts = {
     tools_btn_label: {
         en: 'Tools',
         fr: 'Outils',
-        de: 'Werkzeugen',
+        de: 'Tools',
         es: 'Herramientas'
     },
     parameters_section_label: {
@@ -181,7 +181,7 @@ export const texts = {
     update_external_tools_pending_btn_label: {
         en: 'Updating...',
         fr: 'Mise à jour en cours...',
-        de: 'Aktualisierung...',
+        de: 'Aktualisierung läuft...',
         es: 'Actualizando...'
     },
     update_external_tools_fail_btn_label: {
@@ -193,7 +193,7 @@ export const texts = {
     update_external_tools_tool_pending: {
         en: 'updating',
         fr: 'mise à jour en cours',
-        de: 'wird aktualisiert',
+        de: 'Aktualisierung läuft',
         es: 'actualizando'
     },
     update_external_tools_tool_success: {
@@ -207,6 +207,30 @@ export const texts = {
         fr: 'échec',
         de: 'fehlgeschlagen',
         es: 'error'
+    },
+    update_external_tools_unit_map: {
+        en: 'Map',
+        fr: 'Carte',
+        de: 'Karte',
+        es: 'Mapa'
+    },
+    update_external_tools_unit_bags: {
+        en: 'Rucksacks',
+        fr: 'Sacs',
+        de: 'Rucksäcke',
+        es: 'Mochilas'
+    },
+    update_external_tools_unit_citizen: {
+        en: 'Citizen',
+        fr: 'Citoyen',
+        de: 'Bürger',
+        es: 'Habitante'
+    },
+    update_external_tools_unit_digs: {
+        en: 'Searches',
+        fr: 'Fouilles',
+        de: 'Grabungen',
+        es: 'Excavaciones'
     },
     update_external_tools_timeout: {
         en: 'Timed out',
@@ -239,7 +263,7 @@ export const texts = {
         es: 'Guardar'
     },
     update: {
-        en: 'Refresh wishlist',
+        en: 'Refresh shopping list',
         fr: 'Rafraîchir la liste',
         de: 'Aktualisieren',
         es: 'Actualizar'
@@ -260,13 +284,13 @@ export const texts = {
         en: 'Number of zombies that died here today',
         fr: 'Nombre de zombies morts sur cette case aujourd\'hui',
         de: 'Anzahl der Zombies die heute hier gestorben sind',
-        es: 'Número de zombis que han muerto aquí el día de hoy'
+        es: 'Número de zombies que han muerto aquí el día de hoy'
     },
     nb_despair_deaths: {
         en: 'Amount of zombies that will die from despair',
         fr: 'Nombre de zombies qui vont mourir de désespoir',
         de: 'Anzahl von Zombies, die abwandern werden',
-        es: 'Número de zombis que morirán por desesperación'
+        es: 'Número de zombies que morirán por desesperación'
     },
     copy_map: {
         en: 'Copy map',
@@ -331,8 +355,8 @@ export const texts = {
     pseudo: {
         en: 'Username',
         fr: 'Pseudo',
-        de: 'Benutzername',
-        es: 'Usuario',
+        de: 'Spielername',
+        es: 'Nombre de usuario',
     },
     defense: {
         en: 'Def.',
@@ -362,7 +386,7 @@ export const texts = {
         en: 'Distance from town (in km)',
         fr: 'Distance de la ville (en km)',
         de: 'Entfernung von der Stadt (in km)',
-        es: 'Distancia con respecto al pueblo (en km)',
+        es: 'Distancia desde el pueblo (en km)',
     },
     digs: {
         en: 'Number of piles on the ruin',
@@ -371,16 +395,16 @@ export const texts = {
         es: 'Número de pilotes en el edificio',
     },
     nb_campings: {
-        en: 'Number of campsites already made',
+        en: 'Number of times camped',
         fr: 'Nombre de campings déjà effectués',
-        de: 'Anzahl der bereits gemachten Campingplätze',
-        es: 'Cantidad de acampes ya realizados',
+        de: 'Anzahl der bereits durchgeführten Campings',
+        es: 'Número de acampadas ya realizadas',
     },
     hidden_campers: {
-        en: 'Number of campers already hidden on the zone',
+        en: 'Number of citizens already camping in the zone',
         fr: 'Nombre de campeurs déjà cachés sur la case',
-        de: 'Anzahl der Camper, die bereits auf der Zelle versteckt sind',
-        es: 'Cantidad de campistas ya escondidos en la zona',
+        de: 'Anzahl der bereits versteckten Camper auf dem Feld',
+        es: 'Número de campistas ya escondidos en la casilla',
     },
     vest: {
         en: 'Camouflage Vest',
@@ -413,10 +437,10 @@ export const texts = {
         es: 'Faro',
     },
     zombies_on_cell: {
-        en: 'Zombies on the zone',
+        en: 'Zombies in the zone',
         fr: 'Zombies sur la case',
-        de: 'Zombies auf der Zelle',
-        es: 'Zombis en la zona',
+        de: 'Zombies auf dem Feld',
+        es: 'Zombies en la casilla',
     },
     objects_in_bag: {
         en: 'Skins and tents in the bag',
@@ -431,10 +455,10 @@ export const texts = {
         es: 'Mejoras simples (hay que restar 3 luego de cada ataque)',
     },
     object_improve: {
-        en: 'Defense objects',
+        en: 'Defensive Objects',
         fr: 'Objets de défense',
-        de: 'Verteidigungsobjekte',
-        es: 'Objetos defensivos',
+        de: 'Verteidigungsgegenstände',
+        es: 'Objetos de defensa',
     },
     camping_town: {
         en: 'The town',
@@ -488,7 +512,7 @@ export const texts = {
         en: 'Due to too much complexity, the shopping list has been moved to the website.',
         fr: 'Du fait d\'une trop grande complexité, la liste de courses a été déplacée sur le site web.',
         de: 'Aufgrund zu großer Komplexität wurde die Einkaufsliste auf die Website verschoben.',
-        es: 'Debido a demasiada complejidad, la lista de compras se ha movido al sitio web.'
+        es: 'Debido a demasiada complejidad, la lista de la compra se ha movido al sitio web.'
     },
     go_to_website: {
         en: 'Go to website',
@@ -497,16 +521,16 @@ export const texts = {
         es: 'Ir al sitio'
     },
     note: {
-        en: 'Box note',
+        en: 'Zone note',
         fr: 'Note de la case',
-        de: 'Box-Hinweis',
-        es: 'Nota de caja'
+        de: 'Notiz des Feldes',
+        es: 'Nota de la casilla'
     },
     no_note: {
-        en: 'No note for this box',
+        en: 'No note for this zone',
         fr: 'Pas de note pour cette case',
-        de: 'Keine Hinweis für diese Box',
-        es: 'No hay nota para esta caja'
+        de: 'Keine Notiz für dieses Feld',
+        es: 'No hay nota para esta casilla'
     },
     note_label: {
         en: 'Note',
@@ -533,10 +557,10 @@ export const texts = {
         es: 'La ruina no está vacía'
     },
     additional_informations: {
-        en: 'Further information',
+        en: 'Additional information',
         fr: 'Informations complémentaires',
         de: 'Weitere Informationen',
-        es: 'Informaciones complementarias'
+        es: 'Información adicional'
     },
     anti_abuse_title: {
         en: 'Anti-abuse counter',
@@ -578,7 +602,7 @@ export const texts = {
         en: 'Today\'s attack',
         fr: 'Attaque du jour',
         de: 'Heutiger Angriff',
-        es: 'Ataque del día',
+        es: 'Ataque de hoy',
     },
     planif_title: {
         en: 'Tomorrow\'s attack',
@@ -589,8 +613,8 @@ export const texts = {
     copy_forum: {
         en: 'Copy to forum format',
         fr: 'Copier au format forum',
-        de: 'In Forumformat kopieren',
-        es: 'Copiar al formato del foro'
+        de: 'In Forum-Format kopieren',
+        es: 'Copiar en formato foro'
     },
     copy_forum_watchtower_tooltip: {
         en: 'Make sure you save before copying',
@@ -776,7 +800,7 @@ export const texts = {
         en: 'Search a citizen',
         fr: 'Rechercher un citoyen',
         de: 'Bürger suchen',
-        es: 'Buscar ciudadano'
+        es: 'Buscar habitante'
     },
     filter_all: {
         en: 'All',
@@ -827,22 +851,22 @@ export const texts = {
         es: 'Destierro'
     },
     filter_banned_yes: {
-        en: 'Banned',
+        en: 'Shunned',
         fr: 'Banni',
         de: 'Verbannt',
         es: 'Desterrado'
     },
     filter_banned_no: {
-        en: 'Not banned',
+        en: 'Not shunned',
         fr: 'Non banni',
         de: 'Nicht verbannt',
         es: 'No desterrado'
     },
     filter_house_level_label: {
-        en: 'Habitation',
+        en: 'Home',
         fr: 'Habitation',
-        de: 'Haus',
-        es: 'Casa'
+        de: 'Behausung',
+        es: 'Vivienda'
     },
     filter_stars_label: {
         en: 'Activity',
@@ -854,7 +878,7 @@ export const texts = {
         en: 'Chest',
         fr: 'Coffre',
         de: 'Truhe',
-        es: 'Cofre'
+        es: 'Baúl'
     },
     filter_selected_count: {
         en: 'selected',
@@ -1086,9 +1110,9 @@ export const texts = {
         es: 'Traducción de elementos de MyHordes'
     },
     hero_find: {
-        en: 'Seeker',
+        en: 'Lucky Find',
         fr: 'Trouvaille',
-        de: 'Fund',
+        de: 'Schönes Fundstück',
         es: 'Hallazgo'
     },
     hero_find_lucky: {
@@ -1143,16 +1167,16 @@ export const texts = {
         en: 'Halloween: in the Chest, prevents thefts and can terrorise its owner at night',
         fr: 'Halloween : dans le coffre, empêche les vols et peut terroriser son propriétaire la nuit',
         de: 'Halloween: in der Truhe verhindert es Diebstähle und kann den Besitzer nachts in Angststarre versetzen',
-        es: 'Halloween: en el cofre, impide los robos y puede aterrorizar a su propietario por la noche'
+        es: 'Halloween: en el baúl, impide los robos y puede aterrorizar a su propietario por la noche'
     },
     angry_soul: {
         en: 'Halloween: in the Chest, 50% chance of infecting its owner at night',
         fr: 'Halloween : dans le coffre, 50 % de chances d\'infecter son propriétaire la nuit',
         de: 'Halloween: in der Truhe infiziert es den Besitzer nachts mit 50 % Wahrscheinlichkeit',
-        es: 'Halloween: en el cofre, 50 % de probabilidades de infectar a su propietario por la noche'
+        es: 'Halloween: en el baúl, 50 % de probabilidades de infectar a su propietario por la noche'
     },
     defence_cp: {
-        en: 'In the Backpack, +1 zone control point',
+        en: 'In the Rucksack, +1 zone control point',
         fr: 'Dans le sac, +1 point de contrôle de zone',
         de: 'Im Rucksack: +1 Zonenkontrollpunkt',
         es: 'En la mochila, +1 punto de control de zona'
@@ -1161,31 +1185,31 @@ export const texts = {
         en: 'Watch bonus:',
         fr: 'Bonus de veille :',
         de: 'Wachbonus:',
-        es: 'Bono de vigilancia:'
+        es: 'Bonus de vigilia:'
     },
     nw_armory: {
         en: 'Watch bonus from the Manual grinder (+20%)',
         fr: 'Bonus de veille de la Meuleuse manuelle (+20 %)',
         de: 'Wachbonus des Handschleifers (+20 %)',
-        es: 'Bono de vigilancia de la Afiladora manual (+20 %)'
+        es: 'Bonus de vigilia de la Afiladora manual (+20 %)'
     },
     nw_ikea: {
         en: 'Watch bonus from the Swedish Workshop (+30%)',
         fr: 'Bonus de veille du Magasin suédois (+30 %)',
         de: 'Wachbonus der Schwedischen Schreinerei (+30 %)',
-        es: 'Bono de vigilancia del Taller sueco (+30 %)'
+        es: 'Bonus de vigilia del Taller sueco (+30 %)'
     },
     nw_trebuchet: {
         en: 'Watch bonus from the Pet Shop (+30%)',
         fr: 'Bonus de veille de l\'Animalerie (+30 %)',
         de: 'Wachbonus der Tierhandlung (+30 %)',
-        es: 'Bono de vigilancia de la Tienda de Mascotas (+30 %)'
+        es: 'Bonus de vigilia de la Tienda de Mascotas (+30 %)'
     },
     nw_shooting: {
         en: 'Watch bonus from the Filtering gutters (+30%)',
         fr: 'Bonus de veille des Gouttières filtrantes (+30 %)',
         de: 'Wachbonus der Filtrierenden Rinnen (+30 %)',
-        es: 'Bono de vigilancia de los Canalones de filtro (+30 %)'
+        es: 'Bonus de vigilia de los Canalones de filtro (+30 %)'
     },
     special_guitar: {
         en: 'Gives 1 AP to every citizen in town, within their maximum AP; 2 AP to drunk or drugged citizens',
@@ -1196,8 +1220,8 @@ export const texts = {
     lock: {
         en: 'Secures the Chest it is stored in',
         fr: 'Sécurise le coffre dans lequel il se trouve',
-        de: 'Sichert die Truhe, in der er sich befindet',
-        es: 'Asegura el cofre en el que se encuentra'
+        de: 'Sichert die Truhe, in der es sich befindet',
+        es: 'Asegura el baúl en el que se encuentra'
     },
     prevent_terror: {
         en: 'Prevents being terrorised because of an item',
@@ -1263,7 +1287,7 @@ export const texts = {
         en: 'Attracts 2.5% of the overflow zombies',
         fr: 'Attire 2.5% des zombies du débordement',
         de: 'Zieht 2.5% der Zombies des Überlaufs an',
-        es: 'Atrae al 2.5% de los zombis del desborde'
+        es: 'Atrae al 2.5% de los zombies del desborde'
     },
     esc_fixed: {
         en: 'Cannot be dropped by the escort leader',
@@ -1272,7 +1296,7 @@ export const texts = {
         es: 'No puede ser depositado por el jefe de escolta'
     },
     impoundable: {
-        en: 'Lost when banished',
+        en: 'Lost when shunned',
         fr: 'Perdu en cas de bannissement',
         de: 'Geht bei einer Verbannung verloren',
         es: 'Se pierde en caso de destierro'
@@ -1308,13 +1332,13 @@ export const status_texts = {
         en: 'Zombies killed while on watch',
         fr: 'Zombies tués en veille',
         de: 'Zombies, die während der Wache getötet wurden',
-        es: 'Zombis eliminados mientras estás de guardia',
+        es: 'Zombies eliminados en vigilia',
     },
     watch_survival_chances: {
-        en: 'Survival chances while on watch',
+        en: 'Survival chances on watch',
         fr: 'Chances de survie en veille',
-        de: 'Überlebenschancen während der Wache',
-        es: 'Probabilidades de supervivencia mientras estás de guardia',
+        de: 'Überlebenschancen auf Wache',
+        es: 'Probabilidades de supervivencia en vigilia',
     },
     success_digs_changes: {
         en: 'Success chances for digging',
@@ -1354,8 +1378,8 @@ export const jobs: { id: string; img: string; label: I18nLabel; camping_factor: 
         img: 'basic',
         label: {
             de: 'Einwohner',
-            en: 'Citizen',
-            es: 'Resident',
+            en: 'Resident',
+            es: 'Habitante',
             fr: 'Habitant'
         },
         camping_factor: 0.9
@@ -1542,13 +1566,13 @@ export const api_texts = {
         en: 'Shopping list updated.',
         fr: 'La liste de courses a bien été mise à jour.',
         de: 'Einkaufsliste aktualisiert.',
-        es: 'La lista de deseos ha sido actualizada.'
+        es: 'La lista de la compra ha sido actualizada.'
     },
     add_to_wishlist_success: {
         en: 'Item has been added to the shopping list.',
         fr: 'L\'objet a bien été ajouté à la liste de courses.',
         de: 'Gegenstand wurde der Einkaufsliste hinzugefügt.',
-        es: 'El objeto ha sido añadido a la lista de deseos.'
+        es: 'El objeto ha sido añadido a la lista de la compra.'
     },
 } satisfies Record<string, I18nLabel>;
 
@@ -1589,57 +1613,72 @@ export const action_types: { id: string; label: I18nLabel; ordering: number }[] 
         label: {
             en: 'Technicians Workbench',
             fr: 'Établi des Techniciens',
-            de: 'Techniker-Werkstatte',
+            de: 'Techniker-Werkbank',
             es: 'Mesa de Trabajo de Técnicos'
         },
         ordering: 5
     },
 ];
 
-export const wishlist_depot: { value: number; label: I18nLabel }[] = [
-    {
-        value: -1000,
-        label: {
-            en: 'Do not bring back',
-            fr: 'Ne pas ramener',
-            de: 'Nicht zurückbringen',
-            es: 'No traer de vuelta'
-        }
+export const wishlist_bring_back: I18nLabel = {
+    en: 'Bring back',
+    fr: 'À ramener',
+    de: 'Mitbringen',
+    es: 'Traer de vuelta'
+};
+
+export const wishlist_do_not_bring_back: I18nLabel = {
+    en: 'Do not bring back',
+    fr: 'Ne pas ramener',
+    de: 'Nicht mitbringen',
+    es: 'No traer de vuelta'
+};
+
+/** Consignes facultatives, indexées sur la clé envoyée par l'API */
+export const wishlist_instructions: Record<string, I18nLabel> = {
+    open_outside: {
+        en: 'Open outside',
+        fr: 'Ouvrir dehors',
+        de: 'Draußen öffnen',
+        es: 'Abrir fuera'
     },
-    {
-        value: -1,
-        label: {
-            en: 'Not defined',
-            fr: 'Non défini',
-            de: 'Nicht definiert',
-            es: 'Indefinida'
-        }
+    do_not_open: {
+        en: 'Do not open',
+        fr: 'Ne pas ouvrir',
+        de: 'Nicht öffnen',
+        es: 'No abrir'
     },
-    {
-        value: 0,
-        label: {
-            en: 'Bank',
-            fr: 'Banque',
-            de: 'Bank',
-            es: 'Almacén'
-        }
+    assemble_outside: {
+        en: 'Assemble outside',
+        fr: 'Assembler dehors',
+        de: 'Draußen zusammenbauen',
+        es: 'Ensamblar fuera'
     },
-    {
-        value: 1,
-        label: {
-            en: 'Teleport area',
-            fr: 'Zone de rapatriement',
-            de: 'Rettungs-Bereich',
-            es: 'Zona de volver'
-        }
+    do_not_assemble: {
+        en: 'Do not assemble',
+        fr: 'Ne pas assembler',
+        de: 'Nicht zusammenbauen',
+        es: 'No ensamblar'
+    },
+    reload_outside: {
+        en: 'Reload outside',
+        fr: 'Recharger dehors',
+        de: 'Draußen aufladen',
+        es: 'Recargar fuera'
+    },
+    do_not_reload: {
+        en: 'Do not reload',
+        fr: 'Ne pas recharger',
+        de: 'Nicht aufladen',
+        es: 'No recargar'
     }
-];
+};
 
 export const wishlist_title: I18nLabel = {
-    en: 'Wishlist',
+    en: 'Shopping list',
     fr: 'Liste de courses',
-    de: 'Wunschzettel',
-    es: 'Lista de deseos'
+    de: 'Einkaufsliste',
+    es: 'Lista de la compra'
 };
 
 export const wishlist_headers: { label: I18nLabel; id: string; class_width: string }[] = [
@@ -1655,12 +1694,12 @@ export const wishlist_headers: { label: I18nLabel; id: string; class_width: stri
     },
     {
         label: {
-            en: 'Location',
-            fr: 'Dépôt',
-            de: 'Ort',
-            es: 'Depósito'
+            en: 'Instruction',
+            fr: 'Consigne',
+            de: 'Anweisung',
+            es: 'Instrucción'
         },
-        id: 'depot',
+        id: 'instruction',
         class_width: 'rw-3'
     },
     {
@@ -1688,7 +1727,7 @@ export const wishlist_headers: { label: I18nLabel; id: string; class_width: stri
             en: 'In chests',
             fr: 'En coffres',
             de: 'In den Truhen',
-            es: 'En los cofres'
+            es: 'En los baúles'
         },
         id: 'chest_count',
         class_width: 'rw-1'
@@ -1741,7 +1780,7 @@ export const opener_relation_texts = {
     open_cost: {
         en: 'Opening',
         fr: 'Ouverture',
-        de: 'Öffnen',
+        de: 'Öffnung',
         es: 'Apertura'
     },
     technician_alternative: {
@@ -1763,7 +1802,7 @@ export const catapult_effect_texts = {
         en: 'Repels zombies for $minutes$ minutes',
         fr: 'Repousse les zombies pendant $minutes$ minutes',
         de: 'Vertreibt Zombies für $minutes$ Minuten',
-        es: 'Repele a los zombis durante $minutes$ minutos'
+        es: 'Repele a los zombies durante $minutes$ minutos'
     },
     radius_target: {
         en: 'on the targeted zone',
@@ -1772,7 +1811,7 @@ export const catapult_effect_texts = {
         es: 'en la zona objetivo'
     },
     radius_cross: {
-        en: 'on the targeted zone and its neighbors',
+        en: 'on the targeted zone and the adjacent zones',
         fr: 'sur la zone visée et les cases adjacentes',
         de: 'auf der Zielzone und den angrenzenden Feldern',
         es: 'en la zona objetivo y las casillas adyacentes'
@@ -1787,16 +1826,16 @@ export const catapult_effect_texts = {
 
 export const item_action_effects_texts = {
     watch_survival: {
-        en: 'Survival chances while on watch',
+        en: 'Survival chances on watch',
         fr: 'Chances de survie en veille',
-        de: 'Überlebenschancen während der Wache',
-        es: 'Probabilidades de supervivencia mientras estás de guardia'
+        de: 'Überlebenschancen auf Wache',
+        es: 'Probabilidades de supervivencia en vigilia'
     },
     outcome_all_zombies: {
         en: 'all zombies',
         fr: 'tous les zombies',
         de: 'alle Zombies',
-        es: 'todos los zombis'
+        es: 'todos los zombies'
     },
     watch_cumulative: {
         en: '(stackable)',
@@ -1807,8 +1846,8 @@ export const item_action_effects_texts = {
     on_watch: {
         en: 'On watch',
         fr: 'En veille',
-        de: 'Während der Wache',
-        es: 'De guardia'
+        de: 'Auf Wache',
+        es: 'En vigilia'
     },
     bag_slots: {
         en: '+$n$ slots',
@@ -1837,13 +1876,13 @@ export const item_action_effects_texts = {
     action_purify: {
         en: 'Clean',
         fr: 'Purifier',
-        de: 'Reinigen (Wasser)',
+        de: 'Reinigen',
         es: 'Purificar'
     },
     action_purify_ap: {
         en: 'Clean (1AP)',
         fr: 'Purifier (1PA)',
-        de: 'Reinigen (1AP) (Wasser)',
+        de: 'Reinigen (1AP)',
         es: 'Purificar (1PA)'
     },
     action_attack: {
@@ -1883,7 +1922,7 @@ export const item_action_effects_texts = {
         es: '$min$ a $max$'
     },
     dig_frequency: {
-        en: 'Search frequency:',
+        en: 'Dig frequency:',
         fr: 'Fréquence en fouille :',
         de: 'Häufigkeit beim Graben:',
         es: 'Frecuencia al excavar:'
@@ -2042,14 +2081,14 @@ export const expedition_texts: Readonly<Record<ExpeditionTextKey, I18nLabel>> = 
     cell_orders_header: {
         en: 'Instructions for this zone',
         fr: 'Consignes de la case',
-        de: 'Anweisungen für diese Zone',
-        es: 'Instrucciones de esta zona'
+        de: 'Anweisungen für dieses Feld',
+        es: 'Instrucciones de esta casilla'
     },
     no_cell_orders: {
         en: 'No instruction for this zone',
         fr: 'Aucune consigne sur cette case',
-        de: 'Keine Anweisung für diese Zone',
-        es: 'Ninguna instrucción para esta zona'
+        de: 'Keine Anweisung für dieses Feld',
+        es: 'Ninguna instrucción para esta casilla'
     },
     other_members_orders: {
         en: 'For other members',
@@ -2060,8 +2099,8 @@ export const expedition_texts: Readonly<Record<ExpeditionTextKey, I18nLabel>> = 
     next_orders_cell: {
         en: 'Next zone with instructions:',
         fr: 'Prochaine case à consignes :',
-        de: 'Nächste Zone mit Anweisungen:',
-        es: 'Próxima zona con instrucciones:'
+        de: 'Nächstes Feld mit Anweisungen:',
+        es: 'Próxima casilla con instrucciones:'
     },
     order_kind_pick: {
         en: 'Pick up',
@@ -2073,12 +2112,12 @@ export const expedition_texts: Readonly<Record<ExpeditionTextKey, I18nLabel>> = 
         en: 'Drop',
         fr: 'Déposer',
         de: 'Ablegen',
-        es: 'Dejar'
+        es: 'Depositar'
     },
     order_kind_use: {
         en: 'Consume',
         fr: 'Consommer',
-        de: 'Verbrauchen',
+        de: 'Konsumieren',
         es: 'Consumir'
     },
     order_kind_clear: {
@@ -2090,7 +2129,7 @@ export const expedition_texts: Readonly<Record<ExpeditionTextKey, I18nLabel>> = 
     order_kind_explore: {
         en: 'Explore the ruin',
         fr: 'Explorer la ruine',
-        de: 'Die Ruine erkunden',
+        de: 'Ruine erkunden',
         es: 'Explorar la ruina'
     },
     order_kind_excavate: {
@@ -2236,7 +2275,7 @@ export const program_texts: Readonly<Record<ProgramTextKey, I18nLabel>> = {
         en: 'Instructions of the day',
         fr: 'Consignes du jour',
         de: 'Anweisungen des Tages',
-        es: 'Consignas del día'
+        es: 'Instrucciones del día'
     },
     evening_vote: {
         en: 'Upgrade voted tonight',
@@ -2254,7 +2293,7 @@ export const program_texts: Readonly<Record<ProgramTextKey, I18nLabel>> = {
         en: 'Individual instructions',
         fr: 'Consignes individuelles',
         de: 'Persönliche Anweisungen',
-        es: 'Consignas individuales'
+        es: 'Instrucciones individuales'
     },
     program_steps: {
         en: 'Construction site program, in order',
@@ -2323,7 +2362,7 @@ export const program_texts: Readonly<Record<ProgramTextKey, I18nLabel>> = {
         es: 'No estás inscrito en ninguna expedición hoy.'
     },
     no_cell: {
-        en: 'No cell',
+        en: 'No zone',
         fr: 'Sans case',
         de: 'Ohne Feld',
         es: 'Sin casilla'
@@ -2332,7 +2371,7 @@ export const program_texts: Readonly<Record<ProgramTextKey, I18nLabel>> = {
         en: 'You are not a citizen of this town.',
         fr: 'Vous n\'êtes pas citoyen de cette ville.',
         de: 'Du bist kein Bürger dieser Stadt.',
-        es: 'No eres ciudadano de esta ciudad.'
+        es: 'No eres habitante de este pueblo.'
     },
     no_plan: {
         en: 'No program in effect for this day.',

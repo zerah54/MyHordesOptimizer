@@ -1,5 +1,5 @@
 import { lang, repo_img_hordes_url, supported_languages } from '../config/constants';
-import { opener_relation_texts, status_texts, texts, wishlist_depot, wishlist_headers } from '../i18n/texts';
+import { opener_relation_texts, status_texts, texts, wishlist_headers } from '../i18n/texts';
 import { state } from '../state';
 import type { I18nLabel, MhoRecipe, WishlistItem } from '../types';
 import { getDisplayedRecipes } from '../utils/displayed-recipes';
@@ -9,7 +9,7 @@ import { getCatapultEffectElement } from './catapult-effect';
 import { getItemExtraSections } from './item-action-effects';
 import { getOpenedWithRowElement, getOpenerRelationElement } from './opener-relation';
 import { getRecipeElement } from './recipes';
-import { getWishlistForZone } from './wishlist';
+import { getBringBackLabel, getInstructionLabel, getWishlistForZone, isDoNotBringBack } from './wishlist';
 
 /**
  * Nœuds de bulle déjà équipés du garde de clic. Le jeu réutilise le même nœud pour des
@@ -254,22 +254,19 @@ export function initTooltipFreezeOnShift() {
 }
 
 
-/**
- * Couleur de fond du badge dépôt, une par destination (cf. `wishlist_depot`) — réutilise des
- * couleurs déjà en place ailleurs dans le jeu/l'addon plutôt que d'en inventer de nouvelles :
- * marron des tags de traduction (`.brown-tag`), bleu clair des items (`@myhordes-blue-color`),
- * bleu foncé des tags de propriétés/actions (`.item-tag` natif).
- */
-function getDepotPillColor(depotValue: number): string {
-    switch (depotValue) {
-        case -1000: return '#022142'; // Ne pas ramener
-        case 1: return '#3b3249'; // Zone de rapatriement
-        case -1: return '#5c564b'; // Non défini
-        default: return '#5c2b20'; // Banque
-    }
+/** Pastille de consigne : couleurs reprises des tags du jeu (`.brown-tag`, `.item-tag`) */
+function createGoalPill(label: string, background_color: string): HTMLSpanElement {
+    const pill: HTMLSpanElement = document.createElement('span');
+    pill.innerText = label;
+    pill.style.backgroundColor = background_color;
+    pill.style.color = '#f0d79e';
+    pill.style.borderRadius = '999px';
+    pill.style.padding = '0.1em 0.6em';
+    pill.style.fontSize = '0.85em';
+    return pill;
 }
 
-/** Bandeau "Stock souhaité : X — [Dépôt]" affiché quand l'objet est dans la wishlist de la zone. */
+/** Bandeau "Stock souhaité : X — [À ramener] [Consigne]" affiché quand l'objet est dans la wishlist de la zone. */
 function createWishlistGoalRow(item_in_wishlist: WishlistItem, group_name?: string): HTMLDivElement {
     const goal_row: HTMLDivElement = document.createElement('div');
     goal_row.classList.add('mho-wishlist-goal');
@@ -283,14 +280,17 @@ function createWishlistGoalRow(item_in_wishlist: WishlistItem, group_name?: stri
     wanted.innerText = getI18N(wishlist_headers.find((header: { label: I18nLabel; id: string }) => header.id === 'bank_needed').label) + ' : ' + (group_name ? group_name + ' · ' : '') + (item_in_wishlist.count < 0 ? '∞' : item_in_wishlist.count);
     goal_row.appendChild(wanted);
 
-    const depot: HTMLSpanElement = document.createElement('span');
-    depot.innerText = getI18N(wishlist_depot.find((d) => item_in_wishlist.depot === d.value).label);
-    depot.style.backgroundColor = getDepotPillColor(item_in_wishlist.depot);
-    depot.style.color = '#f0d79e';
-    depot.style.borderRadius = '999px';
-    depot.style.padding = '0.1em 0.6em';
-    depot.style.fontSize = '0.85em';
-    goal_row.appendChild(depot);
+    const pills: HTMLSpanElement = document.createElement('span');
+    pills.style.display = 'flex';
+    pills.style.flexWrap = 'wrap';
+    pills.style.justifyContent = 'flex-end';
+    pills.style.gap = '0.25em';
+    pills.appendChild(createGoalPill(getBringBackLabel(item_in_wishlist), isDoNotBringBack(item_in_wishlist) ? '#022142' : '#5c2b20'));
+    const instruction: string | undefined = getInstructionLabel(item_in_wishlist);
+    if (instruction) {
+        pills.appendChild(createGoalPill(instruction, '#3b3249'));
+    }
+    goal_row.appendChild(pills);
 
     return goal_row;
 }

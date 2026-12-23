@@ -1,4 +1,14 @@
 export const changelogs: Record<string, string> = {
+    '1.1.73': `
+        [Novedad] Lista de la compra: consignas por objeto (abrir, ensamblar o recargar fuera, o no hacerlo), mostradas en la lista y en la descripción emergente del objeto
+        [Novedad] Lista de la compra: zonas con un inicio y un fin en PA; si varias zonas de un mismo objeto se superponen, se aplica la más estrecha
+
+        [Mejora] Lista de la compra: el depósito se sustituye por « Traer de vuelta » o « No traer de vuelta »
+        [Mejora] Mensajes de error mostrados en su idioma
+
+        [Corrección] Conjuntos de opciones y de estilos del foro: ya no hay error cuando la ciudad o el día acaba de cambiar
+        [Corrección] Extensión: las peticiones ya no fallan cuando la extensión se actualiza con la página abierta
+        `,
     '1.1.72': `
         [Novedad] Parámetros: conjuntos de opciones guardados en la cuenta; el conjunto elegido se recuerda en cada navegador
         [Novedad] Foro: conjuntos de estilos de temas guardados en la cuenta, gestionados desde la ventana de estilos

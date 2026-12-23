@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { status_list, status_texts, texts } from '../i18n/texts';
+import { status_list, status_texts, texts, wishlist_bring_back, wishlist_do_not_bring_back, wishlist_instructions } from '../i18n/texts';
 import { state } from '../state';
 import type { MhoItem, MhoItemSummary, WishlistItem } from '../types';
 import { getI18N } from '../utils/i18n';
@@ -192,20 +192,22 @@ describe('createAdvancedProperties — zone quantités (souhaité/dépôt, banqu
         expect((goal_row.children[0] as HTMLElement).innerText).toContain('3');
     });
 
-    it('colore le badge dépôt selon la destination (marron traductions / bleu clair items / bleu foncé properties)', () => {
+    it('affiche « à ramener » ou « ne pas ramener », puis la consigne', () => {
         state.mho_parameters = { enhanced_tooltips_item_quantities: true };
         state.mh_user = undefined;
 
-        const buildGoal = (depot: number): HTMLElement => {
-            state.wishlist = { wishList: [wishlistItem({ count: 1, depot })] };
+        const buildPills = (overrides: Partial<WishlistItem>): string[] => {
+            state.wishlist = { wishList: [wishlistItem(overrides)] };
             const content: HTMLDivElement = document.createElement('div');
             createAdvancedProperties(content, baseItem({ id: 1 }), document.createElement('div'));
-            return (content.children[0].querySelector('.mho-wishlist-goal') as HTMLElement).children[1] as HTMLElement;
+            const pills: Element = content.querySelector('.mho-wishlist-goal').children[1];
+            return Array.from(pills.children).map((pill: HTMLElement) => pill.innerText);
         };
 
-        expect(buildGoal(0).style.backgroundColor).toBe('rgb(92, 43, 32)'); // #5c2b20 — Banque, comme .brown-tag
-        expect(buildGoal(1).style.backgroundColor).toBe('rgb(59, 50, 73)'); // #3b3249 — Zone de rapatriement, bleu clair des items
-        expect(buildGoal(-1000).style.backgroundColor).toBe('rgb(2, 33, 66)'); // #022142 — Ne pas ramener, bleu foncé des properties
+        expect(buildPills({ depot: 0 })).toEqual([getI18N(wishlist_bring_back)]);
+        expect(buildPills({ depot: -1000, instruction: 'open_outside' })).toEqual([getI18N(wishlist_do_not_bring_back), getI18N(wishlist_instructions.open_outside)]);
+        /** Valeur d'une ancienne liste et clé inconnue : aucun plantage */
+        expect(buildPills({ depot: 1, instruction: 'inconnue' })).toEqual([getI18N(wishlist_bring_back)]);
     });
 
     it('espace symétriquement la zone quantités du contenu au-dessus et en dessous', () => {

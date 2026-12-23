@@ -17,7 +17,7 @@ interface HeaderCell {
 }
 
 const header_cells: readonly HeaderCell[] = [
-    { id: 'citizen', label: { de: 'Bürger', en: 'Citizen', es: 'Habitante', fr: 'Citoyens' } },
+    { id: 'citizen', label: { de: 'Bürger', en: 'Citizens', es: 'Habitantes', fr: 'Citoyens' } },
     {
         id: 'isThirsty',
         label: {
@@ -54,7 +54,7 @@ const header_cells: readonly HeaderCell[] = [
             fr: `<img src="${repo_img_hordes_url}item/item_shoe.gif" title="Chaussures de sport usées">`
         }
     },
-    { id: 'bag', label: { de: 'Rucksack', en: 'Backpack', es: 'Mochila', fr: 'Sac' } }
+    { id: 'bag', label: { de: 'Rucksack', en: 'Rucksack', es: 'Mochila', fr: 'Sac' } }
 ];
 
 /** Flèche de la direction d'une partie (valeurs allemandes de l'API) */

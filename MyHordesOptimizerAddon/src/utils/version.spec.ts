@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { btn_id } from '../config/constants';
 import { state } from '../state';
-import { getErrorFromApi, getScriptInfo, isScriptVersionLastVersion, toggleNewChangelog } from './version';
+import { getErrorFromApi, isScriptVersionLastVersion, toggleNewChangelog } from './version';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -66,8 +66,23 @@ describe('isScriptVersionLastVersion', () => {
 });
 
 describe('getScriptInfo', () => {
-    it('falls back to a default name when no origin resolves script info (extension context invalidated)', () => {
-        expect(getScriptInfo()).toEqual({ name: 'MHO Addon' });
+    beforeEach((): void => {
+        vi.resetModules();
+    });
+
+    it('falls back to a default name when no origin ever resolved script info', async (): Promise<void> => {
+        const fresh: typeof import('./version') = await import('./version');
+
+        expect(fresh.getScriptInfo()).toEqual({ name: 'MHO Addon' });
+    });
+
+    it('garde la dernière version lue quand l\'extension est mise à jour sous la page', async (): Promise<void> => {
+        const fresh: typeof import('./version') = await import('./version');
+        vi.stubGlobal('chrome', { runtime: { getManifest: (): unknown => ({ version: '1.1.72', name: 'MyHordes Optimizer' }) } });
+        fresh.getScriptInfo();
+        vi.stubGlobal('chrome', { runtime: { getManifest: (): never => { throw new Error('Extension context invalidated.'); } } });
+
+        expect(fresh.getScriptInfo().version).toBe('1.1.72');
     });
 });
 
@@ -92,8 +107,10 @@ describe('getErrorFromApi', () => {
         expect(html).not.toContain('href="undefined"');
     });
 
-    it('shows reload guidance instead of an undefined version when script info is unavailable', () => {
-        const html: string = getErrorFromApi({ name: 'Error', status: 500 } as unknown as Error);
+    it('shows reload guidance instead of an undefined version when script info is unavailable', async (): Promise<void> => {
+        vi.resetModules();
+        const fresh: typeof import('./version') = await import('./version');
+        const html: string = fresh.getErrorFromApi({ name: 'Error', status: 500 } as unknown as Error);
 
         expect(html).not.toContain('undefined');
     });
