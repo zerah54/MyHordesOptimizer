@@ -329,6 +329,9 @@
             <trans-unit id="7603855053465462187" datatype="html">
                 <source>Corrélation</source>
             </trans-unit>
+            <trans-unit id="7605876963904690455" datatype="html">
+                <source>M&apos;afficher ici</source>
+            </trans-unit>
             <trans-unit id="7607972766016406779" datatype="html">
                 <source>Carte</source>
             </trans-unit>
@@ -1266,7 +1269,7 @@
                 <source>Jamais mis à jour</source>
             </trans-unit>
             <trans-unit id="4090316153063202728" datatype="html">
-                <source>Mis à jour par <x id="INTERPOLATION" equiv-text="{{_lastUpdateInfo?.username}}"/> <x id="INTERPOLATION_1" equiv-text="{{_lastUpdateInfo?.update_time?.fromNow()}}"/> (<x id="INTERPOLATION_2" equiv-text="{{$safeNavigationMigration(_lastUpdateInfo?.update_time?.toDate()) | date:&apos;medium&apos;}}"/>)</source>
+                <source>Mis à jour par <x id="INTERPOLATION" equiv-text="{{_lastUpdateInfo?.username}}"/> <x id="INTERPOLATION_1" equiv-text="{{_lastUpdateInfo?.update_time?.fromNow()}}"/> (<x id="INTERPOLATION_2" equiv-text="{{_lastUpdateInfo?.update_time?.toDate() | date:&apos;medium&apos;}}"/>)</source>
             </trans-unit>
             <trans-unit id="409044656642796347" datatype="html">
                 <source>Objectif</source>
@@ -1751,6 +1754,9 @@
             <trans-unit id="5987572317992662165" datatype="html">
                 <source> Meilleure survie </source>
             </trans-unit>
+            <trans-unit id="599006528419581124" datatype="html">
+                <source>Retirer de la case</source>
+            </trans-unit>
             <trans-unit id="5994401295106811444" datatype="html">
                 <source>Rations d&apos;eau versées au puits une fois terminé</source>
             </trans-unit>
@@ -1789,6 +1795,9 @@
             </trans-unit>
             <trans-unit id="2833535716885273153" datatype="html">
                 <source>(saison <x id="INTERPOLATION" equiv-text="{{ row.lastTownSeason }}"/>)</source>
+            </trans-unit>
+            <trans-unit id="283816115792195997" datatype="html">
+                <source>Retirer ma position</source>
             </trans-unit>
             <trans-unit id="2848739030401347585" datatype="html">
                 <source>2 – Secteur connu</source>
@@ -2093,6 +2102,9 @@
             <trans-unit id="5333122727224525647" datatype="html">
                 <source>Chercher des objets par propriétés</source>
             </trans-unit>
+            <trans-unit id="533342922569149038" datatype="html">
+                <source>règles</source>
+            </trans-unit>
             <trans-unit id="5337499444002286533" datatype="html">
                 <source>Chantiers masqués pour J<x id="day" equiv-text="this.store.selected_day()"/></source>
             </trans-unit>
@@ -2164,6 +2176,9 @@
             </trans-unit>
             <trans-unit id="8297073205000664921" datatype="html">
                 <source>Citoyen</source>
+            </trans-unit>
+            <trans-unit id="7051106693209299842" datatype="html">
+                <source>Êtes-vous sûr de vouloir supprimer ce set de styles ? Les sets d&apos;options qui l&apos;utilisent n&apos;appliqueront plus de styles.</source>
             </trans-unit>
             <trans-unit id="7051850653559052321" datatype="html">
                 <source>Consulter et mettre à jour la zone</source>
@@ -2924,6 +2939,9 @@
             <trans-unit id="5863160269896838568" datatype="html">
                 <source>Blessure</source>
             </trans-unit>
+            <trans-unit id="5865167081237135326" datatype="html">
+                <source>Options de l&apos;addon</source>
+            </trans-unit>
             <trans-unit id="5872739682756299764" datatype="html">
                 <source>Utilisations</source>
             </trans-unit>
@@ -2992,6 +3010,9 @@
             </trans-unit>
             <trans-unit id="3020302862287038294" datatype="html">
                 <source>points</source>
+            </trans-unit>
+            <trans-unit id="3023158065976946617" datatype="html">
+                <source>Sets de styles du forum</source>
             </trans-unit>
             <trans-unit id="3023540725272652730" datatype="html">
                 <source>/suggestion et /bug</source>
@@ -3310,6 +3331,9 @@
             </trans-unit>
             <trans-unit id="5187861012693687837" datatype="html">
                 <source>Montez tôt.</source>
+            </trans-unit>
+            <trans-unit id="5193764478377062729" datatype="html">
+                <source>options activées</source>
             </trans-unit>
             <trans-unit id="5199043817197274122" datatype="html">
                 <source>à trouver</source>
@@ -3701,6 +3725,9 @@
             <trans-unit id="4034455525597514950" datatype="html">
                 <source>Prendre la main</source>
             </trans-unit>
+            <trans-unit id="4039968571529163494" datatype="html">
+                <source>Aucun set de styles enregistré.</source>
+            </trans-unit>
             <trans-unit id="7452622585349092259" datatype="html">
                 <source>Affinage annulé</source>
             </trans-unit>
@@ -3875,6 +3902,9 @@
             <trans-unit id="7589193530876123001" datatype="html">
                 <source>Attaque J<x id="PH" equiv-text="day"/> affinée - Max</source>
             </trans-unit>
+            <trans-unit id="7591088087359605682" datatype="html">
+                <source>Ta position n&apos;a pas pu être enregistrée.</source>
+            </trans-unit>
             <trans-unit id="7591851052823340246" datatype="html">
                 <source>La copie devient un tracé de MyHordes Optimizer : modifiable, liable à une expédition, et gardé après la nuit.</source>
             </trans-unit>
@@ -4028,6 +4058,9 @@
             <trans-unit id="2369315112971560885" datatype="html">
                 <source><x id="alias" equiv-text="alias"/> (copie)</source>
             </trans-unit>
+            <trans-unit id="2373076483496561694" datatype="html">
+                <source>Sets d&apos;options de l&apos;addon</source>
+            </trans-unit>
             <trans-unit id="2402641725142240122" datatype="html">
                 <source>Réparables</source>
             </trans-unit>
@@ -4150,6 +4183,9 @@
             </trans-unit>
             <trans-unit id="6970943254211398214" datatype="html">
                 <source>Actions sur le jour</source>
+            </trans-unit>
+            <trans-unit id="6972510666891826178" datatype="html">
+                <source>Nom du set</source>
             </trans-unit>
             <trans-unit id="6979229305792650313" datatype="html">
                 <source>Mêmes destinations, chemin recalculé avec le potentiel du jour</source>
@@ -4637,9 +4673,6 @@
             <trans-unit id="7154378000246014406" datatype="html">
                 <source>Faire une sieste</source>
             </trans-unit>
-            <trans-unit id="7155393620333942058" datatype="html">
-                <source>Liste de course</source>
-            </trans-unit>
             <trans-unit id="3401205854749832786" datatype="html">
                 <source>Voulez-vous écraser la liste actuelle ? Elle sera perdue.</source>
             </trans-unit>
@@ -4900,6 +4933,9 @@
             </trans-unit>
             <trans-unit id="3627195783808556934" datatype="html">
                 <source>Autorisez MyHordes Optimizer</source>
+            </trans-unit>
+            <trans-unit id="362833624396539737" datatype="html">
+                <source>Êtes-vous sûr de vouloir supprimer ce set d&apos;options ?</source>
             </trans-unit>
             <trans-unit id="3635699962385901211" datatype="html">
                 <source>Niveau de l&apos;Ajustement défensif</source>
@@ -5527,6 +5563,9 @@
             </trans-unit>
             <trans-unit id="7110274853097928334" datatype="html">
                 <source>Défense de veille</source>
+            </trans-unit>
+            <trans-unit id="7116258695338887691" datatype="html">
+                <source>Aucun set d&apos;options enregistré.</source>
             </trans-unit>
             <trans-unit id="9022752058285479429" datatype="html">
                 <source>Défense collective des veilleurs</source>
@@ -6259,6 +6298,9 @@
             </trans-unit>
             <trans-unit id="1961103453220395122" datatype="html">
                 <source>Forum</source>
+            </trans-unit>
+            <trans-unit id="1962919222968853344" datatype="html">
+                <source>Styles forum</source>
             </trans-unit>
             <trans-unit id="1963388650694421151" datatype="html">
                 <source>Post programme</source>
