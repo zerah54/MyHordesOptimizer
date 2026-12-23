@@ -26,12 +26,12 @@ describe('CitizensComponent', (): void => {
     });
 
     it('renders one tab link per visible entry of the links list, in order', (): void => {
-        expect(linkLabels()).toEqual(['Citoyens', 'Fouilles', 'Actions quotidiennes', 'Disponibilités']);
+        expect(linkLabels()).toEqual(['Citoyens', 'Fouilles', 'Actions quotidiennes', 'Goules', 'Disponibilités']);
     });
 
     it('points each tab link to its route path', (): void => {
         const links: HTMLAnchorElement[] = Array.from(fixture.nativeElement.querySelectorAll('a[mat-tab-link]'));
-        expect(links.map((link: HTMLAnchorElement): string | null => link.getAttribute('href'))).toEqual(['/list', '/digs', '/daily-actions', '/dispo']);
+        expect(links.map((link: HTMLAnchorElement): string | null => link.getAttribute('href'))).toEqual(['/list', '/digs', '/daily-actions', '/ghouls', '/dispo']);
     });
 
     it('renders a router outlet inside a tab-nav-panel', (): void => {

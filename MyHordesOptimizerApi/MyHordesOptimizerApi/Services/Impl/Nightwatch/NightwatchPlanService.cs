@@ -210,7 +210,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 }
                 if (await DbContext.TownNightwatchPlans.AnyAsync(row => row.IdTownNightwatchSimulation == simulationId && row.Day == request.Day))
                 {
-                    throw new MhoTechnicalException($"Le jour {request.Day} du scénario a déjà sa veille.");
+                    throw new MhoTechnicalException($"Le jour {request.Day} du scénario a déjà sa veille.", PlayerMessages.DayAlreadyPlanned(request.Day));
                 }
                 plan = new TownNightwatchPlan
                 {
@@ -242,7 +242,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 ?? throw new MhoNotFoundException($"La proposition {planId} n'appartient pas à la ville {mapId}.");
             if (plan.Day < town.Day)
             {
-                throw new MhoTechnicalException($"Un jour passé ne se modifie plus : la veille du jour {plan.Day} est figée.");
+                throw new MhoTechnicalException($"Un jour passé ne se modifie plus : la veille du jour {plan.Day} est figée.", PlayerMessages.PastDay);
             }
             var content = plan.Content.FromJson<NightwatchPlanContentDto>() ?? new NightwatchPlanContentDto();
             var isEnrolled = content.Watchers.Any(watcher => watcher.UserId == userId);
@@ -277,7 +277,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 ?? throw new MhoForbiddenException($"La proposition {planId} n'appartient pas à la ville {mapId}.");
             if (plan.Day < town.Day && plan.IsEffective)
             {
-                throw new MhoTechnicalException($"La veille effective du jour {plan.Day} porte l'historique de fatigue : elle ne se supprime pas.");
+                throw new MhoTechnicalException($"La veille effective du jour {plan.Day} porte l'historique de fatigue : elle ne se supprime pas.", PlayerMessages.WatchHistoryNotDeletable);
             }
             var newLastUpdate = await NewLastUpdateAsync();
             if (plan.IdTownNightwatchSimulation is int simulationId)
@@ -286,7 +286,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                     .Where(row => row.IdTownNightwatchSimulation == simulationId && row.Day == plan.Day && row.IdTownNightwatchPlan != planId)
                     .OrderBy(row => row.IdTownNightwatchPlan)
                     .FirstOrDefaultAsync()
-                    ?? throw new MhoTechnicalException($"La dernière proposition du jour {plan.Day} ne se supprime pas : raccourcir le scénario.");
+                    ?? throw new MhoTechnicalException($"La dernière proposition du jour {plan.Day} ne se supprime pas : raccourcir le scénario.", PlayerMessages.LastWatchProposalNotDeletable);
                 if (plan.IsRetainedInSimulation)
                 {
                     oldestSibling.IsRetainedInSimulation = true;
@@ -455,12 +455,12 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             var simulation = await FindSimulationOrThrowAsync(town, mapId, simulationId);
             if (simulation.IsRetained)
             {
-                throw new MhoTechnicalException("Le scénario retenu pour la ville ne se supprime pas : en retenir un autre d'abord.");
+                throw new MhoTechnicalException(PlayerMessages.ChosenScenarioNotDeletable);
             }
             var plans = await DbContext.TownNightwatchPlans.Where(plan => plan.IdTownNightwatchSimulation == simulationId).ToListAsync();
             if (plans.Any(plan => plan.Day < town.Day && plan.IsEffective))
             {
-                throw new MhoTechnicalException("Ce scénario porte des veilles passées effectives (historique de fatigue) : il ne se supprime pas.");
+                throw new MhoTechnicalException("Ce scénario porte des veilles passées effectives (historique de fatigue) : il ne se supprime pas.", PlayerMessages.WatchHistoryNotDeletable);
             }
             DbContext.TownNightwatchPlans.RemoveRange(plans);
             DbContext.TownNightwatchSimulations.Remove(simulation);
@@ -540,7 +540,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             await TownAccessService.EnsureCanWriteTownAsync(town.IdTown, mapId);
             if (town.IsFinished)
             {
-                throw new MhoForbiddenException($"La ville {mapId} est terminée : ses plans ne sont plus modifiables.");
+                throw new MhoForbiddenException($"La ville {mapId} est terminée : ses plans ne sont plus modifiables.", PlayerMessages.TownFinished);
             }
         }
 

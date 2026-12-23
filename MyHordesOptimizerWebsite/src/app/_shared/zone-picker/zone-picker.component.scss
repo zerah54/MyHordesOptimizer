@@ -1,0 +1,13 @@
+@use '@angular/material' as mat;
+
+:host {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    @include mat.form-field-density(-5);
+}
+
+.bound {
+    width: 64px;
+}

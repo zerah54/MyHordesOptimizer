@@ -127,9 +127,8 @@ builder.Services.AddHttpClient();
 var myHordesHttpClientBuilder = builder.Services.AddHttpClient(nameof(MyHordesApiRepository), client =>
 {
     // 30s et non 10 : MyHordes a déjà connu des épisodes de latence où 10s coupait des appels
-    // pourtant en train d'aboutir. L'import des pictos d'un joueur (/json/user avec l'historique
-    // par ville) mesure à lui seul ~15s en temps normal. L'appel HTTP est fait hors du verrou de
-    // synchronisation, donc allonger ce délai ne bloque pas les autres utilisateurs.
+    // pourtant en train d'aboutir. L'appel HTTP est fait hors du verrou de synchronisation, donc ce
+    // délai ne bloque pas les autres utilisateurs. L'import des pictos d'un joueur a le sien, plus long.
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
@@ -255,6 +254,7 @@ builder.Services.AddHostedService<BuildingPlanLockSweeper>();
 builder.Services.AddSingleton<MyHordesOptimizerApi.Services.Impl.Nightwatch.NightwatchPlanLockRegistry>();
 builder.Services.AddSingleton<MyHordesOptimizerApi.Services.Interfaces.INightwatchPlanBroadcaster, MyHordesOptimizerApi.Services.Impl.Nightwatch.NightwatchPlanBroadcaster>();
 builder.Services.AddHostedService<MyHordesOptimizerApi.Services.Impl.Nightwatch.NightwatchPlanLockSweeper>();
+builder.Services.AddSingleton<ICampingPlanBroadcaster, MyHordesOptimizerApi.Services.Impl.CampingPlans.CampingPlanBroadcaster>();
 builder.Services.AddSingleton<MyHordesOptimizerApi.Services.Impl.Expeditions.ExpeditionLockRegistry>();
 builder.Services.AddHostedService<MyHordesOptimizerApi.Services.Impl.Expeditions.ExpeditionLockSweeper>();
 builder.Services.AddScoped<IWishListService, WishListService>();
@@ -281,8 +281,10 @@ builder.Services.AddScoped<IExpeditionLockScopeService, MyHordesOptimizerApi.Ser
 builder.Services.AddScoped<IMapRouteService, MyHordesOptimizerApi.Services.Impl.MapRoutes.MapRouteService>();
 builder.Services.AddScoped<IBuildingPlanService, MyHordesOptimizerApi.Services.Impl.BuildingPlans.BuildingPlanService>();
 builder.Services.AddScoped<INightwatchPlanService, MyHordesOptimizerApi.Services.Impl.Nightwatch.NightwatchPlanService>();
+builder.Services.AddScoped<ICampingPlanService, MyHordesOptimizerApi.Services.Impl.CampingPlans.CampingPlanService>();
 builder.Services.AddScoped<IDailyProgramService, MyHordesOptimizerApi.Services.Impl.DailyProgram.DailyProgramService>();
 builder.Services.AddScoped<ITownService, TownService>();
+builder.Services.AddScoped<IGhoulService, MyHordesOptimizerApi.Services.Impl.Ghouls.GhoulService>();
 builder.Services.AddScoped<IUserAccountService, UserAccountService>();
 builder.Services.AddScoped<IDirectorySearchService, DirectorySearchService>();
 builder.Services.AddScoped<INoteService, NoteService>();
@@ -298,6 +300,7 @@ builder.Services.AddScoped<IMapThemeService, MapThemeService>();
 builder.Services.AddScoped<IAddonParamSetService, AddonParamSetService>();
 builder.Services.AddScoped<IForumStyleSetService, ForumStyleSetService>();
 builder.Services.AddScoped<IUserWishListGroupService, UserWishListGroupService>();
+builder.Services.AddScoped<IUserWishListZoneService, UserWishListZoneService>();
 builder.Services.AddScoped<IETagVersionService, ETagVersionService>();
 
 // Add the discord client to services
@@ -407,5 +410,6 @@ app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
 app.MapHub<ExpeditionsHub>("/hub/expeditions");
 app.MapHub<BuildingPlansHub>("/hub/building-plans");
 app.MapHub<NightwatchPlansHub>("/hub/nightwatch-plans");
+app.MapHub<CampingPlansHub>("/hub/camping-plans");
 
 app.Run();

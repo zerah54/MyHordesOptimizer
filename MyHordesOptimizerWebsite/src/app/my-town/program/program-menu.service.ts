@@ -50,5 +50,5 @@ export class ProgramMenuService {
 
 /** Les chantiers construits ne servent qu'à juger une place libre, quand rien d'autre ne décide. */
 function needsBuiltBuildings(facts: DailyProgramFactsDTO): boolean {
-    return facts.isCitizen && !facts.hasEffectivePlan && !facts.isPlaced && facts.openPlaces.length > 0;
+    return facts.isCitizen && !facts.hasEffectivePlan && !facts.isPlaced && !facts.isCamper && facts.openPlaces.length > 0;
 }

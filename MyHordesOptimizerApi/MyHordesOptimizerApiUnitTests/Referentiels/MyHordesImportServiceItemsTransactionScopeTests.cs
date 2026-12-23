@@ -34,7 +34,7 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
     /// référentielles ne doivent plus être retenus le temps de ces allers-retours).
     /// </summary>
     /// <remarks>
-    /// La connexion BDD est volontairement injoignable (port 1, personne n'écoute). Sous
+    /// La connexion BDD est volontairement injoignable (l'accès à la BDD lève aussitôt). Sous
     /// l'ancien ordonnancement, <c>BeginTransaction()</c> était la toute première instruction :
     /// l'exception de connexion aurait alors surgi avant que les espions de
     /// <c>GetItemsProperties</c>/<c>GetItemsActions</c>/<c>GetRecipes</c>/<c>GetTranslations</c>
@@ -146,11 +146,22 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
             public Task ResetTranslation() => throw new NotSupportedException();
         }
 
-        /// <summary>Port 1 : personne n'écoute, échec de connexion quasi immédiat plutôt qu'un timeout.</summary>
+        /// <summary>
+        /// Échoue dès que le contexte lit sa chaîne de connexion, donc au premier accès BDD : aucun délai réseau, et
+        /// <see cref="Accessed"/> dit si la BDD a été sollicitée.
+        /// </summary>
         private sealed class UnreachableSqlConfiguration : IMyHordesOptimizerSqlConfiguration
         {
-            public string ConnectionString =>
-                "Server=127.0.0.1;Port=1;Database=mho_test_unreachable;Uid=root;Pwd=root;Connection Timeout=1;";
+            public bool Accessed { get; private set; }
+
+            public string ConnectionString
+            {
+                get
+                {
+                    Accessed = true;
+                    throw new InvalidOperationException("BDD volontairement inatteignable");
+                }
+            }
         }
 
         [Fact]
@@ -167,9 +178,10 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
             }, NullLoggerFactory.Instance);
             var mapper = mapperConfiguration.CreateMapper();
 
+            var sqlConfiguration = new UnreachableSqlConfiguration();
             using var dbContext = new MhoContext(
                 new DbContextOptionsBuilder<MhoContext>().Options,
-                new UnreachableSqlConfiguration(),
+                sqlConfiguration,
                 NullLoggerFactory.Instance);
 
             var service = new MyHordesImportService(
@@ -186,7 +198,8 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
                 referentialImportLock: new ReferentialImportLock());
 
             Func<Task> act = () => service.ImportItemsAsync();
-            await act.Should().ThrowAsync<Exception>();
+            await act.Should().ThrowAsync<InvalidOperationException>();
+            sqlConfiguration.Accessed.Should().BeTrue("l'échec doit venir de l'ouverture de la transaction");
 
             apiRepository.GetItemsCalled.Should().BeTrue();
             codeRepository.GetItemsDropRatesCalled.Should().BeTrue();

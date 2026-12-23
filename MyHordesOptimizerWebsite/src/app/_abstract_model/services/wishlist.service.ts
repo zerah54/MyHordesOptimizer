@@ -8,12 +8,14 @@ import { SnackbarService } from '../../_core/services/snackbar.service';
 import { getTown, getUserId } from '../../_core/utilities/localstorage.util';
 import { ShortWishlistItemDTO } from '../dto/short-wishlist-item.dto';
 import { UserWishlistGroupDTO } from '../dto/user-wishlist-group.dto';
+import { UserWishlistZoneDTO } from '../dto/user-wishlist-zone.dto';
 import { WishlistInfoDTO } from '../dto/wishlist-info.dto';
 import { WishlistPutDTO } from '../dto/wishlist-put.dto';
-import { WishlistDepot } from '../enum/wishlist-depot.enum';
 import { Item } from '../types/item.class';
+import { toDepot } from '../types/wishlist-depot';
 import { WishlistInfo } from '../types/wishlist-info.class';
 import { WishlistItem } from '../types/wishlist-item.class';
+import { WHOLE_ZONE, WishlistZone } from '../types/wishlist-zone';
 import { GlobalService } from './_global.service';
 
 @Injectable({ providedIn: 'root' })
@@ -94,9 +96,11 @@ export class WishlistService extends GlobalService {
                         id: item_id,
                         priority: 0,
                         count: -1,
-                        depot: WishlistDepot.BANK.value.count,
-                        zoneXPa: 0,
+                        depot: toDepot(false),
+                        zoneMin: WHOLE_ZONE.min,
+                        zoneXPa: WHOLE_ZONE.max,
                         shouldSignal: false,
+                        instruction: null,
                         groupUid: null
                     }))
                 ];
@@ -117,10 +121,11 @@ export class WishlistService extends GlobalService {
     /**
      * Ajoute un élément à la wishlist
      * @param {Item} item l'élément à ajouter à la wishlist
+     * @param {WishlistZone} zone la zone à lui donner
      */
-    public addItemToWishlist(item: Item, zone: number): Observable<void> {
+    public addItemToWishlist(item: Item, zone: WishlistZone): Observable<void> {
         return new Observable((sub: Subscriber<void>) => {
-            super.post(this.API_URL + `/wishlist/add/${item.id}?townId=${getTown()?.town_id}&userId=${getUserId()}&zoneXPa=${zone}`, undefined)
+            super.post(this.API_URL + `/wishlist/add/${item.id}?townId=${getTown()?.town_id}&userId=${getUserId()}&zoneMin=${zone.min}&zoneXPa=${zone.max}`, undefined)
                 .subscribe({
                     next: () => {
                         sub.next();
@@ -138,8 +143,8 @@ export class WishlistService extends GlobalService {
      *
      * @returns {Observable<WishlistInfo>} la liste à jour
      */
-    public addGroupToWishlist(name: string, item_ids: readonly number[], zone: number, count: number): Observable<WishlistInfo> {
-        return super.post<WishlistInfoDTO>(this.API_URL + `/wishlist/group?townId=${getTown()?.town_id}`, JSON.stringify({ name, itemIds: item_ids, zoneXPa: zone, count }))
+    public addGroupToWishlist(name: string, item_ids: readonly number[], zone: WishlistZone, count: number): Observable<WishlistInfo> {
+        return super.post<WishlistInfoDTO>(this.API_URL + `/wishlist/group?townId=${getTown()?.town_id}`, JSON.stringify({ name, itemIds: item_ids, zoneMin: zone.min, zoneXPa: zone.max, count }))
             .pipe(map((response: WishlistInfoDTO): WishlistInfo => new WishlistInfo(response)));
     }
 
@@ -163,6 +168,29 @@ export class WishlistService extends GlobalService {
     /** Supprime un groupe personnel. */
     public deleteMyGroup(id: number): Observable<void> {
         return super.delete<void>(this.API_URL + `/wishlist/MyGroups/${id}`)
+            .pipe(map((): void => undefined));
+    }
+
+    /** Récupère les zones personnelles de l'utilisateur. */
+    public getMyZones(): Observable<UserWishlistZoneDTO[]> {
+        return super.get<UserWishlistZoneDTO[]>(this.API_URL + '/wishlist/MyZones')
+            .pipe(map((response: HttpResponse<UserWishlistZoneDTO[]>): UserWishlistZoneDTO[] => response.body ?? []));
+    }
+
+    /** Crée une zone personnelle. */
+    public createMyZone(name: string, zone: WishlistZone): Observable<UserWishlistZoneDTO> {
+        return super.post<UserWishlistZoneDTO>(this.API_URL + '/wishlist/MyZones', JSON.stringify({ name, zoneMin: zone.min, zoneMax: zone.max }));
+    }
+
+    /** Met à jour une zone personnelle. */
+    public updateMyZone(id: number, name: string, zone: WishlistZone): Observable<UserWishlistZoneDTO> {
+        return super.put<UserWishlistZoneDTO>(this.API_URL + `/wishlist/MyZones/${id}`, { name, zoneMin: zone.min, zoneMax: zone.max })
+            .pipe(map((response: HttpResponse<UserWishlistZoneDTO>): UserWishlistZoneDTO => response.body as UserWishlistZoneDTO));
+    }
+
+    /** Supprime une zone personnelle. */
+    public deleteMyZone(id: number): Observable<void> {
+        return super.delete<void>(this.API_URL + `/wishlist/MyZones/${id}`)
             .pipe(map((): void => undefined));
     }
 }

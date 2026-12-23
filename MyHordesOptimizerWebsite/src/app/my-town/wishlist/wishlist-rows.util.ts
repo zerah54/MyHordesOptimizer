@@ -22,7 +22,7 @@ export type WishlistRow =
 
 /** Identité d'une ligne : un objet ne figure qu'une fois par zone. */
 export function wishlistItemKey(row: WishlistItem): string {
-    return `${row.item.id}_${row.zone_x_pa}`;
+    return `${row.item.id}_${row.zone_min}_${row.zone_x_pa}`;
 }
 
 /** Blocs de la liste (lignes seules et groupes), par priorité décroissante. */
@@ -42,12 +42,12 @@ function blockPriority(block: WishlistBlock): number {
     return block.kind === 'item' ? block.item.priority : block.group.priority;
 }
 
-/** Renumérote les blocs (999 en descendant, 1000 - facteur si le dépôt est < -1) ; les membres héritent du groupe. */
+/** Renumérote les blocs (999 en descendant, 1000 - facteur pour un bloc à ne pas ramener) ; les membres héritent du groupe. */
 export function resetBlockPriorities(blocks: readonly WishlistBlock[]): void {
     let priority_factor: number = 999;
     blocks.forEach((block: WishlistBlock): void => {
         const owner: WishlistItem | WishlistGroup = block.kind === 'item' ? block.item : block.group;
-        owner.priority = owner.depot.value.count < -1 ? 1000 - priority_factor : priority_factor;
+        owner.priority = owner.do_not_bring_back ? 1000 - priority_factor : priority_factor;
         if (block.kind === 'group') {
             block.members.forEach((member: WishlistItem): void => {
                 member.priority = block.group.priority;

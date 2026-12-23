@@ -1,0 +1,20 @@
+// Chance de survie : couleur selon son niveau (`ChanceTier`).
+@mixin chance {
+    .chance {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+
+        &.good {
+            color: var(--mho-success);
+        }
+
+        &.medium {
+            color: var(--mho-warning);
+        }
+
+        &.bad {
+            color: var(--mho-danger);
+        }
+    }
+}

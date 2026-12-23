@@ -1,6 +1,5 @@
 import { ItemDTO } from '../dto/item.dto';
 import { WishlistItemDTO } from '../dto/wishlist-item.dto';
-import { WishlistDepot } from '../enum/wishlist-depot.enum';
 import { WishlistItem } from './wishlist-item.class';
 
 function buildItemDto(overrides: Partial<ItemDTO> = {}): ItemDTO {
@@ -22,7 +21,7 @@ function buildDto(overrides: Partial<WishlistItemDTO> = {}): WishlistItemDTO {
     return {
         count: 1, bankCount: 0, bagCount: 0, bagCitizens: [],
         chestCount: 0, chestCitizens: [], mapCellItemCount: 0,
-        item: buildItemDto(), priority: 0, depot: WishlistDepot.BANK.value.count, shouldSignal: false, zoneXPa: 0,
+        item: buildItemDto(), priority: 0, depot: 0, shouldSignal: false, zoneMin: 0, zoneXPa: 0,
         ...overrides
     };
 }

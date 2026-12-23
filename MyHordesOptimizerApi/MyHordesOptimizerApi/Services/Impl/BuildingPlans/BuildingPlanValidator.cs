@@ -41,7 +41,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             var trimmed = name?.Trim();
             if (string.IsNullOrEmpty(trimmed) || trimmed.Length > 64)
             {
-                throw new MhoTechnicalException("Le nom de la proposition doit faire entre 1 et 64 caractères.");
+                throw new MhoTechnicalException("Le nom de la proposition doit faire entre 1 et 64 caractères.", PlayerMessages.NameLength(64));
             }
             return trimmed;
         }
@@ -59,7 +59,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             Check(content.TownLines.Count <= MaxRows, "Trop de lignes ville.");
             Check(content.DefenseSources.Count <= MaxRows, "Trop de sources de défense.");
             Check(content.Programs.Banned.Count <= MaxRows && content.Programs.Regular.Count <= MaxRows, "Trop d'étapes.");
-            Check(content.Instructions is null || content.Instructions.Length <= MaxInstructions, "Consignes du jour trop longues.");
+            Check(content.Instructions is null || content.Instructions.Length <= MaxInstructions, "Consignes du jour trop longues.", PlayerMessages.TextTooLong);
             Check(content.PlanTiers.Count <= MaxRows, "Trop de niveaux de plan.");
             Check(content.PlanTiers.Values.All(tier => tier >= 0 && tier <= MaxPlanTier), "Niveau de plan invalide.");
             Check(content.Losses.Count <= MaxRows, "Trop de pertes prévues.");
@@ -98,7 +98,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             {
                 Check(Pools.Contains(line.Pool), $"Poche inconnue : {line.Pool}.");
                 Check(line.Pa >= -MaxPa && line.Pa <= MaxPa, "PA de ligne ville invalides.");
-                Check(line.Label.Length <= MaxLabel, "Libellé de ligne trop long.");
+                Check(line.Label.Length <= MaxLabel, "Libellé de ligne trop long.", PlayerMessages.TextTooLong);
                 Check(line.Source is null || TownLineSources.Contains(line.Source), $"Source de ligne inconnue : {line.Source}.");
             }
             foreach (var step in content.Programs.Banned.Concat(content.Programs.Regular))
@@ -108,11 +108,11 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             foreach (var source in content.DefenseSources)
             {
                 Check(source.Pa >= 0 && source.Pa <= MaxPa && source.Def >= 0 && source.Def <= 100000 && source.Qty >= 0 && source.Qty <= 100000, "Source de défense invalide.");
-                Check(source.Label.Length <= MaxLabel, "Libellé de source trop long.");
+                Check(source.Label.Length <= MaxLabel, "Libellé de source trop long.", PlayerMessages.TextTooLong);
             }
 
             var json = content.ToJson();
-            Check(Encoding.UTF8.GetByteCount(json) <= MaxContentBytes, "La proposition dépasse la taille maximale (256 Ko).");
+            Check(Encoding.UTF8.GetByteCount(json) <= MaxContentBytes, "La proposition dépasse la taille maximale (256 Ko).", PlayerMessages.ContentTooLarge);
             return json;
         }
 
@@ -129,7 +129,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             Check(TaskKinds.Contains(task.Kind), $"Type de tâche inconnu : {task.Kind}.");
             Check(task.Id is null || TaskIdPattern.IsMatch(task.Id), "Identifiant de tâche invalide.");
             Check(task.Pa >= 0 && task.Pa <= MaxPa, "PA de tâche invalides.");
-            Check(task.Label is null || task.Label.Length <= MaxLabel, "Libellé de tâche trop long.");
+            Check(task.Label is null || task.Label.Length <= MaxLabel, "Libellé de tâche trop long.", PlayerMessages.TextTooLong);
             Check(task.Ref is null || task.Ref.Length <= MaxLabel, "Référence de tâche trop longue.");
             Check(task.Kind != "action" || !string.IsNullOrWhiteSpace(task.Ref), "Action sans référence.");
             // La clé d'action finit dans l'URL des actions quotidiennes : seules des clés `a_z` sont admises.
@@ -158,7 +158,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
                 Check(step.Task is not null, "Consigne de poche sans tâche.");
                 Check(step.Task!.Id is not null, "Consigne de poche sans identifiant.");
                 ValidateTask(step.Task, limits, allowOpenLevel: true);
-                Check(step.Note is null || step.Note.Length <= MaxText, "Note d'étape trop longue.");
+                Check(step.Note is null || step.Note.Length <= MaxText, "Note d'étape trop longue.", PlayerMessages.TextTooLong);
                 Check(step.BudgetPa is null || (step.BudgetPa >= 0 && step.BudgetPa <= MaxPa), "Budget de consigne invalide.");
                 if (step.Frozen is { } frozen)
                 {
@@ -176,7 +176,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
                 Check(step.BuildingId is null, "Une consigne ne porte pas de chantier.");
                 Check(step.Mode is null && step.Note is null, "Une consigne n'a ni mode ni note.");
                 Check(!string.IsNullOrWhiteSpace(step.Text), "Consigne vide.");
-                Check(step.Text!.Length <= MaxText, "Consigne trop longue.");
+                Check(step.Text!.Length <= MaxText, "Consigne trop longue.", PlayerMessages.TextTooLong);
                 return;
             }
             Check(BuildingStepKinds.Contains(step.Kind), $"Type d'étape inconnu : {step.Kind}.");
@@ -185,14 +185,14 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             Check(step.Mode is null || Modes.Contains(step.Mode), $"Mode d'étape inconnu : {step.Mode}.");
             Check(step.Mode != "survive" || step.Kind == "repair", "« Passer la nuit » ne s'applique qu'à une réparation.");
             Check(step.TargetRemaining >= 0 && step.TargetRemaining <= 100000, "Cible d'étape invalide.");
-            Check(step.Note is null || step.Note.Length <= MaxText, "Note d'étape trop longue.");
+            Check(step.Note is null || step.Note.Length <= MaxText, "Note d'étape trop longue.", PlayerMessages.TextTooLong);
         }
 
-        private static void Check(bool condition, string message)
+        private static void Check(bool condition, string message, PlayerMessage? playerMessage = null)
         {
             if (!condition)
             {
-                throw new MhoTechnicalException(message);
+                throw new MhoTechnicalException(message, playerMessage);
             }
         }
     }

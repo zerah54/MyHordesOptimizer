@@ -244,7 +244,7 @@ namespace MyHordesOptimizerApi.Services.Impl.BuildingPlans
             await TownAccessService.EnsureCanWriteTownAsync(town.IdTown, mapId);
             if (town.IsFinished)
             {
-                throw new MhoForbiddenException($"La ville {mapId} est terminée : ses plans ne sont plus modifiables.");
+                throw new MhoForbiddenException($"La ville {mapId} est terminée : ses plans ne sont plus modifiables.", PlayerMessages.TownFinished);
             }
         }
 

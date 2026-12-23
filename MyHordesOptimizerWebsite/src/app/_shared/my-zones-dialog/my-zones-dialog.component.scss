@@ -1,0 +1,45 @@
+:host {
+    display: block;
+}
+
+.zones {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.zone-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--mho-line);
+
+    &.edited {
+        background-color: var(--mho-accent-soft);
+    }
+}
+
+.zone-name {
+    flex-grow: 1;
+    font-weight: 600;
+}
+
+.empty {
+    color: var(--mho-text-muted);
+}
+
+.editor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+
+    .name {
+        flex: 1 1 160px;
+    }
+
+    .bound {
+        width: 100px;
+    }
+}

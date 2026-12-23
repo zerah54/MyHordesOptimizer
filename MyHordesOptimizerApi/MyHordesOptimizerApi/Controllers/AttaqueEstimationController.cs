@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using MyHordesOptimizerApi.Attributes;
 using MyHordesOptimizerApi.Controllers.Abstract;
+using MyHordesOptimizerApi.Exceptions;
 using MyHordesOptimizerApi.Extensions;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Estimations;
 using MyHordesOptimizerApi.Providers.Interfaces;
@@ -39,7 +40,7 @@ namespace MyHordesOptimizerApi.Controllers
         public ActionResult<RefinementInput> GetRefinementInput([FromRoute] int day, [FromQuery] int? townId)
         {
             var input = RefinementService.GetInput(townId!.Value, day);
-            return input is null ? BadRequest("Aucune estimation saisie pour ce jour d'attaque") : Ok(input);
+            return input is null ? BadRequest(PlayerMessages.NoEstimation.For(Request)) : Ok(input);
         }
 
         [HttpPost]
@@ -62,7 +63,7 @@ namespace MyHordesOptimizerApi.Controllers
             }
             catch (RefinementConflictException)
             {
-                return Conflict("Saisies modifiées pendant le scan, relancez l'affinage");
+                return Conflict(PlayerMessages.EstimationsChanged.For(Request));
             }
         }
 

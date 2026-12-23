@@ -14,9 +14,12 @@ import { SCRIPT_EXTENSION_INTERFACE } from './content/script-extension/interface
 import { SCRIPT_EXTENSION_TOOLS } from './content/script-extension/tools.content';
 import { SCRIPT_EXTENSION_WIKI } from './content/script-extension/wiki.content';
 import { SITE_ACCOUNT } from './content/site/account.content';
+import { SITE_BUILDINGS } from './content/site/buildings.content';
 import { SITE_DIRECTORY } from './content/site/directory.content';
 import { SITE_GAMES } from './content/site/games.content';
 import { SITE_MY_TOWN } from './content/site/my-town.content';
+import { SITE_NIGHTWATCH } from './content/site/nightwatch.content';
+import { SITE_PRE_TOWN } from './content/site/pre-town.content';
 import { SITE_TOOLS } from './content/site/tools.content';
 import { SITE_WIKI } from './content/site/wiki.content';
 import { TutoSiteFirstUseComponent } from './site/tuto-site-first-use/tuto-site-first-use.component';
@@ -67,6 +70,9 @@ export default [
                 data: { [ROUTE_DESCRIPTION_KEY]: $localize`Relier MyHordes Optimizer à votre compte MyHordes, en trois étapes, pour ouvrir les pages de votre ville.` }
             },
             tutorialRoute('my-town', SITE, SITE_MY_TOWN),
+            tutorialRoute('buildings', SITE, SITE_BUILDINGS),
+            tutorialRoute('nightwatch', SITE, SITE_NIGHTWATCH),
+            tutorialRoute('pre-town', SITE, SITE_PRE_TOWN),
             tutorialRoute('tools', SITE, SITE_TOOLS),
             tutorialRoute('wiki', SITE, SITE_WIKI),
             tutorialRoute('directory', SITE, SITE_DIRECTORY),

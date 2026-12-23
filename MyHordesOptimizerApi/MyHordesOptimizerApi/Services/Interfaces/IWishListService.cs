@@ -9,6 +9,6 @@ namespace MyHordesOptimizerApi.Services.Interfaces
         WishListLastUpdateDto GetWishList(int townId);
         WishListLastUpdateDto PutWishList(int townId, int userId, WishListPutBodyDto body);
         WishListLastUpdateDto AddGroupToWishList(int townId, int userId, WishListGroupAddRequestDto request);
-        void AddItemToWishList(int townId, int userId, int itemId, int zoneXPa);
+        void AddItemToWishList(int townId, int userId, int itemId, int zoneXPa, int zoneMin = 0);
     }
 }

@@ -23,6 +23,11 @@ public partial class TownWishListGroup
     [Column("priority", TypeName = "int(11)")]
     public int Priority { get; set; }
 
+    /// <summary>Début de la zone, en PA (0 : dès la ville).</summary>
+    [Column("zoneMin", TypeName = "int(11)")]
+    public int ZoneMin { get; set; }
+
+    /// <summary>Fin de la zone, en PA (0 : sans limite).</summary>
     [Column("zoneXPa", TypeName = "int(11)")]
     public int ZoneXpa { get; set; }
 

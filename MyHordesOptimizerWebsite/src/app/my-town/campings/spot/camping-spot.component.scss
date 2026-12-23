@@ -1,0 +1,305 @@
+@use '@angular/material' as mat;
+@use '../../nightwatch/nightwatch-shared' as shared;
+@use '../campings-shared' as campings;
+
+// Grille, cadre et passage en étiquettes sur un écran étroit : définis par le tableau de la page (`--spot-*`).
+:host {
+    display: block;
+    min-width: 0;
+    border-top: 1px solid var(--mho-line);
+
+    @include shared.alert;
+    @include shared.compact-field;
+}
+
+.summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25em 1em;
+    padding: 0.35em 0.5em;
+
+    &:hover {
+        background: var(--mho-surface-2);
+    }
+
+    &.done {
+        box-shadow: inset 3px 0 var(--mho-success);
+    }
+}
+
+.heading {
+    display: flex;
+    flex: 1 1 calc(100% - 5rem);
+    align-items: center;
+    gap: 0.25em;
+    min-width: 0;
+}
+
+.expand {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 0.25em;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    mat-icon {
+        flex-shrink: 0;
+        color: var(--mho-text-muted);
+    }
+
+    .name {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.25;
+    }
+
+    .title {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .place {
+        font-size: 0.85em;
+        color: var(--mho-text-muted);
+    }
+
+    .coordinates {
+        white-space: nowrap;
+    }
+}
+
+.label-input {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+.number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    &.zero {
+        color: var(--mho-text-muted);
+    }
+
+    &.over {
+        color: var(--mho-warning);
+        font-weight: 600;
+    }
+}
+
+.expected {
+    font-weight: 600;
+}
+
+.note,
+.warning,
+mat-icon.narrow-only {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.note {
+    color: var(--mho-text-muted);
+}
+
+.warning {
+    color: var(--mho-warning);
+}
+
+.done-toggle {
+    // La zone tactile de la case dépasserait de la ligne.
+    margin: -8px;
+}
+
+.menu-button {
+    @include mat.icon-button-overrides((state-layer-size: 32px));
+}
+
+.reset {
+    @include mat.icon-button-overrides((state-layer-size: 28px));
+}
+
+.who {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25em;
+    // Zone de dépôt d'un lieu sans campeur
+    min-height: 1.75em;
+}
+
+@include campings.chance;
+
+// Aussi rendue hors du tableau par le CDK pendant le glissement
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.05em 0.5em;
+    border: 1px solid var(--mho-line);
+    border-radius: 999px;
+    background: var(--mho-surface-2);
+    white-space: nowrap;
+    cursor: grab;
+
+    &.cdk-drag-disabled {
+        cursor: default;
+    }
+
+    &.cdk-drag-preview {
+        box-shadow: 0 6px 16px var(--mho-shadow-color);
+    }
+
+    &.cdk-drag-placeholder {
+        opacity: 0.3;
+    }
+
+    &.dead .camper-name {
+        color: var(--mho-text-muted);
+        text-decoration: line-through;
+    }
+
+    .rank {
+        color: var(--mho-text-muted);
+
+        &.outside {
+            color: var(--mho-warning);
+            font-weight: 600;
+        }
+    }
+}
+
+.empty {
+    margin: 0;
+    color: var(--mho-text-muted);
+}
+
+.chips,
+.campers {
+    &.cdk-drop-list-receiving,
+    &.cdk-drop-list-dragging {
+        outline: 1px dashed var(--mho-accent);
+        outline-offset: 2px;
+
+        .empty {
+            display: none;
+        }
+    }
+}
+
+.detail,
+.cell-change {
+    padding: 0.35em 0.75em 0.75em;
+}
+
+.detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+
+    p {
+        margin: 0;
+    }
+}
+
+.cell-change,
+.settings,
+.best-order {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25em 0.75em;
+}
+
+.with-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+}
+
+.improvement-input {
+    width: 5em;
+}
+
+.level {
+    font-variant-numeric: tabular-nums;
+}
+
+.tomorrow {
+    color: var(--mho-text-muted);
+}
+
+.campers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
+    min-height: 2em;
+
+    &.cdk-drop-list-dragging mho-camping-camper:not(.cdk-drag-placeholder) {
+        transition: transform 0.2s ease;
+    }
+}
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5em;
+}
+
+.add-camper {
+    flex: 0 1 16rem;
+}
+
+.instructions {
+    flex: 1 1 20rem;
+}
+
+.missing-instructions {
+    height: auto;
+    min-height: 32px;
+    text-align: left;
+
+    span {
+        display: block;
+    }
+}
+
+// Options rendues dans l'overlay, mais issues de ce gabarit : la portée du composant s'applique.
+mat-option .job {
+    margin-right: 0.4em;
+    vertical-align: middle;
+}
+
+// Assez large pour les colonnes : la ligne suit la grille du tableau de la page.
+@container spots (min-width: 54rem) {
+    .summary {
+        display: grid;
+        grid-template-columns: var(--spot-columns);
+        gap: 0 var(--spot-gap);
+    }
+
+    .narrow-only {
+        display: none;
+    }
+}

@@ -63,8 +63,8 @@ function handleError(error: HttpErrorResponse, snackbar: SnackbarService, availa
 /** Affiche la snackbar d'erreur d'un appel : le message du serveur s'il est textuel, sinon un message générique. */
 function showErrorSnackbar(error: HttpErrorResponse, snackbar: SnackbarService): void {
     if (error.error && error.error !== '' && error.status !== 500 && error.status !== 502 && error.status !== 504 && typeof error.error === 'string') {
-        snackbar.errorSnackbar(`Erreur ${error.status} : ${error.error}`);
+        snackbar.errorSnackbar($localize`Erreur ${error.status}:status: : ${error.error}:message:`);
     } else {
-        snackbar.errorSnackbar(`Une erreur s'est produite lors de l'appel (Erreur ${error.status})`);
+        snackbar.errorSnackbar($localize`Une erreur s'est produite lors de l'appel (Erreur ${error.status}:status:)`);
     }
 }

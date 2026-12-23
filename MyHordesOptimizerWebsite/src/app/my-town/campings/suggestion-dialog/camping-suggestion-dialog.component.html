@@ -1,0 +1,144 @@
+<h2 mat-dialog-title>
+    @if (spot_title !== null) {
+        <ng-container i18n>Proposition pour « {{ spot_title }} »</ng-container>
+    } @else {
+        <ng-container i18n>Proposition pour la nuit</ng-container>
+    }
+</h2>
+<mat-dialog-content>
+    <mat-button-toggle-group class="goal" data-field="goal" hideSingleSelectionIndicator [value]="goal()" (valueChange)="goal.set($event)" i18n-aria-label
+                             aria-label="But">
+        <mat-button-toggle value="Night" i18n-matTooltip matTooltip="Tout le monde à son plafond, pour le moins de PA">
+            <ng-container i18n>Assurer cette nuit</ng-container>
+        </mat-button-toggle>
+        <mat-button-toggle value="NextNights" i18n-matTooltip
+                           matTooltip="Puis chaque case montée à 10,8 améliorations : 3 améliorations simples suffisent chaque jour suivant">
+            <ng-container i18n>Préparer la suite</ng-container>
+        </mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <div class="limits">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" i18n-matTooltip matTooltip="Pour toute la nuit, lieux prêts compris">
+            <mat-label i18n>Objets de défense</mat-label>
+            <input #defense_objects matInput type="number" min="0" [max]="MAX_VALUE" data-field="limit-defense-objects" [value]="limits().defenseObjects"
+                   (input)="setLimit('defenseObjects', defense_objects.value)">
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" i18n-matTooltip matTooltip="Pour toute la nuit, lieux prêts compris">
+            <mat-label i18n>Objets de camping</mat-label>
+            <input #camp_items matInput type="number" min="0" [max]="MAX_VALUE" data-field="limit-camp-items" [value]="limits().campItems"
+                   (input)="setLimit('campItems', camp_items.value)">
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label i18n>Max par campeur</mat-label>
+            <input #per_camper matInput type="number" min="0" [max]="MAX_CAMP_ITEMS_PER_CAMPER" data-field="limit-per-camper"
+                   [value]="limits().campItemsPerCamper"
+                   (input)="setLimit('campItemsPerCamper', per_camper.value)">
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" i18n-matTooltip
+                        matTooltip="Pour toute la nuit, lieux prêts compris">
+            <mat-label i18n>PA maximum</mat-label>
+            <input #action_points matInput type="number" min="0" [max]="MAX_VALUE" data-field="limit-action-points" i18n-placeholder placeholder="Sans limite"
+                   [value]="limits().actionPoints ?? ''" (input)="setLimit('actionPoints', action_points.value)">
+        </mat-form-field>
+    </div>
+
+    <div class="progress">
+        @if (is_pending()) {
+            <mat-progress-bar mode="indeterminate"/>
+        }
+    </div>
+
+    @if (!is_valid()) {
+        <p class="notice" data-field="invalid" i18n>Une des limites saisies n'est pas valable.</p>
+    } @else if (has_failed()) {
+        <p class="notice" data-field="failed" i18n>La proposition n'a pas pu être calculée.</p>
+    } @else if (comparisons().length > 0) {
+        <div class="result" [class.pending]="is_pending()">
+            <div class="kpis">
+                @for (kpi of comparisons(); track kpi.key) {
+                    <div class="kpi" [attr.data-kpi]="kpi.key">
+                        <span class="title">{{ kpi.title }}</span>
+                        <span class="value">
+                            {{ kpi.before | number:'1.0-1' }} → <strong>{{ kpi.after | number:'1.0-1' }}</strong>
+                            @if (kpi.total !== undefined) {
+                                / {{ kpi.total }}
+                            }
+                        </span>
+                    </div>
+                }
+            </div>
+
+            @if (is_unchanged()) {
+                <p class="notice" data-field="unchanged" i18n>Rien à changer avec ces limites.</p>
+            }
+            @for (row of rows(); track row.spot.id) {
+                <section class="spot" [attr.data-suggestion]="row.spot.id">
+                    <h3>{{ row.title }}</h3>
+                    <div class="equipment">
+                        @if (row.spot.improvements > 0 || row.equipment.improvements > 0) {
+                            <span class="item" data-field="improvements" [class.changed]="row.spot.improvements !== row.equipment.improvements"
+                                  i18n-matTooltip matTooltip="Améliorations simples">
+                                <img [src]="HORDES_IMG_REPO + 'icons/small_refine.gif'" i18n-alt alt="Améliorations simples">
+                                {{ row.spot.improvements }} → <strong>{{ row.equipment.improvements }}</strong>
+                            </span>
+                        }
+                        @if (row.spot.defenseObjects > 0 || row.equipment.defenseObjects > 0) {
+                            <span class="item" data-field="defense-objects" [class.changed]="row.spot.defenseObjects !== row.equipment.defenseObjects"
+                                  i18n-matTooltip matTooltip="Objets de défense">
+                                <img [src]="HORDES_IMG_REPO + 'item/cat_def.gif'" i18n-alt alt="Objets de défense">
+                                {{ row.spot.defenseObjects }} → <strong>{{ row.equipment.defenseObjects }}</strong>
+                            </span>
+                        }
+                        @if (row.camp_items_before > 0 || row.camp_items_after > 0) {
+                            <span class="item" data-field="camp-items" [class.changed]="row.camp_items_before !== row.camp_items_after"
+                                  i18n-matTooltip matTooltip="Objets de camping">
+                                <img [src]="HORDES_IMG_REPO + 'emotes/bag.gif'" i18n-alt alt="Objets de camping">
+                                {{ row.camp_items_before }} → <strong>{{ row.camp_items_after }}</strong>
+                                @for (camper of row.camp_items; track $index) {
+                                    <small>{{ camper.name }}&nbsp;{{ camper.value }}</small>
+                                }
+                            </span>
+                        }
+                        @if (row.tombs.length > 0) {
+                            <span class="item" data-field="tombs" i18n-matTooltip matTooltip="Tombes">
+                                <img [src]="HORDES_IMG_REPO + 'building/small_cemetery.gif'" i18n-alt alt="Tombes">
+                                {{ row.tombs.join(', ') }}
+                            </span>
+                        }
+                    </div>
+                    <span class="level" data-field="level">
+                        <ng-container i18n>Aménagement</ng-container>
+                        @if (row.before !== null) {
+                            {{ toImprovements(row.before.improvement) | number:'1.0-1' }} →
+                        }
+                        <strong>{{ toImprovements(row.after.improvement) | number:'1.0-1' }}</strong>
+                    </span>
+                    @for (instruction of row.added_instructions; track $index) {
+                        <span class="instruction" data-field="instruction" i18n-matTooltip matTooltip="Ajouté aux consignes du lieu">
+                            <mat-icon aria-hidden="true">notes</mat-icon>
+                            {{ instruction }}
+                        </span>
+                    }
+                    @if (row.below_cap.length > 0) {
+                        <p class="below-cap" data-field="row-below-cap">
+                            <ng-container i18n>Sous leur plafond :</ng-container>
+                            @for (camper of row.below_cap; track $index) {
+                                <span>{{ camper.name }}&nbsp;{{ camper.value }}&nbsp;%</span>
+                            }
+                        </p>
+                    }
+                </section>
+            }
+            @if (ready_count() > 0) {
+                <p class="notice" data-field="ready"
+                   i18n>{ready_count(), plural, =1 {1 lieu prêt reste tel quel.} other {{{ ready_count() }} lieux prêts restent tels quels.}}</p>
+            }
+        </div>
+    }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close i18n>Annuler</button>
+    <button mat-flat-button type="button" data-action="apply-suggestion" [disabled]="!is_valid() || is_pending() || has_failed() || is_unchanged()"
+            (click)="apply()" i18n>Appliquer
+    </button>
+</mat-dialog-actions>

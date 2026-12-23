@@ -54,9 +54,9 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             return client;
         }
 
-        private static Task<HttpResponseMessage> SendAsync(HttpClient client, string method, string route, int userId, string userKey = "test-key")
+        private static Task<HttpResponseMessage> SendAsync(HttpClient client, string method, string route, int userId, string? userKey = "test-key")
         {
-            var url = $"{route}?userKey={userKey}&userId={userId}";
+            var url = userKey == null ? $"{route}?userId={userId}" : $"{route}?userKey={userKey}&userId={userId}";
             if (method == "GET")
             {
                 return client.GetAsync(url);
@@ -113,6 +113,36 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             var response = await client.GetAsync($"/ExternalTools/Update/Status?userKey={userKey}&userId={userId}");
 
             response.StatusCode.Should().NotBe(HttpStatusCode.Forbidden);
+        }
+
+        /// <summary>Sans userKey dans l'adresse, celui du jeton est utilisé.</summary>
+        [Fact]
+        public async Task SansUserKey_UtiliseCelleDuJeton()
+        {
+            var userId = new Random().Next(1, int.MaxValue);
+            var client = CreateClient(bearerForUserId: userId, bearerUserKey: "own-key");
+
+            var status = await SendAsync(client, "GET", "/ExternalTools/Update/Status", userId, userKey: null);
+            var start = await SendAsync(client, "POST", "/ExternalTools/Update/Start", userId, userKey: null);
+
+            status.StatusCode.Should().Be(HttpStatusCode.OK);
+            // Le corps minimal n'a pas de ville : la requête a passé l'identité et s'arrête à la validation du corps.
+            start.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await start.Content.ReadAsStringAsync()).Should().Contain("TownDetails").And.NotContain("userKey");
+        }
+
+        [Theory]
+        [InlineData("GET", "/ExternalTools/Update/Status")]
+        [InlineData("POST", "/ExternalTools/Update/Start")]
+        public async Task SansUserKey_NiJetonValable_Renvoie403(string method, string route)
+        {
+            var userId = new Random().Next(1, int.MaxValue);
+
+            var anonymous = await SendAsync(CreateClient(bearerForUserId: null), method, route, userId, userKey: null);
+            var otherUser = await SendAsync(CreateClient(bearerForUserId: userId - 1), method, route, userId, userKey: null);
+
+            anonymous.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            otherUser.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
 
         /// <summary>

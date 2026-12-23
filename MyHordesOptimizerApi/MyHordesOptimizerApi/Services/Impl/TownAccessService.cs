@@ -158,7 +158,7 @@ namespace MyHordesOptimizerApi.Services.Impl
 
         private static MhoForbiddenException Forbidden(int userId, int resolvedIdTown)
         {
-            return new MhoForbiddenException($"L'utilisateur {userId} n'est pas citoyen de la ville {resolvedIdTown}.");
+            return new MhoForbiddenException($"L'utilisateur {userId} n'est pas citoyen de la ville {resolvedIdTown}.", PlayerMessages.NotTownCitizen);
         }
     }
 }

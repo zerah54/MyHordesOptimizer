@@ -4,6 +4,7 @@ using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Citizens;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.DailyProgram;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Expeditions;
 using MyHordesOptimizerApi.Providers.Interfaces;
+using MyHordesOptimizerApi.Services.Impl.CampingPlans;
 using MyHordesOptimizerApi.Services.Interfaces;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,6 +47,10 @@ namespace MyHordesOptimizerApi.Services.Impl.DailyProgram
                 .AnyAsync(citizen => citizen.IdUser == userId
                     && citizen.IdExpeditionPartNavigation!.IdExpeditionNavigation!.IdTown == idTown
                     && citizen.IdExpeditionPartNavigation.IdExpeditionNavigation.Day == day);
+            var campingContent = await DbContext.TownCampingPlans.AsNoTracking()
+                .Where(plan => plan.IdTown == idTown && plan.Day == day && plan.IsEffective).Select(plan => plan.Content).FirstOrDefaultAsync();
+            facts.IsCamper = campingContent is not null
+                && CampingPlanEditor.Deserialize(campingContent).Spots.Any(spot => spot.Campers.Any(camper => camper.UserId == userId));
 
             // Résolution d'identité : le mapping des consignes remonte à la place et à l'expédition par navigation inverse.
             var openPlaces = await DbContext.ExpeditionCitizens.AsNoTrackingWithIdentityResolution()

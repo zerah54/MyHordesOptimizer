@@ -11,6 +11,10 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Camping
         [JsonProperty("boundedProbability")]
         public int BoundedProbability { get; set; }
 
+        /// <summary>Plafond appliqué : 100 pour un ermite, 99 avec Repos 4, 90 sinon.</summary>
+        [JsonProperty("maxProbability")]
+        public int MaxProbability { get; set; }
+
         [JsonProperty("label")]
         public IDictionary<string, string> Label { get; set; } = null!;
 

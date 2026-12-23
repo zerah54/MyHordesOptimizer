@@ -1,0 +1,95 @@
+<mho-campings-scenarios/>
+
+<div class="bar">
+    <div class="row day">
+        <mho-day-selector [days]="store.days()" [value]="store.selected_day()" [today]="store.town_day()" (valueChange)="store.selectDay($event)"/>
+        @if (store.night_number(); as night_number) {
+            <strong class="night-number" data-field="night-number" i18n-matTooltip matTooltip="Rang de cette nuit parmi celles du plan">
+                <ng-container i18n>CM{{ night_number }}</ng-container>
+            </strong>
+        }
+        @if (store.can_edit() && store.content(); as content) {
+            <button mat-flat-button type="button" data-action="suggest" [disabled]="content.spots.length === 0" i18n-matTooltip
+                    matTooltip="Améliorations, objets et tombes pour que tout le monde atteigne son plafond" (click)="suggest()">
+                <mat-icon>auto_fix_high</mat-icon>
+                <ng-container i18n>Proposer</ng-container>
+            </button>
+            <button mat-icon-button type="button" data-action="night-menu" [matMenuTriggerFor]="night_menu" i18n-aria-label aria-label="Actions sur la nuit">
+                <mat-icon>more_vert</mat-icon>
+            </button>
+        }
+    </div>
+
+    @if (store.content(); as content) {
+        <div class="row settings">
+            <mat-checkbox data-field="night" [checked]="content.night" [disabled]="!store.can_edit()" i18n-matTooltip matTooltip="Se cacher à partir de 19 h"
+                          (change)="store.updateSettings({ night: $event.checked })">
+                <img [ngSrc]="HORDES_IMG_REPO + 'pictos/r_doutsd.gif'" width="16" height="16" alt="">
+                <ng-container i18n>Nuit</ng-container>
+            </mat-checkbox>
+            <span class="setting">
+                <mat-checkbox data-field="phare" [checked]="content.phare ?? store.night()?.phare ?? false" [disabled]="!store.can_edit()"
+                              (change)="store.updateSettings({ phare: $event.checked })">
+                    <img [ngSrc]="HORDES_IMG_REPO + 'building/small_lighthouse.gif'" width="16" height="16" alt="">
+                    <ng-container i18n>Phare</ng-container>
+                </mat-checkbox>
+                @if (content.phare !== null && store.can_edit()) {
+                    <button mat-icon-button type="button" class="reset" data-action="reset-phare" i18n-matTooltip matTooltip="Reprendre l'état de la ville"
+                            i18n-aria-label aria-label="Reprendre l'état de la ville" (click)="store.updateSettings({ phare: null })">
+                        <mat-icon>restart_alt</mat-icon>
+                    </button>
+                }
+            </span>
+            <mat-checkbox data-field="devastated" [checked]="devastated()" [disabled]="!can_plan_devastation()"
+                          (change)="store.updateSettings({ devastated: $event.checked })">
+                <ng-container i18n>Ville dévastée</ng-container>
+            </mat-checkbox>
+            @if (store.saving()) {
+                <span class="save-state" data-field="save-state" role="status">
+                    <mat-icon aria-hidden="true">sync</mat-icon>
+                    <ng-container i18n>Enregistrement…</ng-container>
+                </span>
+            }
+        </div>
+    }
+</div>
+
+@if (store.content() !== null && store.night(); as night) {
+    <div class="kpis" [class.pending]="store.saving()">
+        <div class="kpi" data-field="expected">
+            <span class="title" i18n>Survivants attendus</span>
+            <span class="value">{{ night.expectedSurvivors | number:'1.0-1' }} / {{ night.campersCount }}</span>
+        </div>
+        <div class="kpi" data-field="below-cap">
+            <span class="title" i18n>Sous leur plafond</span>
+            <span class="value">{{ night.campersBelowCap }}</span>
+        </div>
+        <div class="kpi" data-field="unplaced">
+            <span class="title" i18n>Non placés</span>
+            <span class="value">{{ store.unplaced_citizens().length }}</span>
+        </div>
+        <div class="kpi" data-field="free-places">
+            <span class="title" i18n>Places libres</span>
+            <span class="value">{{ store.free_places() }}</span>
+        </div>
+        <div class="kpi" data-field="action-points" i18n-matTooltip matTooltip="Améliorations, objets de défense et tombes">
+            <span class="title" i18n>PA de camping</span>
+            <span class="value"><mho-icon-ap [value]="night.actionPoints"/></span>
+        </div>
+        <div class="kpi" data-field="camp-items" [class.negative]="isShort(night.campItems)" [matTooltip]="stockLabel(night.campItems)">
+            <span class="title" i18n>Objets de camping</span>
+            <span class="value">{{ night.campItems.planned }} <small>/ {{ townObjects(night.campItems) }}</small></span>
+        </div>
+        <div class="kpi" data-field="defense-objects" [class.negative]="isShort(night.defenseObjects)" [matTooltip]="stockLabel(night.defenseObjects)">
+            <span class="title" i18n>Objets de défense</span>
+            <span class="value">{{ night.defenseObjects.planned }} <small>/ {{ townObjects(night.defenseObjects) }}</small></span>
+        </div>
+    </div>
+}
+
+<mat-menu #night_menu="matMenu">
+    <button mat-menu-item type="button" data-action="delete-night" [disabled]="store.busy()" (click)="deleteNight()">
+        <mat-icon>delete</mat-icon>
+        <span i18n>Supprimer cette nuit</span>
+    </button>
+</mat-menu>

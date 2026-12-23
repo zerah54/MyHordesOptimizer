@@ -173,7 +173,7 @@ public class MinesweeperService : IMinesweeperService
 
         if (game.Status != "in_progress")
         {
-            throw new MyHordesApiException("Cette partie est déjà terminée", HttpStatusCode.Conflict);
+            throw new MyHordesApiException(PlayerMessages.MinesweeperGameOver, HttpStatusCode.Conflict);
         }
 
         game.EndedAt = endedAt;
@@ -466,7 +466,7 @@ public class MinesweeperService : IMinesweeperService
             {
                 if (existing.Status != "in_progress")
                 {
-                    throw new MyHordesApiException("Défi du jour déjà tenté aujourd'hui pour cette taille", HttpStatusCode.Conflict);
+                    throw new MyHordesApiException(PlayerMessages.MinesweeperDailyAlreadyPlayed, HttpStatusCode.Conflict);
                 }
 
                 var resumedBoard = BoardGenerator.Generate(existing.Width, existing.Height, existing.MineCount, existing.FirstClickX, existing.FirstClickY, (uint)existing.Seed);
@@ -558,11 +558,11 @@ public class MinesweeperService : IMinesweeperService
 
         if (width < 1 || width > CustomMaxWidth || height < 1 || height > CustomMaxHeight || width * height > CustomMaxCells)
         {
-            throw new MyHordesApiException($"Dimensions personnalisées invalides (max {CustomMaxWidth}x{CustomMaxHeight}, {CustomMaxCells} cases)", HttpStatusCode.BadRequest);
+            throw new MyHordesApiException(PlayerMessages.MinesweeperDimensions(CustomMaxWidth, CustomMaxHeight, CustomMaxCells), HttpStatusCode.BadRequest);
         }
         if (mineCount < CustomMinMines || mineCount > width * height - 9)
         {
-            throw new MyHordesApiException("Nombre de mines personnalisé invalide (doit laisser au moins la zone 3x3 de départ sûre)", HttpStatusCode.BadRequest);
+            throw new MyHordesApiException(PlayerMessages.MinesweeperTooManyMines, HttpStatusCode.BadRequest);
         }
 
         return (width, height, mineCount);

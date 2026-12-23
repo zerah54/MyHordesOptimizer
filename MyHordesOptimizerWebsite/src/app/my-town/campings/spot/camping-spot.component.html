@@ -1,0 +1,235 @@
+@let spot = row().spot;
+@let night = row().night;
+<div class="line summary" role="row" [class.done]="spot.isDone" [attr.data-spot]="spot.id">
+    <div class="heading" role="rowheader">
+        @if (edited() === 'label') {
+            <input #label class="label-input" type="text" maxlength="64" data-field="label" [value]="spot.label ?? ''" [placeholder]="row().cell?.place ?? ''"
+                   i18n-aria-label aria-label="Nom du groupe" (keydown.enter)="rename(label.value)" (keydown.escape)="edited.set(null)">
+            <button mat-icon-button type="button" class="reset" data-action="save-label" i18n-aria-label aria-label="Enregistrer le nom"
+                    (click)="rename(label.value)">
+                <mat-icon>check</mat-icon>
+            </button>
+        } @else {
+            <button type="button" class="expand" data-action="expand" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+                <mat-icon aria-hidden="true">{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+                <span class="name">
+                    <span class="title">{{ row().title }}</span>
+                    @if (row().cell; as cell) {
+                        <span class="place">
+                            @if (spot.label !== null) {
+                                {{ cell.place }}
+                            }
+                            <span class="coordinates">{{ coordinates(cell) }} · {{ cell.nb_km }}&nbsp;km</span>
+                        </span>
+                    }
+                </span>
+            </button>
+            @if (spot.instructions !== null && !expanded()) {
+                <mat-icon class="note" role="img" [attr.aria-label]="spot.instructions" [matTooltip]="spot.instructions"
+                          matTooltipClass="mho-multiline-tooltip">notes
+                </mat-icon>
+            }
+        }
+    </div>
+    <span class="number" role="cell" data-field="places" [class.over]="is_overcrowded()">
+        <mat-icon class="narrow-only" aria-hidden="true">group</mat-icon>
+        {{ row().living_count }}@if (night !== null && night.capacity > 0) {
+        / {{ night.capacity }}
+    }
+    </span>
+    <span class="number level" role="cell" data-field="improvement" [matTooltip]="source_label()">
+        @if (night !== null) {
+            {{ toImprovements(night.previousImprovement) | number:'1.0-1' }} → <strong>{{ toImprovements(night.improvement) | number:'1.0-1' }}</strong>
+            @if (refused_label(); as refused) {
+                <mat-icon class="warning" role="img" [attr.aria-label]="refused" [matTooltip]="refused">warning</mat-icon>
+            }
+        }
+    </span>
+    @for (figure of figures(); track figure.icon) {
+        <span class="number" role="cell" [class.zero]="figure.value === 0" [attr.data-figure]="figure.key">
+            <img class="narrow-only" [src]="HORDES_IMG_REPO + figure.icon" alt="">
+            {{ figure.value }}
+        </span>
+    }
+    <div class="who" role="cell">
+        @if (!expanded()) {
+            <div class="chips" cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="!store.can_edit()" [cdkDropListEnterPredicate]="canEnter"
+                 (cdkDropListDropped)="drop($event)">
+                @for (camper of row().campers; track camper.camper.userId; let index = $index) {
+                    <span class="chip" cdkDrag [cdkDragStartDelay]="DRAG_DELAY" [cdkDragData]="camper.camper.userId" [class.dead]="camper.is_dead"
+                          [attr.data-camper]="camper.camper.userId">
+                        <small class="rank" [class.outside]="camper.outside">{{ index + 1 }}</small>
+                        @if (camper.citizen?.job; as job) {
+                            <img [ngSrc]="HORDES_IMG_REPO + job.value.img" width="16" height="16" [alt]="job.value.label">
+                        }
+                        <span class="camper-name">{{ camper.name }}</span>
+                        @if (camper.is_dead) {
+                            <img [src]="HORDES_IMG_REPO + 'emotes/death.gif'" i18n-alt alt="Mort">
+                        } @else if (camper.chance; as chance) {
+                            <span class="chance" [class]="chance.tier" [matTooltip]="chance.tooltip" matTooltipClass="mho-multiline-tooltip">{{ chance.value }}&nbsp;%</span>
+                        }
+                    </span>
+                } @empty {
+                    <span class="empty" i18n>Aucun campeur</span>
+                }
+            </div>
+        }
+    </div>
+    <span class="number expected" role="cell" data-field="expected">
+        @if (night !== null && row().living_count > 0) {
+            <span class="narrow-only" i18n>Survivants</span>
+            @if (row().best_order.length > 0) {
+                <mat-icon class="warning" role="img" [attr.aria-label]="best_order_label()" [matTooltip]="best_order_label()">swap_vert</mat-icon>
+            }
+            {{ night.expectedSurvivors | number:'1.0-2' }} / {{ row().living_count }}
+        }
+    </span>
+    <span class="number" role="cell">
+        <mat-checkbox class="done-toggle" data-field="done" [checked]="spot.isDone" [disabled]="!store.can_edit()" i18n-aria-label
+                      aria-label="Préparation du lieu terminée" (change)="store.updateSpot(spot.id, { isDone: $event.checked })"/>
+        <span class="narrow-only" i18n>Prêt</span>
+    </span>
+    <span role="cell">
+        @if (store.can_edit()) {
+            <button mat-icon-button type="button" class="menu-button" data-action="spot-menu" [matMenuTriggerFor]="menu" i18n-aria-label
+                    aria-label="Actions sur le lieu">
+                <mat-icon>more_vert</mat-icon>
+            </button>
+        }
+    </span>
+</div>
+
+@if (edited() === 'cell') {
+    <div class="cell-change">
+        <mho-camping-cell-picker [cells]="store.available_cells()" [label]="change_cell_label" (picked)="store.moveSpot(spot.id, $event)"/>
+        <button mat-button type="button" data-action="cancel-cell" (click)="edited.set(null)" i18n>Annuler</button>
+    </div>
+}
+
+@if (expanded()) {
+    <div class="detail">
+        <div class="settings">
+            <span class="with-reset">
+                <mho-compact-stepper class="zombies" icon="emotes/zombie.gif" [label]="zombies_label" [value]="zombies()" [disabled]="!store.can_edit()"
+                                     (valueChange)="store.updateSpot(spot.id, { zombies: $event })"/>
+                @if (spot.zombies !== null && store.can_edit()) {
+                    <button mat-icon-button type="button" class="reset" data-action="reset-zombies" i18n-matTooltip matTooltip="Reprendre le nombre de la carte"
+                            i18n-aria-label aria-label="Reprendre le nombre de la carte" (click)="store.updateSpot(spot.id, { zombies: null })">
+                        <mat-icon>restart_alt</mat-icon>
+                    </button>
+                }
+            </span>
+            <span class="with-reset">
+                <span i18n>Aménagement</span>
+                @if (edited() === 'improvement') {
+                    <input #previous class="improvement-input" type="number" min="0" step="0.2" data-field="previous-improvement"
+                           [value]="spot.previousImprovement === null ? '' : toImprovements(spot.previousImprovement)"
+                           [placeholder]="night === null ? '' : '' + toImprovements(night.previousImprovement)" i18n-aria-label
+                           aria-label="Améliorations au début du jour (vide : déduites)" (keydown.enter)="setPreviousImprovement(previous.value)"
+                           (keydown.escape)="edited.set(null)">
+                    <button mat-icon-button type="button" class="reset" data-action="save-improvement" i18n-aria-label aria-label="Enregistrer l'aménagement"
+                            (click)="setPreviousImprovement(previous.value)">
+                        <mat-icon>check</mat-icon>
+                    </button>
+                } @else if (night !== null) {
+                    <span class="level" [matTooltip]="source_label()">{{ toImprovements(night.previousImprovement) | number:'1.0-1' }}</span>
+                    @if (store.can_edit()) {
+                        <button mat-icon-button type="button" class="reset" data-action="edit-improvement" i18n-matTooltip
+                                matTooltip="Corriger l'aménagement au début du jour" i18n-aria-label aria-label="Corriger l'aménagement au début du jour"
+                                (click)="edited.set('improvement')">
+                            <mat-icon>edit</mat-icon>
+                        </button>
+                    }
+                }
+            </span>
+            <mho-compact-stepper class="improvements" icon="icons/small_refine.gif" [label]="improvements_label" [value]="spot.improvements" [max]="100"
+                                 [disabled]="!store.can_edit()" (valueChange)="store.updateSpot(spot.id, { improvements: $event })"/>
+            <mho-compact-stepper class="defense-objects" icon="item/cat_def.gif" [label]="defense_objects_label" [value]="spot.defenseObjects" [max]="100"
+                                 [disabled]="!store.can_edit()" (valueChange)="store.updateSpot(spot.id, { defenseObjects: $event })"/>
+            @if (night !== null) {
+                <small class="tomorrow" i18n>demain {{ toImprovements(night.nextImprovement) | number:'1.0-1' }}</small>
+            }
+        </div>
+        @if (refused_label(); as refused) {
+            <p class="alert" role="alert" data-alert="refused">
+                <mat-icon aria-hidden="true">warning</mat-icon>
+                {{ refused }}
+            </p>
+        }
+
+        <div class="campers" cdkDropList [cdkDropListDisabled]="!store.can_edit()" [cdkDropListEnterPredicate]="canEnter" (cdkDropListDropped)="drop($event)">
+            @for (camper of row().campers; track camper.camper.userId; let index = $index) {
+                <mho-camping-camper cdkDrag [cdkDragData]="camper.camper.userId" [row]="camper" [rank]="index"/>
+            } @empty {
+                <p class="empty" i18n>Aucun campeur</p>
+            }
+        </div>
+
+        @if (row().best_order.length > 0) {
+            <div class="best-order" data-field="best-order">
+                <span>{{ best_order_label() }}</span>
+                @if (store.can_edit()) {
+                    <button mat-stroked-button type="button" data-action="apply-order" [disabled]="store.saving()" (click)="store.applyBestOrder(row())" i18n>
+                        Appliquer
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="footer">
+            @if (store.can_edit() && row().campers.length < MAX_SPOT_CAMPERS) {
+                <mat-form-field class="add-camper" appearance="outline" subscriptSizing="dynamic">
+                    <mat-select #picked data-field="add-camper" i18n-aria-label aria-label="Ajouter un campeur" i18n-placeholder
+                                placeholder="Ajouter un campeur…"
+                                (selectionChange)="addCamper(picked, $event.value)">
+                        @for (citizen of store.unplaced_citizens(); track citizen.id) {
+                            <mat-option [value]="citizen.id">
+                                @if (citizen.job; as job) {
+                                    <img class="job" [src]="HORDES_IMG_REPO + job.value.img" [alt]="job.value.label">
+                                }
+                                {{ citizen.name }}
+                            </mat-option>
+                        }
+                    </mat-select>
+                </mat-form-field>
+            }
+            @if (store.can_edit() || spot.instructions !== null) {
+                <mat-form-field class="instructions" appearance="outline" subscriptSizing="dynamic">
+                    <mat-label i18n>Consignes</mat-label>
+                    <textarea #instructions matInput cdkTextareaAutosize cdkAutosizeMinRows="1" maxlength="500" data-field="instructions"
+                              [value]="spot.instructions ?? ''"
+                              [readonly]="!store.can_edit()" (change)="setInstructions(instructions.value)"></textarea>
+                </mat-form-field>
+                @if (store.can_edit() && missing_instructions().length > 0) {
+                    <button mat-button type="button" class="missing-instructions" data-action="add-instructions" i18n-matTooltip
+                            matTooltip="Ajouter aux consignes"
+                            (click)="addMissingInstructions()">
+                        <mat-icon>add</mat-icon>
+                        @for (instruction of missing_instructions(); track $index) {
+                            <span>{{ instruction }}</span>
+                        }
+                    </button>
+                }
+            }
+        </div>
+    </div>
+}
+
+<mat-menu #menu="matMenu">
+    <button mat-menu-item type="button" data-action="suggest-spot" [disabled]="row().living_count === 0" (click)="suggest()">
+        <mat-icon>auto_fix_high</mat-icon>
+        <span i18n>Proposer l'équipement…</span>
+    </button>
+    <button mat-menu-item type="button" data-action="rename-spot" (click)="edited.set('label')">
+        <mat-icon>edit</mat-icon>
+        <span i18n>Nommer le groupe</span>
+    </button>
+    <button mat-menu-item type="button" data-action="change-cell" (click)="edited.set('cell')">
+        <mat-icon>location_on</mat-icon>
+        <span i18n>Changer de case</span>
+    </button>
+    <button mat-menu-item type="button" data-action="delete-spot" (click)="remove()">
+        <mat-icon>delete</mat-icon>
+        <span i18n>Supprimer</span>
+    </button>
+</mat-menu>

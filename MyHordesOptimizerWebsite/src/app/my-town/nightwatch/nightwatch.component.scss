@@ -2,6 +2,20 @@
     display: contents;
 
     .mho-nightwatch {
+        // L'en-tête et les onglets restent en place, seul le contenu de l'onglet défile.
+        display: flex;
+        flex-direction: column;
+
+        > * {
+            flex-shrink: 0;
+        }
+
+        mat-tab-group {
+            flex: 1 0 0;
+            min-height: 20rem;
+            margin-top: 0.5em;
+        }
+
         .loading {
             display: flex;
             justify-content: center;
@@ -11,6 +25,10 @@
         .past-day,
         .load-failed {
             opacity: 0.85;
+        }
+
+        .load-failed + button {
+            align-self: flex-start;
         }
 
         .banner {

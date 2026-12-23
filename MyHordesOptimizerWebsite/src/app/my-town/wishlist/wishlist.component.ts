@@ -40,7 +40,7 @@ import type { Row as ExcelSheetRow } from 'write-excel-file/universal-single-thr
 import { environment } from '../../../environments/environment';
 import { HORDES_IMG_REPO, WISHLIST_EDITION_MODE_KEY, WISHLIST_EXPANDED_GROUPS_KEY } from '../../_abstract_model/const';
 import { ItemEmotesDTO } from '../../_abstract_model/dto/item.dto';
-import { WishlistDepot } from '../../_abstract_model/enum/wishlist-depot.enum';
+import { WishlistInstruction } from '../../_abstract_model/enum/wishlist-instruction.enum';
 import { StandardColumn } from '../../_abstract_model/interfaces';
 import { ApiService } from '../../_abstract_model/services/api.service';
 import { TownService } from '../../_abstract_model/services/town.service';
@@ -48,13 +48,16 @@ import { WishlistService } from '../../_abstract_model/services/wishlist.service
 import { AddMenuGroup, Imports, ListForAddRemove } from '../../_abstract_model/types/_types';
 import { Item } from '../../_abstract_model/types/item.class';
 import { Town } from '../../_abstract_model/types/town.class';
+import { isDoNotBringBack } from '../../_abstract_model/types/wishlist-depot';
 import { newGroupUid, WishlistGroup } from '../../_abstract_model/types/wishlist-group.class';
 import { WishlistInfo } from '../../_abstract_model/types/wishlist-info.class';
 import { WishlistItem } from '../../_abstract_model/types/wishlist-item.class';
+import { isSameZone, WHOLE_ZONE, WishlistZone, zoneLabel } from '../../_abstract_model/types/wishlist-zone';
 import { TypedCellDefDirective } from '../../_core/directives/typed-cell-def.directive';
 import { ColumnIdPipe } from '../../_core/pipes/column-id.pipe';
 import { ClipboardService } from '../../_core/services/clipboard.service';
 import { MyGroupsStore } from '../../_core/services/my-groups-store.service';
+import { MyZonesStore } from '../../_core/services/my-zones-store.service';
 import { TownContextService } from '../../_core/services/town-context.service';
 import { createFilterReader } from '../../_core/utilities/table-filter.util';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../_shared/confirm-dialog/confirm-dialog.component';
@@ -65,11 +68,12 @@ import { MenuAddComponent } from '../../_shared/list-elements-add-remove/menu-ad
 import { HeaderWithStringFilterComponent } from '../../_shared/lists/header-with-string-filter/header-with-string-filter.component';
 import { MyGroupsDialogComponent, MyGroupsDialogData } from '../../_shared/my-groups-dialog/my-groups-dialog.component';
 import { PageTitleComponent } from '../../_shared/page-title/page-title.component';
+import { ZonePickerComponent } from '../../_shared/zone-picker/zone-picker.component';
 import { addMenuGroups } from './wishlist-criteria.util';
 import { blocksOf, buildWishlistRows, resetBlockPriorities, WishlistBlock, wishlistItemKey, WishlistRow } from './wishlist-rows.util';
 
 const angular_common: Imports = [CommonModule, FormsModule, NgOptimizedImage];
-const components: Imports = [DeferredCellComponent, HeaderWithStringFilterComponent, ItemMapComponent, LastUpdateComponent, MenuAddComponent, PageTitleComponent];
+const components: Imports = [DeferredCellComponent, HeaderWithStringFilterComponent, ItemMapComponent, LastUpdateComponent, MenuAddComponent, PageTitleComponent, ZonePickerComponent];
 const directives: Imports = [TypedCellDefDirective];
 const pipes: Imports = [ColumnIdPipe];
 const material_modules: Imports = [DragDropModule, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatOptionModule, MatSelectModule, MatSlideToggleModule, MatTableModule, MatTooltipModule];
@@ -85,7 +89,6 @@ export class WishlistComponent implements OnInit {
     public readonly table: Signal<MatTable<WishlistItem> | undefined> = viewChild(MatTable);
     protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
     protected readonly locale: string = moment.locale();
-    protected readonly depots: WishlistDepot[] = WishlistDepot.getAllValues();
     protected wishlist_info: WritableSignal<WishlistInfo | null> = signal(null);
     protected items: WritableSignal<Item[]> = signal([]);
     /** Balises forum des objets, par uid. */
@@ -96,8 +99,9 @@ export class WishlistComponent implements OnInit {
         { id: 'select', header: '', displayed: (): boolean => this.edition_mode() },
         { id: 'name', header: $localize`Objet`, sticky: true },
         { id: 'heaver', header: '' },
-        { id: 'depot', header: $localize`Dépôt` },
+        { id: 'do_not_bring_back', header: $localize`Ne pas ramener` },
         { id: 'zone_x_pa', header: $localize`Zone en PA` },
+        { id: 'instruction', header: $localize`Consigne` },
         { id: 'bank_count', header: $localize`Banque` },
         { id: 'bag_count', header: $localize`Sacs` },
         { id: 'chest_count', header: $localize`Coffres` },
@@ -113,19 +117,26 @@ export class WishlistComponent implements OnInit {
     protected readonly map: Signal<Town | null> = toSignal(
         inject(TownService).getMap().pipe(catchError((): Observable<null> => of(null))), { initialValue: null });
     protected wishlist_filters: WritableSignal<WishlistFilters> = signal({ items: '' });
-    protected current_zone_xp_pa_add_item: WritableSignal<number> = signal(0);
+    /** Zone donnée aux objets et groupes ajoutés. */
+    protected readonly add_zone: WritableSignal<WishlistZone> = signal(WHOLE_ZONE);
     protected readonly add_label: string = $localize`Ajouter à la liste de courses`;
     private readonly my_groups_store: MyGroupsStore = inject(MyGroupsStore);
+    private readonly my_zones_store: MyZonesStore = inject(MyZonesStore);
+    /** Consignes proposables par objet ; les objets qui n'en acceptent aucune sont absents. */
+    private readonly instructions_by_item: Signal<ReadonlyMap<number, WishlistInstruction[]>> = computed((): ReadonlyMap<number, WishlistInstruction[]> =>
+        new Map(this.items()
+            .map((item: Item): [number, WishlistInstruction[]] => [item.id, WishlistInstruction.forItem(item)])
+            .filter(([, instructions]: [number, WishlistInstruction[]]): boolean => instructions.length > 0)));
     /** Objets déjà présents, sur une ligne ou dans un groupe, dans la zone choisie pour l'ajout */
-    private readonly ids_in_zone: Signal<Set<number>> = computed((): Set<number> => this.placedIdsInZone(this.current_zone_xp_pa_add_item()));
+    private readonly ids_in_zone: Signal<Set<number>> = computed((): Set<number> => this.placedIdsInZone(this.add_zone()));
     /** Objets proposés par le menu d'ajout : ceux absents de la zone choisie et sans ajout en cours */
     protected readonly add_lists: Signal<ListForAddRemove[]> = computed((): ListForAddRemove[] => {
-        const zone: number = this.current_zone_xp_pa_add_item();
+        const zone: WishlistZone = this.add_zone();
         const pending: Set<string> = this.pending_adds();
         const in_zone: Set<number> = this.ids_in_zone();
         return [{
             label: '',
-            list: this.items().filter((item: Item): boolean => !in_zone.has(item.id) && !pending.has(`${item.id}_${zone}`))
+            list: this.items().filter((item: Item): boolean => !in_zone.has(item.id) && !pending.has(pairKey(item.id, zone)))
         }];
     });
     /** Groupes du menu d'ajout : ceux du jeu (clé `game:<clé>`) puis les miens (`user:<id>`), avec leurs objets déjà placés dans la zone. */
@@ -141,6 +152,11 @@ export class WishlistComponent implements OnInit {
     });
     /** Uid des groupes dépliés, propre au visiteur. */
     protected readonly expanded_groups: WritableSignal<Set<string>> = signal(readExpandedGroups());
+    /** Tous les groupes sont dépliés : le bouton propose alors de les replier. */
+    protected readonly all_groups_expanded: Signal<boolean> = computed((): boolean => {
+        const expanded: Set<string> = this.expanded_groups();
+        return (this.wishlist_info()?.groups ?? []).every((group: WishlistGroup): boolean => expanded.has(group.uid));
+    });
     /** Uid du groupe sur lequel l'objet glissé se déposerait, null hors de la moitié centrale d'une ligne de groupe. */
     protected readonly drop_group_uid: WritableSignal<string | null> = signal(null);
     /** Filtre par nom appliqué aux lignes et aux groupes. */
@@ -150,7 +166,7 @@ export class WishlistComponent implements OnInit {
     /** Objets présents deux fois dans une même zone : tant qu'il en reste, la liste n'est pas enregistrée. */
     protected readonly unsaved_duplicates: WritableSignal<string[]> = signal([]);
     /**
-     * Clés `${id}_${zone}` en double, signalées sur leurs lignes. Les lignes étant modifiées en place, relu à chaque
+     * Clés {@link wishlistItemKey} en double, signalées sur leurs lignes. Les lignes étant modifiées en place, relu à chaque
      * enregistrement (nouveau `unsaved_duplicates`) et à chaque nouvelle liste.
      */
     protected readonly duplicate_keys: Signal<ReadonlySet<string>> = computed((): ReadonlySet<string> => {
@@ -167,25 +183,24 @@ export class WishlistComponent implements OnInit {
     private readonly destroy_ref: DestroyRef = inject(DestroyRef);
     private readonly sort: Signal<MatSort | undefined> = viewChild(MatSort);
     private readonly auto_save$: Subject<WishlistInfo> = new Subject();
-    /** Ajouts envoyés à l'API et pas encore rechargés, par clé `${id}_${zone}` */
+    /** Ajouts envoyés à l'API et pas encore rechargés, par clé {@link pairKey} */
     private readonly pending_adds: WritableSignal<Set<string>> = signal(new Set());
     /** Dernière ligne cochée ou décochée, point de départ d'une plage Maj + clic */
     private selection_anchor: string | null = null;
 
-    private readonly excel_headers: { [key: string]: { label: string, comment?: string } } = {
+    private readonly excel_headers: { [key: string]: { label: string } } = {
         id: { label: $localize`Identifiant` },
         name: { label: $localize`Nom de l'objet` },
-        depot: {
-            label: $localize`Zone de dépôt`,
-            comment: `(0 : ${$localize`Banque`}, 1 : ${$localize`Zone de rappatriement`}, 2 : ${$localize`Non définie`})`
-        },
-        zone_x_pa: {
-            label: $localize`Zone`,
-            comment: `(0 : ${$localize`Banque`}, 1 : ${$localize`Zone de rappatriement`}, 2 : ${$localize`Non définie`})`
-        },
+        do_not_bring_back: { label: $localize`Ne pas ramener` },
+        zone_min: { label: $localize`Début de zone` },
+        /** Fin de la zone : libellé conservé pour relire les anciens fichiers. */
+        zone_x_pa: { label: $localize`Zone` },
+        instruction: { label: $localize`Consigne` },
         count: { label: $localize`Quantité souhaitée` },
         group: { label: $localize`Groupe` },
     };
+    /** Colonne des anciens fichiers, relue à l'import quand « Ne pas ramener » n'existe pas. */
+    private readonly excel_legacy_depot: string = $localize`Zone de dépôt`;
 
     public constructor() {
         effect((): void => {
@@ -245,6 +260,7 @@ export class WishlistComponent implements OnInit {
             });
 
         this.my_groups_store.load();
+        this.my_zones_store.load();
 
         this.api.getItemEmotes()
             .pipe(takeUntilDestroyed(this.destroy_ref))
@@ -258,7 +274,7 @@ export class WishlistComponent implements OnInit {
      * Sans elle, chaque mise à jour (qui remplace toutes les WishlistItem par de nouvelles instances)
      * détruit et recrée toutes les lignes ; les cellules `@defer (on viewport)` repassent alors par leur
      * placeholder vide (clignotement en dev, liste vidée en prod jusqu'au scroll/F5).
-     * La clé couvre lignes seules (item.id, zone_x_pa), groupes (uid) et membres (clé préfixée, sans collision avec une ligne seule).
+     * La clé couvre lignes seules (item.id, zone), groupes (uid) et membres (clé préfixée, sans collision avec une ligne seule).
      */
     protected trackByRow(_index: number, row: WishlistRow): string {
         return rowKey(row);
@@ -350,8 +366,29 @@ export class WishlistComponent implements OnInit {
         return row.chest_citizens.join('\n');
     }
 
-    protected changeZoneXPa(item: WishlistItem, new_zone: number): void {
-        item.zone_x_pa = new_zone;
+    /** Donne une nouvelle zone à une ligne seule. */
+    protected changeZone(item: WishlistItem, zone: WishlistZone): void {
+        item.zone_min = zone.min;
+        item.zone_x_pa = zone.max;
+        this.triggerSave();
+    }
+
+    /** Zone affichée d'une ligne ou d'un groupe, précédée du nom que je lui donne. */
+    protected zoneText(owner: WishlistItem | WishlistGroup): string {
+        const zone: WishlistZone = zoneOf(owner);
+        const name: string | null = this.my_zones_store.nameOf(zone);
+        return name === null ? zoneLabel(zone) : `${name} (${zoneLabel(zone)})`;
+    }
+
+    /** Consignes proposées pour une ligne : celles de l'objet, plus celle déjà enregistrée. */
+    protected instructionsFor(row: WishlistItem): readonly WishlistInstruction[] {
+        const instructions: readonly WishlistInstruction[] = this.instructions_by_item().get(row.item.id) ?? NO_INSTRUCTION;
+        return row.instruction === null || instructions.includes(row.instruction) ? instructions : [...instructions, row.instruction];
+    }
+
+    /** Fixe la consigne d'une ligne (null : aucune). */
+    protected setInstruction(row: WishlistItem, instruction: WishlistInstruction | null): void {
+        row.instruction = instruction;
         this.triggerSave();
     }
 
@@ -381,7 +418,7 @@ export class WishlistComponent implements OnInit {
         const same_row_index: number = updated_items.indexOf(row);
         const index: number = same_row_index !== -1
             ? same_row_index
-            : updated_items.findIndex((wishlist_item: WishlistItem): boolean => wishlist_item.item.id === row.item.id && wishlist_item.zone_x_pa === row.zone_x_pa);
+            : updated_items.findIndex((wishlist_item: WishlistItem): boolean => wishlistItemKey(wishlist_item) === wishlistItemKey(row));
         if (index === -1) return;
 
         updated_items.splice(index, 1);
@@ -400,8 +437,8 @@ export class WishlistComponent implements OnInit {
         const item: Item | undefined = this.items().find((_item: Item): boolean => _item.id === item_id);
         if (!item) return;
 
-        const zone: number = this.current_zone_xp_pa_add_item();
-        const key: string = `${item_id}_${zone}`;
+        const zone: WishlistZone = this.add_zone();
+        const key: string = pairKey(item_id, zone);
         this.pending_adds.update((pending: Set<string>): Set<string> => new Set(pending).add(key));
         const release: () => void = (): void => this.pending_adds.update((pending: Set<string>): Set<string> => {
             const next: Set<string> = new Set(pending);
@@ -432,16 +469,16 @@ export class WishlistComponent implements OnInit {
         const ids: number[] = group.items.filter((item: Item): boolean => !group.placed_item_ids.has(item.id)).map((item: Item): number => item.id);
         if (ids.length === 0) return;
 
-        this.wishlist_services.addGroupToWishlist(group.label, ids, this.current_zone_xp_pa_add_item(), -1)
+        this.wishlist_services.addGroupToWishlist(group.label, ids, this.add_zone(), -1)
             .pipe(takeUntilDestroyed(this.destroy_ref))
             .subscribe((wishlist_info: WishlistInfo): void => this.wishlist_info.set(wishlist_info));
     }
 
 
     /** Objets déjà présents, sur une ligne ou dans un groupe, dans la zone donnée. */
-    private placedIdsInZone(zone: number): Set<number> {
+    private placedIdsInZone(zone: WishlistZone): Set<number> {
         return new Set((this.wishlist_info()?.wishlist_items ?? [])
-            .filter((wishlist_item: WishlistItem): boolean => wishlist_item.zone_x_pa === zone)
+            .filter((wishlist_item: WishlistItem): boolean => isSameZone(zoneOf(wishlist_item), zone))
             .map((wishlist_item: WishlistItem): number => wishlist_item.item.id));
     }
 
@@ -503,7 +540,7 @@ export class WishlistComponent implements OnInit {
         this.refresh();
     }
 
-    /** Réglages d'un groupe modifiés : ils sont recopiés sur ses objets, les priorités recalculées (le dépôt en dépend) et la liste enregistrée. */
+    /** Réglages d'un groupe modifiés : ils sont recopiés sur ses objets, les priorités recalculées (« ne pas ramener » en dépend) et la liste enregistrée. */
     protected changeGroupSettings(group: WishlistGroup): void {
         const info: WishlistInfo | null = this.wishlist_info();
         if (!info) return;
@@ -513,10 +550,10 @@ export class WishlistComponent implements OnInit {
         this.refresh();
     }
 
-    /** Fixe la zone du groupe (0 : infinie) ; une saisie vidée est ignorée. */
-    protected setGroupZone(group: WishlistGroup, zone: number | null): void {
-        if (zone === null) return;
-        group.zone_x_pa = zone;
+    /** Fixe la zone du groupe. */
+    protected setGroupZone(group: WishlistGroup, zone: WishlistZone): void {
+        group.zone_min = zone.min;
+        group.zone_x_pa = zone.max;
         this.changeGroupSettings(group);
     }
 
@@ -547,7 +584,7 @@ export class WishlistComponent implements OnInit {
     }
 
     /**
-     * Sort un objet de son groupe : il redevient une ligne seule juste après le groupe (stock ∞ comme un ajout unitaire ; zone, dépôt et signalement conservés).
+     * Sort un objet de son groupe : il redevient une ligne seule juste après le groupe (stock ∞ comme un ajout unitaire ; zone, consigne et signalement conservés).
      * Un groupe vidé est supprimé, l'objet prend alors sa place.
      */
     protected takeOutOfGroup(item: WishlistItem): void {
@@ -627,7 +664,9 @@ export class WishlistComponent implements OnInit {
         this.refresh();
     }
 
-    protected changeDepot(): void {
+    /** Marque une ligne seule à ne pas ramener, ou la remet à ramener : elle change de place dans la liste. */
+    protected setDoNotBringBack(item: WishlistItem, do_not_bring_back: boolean): void {
+        item.do_not_bring_back = do_not_bring_back;
         const info: WishlistInfo | null = this.wishlist_info();
         if (!info) return;
 
@@ -639,10 +678,6 @@ export class WishlistComponent implements OnInit {
         localStorage.setItem(WISHLIST_EDITION_MODE_KEY, JSON.stringify(this.edition_mode()));
     }
 
-    protected compareWith(option: WishlistDepot, selected: WishlistDepot): boolean {
-        return option.value.count === selected.value.count;
-    }
-
     protected shareWishlistForum(): void {
         const info: WishlistInfo | null = this.wishlist_info();
         if (!info) return;
@@ -650,15 +685,12 @@ export class WishlistComponent implements OnInit {
         let text: string = `[big][b][i]${$localize`Liste de courses`}[/i][/b][/big]\n\n`;
 
         const blocks: WishlistBlock[] = blocksOf(info);
-        const to_bring_back: WishlistBlock[] = blocks.filter((block: WishlistBlock): boolean => this.blockOwner(block).priority >= 0);
+        const to_bring_back: WishlistBlock[] = blocks.filter((block: WishlistBlock): boolean => !this.blockOwner(block).do_not_bring_back);
         const heavy: WishlistBlock[] = to_bring_back.filter((block: WishlistBlock): boolean => this.isHeavyBlock(block));
         const light: WishlistBlock[] = to_bring_back.filter((block: WishlistBlock): boolean => !this.isHeavyBlock(block));
-        const do_not_bring_back: WishlistBlock[] = blocks.filter((block: WishlistBlock): boolean => this.blockOwner(block).priority < 0);
+        const do_not_bring_back: WishlistBlock[] = blocks.filter((block: WishlistBlock): boolean => this.blockOwner(block).do_not_bring_back);
 
         const legend: string[] = [];
-        if (to_bring_back.some((block: WishlistBlock): boolean => this.blockOwner(block).depot.value.count === WishlistDepot.TELEPORT.value.count)) {
-            legend.push(`[i]${WishlistDepot.TELEPORT.value.label}[/i]`);
-        }
         if (to_bring_back.some((block: WishlistBlock): boolean => this.blockItems(block).some((item: WishlistItem): boolean => item.should_signal))) {
             legend.push(`[bad]${$localize`Objet à signaler`}[/bad]:warning:`);
         }
@@ -683,8 +715,8 @@ export class WishlistComponent implements OnInit {
             text += `\n[collapse=${$localize`Ne pas rapporter`}]\n`;
             do_not_bring_back.forEach((block: WishlistBlock): void => {
                 text += block.kind === 'item'
-                    ? `:middot:${this.forumLabel(block.item.item)}\n`
-                    : `:middot:${block.group.name} : ${this.forumGroupTags(block.members)}\n`;
+                    ? `:middot:${this.forumLabel(block.item.item)}${this.forumDetails(block.item)}\n`
+                    : `:middot:${block.group.name} : ${this.forumGroupTags(block.members)}${this.forumDetails(block.group)}\n`;
             });
             text += '[/collapse]\n';
         }
@@ -695,7 +727,7 @@ export class WishlistComponent implements OnInit {
         this.clipboard.copy(text, $localize`La liste a bien été copiée au format forum`);
     }
 
-    /** Ligne ou groupe portant priorité, dépôt et zone d'un bloc. */
+    /** Ligne ou groupe portant priorité, « ne pas ramener » et zone d'un bloc. */
     private blockOwner(block: WishlistBlock): WishlistItem | WishlistGroup {
         return block.kind === 'item' ? block.item : block.group;
     }
@@ -731,27 +763,26 @@ export class WishlistComponent implements OnInit {
      * @returns {string} Texte, retour à la ligne compris.
      */
     private forumGroupLine(group: WishlistGroup, members: readonly WishlistItem[]): string {
-        let label: string = `${group.name} : ${this.forumGroupTags(members)}` + (group.count >= 0 ? ` (x${group.count})` : '')
-            + (group.zone_x_pa > 0 ? ` – ${$localize`zone`} ${group.zone_x_pa}:ap:` : '');
-        if (group.depot.value.count === WishlistDepot.TELEPORT.value.count) {
-            label = `[i]${label}[/i]`;
-        }
+        const label: string = `${group.name} : ${this.forumGroupTags(members)}` + (group.count >= 0 ? ` (x${group.count})` : '') + this.forumDetails(group);
         return `:middot:${label}${members.some((member: WishlistItem): boolean => member.should_signal) ? ':warning:' : ''}\n`;
     }
 
     /**
-     * Ligne d'un objet à rapporter au format forum, terminée par sa zone si elle n'est pas infinie,
-     * en italique si à déposer dans la zone de rapatriement.
+     * Ligne d'un objet à rapporter au format forum, terminée par sa zone si elle n'est pas infinie et par sa consigne.
      * @param {WishlistItem} item Ligne de la liste.
      * @returns {string} Texte, retour à la ligne compris.
      */
     private forumLine(item: WishlistItem): string {
-        let label: string = this.forumLabel(item.item) + (item.count >= 0 ? ` (x${item.count})` : '')
-            + (item.zone_x_pa > 0 ? ` – ${$localize`zone`} ${item.zone_x_pa}:ap:` : '');
-        if (item.depot.value.count === WishlistDepot.TELEPORT.value.count) {
-            label = `[i]${label}[/i]`;
-        }
+        const label: string = this.forumLabel(item.item) + (item.count >= 0 ? ` (x${item.count})` : '') + this.forumDetails(item);
         return item.should_signal ? `[bad]:middot:${label}[/bad]:warning:\n` : `:middot:${label}\n`;
+    }
+
+    /** Fin de ligne forum : zone si elle ne couvre pas toute la carte, puis consigne de la ligne. */
+    private forumDetails(owner: WishlistItem | WishlistGroup): string {
+        const zone: WishlistZone = zoneOf(owner);
+        const instruction: WishlistInstruction | null = owner instanceof WishlistItem ? owner.instruction : null;
+        return (isSameZone(zone, WHOLE_ZONE) ? '' : ` – ${$localize`zone`} ${zoneLabel(zone)}:ap:`)
+            + (instruction === null ? '' : ` – ${instruction.value.label}`);
     }
 
     /**
@@ -857,8 +888,10 @@ export class WishlistComponent implements OnInit {
         return items.map((item: WishlistItem): ExcelRow => ({
             [this.excel_headers['id'].label]: item.item.id,
             [this.excel_headers['name'].label]: item.item.label[this.locale],
-            [this.excel_headers['depot'].label]: item.depot.value.count,
+            [this.excel_headers['do_not_bring_back'].label]: item.do_not_bring_back ? 1 : 0,
+            [this.excel_headers['zone_min'].label]: item.zone_min,
             [this.excel_headers['zone_x_pa'].label]: item.zone_x_pa,
+            [this.excel_headers['instruction'].label]: item.instruction?.value.label ?? '',
             [this.excel_headers['count'].label]: item.count,
             [this.excel_headers['group'].label]: groups.find((group: WishlistGroup): boolean => group.uid === item.group_uid)?.name ?? ''
         }));
@@ -866,7 +899,7 @@ export class WishlistComponent implements OnInit {
 
     /**
      * Liste reconstruite à partir des lignes d'un fichier Excel ; les lignes de même nom et de même zone forment un groupe
-     * dont zone, dépôt et stock sont ceux de sa première ligne. Les objets inconnus sont ignorés.
+     * dont zone, « ne pas ramener » et stock sont ceux de sa première ligne. Les objets inconnus sont ignorés.
      * @param {ExcelRow[]} rows Lignes du fichier.
      * @returns {WishlistInfo} Liste, sans informations de mise à jour.
      */
@@ -878,9 +911,12 @@ export class WishlistComponent implements OnInit {
             const complete_item: Item | undefined = current_items.find((item_in_all: Item): boolean => item_in_all.id === row[this.excel_headers['id'].label]);
             if (!complete_item) return;
             const new_item: WishlistItem = new WishlistItem();
-            new_item.depot = WishlistDepot.getDepotFromCountAndPriority(<number>row[this.excel_headers['depot'].label], 1000 - index);
+            new_item.do_not_bring_back = this.readDoNotBringBack(row);
+            new_item.zone_min = Number(row[this.excel_headers['zone_min'].label] ?? 0);
             new_item.zone_x_pa = <number>row[this.excel_headers['zone_x_pa'].label];
             new_item.count = <number>row[this.excel_headers['count'].label];
+            new_item.instruction = WishlistInstruction.getAllValues<WishlistInstruction>()
+                .find((instruction: WishlistInstruction): boolean => instruction.value.label === row[this.excel_headers['instruction'].label]) ?? null;
             new_item.priority = 1000 - index;
             new_item.item = complete_item;
             new_item.bank_count = complete_item.bank_count;
@@ -889,15 +925,16 @@ export class WishlistComponent implements OnInit {
                 blocks.push({ kind: 'item', item: new_item });
                 return;
             }
-            const group_key: string = `${new_item.zone_x_pa}|${group_name}`;
+            const group_key: string = `${new_item.zone_min}|${new_item.zone_x_pa}|${group_name}`;
             let block: Extract<WishlistBlock, { kind: 'group' }> | undefined = group_blocks.get(group_key);
             if (!block) {
                 const group: WishlistGroup = new WishlistGroup();
                 group.uid = newGroupUid();
                 group.name = group_name;
                 group.priority = new_item.priority;
+                group.zone_min = new_item.zone_min;
                 group.zone_x_pa = new_item.zone_x_pa;
-                group.depot = new_item.depot;
+                group.do_not_bring_back = new_item.do_not_bring_back;
                 group.count = new_item.count;
                 block = { kind: 'group', group, members: [] };
                 group_blocks.set(group_key, block);
@@ -916,13 +953,19 @@ export class WishlistComponent implements OnInit {
         return wishlist;
     }
 
-    /** Objets présents au moins deux fois dans la même zone : clés `${id}_${zone}` et libellés, sans répétition. */
+    /** « Ne pas ramener » d'une ligne du fichier, y compris d'un ancien fichier qui portait encore la zone de dépôt. */
+    private readDoNotBringBack(row: ExcelRow): boolean {
+        const value: string | number | undefined = row[this.excel_headers['do_not_bring_back'].label];
+        return value === undefined ? isDoNotBringBack(Number(row[this.excel_legacy_depot] ?? 0), 0) : Number(value) === 1;
+    }
+
+    /** Objets présents au moins deux fois dans la même zone : clés {@link wishlistItemKey} et libellés, sans répétition. */
     private findDuplicates(items: WishlistItem[]): { keys: Set<string>, labels: string[] } {
         const seen: Set<string> = new Set<string>();
         const keys: Set<string> = new Set<string>();
         const labels: Set<string> = new Set<string>();
         for (const item of items) {
-            const key: string = `${item.item.id}_${item.zone_x_pa}`;
+            const key: string = wishlistItemKey(item);
             if (seen.has(key)) {
                 keys.add(key);
                 labels.add(item.item.label[this.locale]);
@@ -966,6 +1009,19 @@ export class WishlistComponent implements OnInit {
                 this.wishlist_info.set(wishlist_info);
             });
     }
+}
+
+/** Partagé : un nouveau tableau à chaque lecture ferait recréer les options du sélecteur. */
+const NO_INSTRUCTION: readonly WishlistInstruction[] = [];
+
+/** Zone d'une ligne ou d'un groupe. */
+function zoneOf(owner: WishlistItem | WishlistGroup): WishlistZone {
+    return { min: owner.zone_min, max: owner.zone_x_pa };
+}
+
+/** Clé d'un ajout en cours : un objet dans une zone. */
+function pairKey(item_id: number, zone: WishlistZone): string {
+    return `${item_id}_${zone.min}_${zone.max}`;
 }
 
 /** Clé d'un groupe dans la sélection. */

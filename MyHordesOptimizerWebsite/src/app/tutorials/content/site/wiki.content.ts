@@ -35,13 +35,18 @@ export const SITE_WIKI: TutorialPage = {
                         </ul>`
                 },
                 {
+                    title: $localize`Évolutions des chantiers`,
+                    content: $localize`<p>L'onglet « Évolutions » de la page Chantiers donne l'effet de chaque niveau d'évolution. Avec une ville active, le niveau atteint est indiqué, et « Dans ma ville » ne garde que les chantiers de votre ville.</p>`
+                },
+                {
                     title: $localize`Informations diverses`,
                     content: $localize`<p>Des tables de référence, avec le jour de votre ville surligné :</p>
                         <ul>
                             <li><strong>Morts par désespoir</strong>, et un calculateur qui suit les zombies d'une case de nuit en nuit ;</li>
                             <li><strong>Attaque théorique</strong> par jour (minimum, maximum, moyenne) ;</li>
                             <li><strong>Débordement</strong> : citoyens ciblés par jour, avec un lien vers le simulateur ;</li>
-                            <li><strong>Manuel des ermites</strong> : chance de réussite par jour ;</li>
+                            <li><strong>Manuel des ermites</strong> : chance de réussite par jour, en ville normale et en ville dévastée ;</li>
+                            <li><strong>Décharge</strong> : défense apportée par objet, avant et après transformation (ouvrir, découper, assembler, remplir), pour une Décharge au niveau 2 sans humidification ;</li>
                             <li><strong>Points d'âme</strong> et <strong>points clean</strong> selon le nombre de jours.</li>
                         </ul>`
                 },

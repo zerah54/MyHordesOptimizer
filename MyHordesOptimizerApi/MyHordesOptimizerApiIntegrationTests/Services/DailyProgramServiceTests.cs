@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MyHordesOptimizerApi;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.BuildingPlans;
+using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Camping.Plans;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Citizens;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.BuildingPlans.Request;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.DailyProgram;
@@ -13,6 +14,7 @@ using MyHordesOptimizerApi.Models;
 using MyHordesOptimizerApi.Providers.Interfaces;
 using MyHordesOptimizerApi.Services.Impl;
 using MyHordesOptimizerApi.Services.Impl.BuildingPlans;
+using MyHordesOptimizerApi.Services.Impl.CampingPlans;
 using MyHordesOptimizerApi.Services.Impl.DailyProgram;
 using MyHordesOptimizerApi.Services.Impl.Locking;
 using MyHordesOptimizerApi.Services.Interfaces;
@@ -160,6 +162,29 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             place.NombrePeDepart.Should().Be(4);
             place.NombrePeDepartOperator.Should().Be("min");
             place.IsPreinscritChaussures.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task GetFacts_PlacedInTheRetainedCampingNight_IsCamper()
+        {
+            var town = Seed();
+            var context = NewContext();
+            foreach (var (day, isEffective) in new[] { (Day, true), (Day + 1, false) })
+            {
+                context.TownCampingPlans.Add(new TownCampingPlan
+                {
+                    IdTown = town.TownId, Day = day, IsEffective = isEffective, IdAuthor = town.Alive,
+                    Content = CampingPlanEditor.Serialize(new CampingPlanContentDto
+                    {
+                        Spots = { new CampingSpotDto { Id = 1, Campers = { new CampingSpotCamperDto { UserId = town.Alive } } } }
+                    })
+                });
+            }
+            context.SaveChanges();
+
+            (await NewService(town.Alive).GetFactsAsync(town.TownId, Day)).IsCamper.Should().BeTrue();
+            (await NewService(town.Alive).GetFactsAsync(town.TownId, Day + 1)).IsCamper.Should().BeFalse("la nuit n'est pas celle du scénario retenu");
+            (await NewService(town.Outsider).GetFactsAsync(town.TownId, Day)).IsCamper.Should().BeFalse();
         }
 
         [Fact]

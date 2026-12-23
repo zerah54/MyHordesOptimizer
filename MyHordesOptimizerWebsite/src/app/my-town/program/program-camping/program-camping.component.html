@@ -1,0 +1,75 @@
+@let spot = place().spot;
+<p class="where">
+    <strong data-field="spot">{{ spot.label ?? cell()?.name ?? '?' }}</strong>
+    @if (cell(); as cell) {
+        <span data-field="cell">
+            @if (spot.label !== null) {
+                {{ cell.name }}
+            }
+            {{ cell.coordinates }} · {{ cell.nb_km }}&nbsp;km
+        </span>
+    }
+    @if (chance(); as chance) {
+        <span class="chance" [class]="chance.tier" data-field="chance" [matTooltip]="chance.tooltip" matTooltipClass="mho-multiline-tooltip">
+            <ng-container i18n>{{ chance.value }}&nbsp;% de survie</ng-container>
+        </span>
+    }
+    <a mat-stroked-button routerLink="../campings" [queryParams]="{ day: day() }" i18n>Voir les campings</a>
+</p>
+
+<ul class="gear">
+    @if (campers().length > 1) {
+        <li data-field="order">
+            <ng-container i18n>Ordre de cachette :</ng-container>
+            @for (camper of campers(); track camper.user_id) {
+                @if (!$first) {
+                    →
+                }
+                <span [class.me]="camper.is_me">{{ camper.name }}</span>
+            }
+        </li>
+    }
+    @if (me().tomb) {
+        <li data-field="tomb"><img [src]="HORDES_IMG_REPO + 'building/small_cemetery.gif'" alt="">
+            <ng-container i18n>Tombe à creuser</ng-container>
+        </li>
+    }
+    @if (objects() > 0) {
+        <li data-field="objects"><img [src]="HORDES_IMG_REPO + 'emotes/bag.gif'" alt="">
+            <ng-container i18n>{objects(), plural, =1 {1 objet de camping à porter} other {{{ objects() }} objets de camping à porter}}</ng-container>
+        </li>
+    }
+    @if (vest()) {
+        <li data-field="vest"><img [src]="HORDES_IMG_REPO + 'emotes/proscout.gif'" alt="">
+            <ng-container i18n>Tenue de camouflage à porter</ng-container>
+        </li>
+    }
+    @if (spot.isDone) {
+        <li data-field="done">
+            <mat-icon aria-hidden="true">check</mat-icon>
+            <ng-container i18n>Lieu prêt</ng-container>
+        </li>
+    } @else {
+        @if (spot.improvements > 0) {
+            <li data-field="improvements"><img [src]="HORDES_IMG_REPO + 'icons/small_refine.gif'" alt="">
+                <ng-container
+                    i18n>{spot.improvements, plural, =1 {1 amélioration à faire sur place} other {{{ spot.improvements }} améliorations à faire sur place}}</ng-container>
+            </li>
+        }
+        @if (spot.defenseObjects > 0) {
+            <li data-field="defense-objects"><img [src]="HORDES_IMG_REPO + 'item/cat_def.gif'" alt="">
+                <ng-container
+                    i18n>{spot.defenseObjects, plural, =1 {1 objet de défense à installer} other {{{ spot.defenseObjects }} objets de défense à installer}}</ng-container>
+            </li>
+        }
+    }
+</ul>
+
+@if (me().instructions; as instructions) {
+    <h3 i18n>Consignes individuelles</h3>
+    <p class="multiline" data-field="my-instructions">{{ instructions }}</p>
+}
+@if (spot.instructions; as instructions) {
+    <h3 i18n>Consignes du lieu</h3>
+    <p class="multiline" data-field="spot-instructions">{{ instructions }}</p>
+}

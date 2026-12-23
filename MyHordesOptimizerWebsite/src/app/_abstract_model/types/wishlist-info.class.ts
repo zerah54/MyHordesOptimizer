@@ -41,11 +41,12 @@ export class WishlistInfo extends CommonModel<WishlistInfoDTO> {
         return this.wishlist_items.filter((wishlist_item: WishlistItem): boolean => wishlist_item.group_uid === group_uid);
     }
 
-    /** Recopie zone, dépôt, priorité et stock du groupe sur ses seuls membres. */
+    /** Recopie zone, « ne pas ramener », priorité et stock du groupe sur ses seuls membres. */
     public applyGroupSettings(group: WishlistGroup): void {
         this.membersOf(group.uid).forEach((member: WishlistItem): void => {
+            member.zone_min = group.zone_min;
             member.zone_x_pa = group.zone_x_pa;
-            member.depot = group.depot;
+            member.do_not_bring_back = group.do_not_bring_back;
             member.priority = group.priority;
             member.count = group.count;
         });

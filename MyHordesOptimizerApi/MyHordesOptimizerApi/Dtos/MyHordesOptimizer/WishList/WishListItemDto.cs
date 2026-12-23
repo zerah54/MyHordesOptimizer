@@ -17,9 +17,13 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer
         /// <summary>Quantité posée sur les cases de la carte (toutes cases de la ville confondues).</summary>
         public int MapCellItemCount { get; set; }
         public int Priority { get; set; }
+        /// <summary>Début de la zone, en PA (0 : dès la ville).</summary>
+        public int ZoneMin { get; set; }
         public int ZoneXPa { get; set; }
         public int Depot { get; set; }
         public bool ShouldSignal { get; set; }
+        /// <summary>Consigne (cf. WishListInstructions), null si aucune.</summary>
+        public string? Instruction { get; set; }
         public bool IsWorkshop { get; set; }
         /// <summary>Uid du groupe de la liste auquel l'objet appartient, null si hors groupe.</summary>
         public string? GroupUid { get; set; }

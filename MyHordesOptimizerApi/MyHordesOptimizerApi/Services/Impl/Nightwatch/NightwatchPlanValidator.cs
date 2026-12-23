@@ -29,7 +29,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
             var trimmed = name?.Trim();
             if (string.IsNullOrEmpty(trimmed) || trimmed.Length > 64)
             {
-                throw new MhoTechnicalException("Le nom de la proposition doit faire entre 1 et 64 caractères.");
+                throw new MhoTechnicalException("Le nom de la proposition doit faire entre 1 et 64 caractères.", PlayerMessages.NameLength(64));
             }
             return trimmed;
         }
@@ -51,7 +51,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 throw new MhoTechnicalException("Contenu de proposition absent.");
             }
             Check(content.AttackOverride is null || (content.AttackOverride >= 0 && content.AttackOverride <= 100000), "Attaque invalide.");
-            Check(content.Instructions is null || content.Instructions.Length <= MaxInstructions, "Consignes trop longues.");
+            Check(content.Instructions is null || content.Instructions.Length <= MaxInstructions, "Consignes trop longues.", PlayerMessages.TextTooLong);
             Check(content.BuildingPlanId is null || content.BuildingPlanId > 0, "Proposition de Chantiers invalide.");
             Check(content.Watchers.Count <= MaxWatchers, "Trop de veilleurs.");
             Check(content.Watchers.Select(watcher => watcher.UserId).Distinct().Count() == content.Watchers.Count, "Veilleur en double.");
@@ -78,11 +78,11 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
                 Check(watcher.BaseStatuses is null || watcher.BaseStatuses.Distinct().Count() == watcher.BaseStatuses.Count, "Statut reporté en double.");
                 Check(watcher.Items.Count <= MaxItems, "Trop d'objets pour un veilleur.");
                 Check(watcher.Items.Values.All(quantity => quantity > 0 && quantity <= MaxQuantity), "Quantité d'objet invalide.");
-                Check(watcher.Note is null || watcher.Note.Length <= MaxNote, "Note de veilleur trop longue.");
+                Check(watcher.Note is null || watcher.Note.Length <= MaxNote, "Note de veilleur trop longue.", PlayerMessages.TextTooLong);
             }
 
             var json = content.ToJson();
-            Check(Encoding.UTF8.GetByteCount(json) <= MaxContentBytes, "La proposition dépasse la taille maximale (256 Ko).");
+            Check(Encoding.UTF8.GetByteCount(json) <= MaxContentBytes, "La proposition dépasse la taille maximale (256 Ko).", PlayerMessages.ContentTooLarge);
             return json;
         }
 
@@ -90,7 +90,7 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
         public static string ValidateSimulation(NightwatchSimulationRequestDto request, int currentDay, int? existingLastDay = null)
         {
             var name = NormalizeName(request.Name);
-            Check(request.LastDay >= currentDay || request.LastDay == existingLastDay, "Le dernier jour de la simulation ne peut pas précéder le jour courant.");
+            Check(request.LastDay >= currentDay || request.LastDay == existingLastDay, "Le dernier jour de la simulation ne peut pas précéder le jour courant.", PlayerMessages.LastDayBeforeToday);
             Check(request.Stock.Count <= MaxItems, "Trop d'objets dans le stock.");
             Check(request.Stock.Values.All(quantity => quantity >= 0 && quantity <= MaxQuantity), "Stock invalide.");
             return name;
@@ -98,11 +98,11 @@ namespace MyHordesOptimizerApi.Services.Impl.Nightwatch
 
         private static bool InRange(int? value) => value is null || (value >= 0 && value <= MaxDefenseValue);
 
-        private static void Check(bool condition, string message)
+        private static void Check(bool condition, string message, PlayerMessage? playerMessage = null)
         {
             if (!condition)
             {
-                throw new MhoTechnicalException(message);
+                throw new MhoTechnicalException(message, playerMessage);
             }
         }
     }

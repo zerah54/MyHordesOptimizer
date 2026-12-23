@@ -103,14 +103,25 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
             public Task ResetTranslation() => throw new NotSupportedException();
         }
 
-        /// <summary>Port 1 : personne n'écoute, échec de connexion quasi immédiat plutôt qu'un timeout.</summary>
+        /// <summary>
+        /// Échoue dès que le contexte lit sa chaîne de connexion, donc au premier accès BDD : aucun délai réseau, et
+        /// <see cref="Accessed"/> dit si la BDD a été sollicitée.
+        /// </summary>
         private sealed class UnreachableSqlConfiguration : IMyHordesOptimizerSqlConfiguration
         {
-            public string ConnectionString =>
-                "Server=127.0.0.1;Port=1;Database=mho_test_unreachable;Uid=root;Pwd=root;Connection Timeout=1;";
+            public bool Accessed { get; private set; }
+
+            public string ConnectionString
+            {
+                get
+                {
+                    Accessed = true;
+                    throw new InvalidOperationException("BDD volontairement inatteignable");
+                }
+            }
         }
 
-        private static MyHordesImportService NewService(ReferentialImportLock referentialImportLock)
+        private static MyHordesImportService NewService(ReferentialImportLock referentialImportLock, UnreachableSqlConfiguration? sqlConfiguration = null)
         {
             var mapperConfiguration = new MapperConfiguration(cfg =>
             {
@@ -120,7 +131,7 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
 
             var dbContext = new MhoContext(
                 new DbContextOptionsBuilder<MhoContext>().Options,
-                new UnreachableSqlConfiguration(),
+                sqlConfiguration ?? new UnreachableSqlConfiguration(),
                 NullLoggerFactory.Instance);
 
             return new MyHordesImportService(
@@ -143,19 +154,20 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
             var referentialImportLock = new ReferentialImportLock();
             await referentialImportLock.WaitAsync();
 
-            var importTask = NewService(referentialImportLock).ImportItemsAsync();
+            // Les doublures répondent de façon synchrone : sans verrou, l'import aurait déjà sollicité la BDD et
+            // échoué quand l'appel rend la main.
+            var sqlConfiguration = new UnreachableSqlConfiguration();
+            var importTask = NewService(referentialImportLock, sqlConfiguration).ImportItemsAsync();
 
-            // Course contre un délai généreux plutôt qu'un délai fixe suivi d'une assertion instantanée :
-            // seule une vraie absence d'exclusion mutuelle peut faire gagner importTask avant 2 secondes
-            // (la connexion inatteignable échoue en ~1s une fois le verrou obtenu).
-            var winner = await Task.WhenAny(importTask, Task.Delay(TimeSpan.FromSeconds(2)));
-            winner.Should().NotBeSameAs(importTask,
+            importTask.IsCompleted.Should().BeFalse("ImportItemsAsync attend ReferentialImportLock");
+            sqlConfiguration.Accessed.Should().BeFalse(
                 "ImportItemsAsync ne doit pas pouvoir ouvrir sa transaction tant que ReferentialImportLock est tenu ailleurs");
 
             referentialImportLock.Release();
 
             Func<Task> act = () => importTask;
-            await act.Should().ThrowAsync<Exception>("la connexion BDD est volontairement inatteignable, une fois le verrou obtenu");
+            await act.Should().ThrowAsync<InvalidOperationException>("la connexion BDD est volontairement inatteignable, une fois le verrou obtenu");
+            sqlConfiguration.Accessed.Should().BeTrue();
         }
 
         [Fact]
@@ -166,12 +178,9 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
 
             var buildingTask = NewService(referentialImportLock).ImportBuildingAsync();
 
-            // Même course que pour ImportItemsAsync : EmptyApiRepository.GetBuildingAsync (premier
-            // appel du corps de la méthode, avant tout accès BDD) lève NotSupportedException. Si
-            // buildingTask gagnait avant 2s, ReferentialImportLock ne serait plus tenu en tête de
-            // méthode.
-            var winner = await Task.WhenAny(buildingTask, Task.Delay(TimeSpan.FromSeconds(2)));
-            winner.Should().NotBeSameAs(buildingTask,
+            // EmptyApiRepository.GetBuildingAsync, premier appel du corps de la méthode, lève aussitôt : sans verrou,
+            // la tâche serait déjà en échec.
+            buildingTask.IsCompleted.Should().BeFalse(
                 "ImportBuildingAsync ne doit pas pouvoir progresser tant que ReferentialImportLock est tenu ailleurs");
 
             referentialImportLock.Release();
@@ -188,11 +197,9 @@ namespace MyHordesOptimizerApiUnitTests.Referentiels
 
             var ruinsTask = NewService(referentialImportLock).ImportRuinsAsync();
 
-            // EmptyApiRepository.GetRuinsAsync (premier appel du corps de la méthode, avant tout accès
-            // BDD) lève NotSupportedException. Si ruinsTask gagnait avant 2s, ReferentialImportLock
-            // ne serait plus tenu en tête de méthode.
-            var winner = await Task.WhenAny(ruinsTask, Task.Delay(TimeSpan.FromSeconds(2)));
-            winner.Should().NotBeSameAs(ruinsTask,
+            // EmptyApiRepository.GetRuinsAsync, premier appel du corps de la méthode, lève aussitôt : sans verrou, la
+            // tâche serait déjà en échec.
+            ruinsTask.IsCompleted.Should().BeFalse(
                 "ImportRuinsAsync ne doit pas pouvoir progresser tant que ReferentialImportLock est tenu ailleurs");
 
             referentialImportLock.Release();

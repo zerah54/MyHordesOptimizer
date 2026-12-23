@@ -24,7 +24,7 @@ describe('ProgramMenuService', (): void => {
     }
 
     function facts(overrides: Partial<DailyProgramFactsDTO> = {}): DailyProgramFactsDTO {
-        return { isCitizen: true, hasEffectivePlan: true, isPlaced: false, openPlaces: [], me: null, ...overrides };
+        return { isCitizen: true, hasEffectivePlan: true, isPlaced: false, isCamper: false, openPlaces: [], me: null, ...overrides };
     }
 
     /** Instancie le service, laisse partir la demande initiale puis l'efface. */

@@ -89,6 +89,10 @@ describe('OverflowComponent', (): void => {
         fixture.detectChanges();
     });
 
+    afterEach((): void => {
+        vi.useRealTimers();
+    });
+
     it('cocher "Ville en chaos" met à jour le facteur de zombies actifs dès le premier clic', (): void => {
         const checkbox: HTMLInputElement = fixture.debugElement
             .query(By.css('mat-checkbox input[type=checkbox]')).nativeElement;
@@ -513,12 +517,12 @@ describe('OverflowComponent', (): void => {
 
     // Régression OnPush (Task 14) : compute() est déclenché par un debounceTime() asynchrone
     // (scheduleCompute) — sans signal, la vue resterait figée sur le résultat précédent.
-    it('scheduleCompute debounce un recalcul asynchrone (résultat reflété après le délai)', async (): Promise<void> => {
+    it('scheduleCompute debounce un recalcul asynchrone (résultat reflété après le délai)', (): void => {
+        vi.useFakeTimers();
         component['attack'].set(700);
         component['scheduleCompute']();
         component['scheduleCompute']();
-
-        await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 500); });
+        vi.advanceTimersByTime(500);
 
         expect(component['overflow_after_watch']()).toBe(400);
     });
@@ -526,17 +530,19 @@ describe('OverflowComponent', (): void => {
     // Régression OnPush (Task 14) : house_counts est un signal alimenté par un input indexé
     // ([$index]) — setHouseCount doit réassigner le tableau immuablement (pas de .push()/mutation
     // en place) pour que le binding se mette à jour, puis planifier un recalcul.
-    it('setHouseCount réassigne house_counts immuablement et planifie un recalcul', async (): Promise<void> => {
+    it('setHouseCount réassigne house_counts immuablement et planifie un recalcul', (): void => {
+        vi.useFakeTimers();
+        component['attack'].set(700);
         const original: number[] = component['house_counts']();
 
         component['setHouseCount'](2, 5);
 
         expect(component['house_counts']()).not.toBe(original);
         expect(component['house_counts']()[2]).toBe(5);
-        setTimeout((): void => {
-            expect(component['overflow_after_watch']()).toBe(200);
+        expect(component['overflow_after_watch']()).toBe(200);
 
-        }, 500);
+        vi.advanceTimersByTime(500);
+        expect(component['overflow_after_watch']()).toBe(400);
     });
 
     it('la défense par défaut suit les lignes génériques restées à l\'ancienne valeur, et elles seules', (): void => {

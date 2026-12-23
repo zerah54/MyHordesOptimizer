@@ -73,7 +73,7 @@ namespace MyHordesOptimizerApi.Repository.Impl.ExternalTools
         {
             if (response?.Retour != 1)
             {
-                throw new MhoTechnicalException($"Gest'Hordes a refusé la mise à jour : {response?.Lib}");
+                throw new MhoTechnicalException(PlayerMessages.ToolRefusedUpdate("Gest'Hordes", response?.Lib));
             }
         }
 

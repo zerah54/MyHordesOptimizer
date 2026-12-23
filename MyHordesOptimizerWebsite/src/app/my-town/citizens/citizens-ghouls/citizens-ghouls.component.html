@@ -1,0 +1,139 @@
+@if (!can_read()) {
+    <p i18n>Le suivi des goules est réservé aux citoyens de la ville.</p>
+} @else if (tracking()) {
+    <div class="mho-citizens-ghouls">
+        <div class="toolbar">
+            <button mat-flat-button type="button" data-action="add-ghoul" [disabled]="!can_edit()" (click)="addGhoul()">
+                <mat-icon>add</mat-icon>
+                <ng-container i18n>Déclarer une goule</ng-container>
+            </button>
+        </div>
+
+        <div class="table-container">
+            <table #mat_table mat-table [dataSource]="rows()" [trackBy]="trackRow">
+                @for (column of columns(); track column.id) {
+                    <ng-container [matColumnDef]="column.id" [sticky]="column.sticky || false">
+                        <th mat-header-cell *matHeaderCellDef [class]="column.class || ''" [class.today]="column.day === today">
+                            <div class="header">
+                                {{ column.header }}
+                                @if (column.day !== null && rows().length > 0) {
+                                    <button mat-icon-button type="button" data-action="copy-post" (click)="copyForumPost(column.day)"
+                                            i18n-matTooltip matTooltip="Copier au format forum" i18n-aria-label aria-label="Copier au format forum">
+                                        <mat-icon>share</mat-icon>
+                                    </button>
+                                }
+                            </div>
+                            @if (column.day !== null && column.town_state !== 'normal') {
+                                <div class="town-state">
+                                    @if (column.town_state === 'chaos') {
+                                        <ng-container i18n>Chaos</ng-container>
+                                    } @else {
+                                        <mat-checkbox data-field="planned-chaos" [checked]="column.town_state !== 'unknown'"
+                                                      [disabled]="!can_edit() || column.town_state === 'follows'"
+                                                      (change)="savePlannedChaos(column.day, $event)"
+                                                      i18n-matTooltip matTooltip="Prévoir la ville en chaos ou dévastée à partir de ce jour" i18n>
+                                            Chaos
+                                        </mat-checkbox>
+                                    }
+                                </div>
+                            }
+                        </th>
+
+                        <td mat-cell *matCellDef="let row; table: mat_table" [class]="column.class || ''" [class.today]="column.day === today">
+                            @if (column.day !== null) {
+                                @if (row.timeline.days.get(column.day); as ghoul_day) {
+                                    <button type="button" class="ghoul-day" [class.starving]="ghoul_day.starving" [disabled]="!can_edit()"
+                                            [matMenuTriggerFor]="meals_menu" [matMenuTriggerData]="{ user_id: row.citizen.id, day: column.day }">
+                                        <span class="before">{{ ghoul_day.before }}&nbsp;%</span>
+                                        @if (ghoul_day.meals.length > 0) {
+                                            <span class="meals">
+                                                @for (meal of mealsOf(ghoul_day); track meal.key) {
+                                                    <img [src]="meal.img" [alt]="meal.label" [title]="meal.label">
+                                                }
+                                            </span>
+                                            <span class="after">{{ ghoul_day.after }}&nbsp;%</span>
+                                        }
+                                    </button>
+                                }
+                            } @else if (column.id === 'avatar_name') {
+                                <mho-avatar [src]="row.citizen.avatar"></mho-avatar>
+                                <div>{{ row.citizen.name }}</div>
+                            } @else {
+                                <div class="follow-up">
+                                    <div>
+                                        <div>
+                                            <ng-container i18n>Goule depuis le</ng-container>&nbsp;J{{ row.ghoul.startDay }}
+                                        </div>
+                                        @if (row.citizen.is_dead) {
+                                            <div i18n>Mort</div>
+                                        } @else if (row.ghoul.endDay !== null) {
+                                            <div>
+                                                <ng-container i18n>Suivi jusqu'au</ng-container>&nbsp;J{{ row.ghoul.endDay }}
+                                            </div>
+                                        }
+                                        @if (row.timeline.death_day !== null) {
+                                            <div class="death" [class.alert]="row.timeline.death_day === today">
+                                                <ng-container i18n>Meurt de faim à la fin du</ng-container>&nbsp;J{{ row.timeline.death_day }}
+                                            </div>
+                                        }
+                                        @if (row.timeline.missing_day !== null) {
+                                            <div class="alert">
+                                                <ng-container i18n>Repas non saisi au plus tard le</ng-container>&nbsp;J{{ row.timeline.missing_day }}
+                                            </div>
+                                        }
+                                    </div>
+                                    @if (can_edit()) {
+                                        <div class="actions">
+                                            <button mat-icon-button type="button" data-action="edit-ghoul" (click)="editGhoul(row)"
+                                                    i18n-matTooltip matTooltip="Modifier" i18n-aria-label aria-label="Modifier">
+                                                <mat-icon>edit</mat-icon>
+                                            </button>
+                                            <button mat-icon-button type="button" data-action="remove-ghoul" (click)="removeGhoul(row)"
+                                                    i18n-matTooltip matTooltip="Retirer du suivi" i18n-aria-label aria-label="Retirer du suivi">
+                                                <mat-icon>delete</mat-icon>
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </td>
+
+                        <td mat-footer-cell *matFooterCellDef [class]="column.class || ''" [class.today]="column.day === today">
+                            @if (column.day !== null) {
+                                @for (total of totalsOf(column.day); track total.option.key) {
+                                    <div class="total"><img [src]="total.option.img" [alt]="total.option.label" [title]="total.option.label">{{ total.count }}
+                                    </div>
+                                }
+                            } @else if (column.id === 'avatar_name') {
+                                <ng-container i18n>Total</ng-container>
+                            }
+                        </td>
+                    </ng-container>
+                }
+                <tr mat-header-row *matHeaderRowDef="columns() | ids; sticky: true"></tr>
+                <tr mat-row *matRowDef="let row; columns: columns() | ids;"></tr>
+                <tr mat-footer-row *matFooterRowDef="columns() | ids; sticky: true" [hidden]="rows().length === 0"></tr>
+
+                <tr class="mat-row" *matNoDataRow>
+                    <td class="mat-cell" [attr.colspan]="'100%'">
+                        <ng-container i18n>Aucune goule déclarée</ng-container>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+}
+
+<mat-menu #meals_menu="matMenu">
+    <ng-template matMenuContent let-user_id="user_id" let-day="day">
+        @for (meal of meal_options; track meal.key) {
+            <button mat-menu-item type="button" role="menuitemcheckbox" [attr.aria-checked]="hasMeal(user_id, day, meal.key)" [attr.data-meal]="meal.key"
+                    (click)="toggle(user_id, day, meal.key); $event.stopPropagation()">
+                <mat-icon>{{ hasMeal(user_id, day, meal.key) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+                <span class="choice"><img [src]="meal.img" alt=""><span>{{ meal.label }}@if (meal.reduction > 0) {
+                    (-{{ meal.reduction }})
+                }</span></span>
+            </button>
+        }
+    </ng-template>
+</mat-menu>

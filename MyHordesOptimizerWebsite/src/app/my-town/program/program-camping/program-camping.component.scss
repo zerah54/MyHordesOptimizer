@@ -1,0 +1,49 @@
+@use '../../campings/campings-shared' as shared;
+
+:host {
+    display: block;
+
+    @include shared.chance;
+
+    p,
+    h3 {
+        margin: 0.25em 0;
+    }
+
+    .where {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25em 0.75em;
+    }
+
+    // Une ligne sur ordinateur, qui se replie faute de place.
+    .gear {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25em 1.5em;
+        margin: 0.25em 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35em;
+        }
+
+        mat-icon {
+            color: var(--mho-success);
+        }
+    }
+
+    .me {
+        font-weight: 700;
+    }
+
+    .multiline {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+}

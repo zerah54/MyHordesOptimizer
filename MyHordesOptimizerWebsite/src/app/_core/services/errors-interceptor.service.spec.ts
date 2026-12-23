@@ -67,6 +67,14 @@ describe('errorInterceptor', (): void => {
         expect(snackbar_spy.errorSnackbar).toHaveBeenCalled();
     });
 
+    it('affiche le message textuel du serveur, précédé du statut', (): void => {
+        http_client.get('/test').subscribe({ error: (): void => { } });
+
+        http_mock.expectOne('/test').flush('Ce nom est déjà utilisé.', { status: 409, statusText: 'Conflict' });
+
+        expect(snackbar_spy.errorSnackbar).toHaveBeenCalledWith('Erreur 409 : Ce nom est déjà utilisé.');
+    });
+
     it('transmet l\'HttpErrorResponse à l\'abonné après la snackbar', (): void => {
         let received: unknown;
         http_client.get('/test').subscribe({

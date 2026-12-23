@@ -1,0 +1,25 @@
+<mat-form-field subscriptSizing="dynamic" class="bound" appearance="outline">
+    <input matInput #min_field type="number" min="0" [value]="min()" (change)="setMin(min_field)"
+           aria-label="Début de la zone en PA" i18n-aria-label>
+</mat-form-field>
+<span>-</span>
+<mat-form-field subscriptSizing="dynamic" class="bound" appearance="outline">
+    <input matInput #max_field type="number" min="0" placeholder="∞" [value]="max() > 0 ? max() : ''" (change)="setMax(max_field)"
+           aria-label="Fin de la zone en PA" i18n-aria-label>
+</mat-form-field>
+<button mat-icon-button type="button" [matMenuTriggerFor]="zones_menu" matTooltip="Choisir une zone" i18n-matTooltip
+        aria-label="Choisir une zone" i18n-aria-label>
+    <mat-icon>expand_more</mat-icon>
+</button>
+<mat-menu #zones_menu="matMenu">
+    <ng-template matMenuContent>
+        <button mat-menu-item type="button" (click)="pickWhole()">
+            <ng-container i18n>Partout</ng-container>&nbsp;(∞)
+        </button>
+        @for (zone of store.zones(); track zone.id) {
+            <button mat-menu-item type="button" class="my-zone" (click)="pick(zone)">{{ zone.name }}&nbsp;({{ labelOf(zone) }})</button>
+        }
+        <mat-divider></mat-divider>
+        <button mat-menu-item type="button" (click)="openMyZones()" i18n>Gérer mes zones</button>
+    </ng-template>
+</mat-menu>

@@ -34,6 +34,14 @@ export const SITE_ACCOUNT: TutorialPage = {
                         <p>« Déconnexion » vous déconnecte de ce navigateur.</p>`
                 },
                 {
+                    title: $localize`Thèmes de la carte`,
+                    content: $localize`<p>L'onglet « Thème de la carte » de votre profil crée vos propres couleurs pour la carte : fonds des cases, zones épuisées, texte, bâtiments, repères et ancienneté. Les modifications sont enregistrées automatiquement ; une couleur non définie garde celle du site. « Activer » applique un thème, que l'on choisit aussi depuis le panneau « Affichage » de la carte.</p>`
+                },
+                {
+                    title: $localize`Options de l'addon`,
+                    content: $localize`<p>L'onglet « Options de l'addon » de votre profil liste vos sets d'options et vos sets de styles du forum, créés avec le script ou l'extension. Vous pouvez les renommer, les supprimer, et choisir le set de styles appliqué avec un set d'options.</p>`
+                },
+                {
                     title: $localize`Langue, thème et mode`,
                     content: $localize`<p>En bas du menu :</p>
                         <ul>

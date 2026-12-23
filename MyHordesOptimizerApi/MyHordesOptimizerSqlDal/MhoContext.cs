@@ -98,6 +98,14 @@ public partial class MhoContext : DbContext
 
     public virtual DbSet<TownGazette> TownGazettes { get; set; }
 
+    public virtual DbSet<TownDayState> TownDayStates { get; set; }
+
+    public virtual DbSet<TownGhoul> TownGhouls { get; set; }
+
+    public virtual DbSet<TownGhoulMeal> TownGhoulMeals { get; set; }
+
+    public virtual DbSet<TownGhoulSetting> TownGhoulSettings { get; set; }
+
     public virtual DbSet<MapHistoryVersion> MapHistoryVersions { get; set; }
 
     public virtual DbSet<MapSoulZone> MapSoulZones { get; set; }
@@ -144,6 +152,8 @@ public partial class MhoContext : DbContext
 
     public virtual DbSet<UserWishListGroup> UserWishListGroups { get; set; }
 
+    public virtual DbSet<UserWishListZone> UserWishListZones { get; set; }
+
     public virtual DbSet<UserMapThemePreference> UserMapThemePreferences { get; set; }
 
     public virtual DbSet<UserAddonParamSet> UserAddonParamSets { get; set; }
@@ -172,6 +182,10 @@ public partial class MhoContext : DbContext
     public virtual DbSet<TownNightwatchPlan> TownNightwatchPlans { get; set; }
 
     public virtual DbSet<TownNightwatchSimulation> TownNightwatchSimulations { get; set; }
+
+    public virtual DbSet<TownCampingPlan> TownCampingPlans { get; set; }
+
+    public virtual DbSet<TownCampingSimulation> TownCampingSimulations { get; set; }
 
     public virtual DbSet<PreTown> PreTowns { get; set; }
 
@@ -820,9 +834,9 @@ public partial class MhoContext : DbContext
 
         modelBuilder.Entity<TownWishListItem>(entity =>
         {
-            entity.HasKey(e => new { e.IdTown, e.IdItem, e.ZoneXpa })
+            entity.HasKey(e => new { e.IdTown, e.IdItem, e.ZoneMin, e.ZoneXpa })
                 .HasName("PRIMARY")
-                .HasAnnotation("MySql:IndexPrefixLength", new[] { 0, 0, 0 });
+                .HasAnnotation("MySql:IndexPrefixLength", new[] { 0, 0, 0, 0 });
 
             entity.Property(e => e.ShouldSignal).HasDefaultValueSql("b'0'");
 

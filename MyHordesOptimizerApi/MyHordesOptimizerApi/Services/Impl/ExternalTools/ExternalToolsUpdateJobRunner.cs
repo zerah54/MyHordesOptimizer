@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools;
+using MyHordesOptimizerApi.Exceptions;
 using MyHordesOptimizerApi.Models.ExternalTools;
 using MyHordesOptimizerApi.Providers.Interfaces;
 using MyHordesOptimizerApi.Services.Impl.Jobs;
@@ -55,9 +56,9 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         /// token à chaque appel au lieu de seulement en cas de dérive réelle (voir I2).
         /// </summary>
         public ExternalToolsUpdateJobState TryStart(int userId, string userKey, string? userName, SimpleMeTownDetailDto? townDetail,
-            UpdateRequestDto request, string? mhoOrigin, string? mhoAddonVersion, string correlationId)
+            UpdateRequestDto request, string? mhoOrigin, string? mhoAddonVersion, string correlationId, string language = "fr")
         {
-            var progress = _store.Reserve(userId);
+            var progress = _store.Reserve(userId, language);
 
             try
             {
@@ -113,7 +114,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 // Filet pour ce qu'aucune unité n'a rattrapé : aucun outil ne doit rester
                 // « pending » une fois le lancement terminé.
                 _logger.LogError(e, "Échec de la mise à jour des outils externes du joueur {UserId}", userId);
-                progress.FailAllPending(ExternalToolUpdateUnits.Job, e.Message);
+                progress.FailAllPending(ExternalToolUpdateUnits.Job, PlayerMessages.ForToolFailure(e).In(progress.Language));
             }
             finally
             {

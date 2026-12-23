@@ -61,7 +61,7 @@ namespace MyHordesOptimizerApi.Repository.Abstract
         protected override TResult GetResult<TResult>(string? mediaTypeOut, string stringResult)
         {
             if (string.IsNullOrWhiteSpace(stringResult) || stringResult.TrimStart().StartsWith("<"))
-                throw new MyHordesApiException(message: "Le site MyHordes est en maintenance.", statusCode: HttpStatusCode.ServiceUnavailable);
+                throw new MyHordesApiException(PlayerMessages.MyHordesMaintenance, HttpStatusCode.ServiceUnavailable);
 
             dynamic? dynamicResult = JsonConvert.DeserializeObject(stringResult);
             if (dynamicResult is not null && ((JToken)dynamicResult).Type == JTokenType.Object &&
@@ -69,13 +69,13 @@ namespace MyHordesOptimizerApi.Repository.Abstract
             {
                 var error = dynamicResult!.error;
                 if (error == "nightly_attack")
-                    throw new MyHordesApiException(message: "Le site est assiégé par des hordes de zombies !", statusCode: HttpStatusCode.ServiceUnavailable);
+                    throw new MyHordesApiException(PlayerMessages.MyHordesNightlyAttack, HttpStatusCode.ServiceUnavailable);
                 if (error == "rate_limit_reached")
-                    throw new MyHordesApiException(message: "Quota dépassé. Tout devrait fonctionner de nouveau d'ici quelques minutes.", statusCode: HttpStatusCode.TooManyRequests);
+                    throw new MyHordesApiException(PlayerMessages.MyHordesQuotaReached, HttpStatusCode.TooManyRequests);
                 if (error == "invalid_appkey")
                     throw new MyHordesApiException(message: "Clé d'application invalide.", statusCode: HttpStatusCode.BadRequest);
                 if (error == "invalid_userkey")
-                    throw new MyHordesApiException(message: "Clé d'utilisateur invalide.", statusCode: HttpStatusCode.BadRequest);
+                    throw new MyHordesApiException(PlayerMessages.InvalidUserKey, HttpStatusCode.BadRequest);
             }
 
             return base.GetResult<TResult>(mediaTypeOut, stringResult);

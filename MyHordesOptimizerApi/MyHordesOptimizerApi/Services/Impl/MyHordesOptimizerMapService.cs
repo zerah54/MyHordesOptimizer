@@ -155,14 +155,14 @@ namespace MyHordesOptimizerApi.Services.Impl
             // Hors chaos, MyHordes fournit les positions : une saisie serait écrasée.
             if (!town.IsChaos && !town.IsDevasted)
             {
-                throw new MhoBadRequestException("Les positions ne se saisissent qu'en ville chaos ou dévastée.");
+                throw new MhoBadRequestException(PlayerMessages.PositionsOnlyInChaos);
             }
             if (!DbContext.MapCells.Any(cell => cell.IdTown == townId && cell.X == position.X && cell.Y == position.Y))
             {
                 throw new MhoBadRequestException($"Case [{position.X};{position.Y}] inconnue dans la ville {mapId}.");
             }
             var citizen = DbContext.TownCitizens.FirstOrDefault(citizen => citizen.IdTown == townId && citizen.IdUser == UserInfoProvider.UserId && citizen.Dead != true)
-                ?? throw new MhoForbiddenException($"L'utilisateur {UserInfoProvider.UserId} n'est pas citoyen vivant de la ville {mapId}.");
+                ?? throw new MhoForbiddenException($"L'utilisateur {UserInfoProvider.UserId} n'est pas citoyen vivant de la ville {mapId}.", PlayerMessages.NotAliveTownCitizen);
             if (position.Present)
             {
                 citizen.PositionX = position.X;

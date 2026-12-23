@@ -1,0 +1,17 @@
+@use '@angular/material' as mat;
+
+:host {
+    display: block;
+
+    mat-form-field {
+        @include mat.form-field-density(-4);
+
+        width: min(100%, 22rem);
+    }
+}
+
+// Options rendues dans l'overlay, mais issues de ce gabarit : la portée du composant s'applique.
+.details {
+    margin-left: 0.4em;
+    color: var(--mho-text-muted);
+}

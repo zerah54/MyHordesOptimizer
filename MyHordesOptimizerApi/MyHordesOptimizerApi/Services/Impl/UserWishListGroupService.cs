@@ -72,12 +72,12 @@ public class UserWishListGroupService : IUserWishListGroupService
         var name = request.Name?.Trim() ?? string.Empty;
         if (name.Length is 0 or > MaxNameLength)
         {
-            throw new MhoBadRequestException($"Le nom doit contenir de 1 à {MaxNameLength} caractères.");
+            throw new MhoBadRequestException(PlayerMessages.NameLength(MaxNameLength));
         }
         var uids = (request.ItemUids ?? new List<string>()).Distinct().ToList();
         if (uids.Count == 0)
         {
-            throw new MhoBadRequestException("Un groupe doit contenir au moins un objet.");
+            throw new MhoBadRequestException(PlayerMessages.EmptyItemGroup);
         }
         var known = _dbContext.Items.Where(i => i.Uid != null && uids.Contains(i.Uid)).Select(i => i.Uid!).ToHashSet();
         var unknown = uids.Where(u => !known.Contains(u)).ToList();
@@ -92,7 +92,7 @@ public class UserWishListGroupService : IUserWishListGroupService
     {
         if (_dbContext.UserWishListGroups.Any(g => g.IdUser == userId && g.Name == name && g.IdUserWishListGroup != exceptGroupId))
         {
-            throw new MhoConflictException("Un groupe porte déjà ce nom.");
+            throw new MhoConflictException("Un groupe porte déjà ce nom.", PlayerMessages.NameTaken);
         }
     }
 

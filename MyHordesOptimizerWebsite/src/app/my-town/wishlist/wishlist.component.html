@@ -42,28 +42,18 @@
                     </button>
                     <mho-menu-add #addMenu="menuAdd" keepOpen [lists]="add_lists()" [groups]="add_groups()" (add)="addItemToWishlist(+$event)"
                                   (addGroup)="addGroup($event)" (manageGroups)="openMyGroups()"></mho-menu-add>
-                    @if (current_zone_xp_pa_add_item() > 0) {
-                        <mat-form-field subscriptSizing="dynamic" appearance="outline">
-                            <mat-label i18n>Zone à appliquer pour l'ajout</mat-label>
-                            <input matInput type="number" [ngModel]="current_zone_xp_pa_add_item()" (ngModelChange)="current_zone_xp_pa_add_item.set($event)">
-                            <mat-icon matSuffix (click)="current_zone_xp_pa_add_item.set(0)">all_inclusive</mat-icon>
-                        </mat-form-field>
-                    } @else {
-                        <mat-checkbox
-                            [checked]="current_zone_xp_pa_add_item() <= 0 || current_zone_xp_pa_add_item() === null || current_zone_xp_pa_add_item() === undefined"
-                            (change)="$event.checked ? current_zone_xp_pa_add_item.set(0) : current_zone_xp_pa_add_item.set(1)">
-                            <ng-container i18n>Zone à appliquer pour l'ajout</ng-container>&nbsp;:&nbsp;∞
-                        </mat-checkbox>
-                    }
+                    <span class="add-zone">
+                        <ng-container i18n>Zone à appliquer pour l'ajout</ng-container>
+                        <mho-zone-picker [min]="add_zone().min" [max]="add_zone().max" (zoneChange)="add_zone.set($event)"/>
+                    </span>
                 }
                 @if (wishlist_info()!.groups.length > 0) {
-                    <button mat-icon-button type="button" matTooltip="Tout déplier" i18n-matTooltip (click)="setAllGroupsExpanded(true)"
-                            aria-label="Tout déplier" i18n-aria-label>
-                        <mat-icon>unfold_more</mat-icon>
-                    </button>
-                    <button mat-icon-button type="button" matTooltip="Tout replier" i18n-matTooltip (click)="setAllGroupsExpanded(false)"
-                            aria-label="Tout replier" i18n-aria-label>
-                        <mat-icon>unfold_less</mat-icon>
+                    <button mat-stroked-button type="button" class="toggle-groups" (click)="setAllGroupsExpanded(!all_groups_expanded())">
+                        @if (all_groups_expanded()) {
+                            <ng-container i18n>Replier les groupes</ng-container>
+                        } @else {
+                            <ng-container i18n>Déplier les groupes</ng-container>
+                        }
                     </button>
                 }
             </div>
@@ -132,7 +122,7 @@
                                                     </div>
                                                 } @else {
                                                     <div class="name-container">
-                                                        @if (duplicate_keys().has(row.item.item.id + '_' + row.item.zone_x_pa)) {
+                                                        @if (duplicate_keys().has(row.item.item.id + '_' + row.item.zone_min + '_' + row.item.zone_x_pa)) {
                                                             <img [ngSrc]="HORDES_IMG_REPO + 'emotes/warning.gif'" width="16" height="16"
                                                                  matTooltip="Cet objet figure deux fois dans la même zone : la liste n'est pas enregistrée tant que le doublon reste."
                                                                  i18n-matTooltip>&nbsp;
@@ -148,36 +138,42 @@
                                                          matTooltip="Objet encombrant" i18n-matTooltip width="16" height="16">
                                                 }
                                             }
-                                            @case ('depot') {
-                                                @if (row.kind === 'group') {
-                                                    @if (edition_mode()) {
-                                                        <mat-form-field subscriptSizing="dynamic" appearance="outline">
-                                                            <mat-select [ngModel]="row.group.depot"
-                                                                        (ngModelChange)="row.group.depot = $event; changeGroupSettings(row.group)"
-                                                                        [compareWith]="compareWith">
-                                                                @for (depot of depots; track depot.key) {
-                                                                    <mat-option [value]="depot">{{ depot.value.label }}</mat-option>
-                                                                }
-                                                            </mat-select>
-                                                        </mat-form-field>
-                                                    } @else {
-                                                        {{ row.group.depot.value.label }}
-                                                    }
-                                                } @else if (row.kind === 'member') {
+                                            @case ('do_not_bring_back') {
+                                                @if (row.kind === 'member') {
                                                     <span class="muted">—</span>
-                                                } @else {
-                                                    @if (edition_mode()) {
-                                                        <mat-form-field subscriptSizing="dynamic" appearance="outline">
-                                                            <mat-select [(ngModel)]="row.item.depot"
-                                                                        (ngModelChange)="changeDepot()"
-                                                                        [compareWith]="compareWith">
-                                                                @for (depot of depots; track depot.key) {
-                                                                    <mat-option [value]="depot">{{ depot.value.label }}</mat-option>
-                                                                }
-                                                            </mat-select>
-                                                        </mat-form-field>
+                                                } @else if (edition_mode()) {
+                                                    @if (row.kind === 'group') {
+                                                        <mat-checkbox [checked]="row.group.do_not_bring_back"
+                                                                      (change)="row.group.do_not_bring_back = $event.checked; changeGroupSettings(row.group)"
+                                                                      aria-label="Ne pas ramener" i18n-aria-label></mat-checkbox>
                                                     } @else {
-                                                        {{ row.item.depot.value.label }}
+                                                        <mat-checkbox [checked]="row.item.do_not_bring_back"
+                                                                      (change)="setDoNotBringBack(row.item, $event.checked)"
+                                                                      aria-label="Ne pas ramener" i18n-aria-label></mat-checkbox>
+                                                    }
+                                                } @else if (row.kind === 'group' ? row.group.do_not_bring_back : row.item.do_not_bring_back) {
+                                                    <mat-icon class="do-not-bring-back" matTooltip="Ne pas ramener" i18n-matTooltip>block</mat-icon>
+                                                }
+                                            }
+                                            @case ('instruction') {
+                                                @if (row.kind !== 'group') {
+                                                    @if (edition_mode()) {
+                                                        @if (instructionsFor(row.item); as instructions) {
+                                                            @if (instructions.length > 0) {
+                                                                <mat-form-field subscriptSizing="dynamic" appearance="outline" class="instruction">
+                                                                    <mat-select [value]="row.item.instruction"
+                                                                                (selectionChange)="setInstruction(row.item, $event.value)"
+                                                                                placeholder="—" aria-label="Consigne" i18n-aria-label>
+                                                                        <mat-option [value]="null">—</mat-option>
+                                                                        @for (instruction of instructions; track instruction.key) {
+                                                                            <mat-option [value]="instruction">{{ instruction.value.label }}</mat-option>
+                                                                        }
+                                                                    </mat-select>
+                                                                </mat-form-field>
+                                                            }
+                                                        }
+                                                    } @else {
+                                                        {{ row.item.instruction?.value?.label }}
                                                     }
                                                 }
                                             }
@@ -225,7 +221,7 @@
                                             }
                                             @case ('count') {
                                                 @if (row.kind === 'group') {
-                                                    @if (row.group.depot.value.count >= -1) {
+                                                    @if (!row.group.do_not_bring_back) {
                                                         @if (edition_mode()) {
                                                             @if (row.group.count >= 0) {
                                                                 <mat-form-field subscriptSizing="dynamic" class="count" appearance="outline">
@@ -248,7 +244,7 @@
                                                     }
                                                 } @else if (row.kind === 'member') {
                                                     <span class="muted">—</span>
-                                                } @else if (row.item.depot.value.count >= -1) {
+                                                } @else if (!row.item.do_not_bring_back) {
                                                     @if (edition_mode()) {
                                                         @if (row.item.count >= 0) {
                                                             <mat-form-field subscriptSizing="dynamic" class="count" appearance="outline">
@@ -274,12 +270,12 @@
                                             }
                                             @case ('needed') {
                                                 @if (row.kind === 'group') {
-                                                    @if (row.group.depot.value.count >= -1) {
+                                                    @if (!row.group.do_not_bring_back) {
                                                         {{ row.totals.needed === null ? '∞' : row.totals.needed }}
                                                     }
                                                 } @else if (row.kind === 'member') {
                                                     <span class="muted">—</span>
-                                                } @else if (row.item.depot.value.count >= -1) {
+                                                } @else if (!row.item.do_not_bring_back) {
                                                     @if (edition_mode() && row.item.count >= 0) {
                                                         <mat-form-field subscriptSizing="dynamic" class="count" appearance="outline">
                                                             <input matInput type="number"
@@ -296,7 +292,7 @@
                                                 }
                                             }
                                             @case ('should_signal') {
-                                                @if (row.kind !== 'group' && row.item.depot.value.count >= -1) {
+                                                @if (row.kind !== 'group' && !row.item.do_not_bring_back) {
                                                     @if (edition_mode()) {
                                                         <mat-checkbox [(ngModel)]="row.item.should_signal" (ngModelChange)="triggerSave()"></mat-checkbox>
                                                     } @else if (row.item.should_signal) {
@@ -307,50 +303,18 @@
                                                 }
                                             }
                                             @case ('zone_x_pa') {
-                                                @if (row.kind === 'group') {
-                                                    @if (edition_mode()) {
-                                                        @if (row.group.zone_x_pa > 0) {
-                                                            <mat-form-field subscriptSizing="dynamic" class="zone_x_pa" appearance="outline">
-                                                                <input matInput type="number" [ngModel]="row.group.zone_x_pa"
-                                                                       (ngModelChange)="setGroupZone(row.group, $event)"
-                                                                       min="0">
-                                                                <mat-icon matSuffix (click)="setGroupZone(row.group, 0)">all_inclusive</mat-icon>
-                                                            </mat-form-field>
-                                                        } @else {
-                                                            <mat-checkbox [checked]="true" (change)="setGroupZone(row.group, $event.checked ? 0 : 1)">
-                                                                ∞
-                                                            </mat-checkbox>
-                                                        }
-                                                    } @else {
-                                                        @if (row.group.zone_x_pa > 0) {
-                                                            {{ row.group.zone_x_pa }}
-                                                        } @else {
-                                                            ∞
-                                                        }
-                                                    }
-                                                } @else if (row.kind === 'member') {
+                                                @if (row.kind === 'member') {
                                                     <span class="muted">—</span>
                                                 } @else if (edition_mode()) {
-                                                    @if (row.item.zone_x_pa > 0) {
-                                                        <mat-form-field subscriptSizing="dynamic" class="zone_x_pa" appearance="outline">
-                                                            <input matInput type="number" [ngModel]="row.item.zone_x_pa"
-                                                                   (ngModelChange)="changeZoneXPa(row.item, $event)"
-                                                                   min="0">
-                                                            <mat-icon matSuffix (click)="changeZoneXPa(row.item, 0)">all_inclusive</mat-icon>
-                                                        </mat-form-field>
+                                                    @if (row.kind === 'group') {
+                                                        <mho-zone-picker [min]="row.group.zone_min" [max]="row.group.zone_x_pa"
+                                                                         (zoneChange)="setGroupZone(row.group, $event)"/>
                                                     } @else {
-                                                        <mat-checkbox
-                                                            [checked]="row.item.zone_x_pa <= 0 || row.item.zone_x_pa === null || row.item.zone_x_pa === undefined"
-                                                            (change)="$event.checked ? changeZoneXPa(row.item, 0) : changeZoneXPa(row.item, 1); triggerSave()">
-                                                            ∞
-                                                        </mat-checkbox>
+                                                        <mho-zone-picker [min]="row.item.zone_min" [max]="row.item.zone_x_pa"
+                                                                         (zoneChange)="changeZone(row.item, $event)"/>
                                                     }
                                                 } @else {
-                                                    @if (row.item.zone_x_pa > 0) {
-                                                        {{ row.item.zone_x_pa }}
-                                                    } @else {
-                                                        ∞
-                                                    }
+                                                    {{ zoneText(row.kind === 'group' ? row.group : row.item) }}
                                                 }
                                             }
                                             @case ('delete') {

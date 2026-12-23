@@ -34,6 +34,10 @@ namespace MyHordesOptimizerApiUnitTests.Towns
 
             tables.Should().Contain(("TownCitizenPicto", "idTown"));
             tables.Should().Contain(("TownNote", "idTown"));
+            tables.Should().Contain(("TownDayState", "idTown"));
+            tables.Should().Contain(("TownGhoul", "idTown"));
+            tables.Should().Contain(("TownGhoulMeal", "idTown"));
+            tables.Should().Contain(("TownGhoulSetting", "idTown"));
             tables.Should().Contain(("UserNote", "idTown"));
             tables.Should().Contain(("MapCell", "idTown"));
             tables.Should().Contain(("TownCitizen", "idTown"));

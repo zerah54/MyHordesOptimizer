@@ -34,7 +34,7 @@ namespace MyHordesOptimizerApi.Repository.Impl.ExternalTools
                 var response = await PostAsync<ZenHordesUpdateResponseDto>(url: url, body: updateRequest, mediaTypeOut: MediaTypeNames.Application.Json);
                 if (!response.Success)
                 {
-                    throw new MhoTechnicalException($"ZenHordes a refusé la mise à jour : {response.Error}");
+                    throw new MhoTechnicalException(PlayerMessages.ToolRefusedUpdate("ZenHordes", response.Error));
                 }
             }
             catch (Exception e)

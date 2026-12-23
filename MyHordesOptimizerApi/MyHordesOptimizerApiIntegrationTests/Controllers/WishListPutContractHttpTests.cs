@@ -79,5 +79,15 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             status.Should().Be(HttpStatusCode.BadRequest);
             groupStillThere.Should().BeTrue();
         }
+
+        [Fact]
+        public async Task PutWishList_GroupeSansZoneMin_Renvoie400()
+        {
+            var (status, groupStillThere) = await PutAsync(
+                "{\"items\":[],\"groups\":[{\"uid\":\"" + Guid.NewGuid() + "\",\"name\":\"A\",\"priority\":0,\"zoneXPa\":0,\"depot\":0,\"count\":0}]}");
+
+            status.Should().Be(HttpStatusCode.BadRequest);
+            groupStillThere.Should().BeTrue();
+        }
     }
 }

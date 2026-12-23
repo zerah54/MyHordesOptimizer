@@ -2,7 +2,6 @@ import { ItemDTO } from '../dto/item.dto';
 import { WishlistInfoDTO } from '../dto/wishlist-info.dto';
 import { WishlistItemDTO } from '../dto/wishlist-item.dto';
 import { WishlistPutDTO } from '../dto/wishlist-put.dto';
-import { WishlistDepot } from '../enum/wishlist-depot.enum';
 import { WishlistGroup } from './wishlist-group.class';
 import { WishlistInfo } from './wishlist-info.class';
 import { WishlistItem } from './wishlist-item.class';
@@ -25,7 +24,7 @@ function buildItem(id: number, count: number, groupUid: string | null): Wishlist
     return {
         count, bankCount: 0, bagCount: 0, bagCitizens: [],
         chestCount: 0, chestCitizens: [], mapCellItemCount: 0,
-        item: buildItemDto(id), priority: 0, depot: WishlistDepot.BANK.value.count, shouldSignal: false, zoneXPa: 0,
+        item: buildItemDto(id), priority: 0, depot: 0, shouldSignal: false, zoneMin: 0, zoneXPa: 0,
         groupUid
     };
 }
@@ -35,8 +34,8 @@ function buildInfo(): WishlistInfo {
         wishList: [buildItem(1, 0, 'g-1'), buildItem(2, 0, null), buildItem(3, 4, null), buildItem(4, 1, 'g-2')],
         lastUpdateInfo: null,
         groups: [
-            { uid: 'g-1', name: 'Kit', priority: 0, zoneXPa: 0, depot: WishlistDepot.BANK.value.count, count: 0 },
-            { uid: 'g-2', name: 'Autre', priority: 0, zoneXPa: 0, depot: WishlistDepot.BANK.value.count, count: 1 }
+            { uid: 'g-1', name: 'Kit', priority: 0, zoneMin: 0, zoneXPa: 0, depot: 0, count: 0 },
+            { uid: 'g-2', name: 'Autre', priority: 0, zoneMin: 0, zoneXPa: 0, depot: 0, count: 1 }
         ]
     };
     return new WishlistInfo(dto);
@@ -64,15 +63,16 @@ describe('WishlistInfo groups', (): void => {
     it('applyGroupSettings copies zone, depot, priority and stock onto members only', (): void => {
         const info: WishlistInfo = buildInfo();
         const group: WishlistGroup = info.groups[0];
+        group.zone_min = 3;
         group.zone_x_pa = 7;
-        group.depot = WishlistDepot.TELEPORT;
+        group.do_not_bring_back = true;
         group.priority = 5;
         group.count = 9;
 
         info.applyGroupSettings(group);
 
         const member: WishlistItem = info.membersOf('g-1')[0];
-        expect([member.zone_x_pa, member.depot, member.priority, member.count]).toEqual([7, WishlistDepot.TELEPORT, 5, 9]);
+        expect([member.zone_min, member.zone_x_pa, member.do_not_bring_back, member.priority, member.count]).toEqual([3, 7, true, 5, 9]);
         const other: WishlistItem = info.wishlist_items.find((item: WishlistItem): boolean => item.item.id === 4) as WishlistItem;
         expect([other.zone_x_pa, other.priority, other.count]).toEqual([0, 0, 1]);
     });

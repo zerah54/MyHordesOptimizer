@@ -4,8 +4,114 @@
     </mat-card-title>
 </mat-card-header>
 <mat-card-content class="mho-camping">
-    <!--    <mat-tab-group [mat-stretch-tabs]="false" mat-align-tabs="start">
-        <mat-tab label="Scrutateur" i18n-label>
-        </mat-tab>
-    </mat-tab-group>-->
+    @if (store.loading()) {
+        <div class="loading">
+            <mat-spinner diameter="40"/>
+        </div>
+    } @else if (store.load_failed()) {
+        <p class="load-failed" i18n>Impossible de charger les plans de camping.</p>
+        <button mat-stroked-button type="button" data-action="retry" (click)="store.load()" i18n>Réessayer</button>
+    } @else {
+        <mho-campings-header/>
+
+        @if (store.is_past_day()) {
+            <p class="notice" data-field="past-day" i18n>Nuit passée : elle est commune à tous les scénarios et ne se modifie plus.</p>
+        } @else if (!store.can_edit()) {
+            <p class="notice" data-field="readonly-town" i18n>Lecture seule : seuls les citoyens de la ville modifient ses campings.</p>
+        }
+
+        @if (store.content() === null) {
+            <p class="no-night" i18n>Aucune nuit prévue ce jour.</p>
+            @if (store.can_edit()) {
+                <div class="create">
+                    @if (store.previous_planned_day(); as source_day) {
+                        <button mat-flat-button type="button" data-action="copy-night" [disabled]="store.busy()" (click)="store.createNight(source_day)">
+                            <mat-icon>content_copy</mat-icon>
+                            <ng-container i18n>Reprendre la nuit du jour {{ source_day }}</ng-container>
+                        </button>
+                    }
+                    <button mat-stroked-button type="button" data-action="create-night" [disabled]="store.busy()" (click)="store.createNight(null)">
+                        <mat-icon>add</mat-icon>
+                        <ng-container i18n>Nuit vide</ng-container>
+                    </button>
+                </div>
+            }
+        } @else {
+            <div class="plan" cdkDropListGroup>
+                @if (!store.is_past_day()) {
+                    <section class="unplaced">
+                        <h3 i18n>Non placés</h3>
+                        <div class="citizens" cdkDropList cdkDropListOrientation="mixed" cdkDropListSortingDisabled [cdkDropListDisabled]="!store.can_edit()"
+                             (cdkDropListDropped)="unplace($event)">
+                            @for (citizen of store.unplaced_citizens(); track citizen.id) {
+                                <span class="citizen" cdkDrag [cdkDragStartDelay]="DRAG_DELAY" [cdkDragData]="citizen.id" [attr.data-citizen]="citizen.id">
+                                    @if (citizen.job; as job) {
+                                        <img [ngSrc]="HORDES_IMG_REPO + job.value.img" width="16" height="16" [alt]="job.value.label">
+                                    }
+                                    {{ citizen.name }}
+                                </span>
+                            } @empty {
+                                <span class="everyone" i18n>Tout le monde a sa place.</span>
+                            }
+                        </div>
+                    </section>
+                }
+
+                <div class="table-scroll">
+                    <div class="spots" role="table" i18n-aria-label aria-label="Lieux de camping">
+                        @if (store.spots().length > 0) {
+                            <div class="line head" role="row">
+                                <span class="spot-head" role="columnheader">
+                                    <button mat-icon-button type="button" class="expand-all" data-action="expand-all" [attr.aria-expanded]="all_expanded()"
+                                            [matTooltip]="expand_all_label()" [attr.aria-label]="expand_all_label()" (click)="toggleAll()">
+                                        <mat-icon>{{ all_expanded() ? 'unfold_less' : 'unfold_more' }}</mat-icon>
+                                    </button>
+                                    <ng-container i18n>Lieu</ng-container>
+                                </span>
+                                <span class="number" role="columnheader" i18n-matTooltip matTooltip="Campeurs / places dans le bâtiment" i18n>Places</span>
+                                <span class="number" role="columnheader" i18n-matTooltip matTooltip="Améliorations sur la case, avant puis après la journée"
+                                      i18n>Aménagement</span>
+                                @for (column of icon_columns; track column.icon) {
+                                    <span class="number" role="columnheader" [matTooltip]="column.label">
+                                        <img [src]="HORDES_IMG_REPO + column.icon" [alt]="column.label">
+                                    </span>
+                                }
+                                <span role="columnheader" i18n>Campeurs, dans l'ordre de cachette</span>
+                                <span class="number" role="columnheader" i18n-matTooltip matTooltip="Survivants attendus / campeurs" i18n>Survivants</span>
+                                <span class="number" role="columnheader" i18n-matTooltip matTooltip="Préparation du lieu terminée" i18n>Prêt</span>
+                                <span role="columnheader"></span>
+                            </div>
+                        }
+                        @for (row of store.spots(); track row.spot.id) {
+                            <mho-camping-spot role="rowgroup" [row]="row" [expanded]="isExpanded(row.spot.id)" (expandedChange)="toggle(row.spot.id)"/>
+                        }
+                        @if (store.spots().length > 1) {
+                            @let sum = totals();
+                            <div class="line total" role="row" data-field="totals">
+                                <span class="spot-head" role="rowheader" i18n>{store.spots().length, plural, other {{{ store.spots().length }} lieux}}</span>
+                                <span class="number" role="cell">{{ sum.campers }}</span>
+                                <span role="cell"></span>
+                                <span role="cell"></span>
+                                <span class="number" role="cell" data-total="improvements">{{ sum.improvements }}</span>
+                                <span class="number" role="cell" data-total="defense-objects">{{ sum.defense_objects }}</span>
+                                <span class="number" role="cell" data-total="tombs">{{ sum.tombs }}</span>
+                                <span class="number" role="cell" data-total="objects">{{ sum.objects }}</span>
+                                <span role="cell"></span>
+                                <span class="number" role="cell">
+                                    @if (store.night(); as night) {
+                                        {{ night.expectedSurvivors | number:'1.0-1' }} / {{ night.campersCount }}
+                                    }
+                                </span>
+                                <span class="number" role="cell" data-total="done">{{ sum.done }}</span>
+                                <span role="cell"></span>
+                            </div>
+                        }
+                    </div>
+                    @if (store.can_edit()) {
+                        <mho-camping-cell-picker class="add-spot" [cells]="store.available_cells()" [label]="add_spot_label" (picked)="store.addSpot($event)"/>
+                    }
+                </div>
+            </div>
+        }
+    }
 </mat-card-content>

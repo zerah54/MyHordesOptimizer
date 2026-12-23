@@ -63,7 +63,7 @@ export class AuthenticationService extends GlobalService {
             .set(BYPASS_LOADING, bypass_loading)
             .set(BYPASS_ERROR, silent)
             .set(SKIP_AUTH, true);
-        return this.http.get<TokenWithMeDTO>(this.API_URL + `/Authentication/Token?userKey=${user_key}`, { context, observe: 'response' })
+        return this.http.post<TokenWithMeDTO>(this.API_URL + '/Authentication/Token', { userKey: user_key }, { context, observe: 'response' })
             .pipe(map((response: HttpResponse<TokenWithMeDTO>): TokenWithMe => {
                 const token_with_me: TokenWithMe = new TokenWithMe(response.body);
                 setUser(token_with_me.simple_me);

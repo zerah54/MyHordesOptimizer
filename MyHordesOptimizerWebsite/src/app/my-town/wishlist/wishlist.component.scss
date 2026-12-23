@@ -50,9 +50,15 @@
                 }
             }
 
+            .add-zone {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5em;
+            }
+
             .table-headers {
                 display: flex;
-                flex-direction: row;
+                flex-flow: row wrap;
                 align-items: center;
                 justify-content: flex-start;
                 gap: 1em;
@@ -144,7 +150,7 @@
                             }
                         }
 
-                        &.mat-column-count, &.mat-column-zone_x_pa {
+                        &.mat-column-count {
                             .mat-mdc-form-field-icon-suffix {
                                 span {
                                     padding-right: 0.5em;
@@ -165,6 +171,15 @@
                                 vertical-align: bottom;
                                 color: rgba(0, 0, 0, 0.65);
                             }
+                        }
+
+                        .instruction {
+                            width: 185px;
+                        }
+
+                        .do-not-bring-back {
+                            vertical-align: bottom;
+                            color: var(--mho-warning);
                         }
 
                         .dragdrop-indicator {

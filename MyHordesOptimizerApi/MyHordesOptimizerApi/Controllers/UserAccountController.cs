@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using MyHordesOptimizerApi.Controllers.Abstract;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.UserAccount;
+using MyHordesOptimizerApi.Exceptions;
 using MyHordesOptimizerApi.Providers.Interfaces;
 using MyHordesOptimizerApi.Services.Interfaces;
 
@@ -72,7 +73,7 @@ public class UserAccountController : AbstractMyHordesOptimizerControllerBase
         if (!await _myHordesFetcherService.ImportUserPictosAsync(userId))
         {
             return StatusCode((int)HttpStatusCode.TooManyRequests,
-                "Les récompenses de ce joueur ont déjà été importées récemment.");
+                PlayerMessages.PictosImportedRecently.For(Request));
         }
         return Ok(_userAccountService.GetPictos(userId, null));
     }

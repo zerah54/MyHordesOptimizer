@@ -1333,7 +1333,7 @@ namespace MyHordesOptimizerApi.Services.Impl
         {
             if (ExpeditionDayLock.IsLocked(day, townDay))
             {
-                throw new MhoTechnicalException("Cette expédition appartient à un jour déjà passé et ne peut plus être modifiée.");
+                throw new MhoTechnicalException("Cette expédition appartient à un jour déjà passé et ne peut plus être modifiée.", PlayerMessages.PastDay);
             }
         }
 

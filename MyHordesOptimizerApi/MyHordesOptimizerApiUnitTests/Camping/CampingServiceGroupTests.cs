@@ -191,7 +191,7 @@ namespace MyHordesOptimizerApiUnitTests.Camping
         }
 
         /// <summary>Valeurs de Data/Camping/CampingBonus.json, sans lecture de fichier.</summary>
-        private sealed class CampingCodeRepository : IMyHordesCodeRepository
+        internal sealed class CampingCodeRepository : IMyHordesCodeRepository
         {
             public MyHordesCampingBonusModel GetCampingBonus() => new()
             {

@@ -69,14 +69,14 @@ namespace MyHordesOptimizerApi.Services.Impl
                 }
                 else
                 {
-                    throw new MhoFunctionalException($"Le citoyen {cadaver.IdUserNavigation.Name} est décédé !", FunctionErrorCode.DeadCitizen);
+                    throw new MhoFunctionalException(PlayerMessages.DeadCitizen(cadaver.IdUserNavigation.Name), FunctionErrorCode.DeadCitizen);
                 }
             }
             if (citizen.Dead == true)
             {
                 // Le TownCitizen d'un mort est conservé en base (historique) : même réponse
                 // que lorsqu'on ne trouve que le cadavre
-                throw new MhoFunctionalException($"Le citoyen {citizen.IdUserNavigation.Name} est décédé !", FunctionErrorCode.DeadCitizen);
+                throw new MhoFunctionalException(PlayerMessages.DeadCitizen(citizen.IdUserNavigation.Name), FunctionErrorCode.DeadCitizen);
             }
             var citizenDto = Mapper.Map<CitizenDto>(citizen);
             return citizenDto;

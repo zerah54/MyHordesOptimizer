@@ -1,0 +1,76 @@
+@use '@angular/material' as mat;
+@use '../../nightwatch/nightwatch-shared' as shared;
+
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+
+    @include shared.kpis;
+
+    .bar,
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25em 1em;
+    }
+
+    .settings {
+        flex: 1 1 auto;
+    }
+
+    // Petit écran : la page entière défile, seul le jour reste en haut.
+    @media (max-width: 59.98rem) {
+        display: contents;
+
+        .bar {
+            display: contents;
+        }
+
+        .day {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            padding-block: 0.25em;
+            background: var(--mho-bg);
+            column-gap: 0.2em;
+
+            .mat-mdc-icon-button {
+                @include mat.icon-button-overrides((state-layer-size: 32px));
+            }
+        }
+    }
+
+    .setting,
+    .save-state {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25em;
+    }
+
+    .save-state {
+        margin-left: auto;
+    }
+
+    .settings img {
+        margin-right: 0.25em;
+        vertical-align: middle;
+    }
+
+    .reset {
+        @include mat.icon-button-overrides((state-layer-size: 28px));
+    }
+
+    .kpis {
+        transition: opacity 0.2s ease;
+
+        &.pending {
+            opacity: 0.6;
+        }
+    }
+
+    .kpi small {
+        color: var(--mho-text-muted);
+    }
+}

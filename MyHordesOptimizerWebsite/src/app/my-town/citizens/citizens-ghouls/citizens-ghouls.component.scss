@@ -1,0 +1,131 @@
+:host {
+    display: contents;
+
+    .mho-citizens-ghouls {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5em;
+        height: 100%;
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1em;
+            padding: 0.5em;
+        }
+
+        .table-container {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        .alert {
+            color: var(--mho-danger);
+        }
+
+        th,
+        td {
+            padding: 0.25em 0.5em;
+
+            &.center {
+                text-align: center;
+            }
+
+            &.day {
+                min-width: 5.5em;
+                text-align: center;
+            }
+
+            &.today {
+                border-inline: 1px solid var(--mho-accent);
+            }
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .town-state {
+            color: var(--mho-text-muted);
+            font-size: 0.85em;
+        }
+
+        .follow-up {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5em;
+            min-width: 16em;
+
+            .actions {
+                display: flex;
+            }
+        }
+
+        .ghoul-day {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.15em;
+            width: 100%;
+            padding: 0.25em;
+            border: 1px solid transparent;
+            border-radius: var(--mho-radius-s);
+            background: none;
+            color: inherit;
+            font: inherit;
+
+            &:not(:disabled) {
+                cursor: pointer;
+
+                &:hover,
+                &:focus-visible {
+                    border-color: var(--mho-accent);
+                }
+            }
+
+            .meals {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 2px;
+            }
+
+            &.starving {
+                border-color: var(--mho-danger);
+
+                > span:last-child {
+                    color: var(--mho-danger);
+                    font-weight: 700;
+                }
+            }
+        }
+
+        .mat-mdc-footer-row {
+            background: var(--mho-surface-2);
+        }
+
+        .mat-mdc-footer-cell {
+            border-top: 2px solid var(--mho-line-strong);
+            font-weight: 700;
+        }
+
+        .total {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35em;
+        }
+    }
+}
+
+// Hors de :host : le menu s'affiche dans l'overlay, hors de l'élément du composant.
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+}

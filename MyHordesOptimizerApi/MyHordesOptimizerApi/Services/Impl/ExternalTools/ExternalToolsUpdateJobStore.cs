@@ -34,12 +34,12 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         /// Démarre un nouveau lancement pour ce joueur, toujours accepté : plusieurs lancements du
         /// même joueur peuvent tourner en parallèle, chacun suivi par son propre JobId.
         /// </summary>
-        public ExternalToolsUpdateProgress Reserve(int userId)
+        public ExternalToolsUpdateProgress Reserve(int userId, string language = "fr")
         {
             lock (_lock)
             {
                 PurgeExpired();
-                var progress = new ExternalToolsUpdateProgress(userId, _now());
+                var progress = new ExternalToolsUpdateProgress(userId, _now(), language);
                 _progressByJobId[progress.JobId] = progress;
                 return progress;
             }

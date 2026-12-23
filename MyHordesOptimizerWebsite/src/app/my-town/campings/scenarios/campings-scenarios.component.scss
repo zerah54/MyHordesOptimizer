@@ -1,0 +1,13 @@
+@use '../../nightwatch/nightwatch-shared' as shared;
+
+:host {
+    display: block;
+
+    @include shared.scenario-chips;
+
+    .label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4em;
+    }
+}

@@ -27,12 +27,24 @@ export const SCRIPT_EXTENSION_GETTING_STARTED: TutorialPage = {
                     title: $localize`Les paramètres`,
                     content: $localize`<ul>
                             <li>Cocher une option coche aussi toutes ses sous-options ; la décocher les décoche.</li>
-                            <li>Sur ordinateur, les sous-options s'affichent au survol d'une option cochée. Sur mobile, un appui sur le libellé coche l'option, un appui sur la flèche ▶ ouvre ou ferme ses sous-options.</li>
+                            <li>La case d'une option qui a des sous-options est cochée, vide ou partielle, selon ce qui est coché dedans.</li>
+                            <li>Sur ordinateur, les sous-options s'affichent au survol de l'option, même décochée. Sur mobile, un appui sur le libellé d'une option ouvre ou ferme ses sous-options ; la case, elle, coche l'option.</li>
                             <li>« Tout cocher » active toutes les options d'un coup.</li>
                             <li>Le bouton « Aide » d'une option affiche son explication, le bouton « Configurer » ses réglages quand elle en a (styles du forum).</li>
-                            <li>Les options sont enregistrées dans votre navigateur : elles ne suivent pas d'un appareil ou d'un navigateur à l'autre.</li>
+                            <li>Les options cochées sont enregistrées dans votre navigateur. Pour les retrouver ailleurs, enregistrez-les dans un set d'options (voir ci-dessous).</li>
                             <li>La langue de MyHordes Optimizer est celle de la page MyHordes.</li>
                         </ul>`
+                },
+                {
+                    title: $localize`Les sets d'options`,
+                    content: $localize`<p>Un set d'options garde tous vos réglages sous un nom, sur votre compte MyHordes Optimizer : vous le retrouvez sur vos autres appareils et navigateurs.</p>
+                        <ul>
+                            <li>la liste « Sets d'options », dans les paramètres, choisit et applique un set. Le choix est mémorisé pour chaque navigateur ;</li>
+                            <li>« (modifié) » signale que vos options ne correspondent plus au set : « Réappliquer » revient au set, « Enregistrer » le met à jour ;</li>
+                            <li>un set se crée à partir des options du moment, se renomme et se supprime ;</li>
+                            <li>« Styles forum » associe un set de styles du forum, appliqué en même temps (voir le tutoriel « Forum »).</li>
+                        </ul>
+                        <p>Les sets se renomment et se suppriment aussi sur le site, dans l'onglet « Options de l'addon » de votre profil.</p>`
                 },
                 {
                     title: $localize`Les informations`,

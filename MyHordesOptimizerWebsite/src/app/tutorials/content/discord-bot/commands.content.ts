@@ -14,12 +14,20 @@ export const DISCORD_BOT_COMMANDS: TutorialPage = {
                         <p>Options : <strong>town-id</strong> (identifiant de la ville), <strong>day</strong> (jour), private-msg (envoi en message privé).</p>`
                 },
                 {
+                    title: $localize`/item (/objet)`,
+                    content: $localize`<p>Affiche la fiche d'un objet : propriétés, recettes, façons de l'obtenir et actions. Options : <strong>item</strong> (l'objet cherché, avec des propositions pendant la saisie), private-msg.</p>`
+                },
+                {
                     title: $localize`/recipe (/recette)`,
                     content: $localize`<p>Cherche les recettes d'assemblage (à la main) qui produisent un objet, puis celles qui produisent ses composants. Options : <strong>text</strong> (nom de l'objet, même partiel), <strong>language</strong> (langue du nom, obligatoire), private-msg. Si les recettes sont trop nombreuses pour un message, la fin est tronquée et le bot l'indique.</p>`
                 },
                 {
                     title: $localize`/translate (/traduire)`,
                     content: $localize`<p>Traduit un texte du jeu dans les quatre langues, à partir des fichiers de traduction de MyHordes. Options : <strong>language</strong> (langue du texte), <strong>text-to-translate</strong>, <strong>only-exact-match</strong> (vrai par défaut : seulement les textes identiques), private-msg. Plusieurs résultats se parcourent avec « Précédent » et « Suivant ».</p>`
+                },
+                {
+                    title: $localize`Traduire les termes du jeu d'un message`,
+                    content: $localize`<p>Sur un message Discord, clic droit (ou appui long), « Applications », puis « Translate game terms » (Traduire les termes du jeu). Le bot liste les objets, chantiers, bâtiments et pouvoirs qu'il reconnaît, avec leur nom dans votre langue. La réponse n'est visible que de vous.</p>`
                 },
                 {
                     title: $localize`/glossary (/glossaire)`,

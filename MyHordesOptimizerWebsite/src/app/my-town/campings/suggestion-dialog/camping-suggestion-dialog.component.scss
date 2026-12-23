@@ -1,0 +1,104 @@
+@use '../../nightwatch/nightwatch-shared' as shared;
+
+:host {
+    @include shared.kpis;
+    @include shared.compact-field;
+
+    p {
+        margin: 0;
+    }
+
+    .limits {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        gap: 0.75em 0.5em;
+        margin-top: 1em;
+    }
+
+    // Hauteur gardée : le résultat ne saute pas à chaque calcul.
+    .progress {
+        height: 4px;
+        margin: 0.4em 0;
+    }
+
+    .result {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5em;
+        transition: opacity 0.2s ease;
+
+        &.pending {
+            opacity: 0.6;
+        }
+    }
+
+    .notice {
+        color: var(--mho-text-muted);
+    }
+
+    .spot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.15em 1em;
+        padding: 0.4em 0.6em;
+        border: 1px solid var(--mho-line);
+        border-radius: var(--mho-radius-m);
+
+        h3 {
+            flex: 1 0 100%;
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .equipment {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.15em 1em;
+    }
+
+    .item {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35em;
+        overflow-wrap: anywhere;
+
+        small {
+            color: var(--mho-text-muted);
+        }
+
+        &.changed strong {
+            color: var(--mho-accent);
+        }
+    }
+
+    .level {
+        white-space: nowrap;
+    }
+
+    .instruction {
+        display: flex;
+        flex: 1 0 100%;
+        align-items: center;
+        gap: 0.35em;
+        color: var(--mho-text-muted);
+
+        mat-icon {
+            flex-shrink: 0;
+            width: 18px;
+            height: 18px;
+            font-size: 18px;
+        }
+    }
+
+    .below-cap {
+        display: flex;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        gap: 0.15em 0.75em;
+        color: var(--mho-warning);
+    }
+}

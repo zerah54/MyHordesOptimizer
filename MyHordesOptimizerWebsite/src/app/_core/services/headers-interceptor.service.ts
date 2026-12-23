@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpHeaders, HttpRequest, HttpStatusCode } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, LOCALE_ID } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, take, throwError } from 'rxjs';
 
 import { AuthenticationService } from '../../_abstract_model/services/authentication.service';
@@ -12,6 +12,9 @@ import { FRESH_TOKEN, SKIP_AUTH } from './http-context-tokens';
  * jeton neuf : le jeton a pu être invalidé côté serveur avant son expiration.
  */
 export function headersInterceptor(request: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
+    /** L'API rend ses messages d'erreur dans cette langue. */
+    request = request.clone({ setHeaders: { 'Accept-Language': inject(LOCALE_ID) } });
+
     if (request.context.get(SKIP_AUTH)) {
         return next(addHeaders(request));
     }

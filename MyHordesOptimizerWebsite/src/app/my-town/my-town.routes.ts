@@ -51,6 +51,11 @@ export const MY_TOWN_ROUTES: Route[] = [
                     .then((m: typeof import('./citizens/citizens-daily-actions/citizens-daily-actions.component')) => m.CitizensDailyActionsComponent),
             },
             {
+                path: 'ghouls',
+                loadComponent: () => import('./citizens/citizens-ghouls/citizens-ghouls.component')
+                    .then((m: typeof import('./citizens/citizens-ghouls/citizens-ghouls.component')) => m.CitizensGhoulsComponent),
+            },
+            {
                 path: 'dispo',
                 loadComponent: () => import('./citizens/citizens-dispo/citizens-dispo.component')
                     .then((m: typeof import('./citizens/citizens-dispo/citizens-dispo.component')) => m.CitizensDispoComponent),

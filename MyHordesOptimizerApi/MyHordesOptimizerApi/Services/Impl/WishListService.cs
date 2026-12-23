@@ -151,6 +151,7 @@ namespace MyHordesOptimizerApi.Services.Impl
             var items = new List<TownWishListItem>();
             foreach (var request in body.Items)
             {
+                WishListInstructions.Validate(request.Instruction);
                 var item = Mapper.Map<TownWishListItem>(request);
                 if (request.GroupUid != null)
                 {
@@ -159,16 +160,18 @@ namespace MyHordesOptimizerApi.Services.Impl
                         throw new MhoBadRequestException($"Groupe inconnu : {request.GroupUid}");
                     }
                     item.GroupUid = group.Uid;
+                    item.ZoneMin = group.ZoneMin;
                     item.ZoneXpa = group.ZoneXpa;
                     item.Depot = group.Depot;
                     item.Priority = group.Priority;
                     item.Count = group.Count;
                 }
+                WishListZones.Validate(item.ZoneMin, item.ZoneXpa);
                 items.Add(item);
             }
-            if (items.GroupBy(item => (item.IdItem, item.ZoneXpa)).Any(duplicates => duplicates.Count() > 1))
+            if (items.GroupBy(item => (item.IdItem, item.ZoneMin, item.ZoneXpa)).Any(duplicates => duplicates.Count() > 1))
             {
-                throw new MhoConflictException("Un même objet ne peut figurer qu'une fois par zone.");
+                throw new MhoConflictException("Un même objet ne peut figurer qu'une fois par zone.", PlayerMessages.ItemAlreadyListed);
             }
             var usedGroupUids = items.Where(item => item.GroupUid != null).Select(item => item.GroupUid!).ToHashSet();
             var groups = groupsByUid.Values.Where(group => usedGroupUids.Contains(group.Uid)).ToList();
@@ -210,10 +213,12 @@ namespace MyHordesOptimizerApi.Services.Impl
                 var name = dto.Name?.Trim();
                 if (string.IsNullOrEmpty(name) || name.Length > GroupNameMaxLength)
                 {
-                    throw new MhoBadRequestException($"Le nom d'un groupe doit comporter de 1 à {GroupNameMaxLength} caractères.");
+                    throw new MhoBadRequestException($"Le nom d'un groupe doit comporter de 1 à {GroupNameMaxLength} caractères.", PlayerMessages.NameLength(GroupNameMaxLength));
                 }
+                var zoneMin = dto.ZoneMin ?? 0;
+                WishListZones.Validate(zoneMin, dto.ZoneXPa);
                 var uid = guid.ToString();
-                if (!result.TryAdd(uid, new TownWishListGroup { Uid = uid, Name = name, Priority = dto.Priority, ZoneXpa = dto.ZoneXPa, Depot = dto.Depot, Count = dto.Count }))
+                if (!result.TryAdd(uid, new TownWishListGroup { Uid = uid, Name = name, Priority = dto.Priority, ZoneMin = zoneMin, ZoneXpa = dto.ZoneXPa, Depot = dto.Depot, Count = dto.Count }))
                 {
                     throw new MhoBadRequestException($"Uid de groupe en double : {uid}");
                 }
@@ -231,8 +236,9 @@ namespace MyHordesOptimizerApi.Services.Impl
             }
         }
 
-        public void AddItemToWishList(int townId, int userId, int itemId, int zoneXPa)
+        public void AddItemToWishList(int townId, int userId, int itemId, int zoneXPa, int zoneMin = 0)
         {
+            WishListZones.Validate(zoneMin, zoneXPa);
             using var townLock = TownSyncLock.AcquireTownBlocking(-townId);
             var mapId = townId;
             townId = DbContext.ResolveTownId(townId);
@@ -242,12 +248,13 @@ namespace MyHordesOptimizerApi.Services.Impl
              .Where(town => town.IdTown == townId)
              .Include(town => town.TownWishListItems)
              .Single();
-            if (town.TownWishListItems.Any(wishItem => wishItem.IdItem == itemId && wishItem.ZoneXpa == zoneXPa))
+            if (town.TownWishListItems.Any(wishItem => wishItem.IdItem == itemId && wishItem.ZoneMin == zoneMin && wishItem.ZoneXpa == zoneXPa))
             {
-                throw new MhoConflictException("Cet objet figure déjà dans la liste pour cette zone.");
+                throw new MhoConflictException(PlayerMessages.ItemAlreadyListed);
             }
             town.TownWishListItems.Add(new TownWishListItem()
             {
+                ZoneMin = zoneMin,
                 ZoneXpa = zoneXPa,
                 IdItem = itemId,
                 Count = -1
@@ -267,14 +274,14 @@ namespace MyHordesOptimizerApi.Services.Impl
             TownAccessService.EnsureCanWriteTown(townId, mapId);
 
             var itemIds = request.ItemIds.Distinct().ToList();
-            var groupDto = new WishListGroupDto { Uid = Guid.NewGuid().ToString(), Name = request.Name, ZoneXPa = request.ZoneXPa, Count = request.Count };
+            var groupDto = new WishListGroupDto { Uid = Guid.NewGuid().ToString(), Name = request.Name, ZoneMin = request.ZoneMin, ZoneXPa = request.ZoneXPa, Count = request.Count };
             var group = ValidateGroups(new List<WishListGroupDto> { groupDto }).Values.Single();
             ValidateItemReferences(itemIds.Select(id => new WishListPutResquestDto { Id = id }).ToList());
 
             using var transaction = DbContext.Database.BeginTransaction();
             // Le premier placé garde l'objet : on ignore ceux déjà présents dans la zone.
             var placed = DbContext.TownWishListItems
-                .Where(wishItem => wishItem.IdTown == townId && wishItem.ZoneXpa == group.ZoneXpa)
+                .Where(wishItem => wishItem.IdTown == townId && wishItem.ZoneMin == group.ZoneMin && wishItem.ZoneXpa == group.ZoneXpa)
                 .Select(wishItem => wishItem.IdItem)
                 .ToHashSet();
             var newItemIds = itemIds.Where(id => !placed.Contains(id)).ToList();
@@ -286,6 +293,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                 {
                     IdTown = townId,
                     IdItem = id,
+                    ZoneMin = group.ZoneMin,
                     ZoneXpa = group.ZoneXpa,
                     Depot = group.Depot,
                     Priority = group.Priority,

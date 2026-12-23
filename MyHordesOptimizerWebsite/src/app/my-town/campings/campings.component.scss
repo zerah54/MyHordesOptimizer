@@ -1,7 +1,184 @@
+@use '@angular/material' as mat;
+
 :host {
     display: contents;
 
     .mho-camping {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75em;
 
+        .loading {
+            display: flex;
+            justify-content: center;
+            padding: 2em;
+        }
+
+        p {
+            margin: 0;
+        }
+
+        .load-failed,
+        .notice,
+        .no-night {
+            color: var(--mho-text-muted);
+        }
+
+        .load-failed + button {
+            align-self: flex-start;
+        }
+
+        .create {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5em;
+        }
+
+        .plan {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75em;
+        }
+
+        // Grand écran : l'en-tête et les non placés restent en place, seul le tableau défile.
+        @media (min-width: 60rem) {
+            > * {
+                flex-shrink: 0;
+            }
+
+            .plan {
+                flex: 1 0 0;
+                min-height: 20rem;
+            }
+
+            .table-scroll {
+                flex: 1;
+                min-height: 0;
+                overflow: auto;
+            }
+
+            .unplaced .citizens {
+                max-height: 6rem;
+                overflow: auto;
+            }
+        }
+    }
+
+    .spots {
+        container: spots / inline-size;
+        --spot-columns: minmax(10rem, 1.6fr) 3.5rem 6rem repeat(5, 2rem) minmax(0, 2fr) 5.5rem 2.5rem 2rem;
+        --spot-gap: 0.6rem;
+        border: 1px solid var(--mho-line-strong);
+        border-radius: var(--mho-radius-m);
+        background: var(--mho-surface);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .line {
+        display: none;
+        font-size: 0.9em;
+    }
+
+    .spot-head {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25em;
+    }
+
+    .head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        border-radius: var(--mho-radius-m) var(--mho-radius-m) 0 0;
+        background: var(--mho-surface-2);
+        color: var(--mho-text-muted);
+    }
+
+    .expand-all {
+        @include mat.icon-button-overrides((state-layer-size: 28px));
+    }
+
+    .total {
+        border-top: 1px solid var(--mho-line-strong);
+        font-weight: 600;
+    }
+
+    .number {
+        justify-self: center;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .add-spot {
+        margin-top: 0.75em;
+    }
+
+    // Même seuil que la ligne d'un lieu : en dessous, chaque lieu porte ses propres icônes.
+    @container spots (min-width: 54rem) {
+        .line {
+            display: grid;
+            grid-template-columns: var(--spot-columns);
+            align-items: center;
+            gap: 0 var(--spot-gap);
+            padding: 0.35em 0.5em;
+        }
+    }
+
+    .unplaced {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.25em 0.75em;
+
+        h3 {
+            margin: 0;
+            font-size: 1em;
+        }
+
+        .citizens {
+            display: flex;
+            flex: 1 1 15rem;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35em;
+            min-height: 2em;
+
+            &.cdk-drop-list-receiving,
+            &.cdk-drop-list-dragging {
+                outline: 1px dashed var(--mho-accent);
+                outline-offset: 2px;
+            }
+        }
+
+        .everyone {
+            color: var(--mho-success);
+        }
+    }
+}
+
+// Hors de `:host` : l'aperçu du glisser-déposer est rendu dans le body.
+.citizen {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.15em 0.6em;
+    border: 1px solid var(--mho-line);
+    border-radius: 999px;
+    background: var(--mho-surface-2);
+    cursor: grab;
+
+    &.cdk-drag-disabled {
+        cursor: default;
+    }
+
+    &.cdk-drag-preview {
+        box-shadow: 0 6px 16px var(--mho-shadow-color);
+    }
+
+    &.cdk-drag-placeholder {
+        opacity: 0.3;
     }
 }

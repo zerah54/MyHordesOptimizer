@@ -1,5 +1,5 @@
 /** Bloc masquable de la page « Mon programme ». */
-export type ProgramBlock = 'expedition' | 'buildings';
+export type ProgramBlock = 'camping' | 'expedition' | 'buildings';
 
 /** Clé de stockage du masquage d'un bloc pour une ville et un jour. */
 // ponytail: les clés des jours passés ne sont jamais purgées (quelques octets par jour), purge à l'ouverture si besoin

@@ -51,6 +51,8 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             public int GazetteCalls { get; private set; }
             public Func<int, int?> GazetteDaysOf { get; set; } = days => days;
             public bool OmitBuildings { get; set; }
+            public bool? IsChaos { get; set; }
+            public bool? IsDevasted { get; set; }
 
             public GazetteRepository(FixedMapIdMyHordesApiRepository inner, MyHordesCity city, int days)
             {
@@ -84,7 +86,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
             private MyHordesUserDetailsDto WithCity(MyHordesUserDetailsDto me)
             {
-                me.Map!.City = new MyHordesCity { Chantiers = _city.Chantiers, Buildings = OmitBuildings ? null : _city.Buildings };
+                me.Map!.City = new MyHordesCity { Chantiers = _city.Chantiers, Buildings = OmitBuildings ? null : _city.Buildings, Chaos = IsChaos, Devast = IsDevasted };
                 me.Map.Days = Days;
                 return me;
             }
@@ -321,6 +323,29 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             using var db = Verify(out var scope);
             using var _ = scope;
             db.TownGazettes.Any(g => g.IdTown == setup.TownId).Should().BeFalse();
+        }
+
+        /// <summary>Requiert 2026_12_21_town_day_state.sql sur la base de test.</summary>
+        [Fact]
+        public async Task L_etat_de_la_ville_est_enregistre_a_la_premiere_MAJ_de_chaque_jour()
+        {
+            using var setup = NewSetup(5);
+            setup.Repository.IsChaos = false;
+            setup.Repository.IsDevasted = false;
+            await Update(setup);
+            setup.Repository.IsChaos = true;
+            await Update(setup);
+            setup.Repository.Days = 6;
+            await Update(setup);
+            setup.Repository.Days = 7;
+            setup.Repository.IsChaos = null;
+
+            await Update(setup);
+
+            using var db = Verify(out var scope);
+            using var _ = scope;
+            db.TownDayStates.Where(state => state.IdTown == setup.TownId).OrderBy(state => state.Day).Select(state => new { state.Day, state.IsChaos, state.IsDevasted })
+                .Should().Equal(new { Day = 5, IsChaos = false, IsDevasted = false }, new { Day = 6, IsChaos = true, IsDevasted = false });
         }
 
         [Fact]

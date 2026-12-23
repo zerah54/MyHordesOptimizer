@@ -128,12 +128,14 @@ namespace MyHordesOptimizerApi.Repository.Abstract
             Dictionary<string, string>? parameters = null,
             bool ensureStatusCode = true,
             Dictionary<string, string>? customHeaders = null,
-            string? mediaTypeOut = null)
+            string? mediaTypeOut = null,
+            TimeSpan? timeout = null)
         {
             using var response = await GetAsync(url: url,
               parameters: parameters,
               ensureStatusCode: ensureStatusCode,
-              customHeaders: customHeaders);
+              customHeaders: customHeaders,
+              timeout: timeout);
             var stringResult = await response.Content.ReadAsStringAsync();
             return GetResult<TResult>(mediaTypeOut, stringResult);
         }
@@ -141,10 +143,11 @@ namespace MyHordesOptimizerApi.Repository.Abstract
         public Task<HttpResponseMessage> GetAsync(string url,
             Dictionary<string, string>? parameters = null,
             bool ensureStatusCode = true,
-            Dictionary<string, string>? customHeaders = null)
+            Dictionary<string, string>? customHeaders = null,
+            TimeSpan? timeout = null)
         {
             var query = parameters != null ? QueryHelpers.AddQueryString(url, parameters!) : url;
-            return SendAsync("GET", url, ensureStatusCode, customHeaders, client => client.GetAsync(query));
+            return SendAsync("GET", url, ensureStatusCode, customHeaders, client => client.GetAsync(query), timeout);
         }
 
         #endregion
@@ -153,11 +156,16 @@ namespace MyHordesOptimizerApi.Repository.Abstract
             string url,
             bool ensureStatusCode,
             Dictionary<string, string>? customHeaders,
-            Func<HttpClient, Task<HttpResponseMessage>> send)
+            Func<HttpClient, Task<HttpResponseMessage>> send,
+            TimeSpan? timeout = null)
         {
             try
             {
                 var client = CreateClient();
+                if (timeout.HasValue)
+                {
+                    client.Timeout = timeout.Value;
+                }
                 AddCustomHeaders(client, customHeaders);
                 Logger.LogDebug("{Verb} call initiated [HttpRequestUrl={HttpRequestUrl}]", verb, LogRedaction.Redact(url));
                 var response = await send(client);

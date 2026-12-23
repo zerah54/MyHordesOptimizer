@@ -157,7 +157,8 @@ namespace MyHordesOptimizerApi.Services.Impl
             var probability = values.Sum(chancePair => chancePair.Value);
             var odds = new CampingOddsDto();
             odds.Details = values;
-            odds.BoundedProbability = Math.Max(0, Math.Min(probability, GetMaxBoundedProbability(campingParameters)));
+            odds.MaxProbability = GetMaxBoundedProbability(campingParameters);
+            odds.BoundedProbability = Math.Max(0, Math.Min(probability, odds.MaxProbability));
             odds.Probability = probability;
             odds.Label = CampingResults.Find(result => result.Strict ? odds.BoundedProbability < result.Probability : odds.BoundedProbability <= result.Probability)!.Label;
             return odds;

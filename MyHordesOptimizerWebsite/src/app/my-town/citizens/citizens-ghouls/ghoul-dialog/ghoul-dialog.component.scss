@@ -1,0 +1,15 @@
+:host {
+    display: block;
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 1em;
+        padding-top: 0.5em;
+    }
+
+    .error {
+        margin: 0;
+        color: var(--mho-danger);
+    }
+}

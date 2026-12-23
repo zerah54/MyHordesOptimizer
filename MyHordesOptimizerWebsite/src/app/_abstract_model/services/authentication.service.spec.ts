@@ -87,7 +87,9 @@ describe('AuthenticationService', (): void => {
             service.getMe().subscribe();
 
             const req: TestRequest = httpMock.expectOne((r: HttpRequest<unknown>): boolean => r.url.startsWith(`${environment.api_url}/Authentication/Token`));
-            expect(req.request.method).toBe('GET');
+            expect(req.request.method).toBe('POST');
+            expect(req.request.url).not.toContain('EXTERNAL-ID');
+            expect(req.request.body).toEqual({ userKey: 'EXTERNAL-ID' });
             req.flush(flushBody);
         });
     });

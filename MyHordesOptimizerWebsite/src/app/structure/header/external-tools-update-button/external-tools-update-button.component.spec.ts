@@ -12,6 +12,7 @@ import { ExternalToolsUpdateButtonComponent } from './external-tools-update-butt
 
 interface TestableComponent {
     update(): void;
+    badges(): { tooltip: string }[];
 }
 
 describe('ExternalToolsUpdateButtonComponent', (): void => {
@@ -82,6 +83,18 @@ describe('ExternalToolsUpdateButtonComponent', (): void => {
         testable.update();
 
         expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('nomme en clair l\'élément en erreur, sans identifiant brut', (): void => {
+        const failed: ExternalToolsUpdateJobStateDTO = {
+            jobId: 'x', isRunning: false, startedAt: null, finishedAt: null,
+            tools: [{ tool: 'gestHordes', status: 'error', errors: [{ unit: 'bags', message: 'un' }, { unit: 'job', message: 'deux' }] }]
+        };
+        vi.spyOn(town_service, 'updateExternalTools').mockReturnValue(of(failed));
+
+        testable.update();
+
+        expect(testable.badges()[0].tooltip).toBe('Gest\'Hordes : échec\nSacs : un\ndeux');
     });
 
     it('ne recharge pas la page si MyHordes Optimizer échoue', (): void => {

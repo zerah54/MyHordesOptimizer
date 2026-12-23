@@ -56,19 +56,19 @@ namespace MyHordesOptimizerApi.Controllers
         /// Sans cette garde, connaître le userId d'un tiers (public, annuaire) suffisait
         /// à lire l'avancement de sa mise à jour — et le JWT 14 jours qu'elle peut porter.
         /// <para>
-        /// Vérifie aussi que le userKey de la query correspond au claim JWT courant
-        /// (UserInfoProvider.UserKey, même origine). Sans ça, un attaquant avec SON PROPRE JWT valide
+        /// Le userKey de la query est facultatif (celui du claim JWT fait foi), mais s'il est envoyé il
+        /// doit correspondre à ce claim (UserInfoProvider.UserKey, même origine). Sans ça, un attaquant avec SON PROPRE JWT valide
         /// pouvait soumettre le userKey d'un tiers : la synchro tournerait avec les données du tiers
         /// mais écrites sous l'identité de l'attaquant (IdUser), une salissure de données.
         /// </para>
         /// </summary>
-        private ActionResult? ValidateAuthenticatedUser(int userId, string userKey)
+        private ActionResult? ValidateAuthenticatedUser(int userId, string? userKey)
         {
             if (UserInfoProvider.UserId == 0 || UserInfoProvider.UserId != userId)
             {
                 return Forbid();
             }
-            if (UserInfoProvider.UserKey != userKey)
+            if (string.IsNullOrWhiteSpace(UserInfoProvider.UserKey) || (userKey != null && UserInfoProvider.UserKey != userKey))
             {
                 return Forbid();
             }
@@ -120,7 +120,7 @@ namespace MyHordesOptimizerApi.Controllers
 
         [HttpPost]
         [Route("Update/Start")]
-        public ActionResult<ExternalToolsUpdateJobState> StartUpdateExternalsTools(string userKey, int userId, [FromBody] UpdateRequestDto updateRequestDto)
+        public ActionResult<ExternalToolsUpdateJobState> StartUpdateExternalsTools(string? userKey, int userId, [FromBody] UpdateRequestDto updateRequestDto)
         {
             var forbidden = ValidateAuthenticatedUser(userId, userKey);
             if (forbidden != null)
@@ -128,23 +128,21 @@ namespace MyHordesOptimizerApi.Controllers
                 return forbidden;
             }
 
+            userKey = UserInfoProvider.UserKey!;
             var invalid = ValidateUpdateRequest(userKey, updateRequestDto);
             if (invalid != null)
             {
                 return invalid;
             }
 
-            UserInfoProvider.UserKey = userKey;
-            UserInfoProvider.UserId = userId;
-
             var state = UpdateJobRunner.TryStart(userId, userKey, UserInfoProvider.UserName, UserInfoProvider.TownDetail, updateRequestDto,
-                MhoHeadersProvider.MhoOrigin, MhoHeadersProvider.MhoAddonVersion, HttpContext.TraceIdentifier);
+                MhoHeadersProvider.MhoOrigin, MhoHeadersProvider.MhoAddonVersion, HttpContext.TraceIdentifier, Request.PreferredLanguage());
             return Accepted(state);
         }
 
         [HttpGet]
         [Route("Update/Status")]
-        public ActionResult<ExternalToolsUpdateJobState> GetUpdateExternalsToolsStatus(string userKey, int userId, Guid jobId)
+        public ActionResult<ExternalToolsUpdateJobState> GetUpdateExternalsToolsStatus(string? userKey, int userId, Guid jobId)
         {
             var forbidden = ValidateAuthenticatedUser(userId, userKey);
             if (forbidden != null)
@@ -152,10 +150,6 @@ namespace MyHordesOptimizerApi.Controllers
                 return forbidden;
             }
 
-            if (string.IsNullOrWhiteSpace(userKey))
-            {
-                return BadRequest($"{nameof(userKey)} cannot be empty");
-            }
             return Ok(UpdateJobRunner.GetState(jobId, userId));
         }
 

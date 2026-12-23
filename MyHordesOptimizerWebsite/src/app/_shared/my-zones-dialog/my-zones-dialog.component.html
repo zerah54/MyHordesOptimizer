@@ -1,0 +1,44 @@
+<h2 mat-dialog-title i18n>Mes zones</h2>
+<div mat-dialog-content class="zones">
+    @for (zone of store.zones(); track zone.id) {
+        <div class="zone-row" [class.edited]="edited_id() === zone.id">
+            <span class="zone-name">{{ zone.name }}</span>
+            <span class="zone-bounds">{{ labelOf(zone) }}</span>
+            <button mat-icon-button type="button" class="edit" (click)="edit(zone)" aria-label="Modifier la zone" i18n-aria-label>
+                <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="delete" (click)="remove(zone)" aria-label="Supprimer la zone" i18n-aria-label>
+                <mat-icon>delete</mat-icon>
+            </button>
+        </div>
+    } @empty {
+        <p class="empty" i18n>Aucune zone.</p>
+    }
+    <form class="editor" (ngSubmit)="save()">
+        <mat-form-field subscriptSizing="dynamic" class="name">
+            <mat-label i18n>Nom de la zone</mat-label>
+            <input matInput type="text" name="name" maxlength="64" [ngModel]="name()" (ngModelChange)="name.set($event)">
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="bound">
+            <mat-label i18n>Min (PA)</mat-label>
+            <input matInput type="number" name="min" min="0" [ngModel]="min()" (ngModelChange)="min.set($event)">
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="bound">
+            <mat-label i18n>Max (PA)</mat-label>
+            <input matInput type="number" name="max" min="0" placeholder="∞" [ngModel]="max()" (ngModelChange)="max.set($event)">
+        </mat-form-field>
+        <button mat-flat-button type="submit" class="submit" [disabled]="!can_save()">
+            @if (edited_id() === null) {
+                <ng-container i18n>Ajouter</ng-container>
+            } @else {
+                <ng-container i18n>Enregistrer</ng-container>
+            }
+        </button>
+        @if (edited_id() !== null) {
+            <button mat-button type="button" (click)="reset()" i18n>Annuler</button>
+        }
+    </form>
+</div>
+<div mat-dialog-actions>
+    <button mat-button type="button" mat-dialog-close i18n>Fermer</button>
+</div>

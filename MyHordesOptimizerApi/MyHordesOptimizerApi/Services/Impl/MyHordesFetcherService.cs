@@ -405,6 +405,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                     {
                         Logger.LogDebug("GetSimpleMeAsync La Town n'existe pas !");
                         TownCreation.Create(DbContext, Mapper, myHordeMeResponse, lastUpdate, MyHordesScrutateurConfiguration);
+                        TownDayStateRecorder.Record(DbContext, -myHordeMeResponse.MapId!.Value, myHordeMeResponse.Map);
                         await DbContext.SaveChangesAsync();
                         Logger.LogDebug("GetSimpleMeAsync Création de la Town après {ElapsedMs} ms", sw.ElapsedMilliseconds);
                     }
@@ -417,6 +418,7 @@ namespace MyHordesOptimizerApi.Services.Impl
                         var cadavers = town.TownCadavers;
                         // On met à jour la ville (logique partagée avec les outils externes et l'import)
                         existingTown.UpdateFromMapDetails(myHordeMeResponse.Map);
+                        TownDayStateRecorder.Record(DbContext, existingTown.IdTown, myHordeMeResponse.Map);
                         // Appel SÉPARÉ, et réservé à /json/me : c'est la seule source qui demande les
                         // trois rôles, et leur absence y signifie « plus personne » — pas « non transmis ».
                         existingTown.UpdateRolesFromMapDetails(myHordeMeResponse.Map);

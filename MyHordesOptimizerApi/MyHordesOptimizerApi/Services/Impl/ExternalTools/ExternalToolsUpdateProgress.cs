@@ -29,11 +29,12 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         private DateTime? _finishedAt;
         private AuthenticationResponseDto? _renewedToken;
 
-        public ExternalToolsUpdateProgress(int userId, DateTime startedAt)
+        public ExternalToolsUpdateProgress(int userId, DateTime startedAt, string language = "fr")
         {
             JobId = Guid.NewGuid();
             UserId = userId;
             StartedAt = startedAt;
+            Language = language;
         }
 
         public Guid JobId { get; }
@@ -41,6 +42,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         public int UserId { get; }
 
         public DateTime StartedAt { get; }
+
+        public string Language { get; }
 
         public bool IsRunning
         {

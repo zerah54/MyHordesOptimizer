@@ -351,7 +351,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             rows.Single(i => i.IdItem == items[0].IdItem).Should().Match<TownWishListItem>(i => i.GroupUid == keptGroup && i.Priority == 2 && i.Depot == 3 && i.ShouldSignal == true);
             rows.Single(i => i.IdItem == items[1].IdItem).GroupUid.Should().BeNull();
             rows.Single(i => i.IdItem == items[2].IdItem).Count.Should().Be(99);
-            report.AddedRowKeys.Should().BeEquivalentTo($"{items[0].IdItem}|0", $"{items[1].IdItem}|0");
+            report.AddedRowKeys.Should().BeEquivalentTo($"{items[0].IdItem}|0|0", $"{items[1].IdItem}|0|0");
             report.Skipped.Should().Be(1);
         }
 

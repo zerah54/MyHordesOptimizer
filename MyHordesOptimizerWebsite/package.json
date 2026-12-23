@@ -11,7 +11,7 @@
     "build": "npm run i18n:json && ng build && npm run sitemap && npm run sentry:sourcemaps",
     "build:staging": "npm run i18n:json && ng build --configuration staging && npm run sitemap",
     "watch": "npm run i18n:json && ng build --watch --configuration development",
-    "test": "ng test --watch=false --browsers=ChromeHeadless",
+    "test": "ng test --watch=false",
     "test:watch": "ng test",
     "lint": "ng lint",
     "extract-i18n": "npm run i18n:json && ng extract-i18n MyHordesOptimizerWebsite && node scripts/reindent-xlf.mts && npm run i18n:json",

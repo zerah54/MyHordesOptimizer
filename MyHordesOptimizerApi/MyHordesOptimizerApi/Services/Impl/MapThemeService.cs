@@ -39,7 +39,7 @@ public class MapThemeService : IMapThemeService
         var name = Validate(request);
         if (_dbContext.UserMapThemes.Count(t => t.IdUser == userId) >= MapThemePalette.MaxThemesPerUser)
         {
-            throw new MhoConflictException($"Limite de {MapThemePalette.MaxThemesPerUser} thèmes atteinte.");
+            throw new MhoConflictException($"Limite de {MapThemePalette.MaxThemesPerUser} thèmes atteinte.", PlayerMessages.LimitReached(MapThemePalette.MaxThemesPerUser));
         }
         EnsureNameFree(userId, name, null);
 
@@ -104,7 +104,7 @@ public class MapThemeService : IMapThemeService
         var name = request.Name?.Trim() ?? string.Empty;
         if (name.Length is 0 or > MapThemePalette.MaxNameLength)
         {
-            throw new MhoBadRequestException($"Le nom doit contenir de 1 à {MapThemePalette.MaxNameLength} caractères.");
+            throw new MhoBadRequestException(PlayerMessages.NameLength(MapThemePalette.MaxNameLength));
         }
         if (request.Colors is null)
         {
@@ -128,7 +128,7 @@ public class MapThemeService : IMapThemeService
     {
         if (_dbContext.UserMapThemes.Any(t => t.IdUser == userId && t.Name == name && t.IdUserMapTheme != exceptThemeId))
         {
-            throw new MhoConflictException("Un thème porte déjà ce nom.");
+            throw new MhoConflictException("Un thème porte déjà ce nom.", PlayerMessages.NameTaken);
         }
     }
 

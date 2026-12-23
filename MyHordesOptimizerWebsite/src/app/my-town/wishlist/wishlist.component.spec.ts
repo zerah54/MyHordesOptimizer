@@ -20,12 +20,14 @@ import { WishlistGroupDTO } from '../../_abstract_model/dto/wishlist-group.dto';
 import { WishlistInfoDTO } from '../../_abstract_model/dto/wishlist-info.dto';
 import { WishlistItemDTO } from '../../_abstract_model/dto/wishlist-item.dto';
 import { StatusEnum } from '../../_abstract_model/enum/status.enum';
+import { WishlistInstruction } from '../../_abstract_model/enum/wishlist-instruction.enum';
 import { WishlistService } from '../../_abstract_model/services/wishlist.service';
 import { AddMenuGroup, ListForAddRemove } from '../../_abstract_model/types/_types';
 import { Item } from '../../_abstract_model/types/item.class';
 import { WishlistGroup } from '../../_abstract_model/types/wishlist-group.class';
 import { WishlistInfo } from '../../_abstract_model/types/wishlist-info.class';
 import { WishlistItem } from '../../_abstract_model/types/wishlist-item.class';
+import { WishlistZone } from '../../_abstract_model/types/wishlist-zone';
 import { ClipboardService } from '../../_core/services/clipboard.service';
 import { MyGroupsStore } from '../../_core/services/my-groups-store.service';
 import { DeferredCellComponent } from '../../_shared/deferred-cell/deferred-cell.component';
@@ -39,7 +41,7 @@ interface TestableComponent {
     edition_mode: WritableSignal<boolean>;
     datasource: MatTableDataSource<WishlistRow>;
     items: WritableSignal<Item[]>;
-    current_zone_xp_pa_add_item: WritableSignal<number>;
+    add_zone: WritableSignal<WishlistZone>;
     add_lists(): ListForAddRemove[];
     add_groups(): AddMenuGroup[];
     addGroup(key: string): void;
@@ -51,8 +53,11 @@ interface TestableComponent {
     unsaved_duplicates(): string[];
     auto_save$: Subject<WishlistInfo>;
     triggerSave(): void;
+    instructionsFor(row: WishlistItem): readonly WishlistInstruction[];
+    setInstruction(row: WishlistItem, instruction: WishlistInstruction | null): void;
+    setDoNotBringBack(item: WishlistItem, do_not_bring_back: boolean): void;
     setGroupCount(group: WishlistGroup, count: number | null): void;
-    setGroupZone(group: WishlistGroup, zone: number | null): void;
+    setGroupZone(group: WishlistGroup, zone: WishlistZone): void;
     buildExcelRows(items: WishlistItem[], groups?: WishlistGroup[]): Record<string, string | number>[];
     rowsToWishlist(rows: Record<string, string | number>[]): WishlistInfo;
     buildExcelSheet(items: WishlistItem[], groups?: WishlistGroup[]): ExcelSheetRow[];
@@ -92,7 +97,7 @@ function buildItemDto(overrides: Partial<WishlistItemDTO['item']> = {}): Wishlis
 function buildDtoWithoutChestAndMapFields(): WishlistItemDTO {
     const dto: Partial<WishlistItemDTO> = {
         count: 103, bankCount: 103, bagCount: 13, bagCitizens: [],
-        item: buildItemDto(), priority: 0, depot: 0, shouldSignal: false, zoneXPa: 0
+        item: buildItemDto(), priority: 0, depot: 0, shouldSignal: false, zoneMin: 0, zoneXPa: 0
     };
     return dto as WishlistItemDTO;
 }
@@ -103,7 +108,7 @@ function buildRowDto(id: number, zone_x_pa: number, count: number): WishlistItem
     return {
         count, bankCount: 0, bagCount: 0, bagCitizens: [], chestCount: 0, chestCitizens: [], mapCellItemCount: 0,
         item: buildItemDto({ id, label: { fr: label, en: label, de: label, es: label }, wishListCount: 99 }),
-        priority: 0, depot: 0, shouldSignal: false, zoneXPa: zone_x_pa
+        priority: 0, depot: 0, shouldSignal: false, zoneMin: 0, zoneXPa: zone_x_pa
     };
 }
 
@@ -178,34 +183,27 @@ describe('WishlistComponent', (): void => {
             return copy_spy.mock.calls[0][0];
         }
 
-        it('met en italique les objets à déposer dans la zone de rapatriement et l\'explique en légende', (): void => {
-            const text: string = copiedText([{ ...buildRowDto(1, 0, 5), depot: 1 }, buildRowDto(2, 0, 1)]);
-
-            expect(text).toContain(':middot:[i]Objet 1 (x5)[/i]\n');
-            expect(text).toContain(':middot:Objet 2 (x1)\n');
-            expect(text).not.toContain('Zone de rappatriement');
-            expect(text).toContain('Légende : [i]Zone de rapatriement[/i]');
-        });
-
         it('ajoute à la légende les objets à signaler, seulement s\'il y en a', (): void => {
             expect(copiedText([{ ...buildRowDto(1, 0, 5), shouldSignal: true }]))
                 .toContain('Légende : [bad]Objet à signaler[/bad]:warning:\n');
         });
 
-        it('réunit les deux légendes sur une ligne', (): void => {
-            expect(copiedText([{ ...buildRowDto(1, 0, 5), depot: 1 }, { ...buildRowDto(2, 0, 1), shouldSignal: true }]))
-                .toContain('Légende : [i]Zone de rapatriement[/i] · [bad]Objet à signaler[/bad]:warning:\n');
-        });
-
         it('termine la ligne par sa zone en PA, sauf pour la zone infinie', (): void => {
-            const text: string = copiedText([buildRowDto(1, 0, 10), { ...buildRowDto(1, 2, 3), depot: 1 }]);
+            const text: string = copiedText([buildRowDto(1, 0, 10), buildRowDto(1, 2, 3), { ...buildRowDto(1, 0, 4), zoneMin: 12 }]);
 
             expect(text).toContain(':middot:Objet 1 (x10)\n');
-            expect(text).toContain(':middot:[i]Objet 1 (x3) – zone 2:ap:[/i]\n');
+            expect(text).toContain(':middot:Objet 1 (x3) – zone 0-2:ap:\n');
+            expect(text).toContain(':middot:Objet 1 (x4) – zone 12+:ap:\n');
         });
 
-        it('n\'ajoute pas de légende sans objet à déposer dans la zone de rapatriement ni à signaler', (): void => {
+        it('n\'ajoute pas de légende sans objet à signaler', (): void => {
             expect(copiedText([buildRowDto(1, 0, 5)])).not.toContain('Légende');
+        });
+
+        it('range sous « Ne pas rapporter » un objet coché « ne pas ramener », avec sa zone et sa consigne', (): void => {
+            const text: string = copiedText([{ ...buildRowDto(1, 0, -1), depot: -1000, priority: 3, zoneMin: 8, instruction: 'open_outside' }]);
+
+            expect(text).toMatch(/\[collapse=Ne pas rapporter\]\n:middot:Objet 1 – zone 8\+:ap: – Ouvrir dehors\n\[\/collapse\]/);
         });
 
         describe('groupes', (): void => {
@@ -214,7 +212,7 @@ describe('WishlistComponent', (): void => {
                 const base: WishlistItemDTO = buildRowDto(id, 5, 30);
                 return { ...base, item: { ...base.item, uid: `u${id}`, isHeaver: heavy }, groupUid: 'g1', ...extra };
             }
-            const group: WishlistGroupDTO = { uid: 'g1', name: 'B6', priority: 5, zoneXPa: 5, depot: 0, count: 30 };
+            const group: WishlistGroupDTO = { uid: 'g1', name: 'B6', priority: 5, zoneMin: 0, zoneXPa: 5, depot: 0, count: 30 };
 
             beforeEach((): void => {
                 (fixture.componentInstance as unknown as TestableComponent).item_emotes.set({ u1: ':item_a:', u2: ':item_b:' });
@@ -223,13 +221,13 @@ describe('WishlistComponent', (): void => {
             it('résume un groupe en une seule ligne', (): void => {
                 const text: string = copiedText([member(1), member(2)], [group]);
 
-                expect(text).toContain(':middot:B6 : :item_a: :item_b: (x30) – zone 5:ap:\n');
+                expect(text).toContain(':middot:B6 : :item_a: :item_b: (x30) – zone 0-5:ap:\n');
             });
 
             it('met en [bad] le membre signalé et termine la ligne par :warning:', (): void => {
                 const text: string = copiedText([member(1), member(2, { shouldSignal: true })], [group]);
 
-                expect(text).toContain(':middot:B6 : :item_a: [bad]:item_b:[/bad] (x30) – zone 5:ap::warning:\n');
+                expect(text).toContain(':middot:B6 : :item_a: [bad]:item_b:[/bad] (x30) – zone 0-5:ap::warning:\n');
             });
 
             it('range un groupe entièrement encombrant sous « Encombrants »', (): void => {
@@ -249,7 +247,7 @@ describe('WishlistComponent', (): void => {
             it('range un groupe « Ne pas ramener » sous « Ne pas rapporter »', (): void => {
                 const text: string = copiedText([member(1, { priority: -1, depot: -2 })], [{ ...group, priority: -1, depot: -2 }]);
 
-                expect(text).toMatch(/\[collapse=Ne pas rapporter\]\n:middot:B6 : :item_a:\n\[\/collapse\]/);
+                expect(text).toMatch(/\[collapse=Ne pas rapporter\]\n:middot:B6 : :item_a: – zone 0-5:ap:\n\[\/collapse\]/);
             });
         });
     });
@@ -266,22 +264,23 @@ describe('WishlistComponent', (): void => {
             return new WishlistInfo({
                 wishList: [
                     { ...buildRowDto(3, 0, 1), priority: 9 },
-                    { ...buildRowDto(1, 5, 30), priority: 5, depot: 1, groupUid: 'g1' },
-                    { ...buildRowDto(2, 5, 30), priority: 5, depot: 1, groupUid: 'g1' }
+                    { ...buildRowDto(1, 5, 30), priority: 5, depot: -1000, zoneMin: 2, instruction: 'do_not_open', groupUid: 'g1' },
+                    { ...buildRowDto(2, 5, 30), priority: 5, depot: -1000, zoneMin: 2, instruction: 'do_not_open', groupUid: 'g1' }
                 ],
-                groups: [{ uid: 'g1', name: 'B6', priority: 5, zoneXPa: 5, depot: 1, count: 30 }],
+                groups: [{ uid: 'g1', name: 'B6', priority: 5, zoneMin: 2, zoneXPa: 5, depot: -1000, count: 30 }],
                 lastUpdateInfo: null
             });
         }
 
-        it('reconstitue après aller-retour un groupe de même nom, stock, zone, dépôt et membres', (): void => {
+        it('reconstitue après aller-retour un groupe de même nom, stock, zone, « ne pas ramener », consignes et membres', (): void => {
             const source: WishlistInfo = groupedInfo();
 
             const result: WishlistInfo = testable.rowsToWishlist(testable.buildExcelRows(source.wishlist_items, source.groups));
 
             expect(result.groups.length).toBe(1);
             const [group]: WishlistGroup[] = result.groups;
-            expect([group.name, group.count, group.zone_x_pa, group.depot.value.count]).toEqual(['B6', 30, 5, 1]);
+            expect([group.name, group.count, group.zone_min, group.zone_x_pa, group.do_not_bring_back]).toEqual(['B6', 30, 2, 5, true]);
+            expect(result.membersOf(group.uid).map((row: WishlistItem): string | undefined => row.instruction?.key)).toEqual(['do_not_open', 'do_not_open']);
             expect(result.membersOf(group.uid).map((row: WishlistItem): number => row.item.id).sort()).toEqual([1, 2]);
             expect(result.wishlist_items.filter((row: WishlistItem): boolean => row.group_uid === null).map((row: WishlistItem): number => row.item.id)).toEqual([3]);
         });
@@ -311,11 +310,11 @@ describe('WishlistComponent', (): void => {
         it('importe en lignes seules un fichier sans colonne « Groupe »', (): void => {
             const result: WishlistInfo = testable.rowsToWishlist([
                 { Identifiant: 1, 'Zone de dépôt': 0, Zone: 0, 'Quantité souhaitée': 4 },
-                { Identifiant: 2, 'Zone de dépôt': 0, Zone: 3, 'Quantité souhaitée': 2 }
+                { Identifiant: 2, 'Zone de dépôt': -1000, Zone: 3, 'Quantité souhaitée': 2 }
             ]);
 
             expect(result.groups).toEqual([]);
-            expect(result.wishlist_items.map((row: WishlistItem): number => row.item.id)).toEqual([1, 2]);
+            expect(result.wishlist_items.map((row: WishlistItem): (number | boolean)[] => [row.item.id, row.do_not_bring_back])).toEqual([[1, false], [2, true]]);
             expect(result.wishlist_items.every((row: WishlistItem): boolean => row.group_uid === null)).toBe(true);
         });
 
@@ -325,7 +324,7 @@ describe('WishlistComponent', (): void => {
 
             const result: WishlistInfo = testable.rowsToWishlist(testable.sheetToExcelRows(await readSheet(file, 'Liste de courses')));
 
-            expect(result.groups.map((group: WishlistGroup): (string | number)[] => [group.name, group.count, group.zone_x_pa, group.depot.value.count])).toEqual([['B6', 30, 5, 1]]);
+            expect(result.groups.map((group: WishlistGroup): (string | number | boolean)[] => [group.name, group.count, group.zone_x_pa, group.do_not_bring_back])).toEqual([['B6', 30, 5, true]]);
             expect(result.wishlist_items.map((row: WishlistItem): number => row.item.id)).toEqual([3, 1, 2]);
         });
 
@@ -595,7 +594,7 @@ describe('WishlistComponent', (): void => {
         it('ne propose que les objets absents de la zone choisie', (): void => {
             expect(proposedIds()).toEqual([2, 3]);
 
-            testable.current_zone_xp_pa_add_item.set(4);
+            testable.add_zone.set({ min: 0, max: 4 });
 
             expect(proposedIds()).toEqual([1, 3]);
         });
@@ -605,7 +604,7 @@ describe('WishlistComponent', (): void => {
 
             testable.addItemToWishlist(3);
 
-            expect(add_spy).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }), 0);
+            expect(add_spy).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }), { min: 0, max: 0 });
             expect(proposedIds()).toEqual([2]);
         });
 
@@ -643,7 +642,7 @@ describe('WishlistComponent', (): void => {
             fixture.detectChanges();
             testable.items.set([itemWith(1, { actions: ['eat_6ap'] }), itemWith(2, { actions: ['eat_6ap'] }), itemWith(3, { actions: ['eat_6ap'] }), itemWith(4)]);
             testable.wishlist_info.set(new WishlistInfo({ wishList: [buildRowDto(1, 8, 1), buildRowDto(4, 8, 1), buildRowDto(2, 0, 1)], lastUpdateInfo: null }));
-            testable.current_zone_xp_pa_add_item.set(8);
+            testable.add_zone.set({ min: 0, max: 8 });
         });
 
         function group(key: string): AddMenuGroup {
@@ -677,7 +676,7 @@ describe('WishlistComponent', (): void => {
 
             testable.addGroup('game:b6');
 
-            expect(add_spy).toHaveBeenCalledWith('B6', [2, 3], 8, -1);
+            expect(add_spy).toHaveBeenCalledWith('B6', [2, 3], { min: 0, max: 8 }, -1);
             expect(testable.wishlist_info()).toBe(refreshed);
         });
 
@@ -702,7 +701,32 @@ describe('WishlistComponent', (): void => {
 
         const zones: string[] = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('tbody td.mat-column-zone_x_pa'))
             .map((cell: HTMLElement): string => cell.textContent?.trim() ?? '');
-        expect(zones).toEqual(['∞', '2']);
+        expect(zones).toEqual(['∞', '0-2']);
+    });
+
+    it('propose les consignes des seuls objets concernés et enregistre le choix', (): void => {
+        const testable: TestableComponent = fixture.componentInstance as unknown as TestableComponent;
+        testable.items.set([new Item(buildItemDto({ id: 1, openedWith: [] })), new Item(buildItemDto({ id: 2 }))]);
+        testable.wishlist_info.set(new WishlistInfo({ wishList: [buildRowDto(1, 0, 1), buildRowDto(2, 0, 1)], lastUpdateInfo: null }));
+        const next_spy: MockInstance<(value: WishlistInfo) => void> = vi.spyOn(testable.auto_save$, 'next');
+        const [box, plank]: WishlistItem[] = (testable.wishlist_info() as WishlistInfo).wishlist_items;
+
+        expect(testable.instructionsFor(box).map((instruction: WishlistInstruction): string => instruction.key)).toEqual(['open_outside', 'do_not_open']);
+        expect(testable.instructionsFor(plank)).toEqual([]);
+
+        testable.setInstruction(box, WishlistInstruction.OPEN_OUTSIDE);
+
+        expect(next_spy.mock.calls[0][0].toPutDto().items[0].instruction).toBe('open_outside');
+    });
+
+    it('envoie en bas de liste un objet marqué « ne pas ramener »', (): void => {
+        const testable: TestableComponent = fixture.componentInstance as unknown as TestableComponent;
+        testable.wishlist_info.set(new WishlistInfo({ wishList: [buildRowDto(1, 0, 1), buildRowDto(2, 0, 1)], lastUpdateInfo: null }));
+
+        testable.setDoNotBringBack((testable.wishlist_info() as WishlistInfo).wishlist_items[0], true);
+
+        const rows: WishlistItem[] = (testable.wishlist_info() as WishlistInfo).wishlist_items;
+        expect(rows.map((row: WishlistItem): (number | boolean)[] => [row.item.id, row.do_not_bring_back])).toEqual([[2, false], [1, true]]);
     });
 
     describe('colonne Carte', (): void => {
@@ -747,7 +771,7 @@ describe('WishlistComponent', (): void => {
                     { ...buildRowDto(9, 0, 1), priority: 1 },
                     ...extra_lines
                 ],
-                groups: [{ uid: 'g1', name: 'B6', priority: 5, zoneXPa: 4, depot: 0, count: 10 }],
+                groups: [{ uid: 'g1', name: 'B6', priority: 5, zoneMin: 0, zoneXPa: 4, depot: 0, count: 10 }],
                 lastUpdateInfo: null
             });
         }
@@ -775,11 +799,10 @@ describe('WishlistComponent', (): void => {
             fixture.detectChanges();
         });
 
-        it('ignore une saisie vidée sur le stock ou la zone d\'un groupe', (): void => {
+        it('ignore une saisie vidée sur le stock d\'un groupe', (): void => {
             const group: WishlistGroup = info().groups[0];
 
             testable.setGroupCount(group, null);
-            testable.setGroupZone(group, null);
 
             expect([group.count, group.zone_x_pa]).toEqual([10, 4]);
             expect(itemOf(2).count).toBe(10);
@@ -838,13 +861,17 @@ describe('WishlistComponent', (): void => {
             expect(JSON.parse(localStorage.getItem(WISHLIST_EXPANDED_GROUPS_KEY) as string)).toEqual([]);
         });
 
-        it('déplie ou replie tous les groupes', (): void => {
-            testable.setAllGroupsExpanded(true);
+        it('déplie puis replie tous les groupes avec un seul bouton, dont le libellé annonce l\'action', (): void => {
+            fixture.detectChanges();
+            const button: HTMLButtonElement = (fixture.nativeElement as HTMLElement).querySelector('.toggle-groups')!;
+            expect(button.textContent.trim()).toBe('Déplier les groupes');
 
+            button.click();
+            fixture.detectChanges();
             expect([...testable.expanded_groups()]).toEqual(['g1']);
+            expect(button.textContent.trim()).toBe('Replier les groupes');
 
-            testable.setAllGroupsExpanded(false);
-
+            button.click();
             expect(testable.expanded_groups().size).toBe(0);
         });
 
@@ -942,7 +969,7 @@ describe('WishlistComponent', (): void => {
                 testable.sortWishlist({ item: { data: itemOf(id) }, previousIndex: previous_index, currentIndex: current_index } as unknown as CdkDragDrop<MatTableDataSource<WishlistRow>>);
             }
 
-            it('entre deux objets du groupe, en remontant : l\'objet rejoint le groupe, avec zone, dépôt, priorité et stock du groupe', (): void => {
+            it('entre deux objets du groupe, en remontant : l\'objet rejoint le groupe, avec zone, priorité et stock du groupe', (): void => {
                 dropAt(9, 4, 3);
 
                 const joined: WishlistItem = itemOf(9);
@@ -950,7 +977,7 @@ describe('WishlistComponent', (): void => {
                 expect(joined.group_uid).toBe('g1');
                 expect(joined.zone_x_pa).toBe(4);
                 expect(joined.count).toBe(group.count);
-                expect(joined.depot.value.count).toBe(group.depot.value.count);
+                expect(joined.do_not_bring_back).toBe(group.do_not_bring_back);
                 expect(joined.priority).toBe(group.priority);
             });
 
@@ -970,7 +997,7 @@ describe('WishlistComponent', (): void => {
             }
 
             it('une sélection de lignes seules déposée entre deux objets du groupe : toutes rejoignent le groupe', (): void => {
-                select(['8_0', '9_0']);
+                select(['8_0_0', '9_0_0']);
                 dropAt(9, 4, 3);
                 expect(itemOf(8).group_uid).toBe('g1');
                 expect(itemOf(9).group_uid).toBe('g1');
@@ -978,7 +1005,7 @@ describe('WishlistComponent', (): void => {
             });
 
             it('une sélection contenant un groupe n\'entre pas dans un groupe : simple réordonnement', (): void => {
-                select(['8_0', 'group:g1']);
+                select(['8_0_0', 'group:g1']);
                 dropAt(8, 0, 3);
                 expect(itemOf(8).group_uid).toBeNull();
             });

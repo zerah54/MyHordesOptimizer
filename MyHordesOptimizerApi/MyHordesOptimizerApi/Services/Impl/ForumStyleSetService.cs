@@ -39,7 +39,7 @@ public class ForumStyleSetService : IForumStyleSetService
         var (name, rules) = Validate(request);
         if (_dbContext.UserForumStyleSets.Count(s => s.IdUser == userId) >= MaxSetsPerUser)
         {
-            throw new MhoConflictException($"Limite de {MaxSetsPerUser} sets de styles atteinte.");
+            throw new MhoConflictException($"Limite de {MaxSetsPerUser} sets de styles atteinte.", PlayerMessages.LimitReached(MaxSetsPerUser));
         }
         EnsureNameFree(userId, name, null);
 
@@ -86,7 +86,7 @@ public class ForumStyleSetService : IForumStyleSetService
         var name = request.Name?.Trim() ?? string.Empty;
         if (name.Length is 0 or > MaxNameLength)
         {
-            throw new MhoBadRequestException($"Le nom doit contenir de 1 à {MaxNameLength} caractères.");
+            throw new MhoBadRequestException(PlayerMessages.NameLength(MaxNameLength));
         }
         if (request.Rules.ValueKind != JsonValueKind.Array)
         {
@@ -94,7 +94,7 @@ public class ForumStyleSetService : IForumStyleSetService
         }
         if (request.Rules.GetArrayLength() > MaxRules)
         {
-            throw new MhoBadRequestException($"Un set ne peut pas contenir plus de {MaxRules} règles.");
+            throw new MhoBadRequestException($"Un set ne peut pas contenir plus de {MaxRules} règles.", PlayerMessages.LimitReached(MaxRules));
         }
         if (request.Rules.EnumerateArray().Any(rule => rule.ValueKind != JsonValueKind.Object))
         {
@@ -103,7 +103,7 @@ public class ForumStyleSetService : IForumStyleSetService
         var rules = request.Rules.GetRawText();
         if (rules.Length > MaxRulesLength)
         {
-            throw new MhoBadRequestException("Les règles sont trop volumineuses.");
+            throw new MhoBadRequestException("Les règles sont trop volumineuses.", PlayerMessages.ContentTooLarge);
         }
         return (name, rules);
     }
@@ -112,7 +112,7 @@ public class ForumStyleSetService : IForumStyleSetService
     {
         if (_dbContext.UserForumStyleSets.Any(s => s.IdUser == userId && s.Name == name && s.IdUserForumStyleSet != exceptSetId))
         {
-            throw new MhoConflictException("Un set de styles porte déjà ce nom.");
+            throw new MhoConflictException("Un set de styles porte déjà ce nom.", PlayerMessages.NameTaken);
         }
     }
 

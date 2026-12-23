@@ -16,13 +16,18 @@ import { ExpeditionOrder } from '../../_abstract_model/types/expedition-order.cl
 import { ExpeditionPart } from '../../_abstract_model/types/expedition-part.class';
 import { Me } from '../../_abstract_model/types/me.class';
 import { Ruin } from '../../_abstract_model/types/ruin.class';
+import { Town } from '../../_abstract_model/types/town.class';
 import { TownDetails } from '../../_abstract_model/types/town-details.class';
 import { setTown, setUser } from '../../_core/utilities/localstorage.util';
 import { BuildingPlanContentDTO, emptyPlanContent, PlanTaskDTO } from '../buildings/planning/plan.types';
 import { PlanningStore } from '../buildings/planning/planning.store';
 import { createFakeStore, fakeEvaluation, FakePlanningStore } from '../buildings/planning/planning.store.fake';
+import { fakeCamper, fakeCamperNight, fakeCell, fakeContent, fakeNight, fakeRuin, fakeSpot, fakeSpotNight } from '../campings/campings.fake';
+import { CampingNightDTO, CampingPlanDTO, CampingSpotDTO } from '../campings/campings.types';
 import { ExpeditionOrderEditorService } from '../expeditions/expedition-orders/expedition-order-editor.service';
 import { DayExpeditionsStatus, DayExpeditionsStore } from '../map/map-orders/day-expeditions.store';
+import { MyCampingStore } from './my-camping.store';
+import { MyCampingPlace } from './my-camping.util';
 import { MyProgramComponent } from './my-program.component';
 import { ProgramExpeditionComponent } from './program-expedition/program-expedition.component';
 import { hiddenKey } from './program-hidden.util';
@@ -34,6 +39,15 @@ interface FakeDayStore {
     expeditions: WritableSignal<readonly Expedition[]>;
     status: WritableSignal<DayExpeditionsStatus>;
     load: Mock<(map_id: number, day: number) => void>;
+}
+
+/** Doublure du store de ma place au camping. */
+interface FakeCampingStore {
+    plan: WritableSignal<CampingPlanDTO | null>;
+    place: WritableSignal<MyCampingPlace | null>;
+    night: WritableSignal<CampingNightDTO | null>;
+    load: Mock<() => void>;
+    showDay: Mock<(day: number) => void>;
 }
 
 function order(id: number, is_done: boolean): ExpeditionOrder {
@@ -51,7 +65,8 @@ function expedition(id: number, label: string, places: CitizenExpedition[], stat
 describe('MyProgramComponent', (): void => {
     let fake: FakePlanningStore;
     let day_store: FakeDayStore;
-    let get_map: Mock<() => Observable<never>>;
+    let camping: FakeCampingStore;
+    let get_map: Mock<() => Observable<Town>>;
     let fixture: ComponentFixture<MyProgramComponent>;
 
     function content(overrides: Partial<BuildingPlanContentDTO> = {}): BuildingPlanContentDTO {
@@ -70,7 +85,10 @@ describe('MyProgramComponent', (): void => {
         setTown({ town_id: TOWN_ID, day: 10 } as TownDetails);
         fake = createFakeStore(plan);
         day_store = { expeditions: signal<readonly Expedition[]>(expeditions), status: signal<DayExpeditionsStatus>('loaded'), load: vi.fn() };
-        get_map = vi.fn((): Observable<never> => EMPTY);
+        camping = {
+            plan: signal<CampingPlanDTO | null>(null), place: signal<MyCampingPlace | null>(null), night: signal<CampingNightDTO | null>(null), load: vi.fn(), showDay: vi.fn()
+        };
+        get_map = vi.fn((): Observable<Town> => EMPTY);
         await TestBed.configureTestingModule({
             imports: [MyProgramComponent],
             providers: [
@@ -78,12 +96,12 @@ describe('MyProgramComponent', (): void => {
                 { provide: ANIMATION_MODULE_TYPE, useValue: 'NoopAnimations' },
                 { provide: DayExpeditionsStore, useValue: day_store },
                 { provide: TownService, useValue: { getMap: get_map } },
-                { provide: ApiService, useValue: { getRuins: (): Observable<Ruin[]> => of([]) } },
+                { provide: ApiService, useValue: { getRuins: (): Observable<Ruin[]> => of([fakeRuin(7, 'Hôtel')]) } },
                 { provide: BuiltBuildingsService, useValue: { builtUids: (): Observable<ReadonlySet<string> | null> => of(null) } },
                 { provide: ExpeditionOrderEditorService, useValue: { toggleDone: vi.fn() } }
             ]
         })
-            .overrideComponent(MyProgramComponent, { set: { providers: [{ provide: PlanningStore, useValue: fake.store }] } })
+            .overrideComponent(MyProgramComponent, { set: { providers: [{ provide: PlanningStore, useValue: fake.store }, { provide: MyCampingStore, useValue: camping }] } })
             .compileComponents();
         fixture = TestBed.createComponent(MyProgramComponent);
         fixture.detectChanges();
@@ -137,6 +155,80 @@ describe('MyProgramComponent', (): void => {
         expect(child.me()).toBe(1);
         expect(child.day()).toBe(10);
         expect(child.checkable()).toBe(true);
+    });
+
+    /** Nuit prévue dont le lieu, à l'hôtel, accueille le joueur connecté (1) en deuxième. */
+    function planCamping(overrides: Partial<CampingSpotDTO> = {}): void {
+        const spot: CampingSpotDTO = fakeSpot(1, [], {
+            label: 'Groupe nord', improvements: 2, defenseObjects: 1, instructions: 'Partir à 14 h',
+            campers: [fakeCamper(2), fakeCamper(1, { tomb: true, objects: 3, instructions: 'Ramène la corde' })], ...overrides
+        });
+        get_map.mockReturnValue(of(Object.assign(new Town(), { cells: [fakeCell(1, 7)] })));
+        camping.plan.set({ id: 1, simulationId: 1, day: 10, version: 1, content: fakeContent([spot]) });
+        camping.place.set({ spot, rank: 1 });
+        camping.night.set(fakeNight(10, [fakeSpotNight(spot, { campers: [fakeCamperNight(2), fakeCamperNight(1, { vest: true })] })]));
+        fixture.detectChanges();
+    }
+
+    it('sans nuit de camping prévue : pas de bloc Camping, ni de carte à charger', async (): Promise<void> => {
+        await render();
+        expect(root().querySelector('.block.camping')).toBeNull();
+        expect(camping.load).toHaveBeenCalledTimes(1);
+        expect(camping.showDay).toHaveBeenLastCalledWith(10);
+        expect(get_map).not.toHaveBeenCalled();
+
+        showDay(11);
+        expect(camping.showDay).toHaveBeenLastCalledWith(11);
+    });
+
+    it('affiche mes consignes de camping : lieu, ordre de cachette, équipement, consignes', async (): Promise<void> => {
+        await render();
+        planCamping();
+
+        expect(get_map).toHaveBeenCalledTimes(1);
+        expect(flat('.block.camping [data-field="spot"]')).toBe('Groupe nord');
+        expect(flat('.block.camping [data-field="cell"]')).toContain('Hôtel [1 ; -3] · 1 km');
+        expect(flat('.block.camping [data-field="chance"]')).toContain('72 % de survie');
+        expect(flat('.block.camping .me')).toBe(fake.store.citizens_full().find((citizen: Citizen): boolean => citizen.id === 1)?.name);
+        expect(root().querySelector('.block.camping [data-field="tomb"]')).not.toBeNull();
+        expect(flat('.block.camping [data-field="objects"]')).toContain('3 objets de camping à porter');
+        expect(root().querySelector('.block.camping [data-field="vest"]')).not.toBeNull();
+        expect(flat('.block.camping [data-field="improvements"]')).toContain('2 améliorations à faire sur place');
+        expect(flat('.block.camping [data-field="defense-objects"]')).toContain('1 objet de défense à installer');
+        expect(flat('.block.camping [data-field="my-instructions"]')).toBe('Ramène la corde');
+        expect(flat('.block.camping [data-field="spot-instructions"]')).toBe('Partir à 14 h');
+        expect(root().querySelector('.block.camping a')?.getAttribute('href')).toMatch(/\/campings\?day=\d+$/);
+    });
+
+    it('lieu prêt : plus d\'aménagement à faire', async (): Promise<void> => {
+        await render();
+        planCamping({ isDone: true });
+
+        expect(root().querySelector('.block.camping [data-field="done"]')).not.toBeNull();
+        expect(root().querySelector('.block.camping [data-field="improvements"]')).toBeNull();
+    });
+
+    it('nuit prévue sans ma place : le dit, et renvoie vers les campings', async (): Promise<void> => {
+        await render();
+        planCamping();
+        camping.place.set(null);
+        fixture.detectChanges();
+
+        expect(root().querySelector('mho-program-camping')).toBeNull();
+        expect(flat('.block.camping .not-placed')).toContain('vous n\'avez pas encore de place');
+    });
+
+    it('masque le camping pour la journée et le réaffiche', async (): Promise<void> => {
+        await render();
+        planCamping();
+        click('button[data-action="hide-camping"]');
+
+        expect(root().querySelector('.block.camping')).toBeNull();
+        expect(flat('.hidden-bar.camping')).toContain('Camping masqué pour J10');
+        expect(localStorage.getItem(hiddenKey(TOWN_ID, 10, 'camping'))).toBe('1');
+
+        click('button[data-action="show-camping"]');
+        expect(root().querySelector('.block.camping')).not.toBeNull();
     });
 
     it('masque un bloc pour la journée et le réaffiche', async (): Promise<void> => {

@@ -21,11 +21,12 @@ namespace MyHordesOptimizerApiUnitTests.Securite
             public void Act() { }
         }
 
-        private static ActionExecutingContext Execute(string origin)
+        private static ActionExecutingContext Execute(string origin, string version = "1.0.0", string? acceptLanguage = null)
         {
             var httpContext = new DefaultHttpContext();
             httpContext.Request.Headers["Mho-Origin"] = origin;
-            httpContext.Request.Headers["Mho-Addon-Version"] = "1.0.0";
+            httpContext.Request.Headers["Mho-Addon-Version"] = version;
+            httpContext.Request.Headers.AcceptLanguage = acceptLanguage;
 
             var descriptor = new ControllerActionDescriptor
             {
@@ -59,6 +60,36 @@ namespace MyHordesOptimizerApiUnitTests.Securite
         public void OnActionExecuting_OrigineInconnue_EstSoumiseAuControleDeVersion()
         {
             Execute("autre").Result.Should().BeOfType<BadRequestObjectResult>();
+        }
+
+        [Theory]
+        [InlineData("fr-FR,fr;q=0.9,en;q=0.8", "trop ancienne")]
+        [InlineData("en-US,en;q=0.9", "too old")]
+        [InlineData("de-AT,de;q=0.9,en;q=0.8", "zu alt")]
+        [InlineData("es-ES,es;q=0.9", "demasiado antigua")]
+        [InlineData("en;q=0.5,de;q=0.9", "zu alt")]
+        [InlineData("it-IT,it;q=0.9,es;q=0.8", "demasiado antigua")]
+        [InlineData("it", "too old")]
+        [InlineData("*", "too old")]
+        [InlineData("pas;une=langue;;", "too old")]
+        [InlineData(null, "too old")]
+        public void OnActionExecuting_VersionTropAncienne_ExpliqueDansLaLangueDuNavigateur(string? acceptLanguage, string expected)
+        {
+            var message = Execute("mho-addon", acceptLanguage: acceptLanguage).Result.Should().BeOfType<BadRequestObjectResult>().Which.Value.Should().BeOfType<string>().Which;
+
+            message.Should().ContainAll("1.0.0", "99.0.0", "about:addons", expected).And.NotContain("FakeController");
+        }
+
+        [Theory]
+        [InlineData("fr", "rechargez la page")]
+        [InlineData("en", "reload the page")]
+        [InlineData("de", "Laden Sie die Seite neu")]
+        [InlineData("es", "recargue la página")]
+        public void OnActionExecuting_VersionIllisible_DemandeDeRechargerLaPage(string acceptLanguage, string expected)
+        {
+            var message = Execute("mho-addon", "undefined", acceptLanguage).Result.Should().BeOfType<BadRequestObjectResult>().Which.Value.Should().BeOfType<string>().Which;
+
+            message.Should().Contain(expected).And.NotContain("undefined");
         }
     }
 }

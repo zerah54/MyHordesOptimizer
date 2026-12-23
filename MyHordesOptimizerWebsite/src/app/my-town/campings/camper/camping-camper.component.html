@@ -1,0 +1,83 @@
+@let camper = row().camper;
+<div class="main">
+    @if (store.can_edit()) {
+        <mat-icon class="drag-handle" cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
+    }
+    <span class="rank" [class.outside]="row().outside" [matTooltipDisabled]="!row().outside" i18n-matTooltip matTooltip="Plus de place dans le bâtiment">
+        {{ rank() + 1 }}
+    </span>
+    @if (row().citizen?.job; as job) {
+        <img class="job" [ngSrc]="HORDES_IMG_REPO + job.value.img" width="16" height="16" [alt]="job.value.label" [matTooltip]="job.value.label">
+    }
+    <span class="name" [class.dead]="row().is_dead">{{ row().name }}</span>
+    @if (row().is_dead) {
+        <img class="death" [src]="HORDES_IMG_REPO + 'emotes/death.gif'" i18n-alt alt="Mort" i18n-matTooltip matTooltip="Mort, hors du calcul">
+    } @else if (row().chance; as chance) {
+        <span class="chance" [class]="chance.tier" [matTooltip]="chance.tooltip" matTooltipClass="mho-multiline-tooltip">
+            @if (chance.missing > 0) {
+                <small class="missing">−{{ chance.missing }}</small>
+            }
+            {{ chance.value }}&nbsp;%
+        </span>
+    } @else {
+        <span class="chance">…</span>
+    }
+    @if (store.can_edit()) {
+        <button mat-icon-button type="button" class="camper-menu" data-action="camper-menu" [matMenuTriggerFor]="menu" i18n-aria-label
+                aria-label="Actions sur le campeur">
+            <mat-icon>more_vert</mat-icon>
+        </button>
+    }
+</div>
+@if (!row().is_dead) {
+    <div class="settings">
+        <mho-compact-stepper class="campings" icon="emotes/sleep.gif" [label]="campings_label()" [value]="row().campings" [min]="planned_nights()"
+                             [disabled]="!store.can_edit()" (valueChange)="setCampings($event)"/>
+        @if (has_recluse_level()) {
+            <span class="recluse">
+                <span class="letter">R</span>
+                <mho-compact-stepper class="recluse-level" [label]="recluse_label" [min]="-1" [max]="MAX_HERO_SKILL_LEVEL"
+                                     [value]="row().recluse_level ?? -1" [disabled]="!store.can_edit()" (valueChange)="setRecluseLevel($event)"/>
+            </span>
+        }
+        <mho-compact-stepper class="objects" icon="emotes/bag.gif" [label]="objects_label()" [value]="row().objects" [max]="MAX_OBJECTS"
+                             [disabled]="!store.can_edit()" (valueChange)="store.updateCamper(camper.userId, { objects: $event })"/>
+        <mho-compact-toggle class="tomb" icon="building/small_cemetery.gif" [label]="tomb_label" [value]="camper.tomb" [disabled]="!store.can_edit()"
+                            (valueChange)="store.updateCamper(camper.userId, { tomb: $event })"/>
+        @if (is_scout()) {
+            <mho-compact-toggle class="vest" icon="emotes/proscout.gif" [label]="vest_label" [value]="vest()" [disabled]="!store.can_edit()"
+                                (valueChange)="store.updateCamper(camper.userId, { vest: $event })"/>
+        }
+    </div>
+}
+@if (camper.instructions) {
+    <p class="instructions">{{ camper.instructions }}</p>
+}
+
+<mat-menu #menu="matMenu">
+    <button mat-menu-item type="button" data-action="camper-instructions" (click)="editInstructions()">
+        <mat-icon>notes</mat-icon>
+        <span i18n>Consignes…</span>
+    </button>
+    @if (has_forced_bag()) {
+        <button mat-menu-item type="button" data-action="use-bag" (click)="useBag()">
+            <mat-icon>restart_alt</mat-icon>
+            <span i18n>Reprendre les objets du sac</span>
+        </button>
+    }
+    @if (other_spots().length > 0) {
+        <button mat-menu-item type="button" data-action="move-camper" [matMenuTriggerFor]="move_menu">
+            <mat-icon>arrow_forward</mat-icon>
+            <span i18n>Déplacer vers</span>
+        </button>
+    }
+    <button mat-menu-item type="button" data-action="remove-camper" (click)="store.removeCamper(camper.userId)">
+        <mat-icon>person_remove</mat-icon>
+        <span i18n>Retirer du lieu</span>
+    </button>
+</mat-menu>
+<mat-menu #move_menu="matMenu">
+    @for (spot of other_spots(); track spot.spot.id) {
+        <button mat-menu-item type="button" (click)="store.placeCamper(camper.userId, spot.spot.id)">{{ spot.title }}</button>
+    }
+</mat-menu>

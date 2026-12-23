@@ -148,11 +148,11 @@ describe('TownService', (): void => {
             const job_id: string = 'b6f1c0de-0000-4000-8000-000000000001';
 
             service.updateExternalTools().subscribe();
-            http_mock.expectOne((candidate: { url: string }): boolean => candidate.url.includes('/ExternalTools/Update/Start'))
+            http_mock.expectOne((candidate: { url: string }): boolean => candidate.url.includes('/ExternalTools/Update/Start') && !candidate.url.includes('userKey'))
                 .flush({ jobId: job_id, isRunning: true, startedAt: null, finishedAt: null, tools: [] });
             await vi.advanceTimersByTimeAsync(800);
 
-            http_mock.expectOne((candidate: { url: string }): boolean => candidate.url.includes('/ExternalTools/Update/Status') && candidate.url.includes(`jobId=${job_id}`))
+            http_mock.expectOne((candidate: { url: string }): boolean => candidate.url.includes('/ExternalTools/Update/Status') && candidate.url.includes(`jobId=${job_id}`) && !candidate.url.includes('userKey'))
                 .flush({ jobId: job_id, isRunning: false, startedAt: null, finishedAt: null, tools: [] });
         });
     });

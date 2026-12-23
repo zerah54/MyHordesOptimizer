@@ -14,7 +14,7 @@ function place(overrides: Partial<CitizenExpeditionDTO> = {}): CitizenExpedition
 }
 
 function facts(overrides: Partial<DailyProgramFactsDTO> = {}): DailyProgramFactsDTO {
-    return { isCitizen: true, hasEffectivePlan: false, isPlaced: false, openPlaces: [], me: citizen(), ...overrides };
+    return { isCitizen: true, hasEffectivePlan: false, isPlaced: false, isCamper: false, openPlaces: [], me: citizen(), ...overrides };
 }
 
 describe('isProgramMenuVisible', () => {
@@ -28,6 +28,10 @@ describe('isProgramMenuVisible', () => {
 
     it('affiche quand je suis placé', () => {
         expect(isProgramMenuVisible(facts({ isPlaced: true }), DAY, false)).toBe(true);
+    });
+
+    it('affiche quand j\'ai ma place au camping', () => {
+        expect(isProgramMenuVisible(facts({ isCamper: true }), DAY, false)).toBe(true);
     });
 
     it('affiche avec une place libre sans exigence', () => {

@@ -170,11 +170,11 @@ public class NoteService : INoteService
     {
         if (!_dbContext.PreTownMembers.Any(m => m.IdPreTown == preTownId && m.IdUser == authorUserId))
         {
-            throw new MhoForbiddenException("Vous n'êtes pas membre de cette pré-ville.");
+            throw new MhoForbiddenException(PlayerMessages.PreTownNotMember);
         }
         if (_dbContext.PreTowns.Any(p => p.IdPreTown == preTownId && p.LinkedIdTown != null))
         {
-            throw new MhoBadRequestException("Cette pré-ville est liée : elle est en lecture seule.");
+            throw new MhoBadRequestException(PlayerMessages.PreTownReadOnly);
         }
     }
 }

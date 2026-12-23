@@ -214,6 +214,42 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
         }
 
         [Fact]
+        public void PutWishList_MemeObjetDansDeuxZonesDeMemeFin_ConserveZonesEtConsigne()
+        {
+            var scope = _factory.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, userId) = SeedTownAndCitizen(context);
+            var item = context.Items.First();
+
+            var dto = scope.ServiceProvider.GetRequiredService<IWishListService>().PutWishList(townId, userId, Body(
+                new List<WishListPutResquestDto>
+                {
+                    new WishListPutResquestDto { Id = item.IdItem, ZoneMin = 0, ZoneXPa = 10, Count = 1, Instruction = "open_outside" },
+                    new WishListPutResquestDto { Id = item.IdItem, ZoneMin = 6, ZoneXPa = 10, Count = 1 }
+                }));
+
+            dto.WishList.Select(row => (row.ZoneMin, row.ZoneXPa, row.Instruction))
+                .Should().BeEquivalentTo(new (int, int, string?)[] { (0, 10, "open_outside"), (6, 10, null) });
+        }
+
+        [Theory]
+        [InlineData(6, 5, null)]
+        [InlineData(-1, 5, null)]
+        [InlineData(0, 5, "jeter")]
+        public void PutWishList_ZoneOuConsigneInvalide_LeveBadRequest(int min, int max, string? instruction)
+        {
+            var scope = _factory.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<MhoContext>();
+            var (townId, userId) = SeedTownAndCitizen(context);
+            var item = context.Items.First();
+
+            var act = () => scope.ServiceProvider.GetRequiredService<IWishListService>().PutWishList(townId, userId, Body(
+                new List<WishListPutResquestDto> { new WishListPutResquestDto { Id = item.IdItem, ZoneMin = min, ZoneXPa = max, Instruction = instruction } }));
+
+            act.Should().Throw<MhoBadRequestException>();
+        }
+
+        [Fact]
         public void PutWishList_RenommerUnGroupe_ChangeWishlistDateUpdate()
         {
             var scope = _factory.Services.CreateScope();

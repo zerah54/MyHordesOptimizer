@@ -90,7 +90,7 @@ namespace MyHordesOptimizerApi.Controllers
             }
             catch (MhoTechnicalException exception)
             {
-                return BadRequest(exception.Message);
+                return InvalidRequest(exception);
             }
             if (connectionId is not null)
             {
@@ -168,7 +168,7 @@ namespace MyHordesOptimizerApi.Controllers
             }
             catch (MhoTechnicalException exception)
             {
-                return BadRequest(exception.Message);
+                return InvalidRequest(exception);
             }
             await Broadcaster.SimulationsChangedAsync(mapId, connectionId);
             return NoContent();
@@ -210,7 +210,7 @@ namespace MyHordesOptimizerApi.Controllers
             }
             catch (MhoTechnicalException exception)
             {
-                return BadRequest(exception.Message);
+                return InvalidRequest(exception);
             }
         }
     }

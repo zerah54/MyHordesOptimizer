@@ -15,7 +15,11 @@ export const SCRIPT_EXTENSION_FORUM: TutorialPage = {
                             <li>styles possibles : couleur du texte, fond, bordure gauche, taille, opacité, préfixe, avec un aperçu ;</li>
                             <li>l'ordre compte : pour chaque style, la première règle de la liste qui le définit l'emporte. « Monter » et « Descendre » changent cet ordre.</li>
                         </ul>
-                        <p>Des règles sont fournies par défaut (jour de la ville, sujets officiels, mises à jour, aide, événements, organisation, guides, RP, flood atténué). « Restaurer les règles par défaut » les rétablit. « Exporter » copie vos règles dans le presse-papiers et « Importer » les remplace par des règles collées, pour les partager. N'oubliez pas « Enregistrer ». Les règles sont stockées dans votre navigateur.</p>`
+                        <p>Des règles sont fournies par défaut (jour de la ville, sujets officiels, mises à jour, aide, événements, organisation, guides, RP, flood atténué). « Restaurer les règles par défaut » les rétablit. « Exporter » copie vos règles dans le presse-papiers et « Importer » les remplace par des règles collées, pour les partager. N'oubliez pas « Enregistrer ».</p>`
+                },
+                {
+                    title: $localize`Sets de styles`,
+                    content: $localize`<p>« Sets de styles », dans la même fenêtre, garde vos règles sous un nom, sur votre compte MyHordes Optimizer : vous les retrouvez sur vos autres navigateurs. Un set s'applique, se met à jour, se renomme et se supprime comme un set d'options. Il peut être associé à un set d'options, dans les paramètres, pour s'appliquer avec lui.</p>`
                 },
                 {
                     title: $localize`Options du forum`,
@@ -23,8 +27,8 @@ export const SCRIPT_EXTENSION_FORUM: TutorialPage = {
                         <ul>
                             <li><strong>Déplier automatiquement les sections repliées</strong> des messages (les sections par langue restent repliées) ;</li>
                             <li><strong>Cliquer sur un spoiler pour le garder affiché</strong> ;</li>
-                            <li><strong>Afficher les images des liens</strong> vers une image dans les messages, sous le lien ;</li>
-                            <li><strong>Afficher les vidéos des liens</strong> YouTube et Dailymotion : une vignette qui devient un lecteur au clic (Ctrl + clic ouvre la vidéo dans un nouvel onglet).</li>
+                            <li><strong>Afficher les images des liens</strong> dans les messages, sous le lien : images directes, imgflip, et images, albums et galeries imgur ;</li>
+                            <li><strong>Afficher les vidéos des liens</strong> YouTube et Dailymotion : une vignette qui devient un lecteur au clic (Ctrl + clic ouvre la vidéo dans un nouvel onglet). Un lien direct vers une vidéo (.mp4, .webm…) s'affiche dans un lecteur.</li>
                         </ul>`
                 }
             ]

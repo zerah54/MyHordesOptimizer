@@ -124,13 +124,13 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         LogUpdateFailure(e, "globale BBH", updateRequestDto);
                         response.MapResponseDto.BigBrothHordesStatus = $"{e.Message} : {e.Response}";
-                        sink.Failed(ExternalToolId.BigBrothHordes, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
+                        sink.Failed(ExternalToolId.BigBrothHordes, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                     catch (Exception e)
                     {
                         LogUpdateFailure(e, "globale BBH", updateRequestDto);
                         response.MapResponseDto.BigBrothHordesStatus = e.Message;
-                        sink.Failed(ExternalToolId.BigBrothHordes, ExternalToolUpdateUnits.Map, e.Message);
+                        sink.Failed(ExternalToolId.BigBrothHordes, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                 });
                 tasks.Add(bbhTask);
@@ -151,13 +151,13 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         LogUpdateFailure(e, "globale Fata", updateRequestDto);
                         response.MapResponseDto.FataMorganaStatus = $"{e.Message} : {e.Response}";
-                        sink.Failed(ExternalToolId.FataMorgana, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
+                        sink.Failed(ExternalToolId.FataMorgana, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                     catch (Exception e)
                     {
                         LogUpdateFailure(e, "globale Fata", updateRequestDto);
                         response.MapResponseDto.FataMorganaStatus = e.Message;
-                        sink.Failed(ExternalToolId.FataMorgana, ExternalToolUpdateUnits.Map, e.Message);
+                        sink.Failed(ExternalToolId.FataMorgana, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                 });
                 tasks.Add(fataTask);
@@ -178,13 +178,13 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         LogUpdateFailure(e, "ZenHordes", updateRequestDto);
                         response.MapResponseDto.ZenHordesStatus = $"{e.Message} : {e.Response}";
-                        sink.Failed(ExternalToolId.ZenHordes, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
+                        sink.Failed(ExternalToolId.ZenHordes, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                     catch (Exception e)
                     {
                         LogUpdateFailure(e, "ZenHordes", updateRequestDto);
                         response.MapResponseDto.ZenHordesStatus = e.Message;
-                        sink.Failed(ExternalToolId.ZenHordes, ExternalToolUpdateUnits.Map, e.Message);
+                        sink.Failed(ExternalToolId.ZenHordes, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                 });
                 tasks.Add(zenTask);
@@ -210,14 +210,14 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         LogUpdateFailure(e, "GH", updateRequestDto);
                         response.MapResponseDto.GestHordesApiStatus = $"{e.Message} : {e.Response}";
-                        sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, $"{e.Message} : {e.Response}");
+                        sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                         ghFailed = true;
                     }
                     catch (Exception e)
                     {
                         LogUpdateFailure(e, "GH", updateRequestDto);
                         response.MapResponseDto.GestHordesApiStatus = e.Message;
-                        sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, e.Message);
+                        sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                         ghFailed = true;
                     }
 
@@ -261,7 +261,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     // Désormais elle est rattrapée, et l'ancienne route répond 200 avec un statut
                     // d'erreur porté par MapResponseDto.MhoApiStatus.
                     LogUpdateFailure(e, "préalable MHO", updateRequestDto);
-                    sink.FailAllPending(ExternalToolUpdateUnits.Map, e.Message, ExternalToolId.MyHordesOptimizer);
+                    sink.FailAllPending(ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language), ExternalToolId.MyHordesOptimizer);
                     response.MapResponseDto.MhoApiStatus = e.Message;
                     mhoPreambleFailed = true;
                 }
@@ -304,7 +304,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         // client resté sur son ancienne ville récupère quand même le bon jeton.
                         if (me.MapId != townDetails.TownId)
                         {
-                            throw new MhoForbiddenException($"La ville envoyée ({townDetails.TownId}) n'est pas celle du joueur dans MyHordes ({me.MapId?.ToString() ?? "aucune"}).");
+                            throw new MhoForbiddenException($"La ville envoyée ({townDetails.TownId}) n'est pas celle du joueur dans MyHordes ({me.MapId?.ToString() ?? "aucune"}).", PlayerMessages.SentTownMismatch);
                         }
 
                         // Gazette : 2e appel minimal, seulement si celle du jour n'est pas encore en base.
@@ -357,7 +357,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         // La garde ne concerne que la ligne provisoire -mapId : une ville stable n'en est jamais une.
                         if (townId == -me.MapId && TownCreation.HasTownIdCollision(dbContext, me, Logger))
                         {
-                            throw new InvalidOperationException($"La ville {me.MapId} recouvre une ligne provisoire d'une autre saison : MAJ ignorée.");
+                            throw new MhoConflictException($"La ville {me.MapId} recouvre une ligne provisoire d'une autre saison : MAJ ignorée.", PlayerMessages.TownOfOtherSeason);
                         }
                         Task<Town?> LoadTownEntityAsync() => dbContext.Towns
                             .Include(town => town.TownCitizens)
@@ -377,6 +377,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             // Mise à jour centralisée : on exploite tout le /json/me déjà payé
                             // (day, puits, porte, dimensions, coordonnées...), pas seulement 6 champs
                             townEntity.UpdateFromMapDetails(me.Map);
+                            TownDayStateRecorder.Record(dbContext, townId, me.Map);
                             // Appel SÉPARÉ, et réservé à /json/me : c'est la seule source qui demande
                             // les trois rôles, et leur absence y signifie « plus personne ».
                             townEntity.UpdateRolesFromMapDetails(me.Map);
@@ -758,7 +759,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         LogUpdateFailure(e, "carte MHO", updateRequestDto);
                         response.MapResponseDto.MhoApiStatus = e.Message;
-                        sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Map, e.Message);
+                        sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                 });
                 tasks.Add(mhoTask);
@@ -788,7 +789,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         LogUpdateFailure(e, "sacs MHO", updateRequestDto);
                         response.BagsResponseDto.MhoStatus = e.Message;
-                        sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Bags, e.Message);
+                        sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Bags, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                 });
                 tasks.Add(mHOBagTask);
@@ -916,7 +917,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             response.StatusResponseDto.MhoStatus = e.Message;
                             response.HomeResponseDto.MhoStatus = e.Message;
                             response.ChestResponseDto.MhoStatus = e.Message;
-                            sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Citizen, e.Message);
+                            sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Citizen, PlayerMessages.ForToolFailure(e).In(sink.Language));
                         }
                     });
                     tasks.Add(mHOCitizenDetailTask);
@@ -938,7 +939,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             response.HeroicActionsResponseDto.GestHordesStatus = e.Message;
                             response.StatusResponseDto.GestHordesStatus = e.Message;
                             response.HomeResponseDto.GestHordesStatus = e.Message;
-                            sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Citizen, e.Message);
+                            sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Citizen, PlayerMessages.ForToolFailure(e).In(sink.Language));
                         }
                     });
                     tasks.Add(gHCitizenDetailTask);
@@ -954,8 +955,8 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                 response.HomeResponseDto.GestHordesStatus = e.Message;
                 // Un Failed sur une unité non déclarée volerait le solde d'une autre unité du même
                 // outil (ex. la Map de MHO encore en cours) : ne notifier que les unités du plan.
-                if (plan.MhoCitizen) sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Citizen, e.Message);
-                if (plan.GhCitizen) sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Citizen, e.Message);
+                if (plan.MhoCitizen) sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Citizen, PlayerMessages.ForToolFailure(e).In(sink.Language));
+                if (plan.GhCitizen) sink.Failed(ExternalToolId.GestHordes, ExternalToolUpdateUnits.Citizen, PlayerMessages.ForToolFailure(e).In(sink.Language));
             }
 
             #endregion
@@ -1039,7 +1040,7 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         LogUpdateFailure(e, "fouilles MHO", updateRequestDto);
                         response.DigResponseDto.MhoStatus = e.Message;
-                        sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Digs, e.Message);
+                        sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Digs, PlayerMessages.ForToolFailure(e).In(sink.Language));
                     }
                 });
                 tasks.Add(digsTask);

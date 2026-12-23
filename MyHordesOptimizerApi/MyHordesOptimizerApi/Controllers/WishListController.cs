@@ -19,14 +19,17 @@ namespace MyHordesOptimizerApi.Controllers
     {
         private readonly IWishListService _wishListService;
         private readonly IUserWishListGroupService _userGroupService;
+        private readonly IUserWishListZoneService _userZoneService;
 
         public WishListController(ILogger<AbstractMyHordesOptimizerControllerBase> logger,
             IUserInfoProvider userKeyProvider,
             IWishListService wishListService,
-            IUserWishListGroupService userGroupService) : base(logger, userKeyProvider)
+            IUserWishListGroupService userGroupService,
+            IUserWishListZoneService userZoneService) : base(logger, userKeyProvider)
         {
             _wishListService = wishListService;
             _userGroupService = userGroupService;
+            _userZoneService = userZoneService;
         }
 
         [HttpGet]
@@ -55,7 +58,7 @@ namespace MyHordesOptimizerApi.Controllers
         [HttpPost]
         [Route("Add/{itemId}")]
         [Authorize]
-        public ActionResult AddItemToWishList(int? townId, int? itemId, int zoneXPa)
+        public ActionResult AddItemToWishList(int? townId, int? itemId, int zoneXPa, int zoneMin = 0)
         {
             if (!townId.HasValue)
             {
@@ -65,7 +68,7 @@ namespace MyHordesOptimizerApi.Controllers
             {
                 return BadRequest($"{nameof(itemId)} cannot be null");
             }
-            _wishListService.AddItemToWishList(townId: townId.Value, itemId: itemId.Value, userId: UserInfoProvider.UserId, zoneXPa: zoneXPa);
+            _wishListService.AddItemToWishList(townId: townId.Value, itemId: itemId.Value, userId: UserInfoProvider.UserId, zoneXPa: zoneXPa, zoneMin: zoneMin);
             return Ok();
         }
 
@@ -101,6 +104,29 @@ namespace MyHordesOptimizerApi.Controllers
         public ActionResult DeleteMyGroup([FromRoute] int groupId)
         {
             _userGroupService.Delete(UserInfoProvider.UserId, groupId);
+            return NoContent();
+        }
+
+        [HttpGet("MyZones")]
+        [Authorize]
+        public ActionResult<List<UserWishListZoneDto>> GetMyZones()
+            => Ok(_userZoneService.GetMine(UserInfoProvider.UserId));
+
+        [HttpPost("MyZones")]
+        [Authorize]
+        public ActionResult<UserWishListZoneDto> CreateMyZone([FromBody] UpsertUserWishListZoneRequestDto request)
+            => Ok(_userZoneService.Create(UserInfoProvider.UserId, request));
+
+        [HttpPut("MyZones/{zoneId:int}")]
+        [Authorize]
+        public ActionResult<UserWishListZoneDto> UpdateMyZone([FromRoute] int zoneId, [FromBody] UpsertUserWishListZoneRequestDto request)
+            => Ok(_userZoneService.Update(UserInfoProvider.UserId, zoneId, request));
+
+        [HttpDelete("MyZones/{zoneId:int}")]
+        [Authorize]
+        public ActionResult DeleteMyZone([FromRoute] int zoneId)
+        {
+            _userZoneService.Delete(UserInfoProvider.UserId, zoneId);
             return NoContent();
         }
     }

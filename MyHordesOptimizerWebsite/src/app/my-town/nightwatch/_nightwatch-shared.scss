@@ -60,3 +60,30 @@
         @include mat.form-field-density(-4);
     }
 }
+
+// Scénarios en puces : celui affiché en évidence, étoile sur celui retenu pour la ville.
+@mixin scenario-chips {
+    .chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4em;
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--mho-line-strong);
+        border-radius: 999px;
+
+        &.selected {
+            border-color: var(--mho-accent);
+            background: var(--mho-accent-soft);
+            font-weight: 600;
+        }
+    }
+
+    .retained {
+        color: var(--mho-accent);
+    }
+}

@@ -19,9 +19,10 @@ export const SITE_DIRECTORY: TutorialPage = {
                     title: $localize`Observer une ville`,
                     content: $localize`<p>Une ville ouverte depuis l'annuaire s'affiche en lecture seule : un bandeau « Mode observateur » et la pastille « Observation » de l'en-tête le rappellent, et la section « Ma ville » du menu prend le nom de la ville observée.</p>
                         <ul>
-                            <li>La carte, la banque, les citoyens, la liste de courses, les statistiques et les expéditions se consultent, sans modification possible ;</li>
+                            <li>Toutes les pages de « Ma ville » s'ouvrent, sans modification possible. Les propositions de chantiers ne sont visibles que des citoyens de la ville ;</li>
                             <li>des citoyens d'une ville dont vous n'êtes pas membre, seule l'identité est visible (ni sac, ni coffre, ni états) ;</li>
-                            <li>le bouton « Mettre à jour » de l'en-tête est masqué : il ne concerne que votre propre ville.</li>
+                            <li>le bouton « Mettre à jour » de l'en-tête est masqué : il ne concerne que votre propre ville ;</li>
+                            <li>exception : votre ancienne ville, tant qu'elle n'est pas terminée. Ses expéditions, leurs consignes et ses tracés restent modifiables.</li>
                         </ul>
                         <p>« Revenir à ma ville », en tête du menu, quitte l'observation.</p>`
                 },

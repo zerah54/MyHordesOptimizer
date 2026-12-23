@@ -142,7 +142,7 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
             var me = await EnsureMemberAsync(preTownId);
             if (idUser != me.IdUser && !me.IsOrganizer)
             {
-                throw new MhoForbiddenException("Réservé aux organisateurs de la pré-ville.");
+                throw new MhoForbiddenException(PlayerMessages.PreTownOrganizersOnly);
             }
             var target = await DbContext.PreTownMembers.SingleOrDefaultAsync(m => m.IdPreTown == preTownId && m.IdUser == idUser);
             if (target is null)
@@ -194,13 +194,13 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
         {
             if (simulatedCitizens < MinSimulatedCitizens || simulatedCitizens > MaxSimulatedCitizens)
             {
-                throw new MhoBadRequestException($"Le nombre de citoyens simulés doit être compris entre {MinSimulatedCitizens} et {MaxSimulatedCitizens}.");
+                throw new MhoBadRequestException(PlayerMessages.SimulatedCitizens(MinSimulatedCitizens, MaxSimulatedCitizens));
             }
             await EnsureOrganizerAsync(preTownId);
             var preTown = await DbContext.PreTowns.SingleAsync(p => p.IdPreTown == preTownId);
             if (preTown.LinkedIdTown != null)
             {
-                throw new MhoBadRequestException("Une pré-ville liée ne se modifie plus.");
+                throw new MhoBadRequestException(PlayerMessages.PreTownReadOnly);
             }
             preTown.SimulatedCitizens = simulatedCitizens;
             await DbContext.SaveChangesAsync();
@@ -222,7 +222,7 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
             var trimmed = alias?.Trim();
             if (string.IsNullOrEmpty(trimmed) || trimmed.Length > MaxAliasLength)
             {
-                throw new MhoBadRequestException($"L'alias doit contenir de 1 à {MaxAliasLength} caractères.");
+                throw new MhoBadRequestException(PlayerMessages.AliasLength(MaxAliasLength));
             }
             return trimmed;
         }
@@ -231,7 +231,7 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
         {
             var userId = UserInfoProvider.UserId;
             return await DbContext.PreTownMembers.SingleOrDefaultAsync(m => m.IdPreTown == preTownId && m.IdUser == userId)
-                ?? throw new MhoForbiddenException("Vous n'êtes pas membre de cette pré-ville.");
+                ?? throw new MhoForbiddenException(PlayerMessages.PreTownNotMember);
         }
 
         private async Task EnsureOrganizerAsync(int preTownId)
@@ -239,7 +239,7 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
             var me = await EnsureMemberAsync(preTownId);
             if (!me.IsOrganizer)
             {
-                throw new MhoForbiddenException("Réservé aux organisateurs de la pré-ville.");
+                throw new MhoForbiddenException(PlayerMessages.PreTownOrganizersOnly);
             }
         }
 
@@ -247,7 +247,7 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
         {
             if (!await DbContext.PreTownMembers.AnyAsync(m => m.IdPreTown == preTownId && m.IsOrganizer && m.IdUser != excludedUserId))
             {
-                throw new MhoBadRequestException("Une pré-ville doit garder au moins un organisateur.");
+                throw new MhoBadRequestException(PlayerMessages.PreTownNeedsOrganizer);
             }
         }
     }

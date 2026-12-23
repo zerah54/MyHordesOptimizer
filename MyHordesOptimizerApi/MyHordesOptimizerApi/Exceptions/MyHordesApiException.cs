@@ -10,5 +10,10 @@ namespace MyHordesOptimizerApi.Exceptions
         {
             StatusCode = statusCode;
         }
+
+        public MyHordesApiException(PlayerMessage playerMessage, HttpStatusCode statusCode) : base(playerMessage)
+        {
+            StatusCode = statusCode;
+        }
     }
 }

@@ -1,0 +1,25 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-icon matIconPrefix aria-hidden="true">add_location_alt</mat-icon>
+    <mat-label>{{ label() }}</mat-label>
+    <input #field matInput type="text" autocomplete="off" spellcheck="false" data-field="cell-search"
+           placeholder="Bâtiment ou coordonnées" i18n-placeholder [matAutocomplete]="panel" (input)="query.set(field.value)">
+    <mat-autocomplete #panel="matAutocomplete" autoActiveFirstOption [displayWith]="clearDisplay" (optionSelected)="pick($event.option.value, field)">
+        @for (cell of results(); track cell.x + ',' + cell.y) {
+            <mat-option [value]="cell">
+                {{ cell.place }}
+                <small class="details">
+                    {{ coordinates(cell) }} · {{ cell.nb_km }}&nbsp;km
+                    @if (cell.capacity !== null) {
+                        ·
+                        <ng-container i18n>{cell.capacity, plural, =1 {1 place} other {{{ cell.capacity }} places}}</ng-container>
+                    }
+                    · {{ cell.points > 0 ? '+' : '' }}{{ cell.points }}&nbsp;%
+                </small>
+            </mat-option>
+        } @empty {
+            <mat-option disabled>
+                <ng-container i18n>Aucune case trouvée</ng-container>
+            </mat-option>
+        }
+    </mat-autocomplete>
+</mat-form-field>

@@ -175,7 +175,9 @@
           "options": {
             "runner": "vitest",
             "buildTarget": "::test",
-            "tsConfig": "tsconfig.spec.json"
+            "tsConfig": "tsconfig.spec.json",
+            "runnerConfig": "vitest-base.config.mts",
+            "setupFiles": ["src/test-setup.ts"]
           }
         },
         "lint": {

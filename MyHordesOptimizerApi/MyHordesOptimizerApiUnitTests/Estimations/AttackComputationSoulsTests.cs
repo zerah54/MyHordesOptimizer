@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.Estimations;
@@ -145,7 +146,7 @@ namespace MyHordesOptimizerApiUnitTests.Estimations
         [InlineData(28, 1)]
         public void Solver_contains_the_real_attack_when_the_tower_has_one_soul_and_the_planif_none(int day, int attackSouls)
         {
-            for (int seed = 0; seed < AttackSoundnessTests.Draws; seed++)
+            Parallel.For(0, AttackSoundnessTests.Draws, seed =>
             {
                 var sim = AttackSimulator.Simulate(seed * 7919 + day, day, Re, _ => 1, _ => 0, attackSouls);
                 var scenario = new SoulsScenario(attackSouls, sim.TdgSouls, sim.PlanifSouls);
@@ -154,7 +155,7 @@ namespace MyHordesOptimizerApiUnitTests.Estimations
 
                 result.Result.Min.Should().BeLessOrEqualTo(sim.RealAttack, $"jour {day}, attaque à {attackSouls} âme(s), tirage {seed}");
                 result.Result.Max.Should().BeGreaterOrEqualTo(sim.RealAttack, $"jour {day}, attaque à {attackSouls} âme(s), tirage {seed}");
-            }
+            });
         }
 
         [Theory]
@@ -164,7 +165,8 @@ namespace MyHordesOptimizerApiUnitTests.Estimations
         public void The_pair_filter_still_tightens_the_window_when_every_row_has_one_soul(int day)
         {
             double legacyWidth = 0, soulWidth = 0;
-            for (int seed = 0; seed < 200; seed++)
+            var widthsLock = new object();
+            Parallel.For(0, 200, seed =>
             {
                 var plain = AttackSimulator.Simulate(seed * 104729 + day, day, Re, _ => 0, _ => 0, 0);
                 var souled = AttackSimulator.Simulate(seed * 104729 + day, day, Re, _ => 1, _ => 1, 1);
@@ -175,9 +177,12 @@ namespace MyHordesOptimizerApiUnitTests.Estimations
 
                 soul.Result.Min.Should().BeLessOrEqualTo(souled.RealAttack, $"jour {day}, tirage {seed}");
                 soul.Result.Max.Should().BeGreaterOrEqualTo(souled.RealAttack, $"jour {day}, tirage {seed}");
-                legacyWidth += Real(legacy.Result.Max) - Real(legacy.Result.Min);
-                soulWidth += soul.Result.Max - soul.Result.Min;
-            }
+                lock (widthsLock)
+                {
+                    legacyWidth += Real(legacy.Result.Max) - Real(legacy.Result.Min);
+                    soulWidth += soul.Result.Max - soul.Result.Min;
+                }
+            });
 
             // Même estimation sous-jacente : l'ancrage discret des paires rend la largeur d'un tirage chanceuse ou non, mais
             // cumulée sur 200 tirages la fenêtre à 1 âme doit être aussi serrée que la fenêtre sans âme ×1,04
@@ -192,7 +197,7 @@ namespace MyHordesOptimizerApiUnitTests.Estimations
         [InlineData(33, (int)TownType.PANDE, 8)]
         public void Solver_contains_the_real_attack_with_random_souls_per_row_and_at_attack(int day, int townType, int maxSouls)
         {
-            for (int seed = 0; seed < AttackSoundnessTests.Draws; seed++)
+            Parallel.For(0, AttackSoundnessTests.Draws, seed =>
             {
                 var picker = new Random(seed * 31 + day);
                 var tdgSouls = new int[25];
@@ -210,7 +215,7 @@ namespace MyHordesOptimizerApiUnitTests.Estimations
 
                 result.Result.Min.Should().BeLessOrEqualTo(sim.RealAttack, $"jour {day}, tirage {seed}");
                 result.Result.Max.Should().BeGreaterOrEqualTo(sim.RealAttack, $"jour {day}, tirage {seed}");
-            }
+            });
         }
     }
 }

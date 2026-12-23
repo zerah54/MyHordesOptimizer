@@ -163,6 +163,18 @@ export class ExternalToolsUpdateButtonComponent {
         }
     }
 
+    /** Une erreur d'outil, précédée de l'élément concerné ; l'échec global (« job ») n'en a pas */
+    private buildErrorLine(error: ExternalToolUpdateErrorDTO): string {
+        const unit_labels: Record<string, string> = {
+            map: $localize`Carte`,
+            bags: $localize`Sacs`,
+            citizen: $localize`Citoyen`,
+            digs: $localize`Fouilles`
+        };
+        const label: string | undefined = unit_labels[error.unit];
+        return label ? `${label} : ${error.message}` : error.message;
+    }
+
     private buildTooltip(name: string, state: ExternalToolUpdateStateDTO): string {
         if (state.status === 'pending') {
             return `${name} : ${$localize`:@@mho_external_tools_update_pending:mise à jour en cours`}`;
@@ -170,7 +182,7 @@ export class ExternalToolsUpdateButtonComponent {
         if (state.status === 'success') {
             return `${name} : ${$localize`:@@mho_external_tools_update_success:à jour`}`;
         }
-        const messages: string = state.errors.map((error: ExternalToolUpdateErrorDTO) => `${error.unit} : ${error.message}`).join('\n');
+        const messages: string = state.errors.map((error: ExternalToolUpdateErrorDTO): string => this.buildErrorLine(error)).join('\n');
         return `${name} : ${$localize`:@@mho_external_tools_update_error:échec`}\n${messages}`;
     }
 }

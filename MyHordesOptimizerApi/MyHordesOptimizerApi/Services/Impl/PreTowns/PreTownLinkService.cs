@@ -44,20 +44,20 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
         /// <see cref="PreTownDto.CanUnlink"/>. Ville terminée : <c>IsFinished</c>, ou des citoyens connus et tous morts
         /// (une ville sans citoyen synchronisé n'est pas terminée, juste pas encore lue).
         /// </summary>
-        public static async Task<string?> GetUnlinkRefusalAsync(MhoContext db, PreTown preTown, DateTime utcNow)
+        public static async Task<PlayerMessage?> GetUnlinkRefusalAsync(MhoContext db, PreTown preTown, DateTime utcNow)
         {
             if (preTown.LinkedIdTown is not int idTown || preTown.LinkedAt is not DateTime linkedAt)
             {
-                return "Cette pré-ville n'est pas liée.";
+                return PlayerMessages.PreTownNotLinked;
             }
             if (utcNow - linkedAt > UnlinkWindow)
             {
-                return "Le délai pour délier la pré-ville est dépassé.";
+                return PlayerMessages.UnlinkDelayExpired;
             }
             var finished = await db.Towns.AsNoTracking().AnyAsync(t => t.IdTown == idTown && t.IsFinished)
                 || (await db.TownCitizens.AsNoTracking().AnyAsync(c => c.IdTown == idTown)
                     && !await db.TownCitizens.AsNoTracking().AnyAsync(c => c.IdTown == idTown && c.Dead != true));
-            return finished ? "La ville est terminée." : null;
+            return finished ? PlayerMessages.UnlinkTownFinished : null;
         }
 
         public async Task<LinkPreviewDto> PreviewAsync(int preTownId)
@@ -99,7 +99,7 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
             var snapshot = await DbContext.PreTowns.AsNoTracking().SingleAsync(p => p.IdPreTown == preTownId);
             if (snapshot.LinkedIdTown is not int snapshotIdTown)
             {
-                throw new MhoBadRequestException("Cette pré-ville n'est pas liée.");
+                throw new MhoBadRequestException(PlayerMessages.PreTownNotLinked);
             }
             await using var gate = await AcquireLocksAsync(preTownId, snapshot.LinkedMapId ?? -snapshotIdTown, snapshotIdTown);
             await using var tx = await DbContext.Database.BeginTransactionAsync();
@@ -147,10 +147,10 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
         {
             var userId = UserInfoProvider.UserId;
             var me = await DbContext.PreTownMembers.AsNoTracking().SingleOrDefaultAsync(m => m.IdPreTown == preTownId && m.IdUser == userId)
-                ?? throw new MhoForbiddenException("Vous n'êtes pas membre de cette pré-ville.");
+                ?? throw new MhoForbiddenException(PlayerMessages.PreTownNotMember);
             if (!me.IsOrganizer)
             {
-                throw new MhoForbiddenException("Réservé aux organisateurs de la pré-ville.");
+                throw new MhoForbiddenException(PlayerMessages.PreTownOrganizersOnly);
             }
         }
 
@@ -160,13 +160,13 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
             var mapId = UserInfoProvider.TownDetail?.TownId ?? 0;
             if (mapId <= 0 || PreTownIds.IsPreTownMapId(mapId))
             {
-                throw new MhoForbiddenException("Vous n'êtes citoyen d'aucune ville en cours.");
+                throw new MhoForbiddenException(PlayerMessages.NoCurrentTown);
             }
             await TownAccessService.EnsureCanWriteMapAsync(mapId);
             var idTown = DbContext.ResolveTownId(mapId);
             if (!await DbContext.Towns.AsNoTracking().AnyAsync(t => t.IdTown == idTown))
             {
-                throw new MhoBadRequestException("Votre ville n'est pas encore connue de MyHordesOptimizer.");
+                throw new MhoBadRequestException(PlayerMessages.TownNotKnownYet);
             }
             return (mapId, idTown);
         }
@@ -177,11 +177,11 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns
                 ?? throw new MhoNotFoundException("Pré-ville introuvable.");
             if (preTown.LinkedIdTown is not null)
             {
-                throw new MhoBadRequestException("Cette pré-ville est déjà liée à une ville.");
+                throw new MhoBadRequestException(PlayerMessages.PreTownAlreadyLinked);
             }
             if (await DbContext.PreTowns.AsNoTracking().AnyAsync(p => p.LinkedIdTown == idTown))
             {
-                throw new MhoBadRequestException("Cette ville est déjà liée à une autre pré-ville.");
+                throw new MhoBadRequestException(PlayerMessages.TownLinkedToOtherPreTown);
             }
         }
 

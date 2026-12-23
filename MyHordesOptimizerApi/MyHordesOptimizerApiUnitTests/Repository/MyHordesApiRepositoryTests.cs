@@ -1,3 +1,4 @@
+using System;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
@@ -29,8 +30,9 @@ namespace MyHordesOptimizerApiUnitTests.Repository
         private sealed class StubHttpClientFactory : IHttpClientFactory
         {
             private readonly HttpMessageHandler _handler;
+            public HttpClient? LastClient { get; private set; }
             public StubHttpClientFactory(HttpMessageHandler handler) { _handler = handler; }
-            public HttpClient CreateClient(string name) => new(_handler, disposeHandler: false);
+            public HttpClient CreateClient(string name) => LastClient = new(_handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(30) };
         }
 
         private sealed class StubConfiguration : IMyHordesApiConfiguration
@@ -48,9 +50,24 @@ namespace MyHordesOptimizerApiUnitTests.Repository
             public LastUpdateInfoDto GenerateLastUpdateInfo() => new();
         }
 
-        private static MyHordesApiRepository NewRepository(StubHandler handler)
+        private static MyHordesApiRepository NewRepository(StubHandler handler) => NewRepository(new StubHttpClientFactory(handler));
+
+        private static MyHordesApiRepository NewRepository(StubHttpClientFactory factory)
         {
-            return new MyHordesApiRepository(NullLogger<MyHordesApiRepository>.Instance, new StubHttpClientFactory(handler), new StubConfiguration(), new StubUserInfoProvider());
+            return new MyHordesApiRepository(NullLogger<MyHordesApiRepository>.Instance, factory, new StubConfiguration(), new StubUserInfoProvider());
+        }
+
+        [Fact]
+        public async Task GetUserPictos_AttendPlusLongtempsQueLesAutresAppels()
+        {
+            var factory = new StubHttpClientFactory(new StubHandler());
+            var repository = NewRepository(factory);
+
+            await repository.GetUserPictosAsync(1);
+            factory.LastClient!.Timeout.Should().Be(TimeSpan.FromSeconds(90));
+
+            await repository.GetMeIdentityAsync();
+            factory.LastClient!.Timeout.Should().Be(TimeSpan.FromSeconds(30));
         }
 
         [Fact]

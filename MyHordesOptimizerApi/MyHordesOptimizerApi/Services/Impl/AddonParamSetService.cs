@@ -42,7 +42,7 @@ public class AddonParamSetService : IAddonParamSetService
         EnsureForumStyleSetOwned(userId, request.ForumStyleSetId);
         if (_dbContext.UserAddonParamSets.Count(s => s.IdUser == userId) >= MaxSetsPerUser)
         {
-            throw new MhoConflictException($"Limite de {MaxSetsPerUser} sets d'options atteinte.");
+            throw new MhoConflictException($"Limite de {MaxSetsPerUser} sets d'options atteinte.", PlayerMessages.LimitReached(MaxSetsPerUser));
         }
         EnsureNameFree(userId, name, null);
 
@@ -86,7 +86,7 @@ public class AddonParamSetService : IAddonParamSetService
         var name = request.Name?.Trim() ?? string.Empty;
         if (name.Length is 0 or > MaxNameLength)
         {
-            throw new MhoBadRequestException($"Le nom doit contenir de 1 à {MaxNameLength} caractères.");
+            throw new MhoBadRequestException(PlayerMessages.NameLength(MaxNameLength));
         }
         if (request.Parameters is null)
         {
@@ -94,7 +94,7 @@ public class AddonParamSetService : IAddonParamSetService
         }
         if (request.Parameters.Count > MaxParameters)
         {
-            throw new MhoBadRequestException($"Un set ne peut pas contenir plus de {MaxParameters} options.");
+            throw new MhoBadRequestException($"Un set ne peut pas contenir plus de {MaxParameters} options.", PlayerMessages.LimitReached(MaxParameters));
         }
         foreach (var key in request.Parameters.Keys)
         {
@@ -110,7 +110,7 @@ public class AddonParamSetService : IAddonParamSetService
     {
         if (_dbContext.UserAddonParamSets.Any(s => s.IdUser == userId && s.Name == name && s.IdUserAddonParamSet != exceptSetId))
         {
-            throw new MhoConflictException("Un set d'options porte déjà ce nom.");
+            throw new MhoConflictException("Un set d'options porte déjà ce nom.", PlayerMessages.NameTaken);
         }
     }
 

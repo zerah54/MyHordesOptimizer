@@ -1,0 +1,32 @@
+<h2 mat-dialog-title>
+    @if (data.ghoul === null) {
+        <ng-container i18n>Déclarer une goule</ng-container>
+    } @else {
+        {{ data.citizens[0].name }}
+    }
+</h2>
+<mat-dialog-content>
+    <form id="ghoul-form" [formGroup]="form" (ngSubmit)="save()">
+        @if (data.ghoul === null) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label i18n>Citoyen</mat-label>
+                <mho-select searchable formControlName="citizen" [options]="data.citizens" bindLabel="name"></mho-select>
+            </mat-form-field>
+        }
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label i18n>Jour de goulification</mat-label>
+            <input matInput type="number" min="1" max="365" formControlName="start_day">
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label i18n>Dernier jour (mort ou guérison)</mat-label>
+            <input matInput type="number" min="1" max="365" formControlName="end_day">
+        </mat-form-field>
+        @if (form.hasError('end_before_start')) {
+            <p class="error" role="alert" i18n>Le dernier jour précède le jour de goulification.</p>
+        }
+    </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close i18n>Annuler</button>
+    <button mat-flat-button type="submit" form="ghoul-form" [disabled]="form.invalid" i18n>Enregistrer</button>
+</mat-dialog-actions>

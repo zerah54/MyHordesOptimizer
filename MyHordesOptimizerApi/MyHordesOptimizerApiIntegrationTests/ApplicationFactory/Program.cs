@@ -95,6 +95,7 @@ builder.Services.AddScoped<IMinesweeperService, MinesweeperService>();
 builder.Services.AddSingleton<IMyHordesApiConfiguration, MyHordesOptimizerApi.Configuration.Impl.MyHordesApiConfiguration>();
 builder.Services.AddScoped<IMyHordesApiRepository, MyHordesApiRepository>();
 builder.Services.AddScoped<ITownService, TownService>();
+builder.Services.AddScoped<IGhoulService, MyHordesOptimizerApi.Services.Impl.Ghouls.GhoulService>();
 
 // Requis par UserAccountServiceTests (Services.Impl.UserAccountService).
 builder.Services.AddScoped<IUserAccountService, UserAccountService>();
@@ -117,6 +118,7 @@ builder.Services.AddScoped<IAddonParamSetService, AddonParamSetService>();
 builder.Services.AddScoped<IForumStyleSetService, ForumStyleSetService>();
 // Requis par UserWishListGroupServiceTests.
 builder.Services.AddScoped<IUserWishListGroupService, UserWishListGroupService>();
+builder.Services.AddScoped<IUserWishListZoneService, UserWishListZoneService>();
 
 // Requis par ETagCacheHttpTests / ETagVersionServiceTests (mécanisme ETag, famille 1).
 builder.Services.AddScoped<IETagVersionService, ETagVersionService>();
@@ -157,6 +159,9 @@ builder.Services.AddSingleton<MyHordesOptimizerApi.Services.Interfaces.IBuilding
 builder.Services.AddSingleton<MyHordesOptimizerApi.Services.Impl.Nightwatch.NightwatchPlanLockRegistry>();
 builder.Services.AddSingleton<MyHordesOptimizerApi.Services.Interfaces.INightwatchPlanBroadcaster, MyHordesOptimizerApi.Services.Impl.Nightwatch.NightwatchPlanBroadcaster>();
 builder.Services.AddSignalR();
+builder.Services.AddScoped<ICampingService, CampingService>();
+builder.Services.AddScoped<ICampingPlanService, MyHordesOptimizerApi.Services.Impl.CampingPlans.CampingPlanService>();
+builder.Services.AddSingleton<ICampingPlanBroadcaster, MyHordesOptimizerApi.Services.Impl.CampingPlans.CampingPlanBroadcaster>();
 
 // Requis par TownWriteAccessHttpTests (Controllers.MyHordesOptimizerMapController).
 builder.Services.AddScoped<IMyHordesOptimizerMapService, MyHordesOptimizerMapService>();

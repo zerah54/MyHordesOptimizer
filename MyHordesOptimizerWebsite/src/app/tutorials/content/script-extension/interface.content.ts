@@ -17,7 +17,7 @@ export const SCRIPT_EXTENSION_INTERFACE: TutorialPage = {
                             <li><strong>Décharge</strong>, avec les cases « Peut être jeté » et « Peut être récupéré » ;</li>
                             <li><strong>Appâts</strong> des pièges ;</li>
                             <li><strong>Registre</strong> : la recherche porte sur les lignes affichées ;</li>
-                            <li><strong>Liste des citoyens</strong> : nom, connexion, métier, habitation, dehors ou en ville ;</li>
+                            <li><strong>Liste des citoyens</strong> : nom, connexion, métier, habitation, dehors ou en ville, banni ou non ;</li>
                             <li><strong>Omniscience</strong> : nom, connexion, habitation, métier, contenu du coffre (ou coffre vide), activité.</li>
                         </ul>`
                 },
@@ -29,7 +29,8 @@ export const SCRIPT_EXTENSION_INTERFACE: TutorialPage = {
                             <li><strong>Omniscience</strong> : citoyen, coffre, points d'âme, activité ;</li>
                             <li><strong>Veille</strong> : métier, pseudo, défense ;</li>
                             <li><strong>Pièges</strong> : objet, stock restant ;</li>
-                            <li><strong>Décharge</strong> : objet, stock (banque et décharge), défense.</li>
+                            <li><strong>Décharge</strong> : objet, stock (banque et décharge), défense ;</li>
+                            <li><strong>Chantiers construits</strong> : une liste sous les chantiers construits choisit l'ordre du jeu, l'ordre alphabétique, l'arbre des chantiers ou la défense apportée. Le choix est mémorisé.</li>
                         </ul>`
                 }
             ]
@@ -65,6 +66,15 @@ export const SCRIPT_EXTENSION_INTERFACE: TutorialPage = {
                         <p>Au puits, une ration supplémentaire prise ajoute sa ligne.</p>`
                 },
                 {
+                    title: $localize`Onglets supplémentaires sur la page des citoyens`,
+                    content: $localize`<p>Ajoute à la page des citoyens deux onglets, avec les données de MyHordes Optimizer :</p>
+                        <ul>
+                            <li><strong>Maisons</strong> : l'habitation et les travaux de chaque citoyen ;</li>
+                            <li><strong>Actions héroïques</strong> : celles de chaque citoyen.</li>
+                        </ul>
+                        <p>Chaque liste se trie par colonne, se filtre et se cherche par nom.</p>`
+                },
+                {
                     title: $localize`Pourcentage sur la jauge de voracité`,
                     content: $localize`<p>Si vous êtes goule, le pourcentage de voracité s'ajoute au texte de la jauge.</p>`
                 }
@@ -75,11 +85,11 @@ export const SCRIPT_EXTENSION_INTERFACE: TutorialPage = {
             items: [
                 {
                     title: $localize`Barre de traduction des éléments de MyHordes`,
-                    content: $localize`<p>Affiche une barre de traduction. Choisissez la langue du texte, puis saisissez-le : les traductions dans les autres langues sont cherchées dans les fichiers de traduction du jeu, le texte doit donc venir de MyHordes.</p>`
+                    content: $localize`<p>Ajoute dans le bandeau un bouton qui ouvre un panneau de traduction. Choisissez la langue du texte, puis saisissez-le : les traductions dans les autres langues sont cherchées dans les fichiers de traduction du jeu, le texte doit donc venir de MyHordes.</p>`
                 },
                 {
                     title: $localize`Bouton pour copier le contenu du registre`,
-                    content: $localize`<p>Ajoute un bouton ⧉ au titre de chaque registre. Il copie les entrées affichées (filtrées par la recherche le cas échéant), une par ligne avec leur heure. Pour tout copier, cliquez d'abord sur « Afficher toutes les entrées » en bas du registre.</p>`
+                    content: $localize`<p>Ajoute un bouton ⧉ à chaque registre, dans un encadré MyHordes Optimizer où se trouve aussi la recherche. Il copie les entrées affichées (filtrées par la recherche le cas échéant), une par ligne avec leur heure. Pour tout copier, cliquez d'abord sur « Afficher toutes les entrées » en bas du registre.</p>`
                 },
                 {
                     title: $localize`Stocker les notifications`,

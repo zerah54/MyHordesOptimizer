@@ -1,0 +1,173 @@
+@use '@angular/material' as mat;
+@use '../campings-shared' as campings;
+
+:host {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.1em 0.75em;
+    padding: 0.15em 0.4em;
+    border: 1px solid var(--mho-line);
+    border-radius: var(--mho-radius-s);
+    background: var(--mho-surface-2);
+}
+
+// Ligne en cours de glissement : rendue hors de sa liste par le CDK
+:host(.cdk-drag-preview) {
+    box-shadow: 0 6px 16px var(--mho-shadow-color);
+}
+
+:host(.cdk-drag-placeholder) {
+    opacity: 0.3;
+}
+
+.main {
+    display: flex;
+    flex: 1 1 13rem;
+    align-items: center;
+    gap: 0.35em;
+    min-width: 0;
+}
+
+.drag-handle {
+    flex-shrink: 0;
+    color: var(--mho-text-muted);
+    cursor: grab;
+}
+
+.rank {
+    min-width: 1.4em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+
+    &.outside {
+        color: var(--mho-warning);
+    }
+}
+
+.name {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &.dead {
+        color: var(--mho-text-muted);
+        text-decoration: line-through;
+    }
+}
+
+@include campings.chance;
+
+.chance {
+    text-align: right;
+
+    .missing {
+        color: var(--mho-text-muted);
+        font-weight: 400;
+    }
+}
+
+.camper-menu {
+    @include mat.icon-button-overrides((state-layer-size: 28px));
+
+    flex-shrink: 0;
+}
+
+.settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15em 0.4em;
+}
+
+.recluse {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+
+    .letter {
+        font-weight: 700;
+    }
+}
+
+.instructions {
+    flex-basis: 100%;
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: var(--mho-text-muted);
+}
+
+// Tableau large : une colonne par réglage, alignées d'un campeur et d'un lieu à l'autre.
+@container spots (min-width: 54rem) {
+    :host {
+        display: grid;
+        grid-template-columns: 1.5rem 1.5rem 1rem minmax(7rem, 13rem) 5rem 6.5rem 7.5rem 6.5rem 1.75rem 1.75rem minmax(0, 1fr) 1.75rem;
+        gap: 0 0.75rem;
+    }
+
+    .main,
+    .settings {
+        display: contents;
+    }
+
+    // Ordre du gabarit et ordre des colonnes diffèrent (menu en fin de ligne) : tout est placé sur la même rangée.
+    .main > *,
+    .settings > *,
+    .instructions {
+        grid-row: 1;
+    }
+
+    .drag-handle {
+        grid-column: 1;
+    }
+
+    .rank {
+        grid-column: 2;
+    }
+
+    .job {
+        grid-column: 3;
+    }
+
+    .name {
+        grid-column: 4;
+    }
+
+    .chance,
+    .death {
+        grid-column: 5;
+        justify-self: end;
+    }
+
+    .campings {
+        grid-column: 6;
+    }
+
+    .recluse {
+        grid-column: 7;
+    }
+
+    .objects {
+        grid-column: 8;
+    }
+
+    .tomb {
+        grid-column: 9;
+    }
+
+    .vest {
+        grid-column: 10;
+    }
+
+    .instructions {
+        grid-column: 11;
+    }
+
+    .camper-menu {
+        grid-column: 12;
+    }
+}

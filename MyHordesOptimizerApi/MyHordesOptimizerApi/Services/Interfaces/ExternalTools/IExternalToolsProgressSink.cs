@@ -10,6 +10,9 @@ namespace MyHordesOptimizerApi.Services.Interfaces.ExternalTools
     /// </summary>
     public interface IExternalToolsProgressSink
     {
+        /// <summary>Langue des messages d'erreur (fr, en, de, es).</summary>
+        string Language { get; }
+
         void Declare(ExternalToolId tool, string unit);
         void Succeeded(ExternalToolId tool, string unit);
         void Failed(ExternalToolId tool, string unit, string message);
@@ -41,6 +44,8 @@ namespace MyHordesOptimizerApi.Services.Interfaces.ExternalTools
     public sealed class NullExternalToolsProgressSink : IExternalToolsProgressSink
     {
         public static readonly NullExternalToolsProgressSink Instance = new();
+
+        public string Language => "fr";
 
         private NullExternalToolsProgressSink()
         {

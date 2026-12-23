@@ -117,6 +117,9 @@ export function buildSidenavLinks(town_context: TownContextService, program_menu
                     label: $localize`Site`, displayed: false, lvl: 1, authorized: (): boolean => true, expanded: false, children: [
                         tutorialLink($localize`Première utilisation`, 'site/first-use'),
                         tutorialLink($localize`Ma ville`, 'site/my-town'),
+                        tutorialLink($localize`Chantiers`, 'site/buildings'),
+                        tutorialLink($localize`Veilles`, 'site/nightwatch'),
+                        tutorialLink($localize`Pré-villes`, 'site/pre-town'),
                         tutorialLink($localize`Outils`, 'site/tools'),
                         tutorialLink($localize`Wiki`, 'site/wiki'),
                         tutorialLink($localize`Annuaire et observation`, 'site/directory'),

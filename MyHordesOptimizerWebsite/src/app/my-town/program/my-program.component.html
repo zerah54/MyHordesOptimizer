@@ -36,6 +36,34 @@
     </div>
 
     <div class="blocks">
+        <!-- Seulement les jours où une nuit de camping est prévue. -->
+        @if (camping.plan() !== null) {
+            @if (hidden().camping) {
+                <div class="hidden-bar camping">
+                    <img [src]="HORDES_IMG_REPO + 'emotes/camp.gif'" alt="">
+                    <span class="hidden-text">{{ hidden_camping_label() }}</span>
+                    <button mat-button type="button" data-action="show-camping" (click)="setBlockHidden('camping', false)" i18n>Réafficher</button>
+                </div>
+            } @else {
+                <section class="block camping full-width">
+                    <div class="block-header">
+                        <img [src]="HORDES_IMG_REPO + 'emotes/camp.gif'" alt="">
+                        <h2 i18n>Camping</h2>
+                        <button mat-button type="button" data-action="hide-camping" (click)="setBlockHidden('camping', true)">
+                            <ng-container *ngTemplateOutlet="hideLabel"/>
+                        </button>
+                    </div>
+                    @if (camping.place(); as place) {
+                        <mho-program-camping [place]="place" [night]="camping.night()" [day]="store.selected_day()" [map]="map()" [ruins]="ruins()"
+                                             [citizens]="store.citizens_full()"/>
+                    } @else {
+                        <p class="not-placed" i18n>Une nuit de camping est prévue, mais vous n'avez pas encore de place.</p>
+                        <a mat-stroked-button routerLink="../campings" [queryParams]="{ day: store.selected_day() }" i18n>Voir les campings</a>
+                    }
+                </section>
+            }
+        }
+
         @if (hidden().expedition) {
             <div class="hidden-bar expedition">
                 <mat-icon aria-hidden="true">explore</mat-icon>

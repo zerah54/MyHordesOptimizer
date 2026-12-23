@@ -13,16 +13,19 @@ import { SCRIPT_EXTENSION_INTERFACE } from './script-extension/interface.content
 import { SCRIPT_EXTENSION_TOOLS } from './script-extension/tools.content';
 import { SCRIPT_EXTENSION_WIKI } from './script-extension/wiki.content';
 import { SITE_ACCOUNT } from './site/account.content';
+import { SITE_BUILDINGS } from './site/buildings.content';
 import { SITE_DIRECTORY } from './site/directory.content';
 import { SITE_GAMES } from './site/games.content';
 import { SITE_MY_TOWN } from './site/my-town.content';
+import { SITE_NIGHTWATCH } from './site/nightwatch.content';
+import { SITE_PRE_TOWN } from './site/pre-town.content';
 import { SITE_TOOLS } from './site/tools.content';
 import { SITE_WIKI } from './site/wiki.content';
 
 const PAGES: TutorialPage[] = [
     SCRIPT_EXTENSION_INSTALLATION, SCRIPT_EXTENSION_GETTING_STARTED, SCRIPT_EXTENSION_TOOLS, SCRIPT_EXTENSION_WIKI,
     SCRIPT_EXTENSION_EXTERNAL_TOOLS, SCRIPT_EXTENSION_ADDITIONAL_INFO, SCRIPT_EXTENSION_INTERFACE, SCRIPT_EXTENSION_FORUM,
-    SCRIPT_EXTENSION_ALERTS, SITE_MY_TOWN, SITE_TOOLS, SITE_WIKI, SITE_DIRECTORY, SITE_GAMES, SITE_ACCOUNT,
+    SCRIPT_EXTENSION_ALERTS, SITE_MY_TOWN, SITE_BUILDINGS, SITE_NIGHTWATCH, SITE_PRE_TOWN, SITE_TOOLS, SITE_WIKI, SITE_DIRECTORY, SITE_GAMES, SITE_ACCOUNT,
     DISCORD_BOT_INSTALLATION, DISCORD_BOT_COMMANDS
 ];
 

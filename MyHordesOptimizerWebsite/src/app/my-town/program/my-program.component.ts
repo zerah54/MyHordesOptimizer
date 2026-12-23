@@ -10,6 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { catchError, map, Observable, of } from 'rxjs';
 
+import { HORDES_IMG_REPO } from '../../_abstract_model/const';
 import { ApiService } from '../../_abstract_model/services/api.service';
 import { BuiltBuildingsService } from '../../_abstract_model/services/built-buildings.service';
 import { TownService } from '../../_abstract_model/services/town.service';
@@ -36,13 +37,15 @@ import { expeditionLabel } from '../expeditions/expedition-orders/order-labels';
 import { scoutsLairBuilt } from '../expeditions/expedition-resources.util';
 import { isDayEditable } from '../expeditions/expeditions.utils';
 import { DayExpeditionsStore } from '../map/map-orders/day-expeditions.store';
+import { MyCampingStore } from './my-camping.store';
 import { MyExpedition, myExpeditionsOf, OpenExpedition, openExpeditionsFor } from './my-expeditions.util';
+import { ProgramCampingComponent } from './program-camping/program-camping.component';
 import { ProgramExpeditionComponent } from './program-expedition/program-expedition.component';
 import { hiddenKey, isHidden, ProgramBlock, safeStorage, setHidden } from './program-hidden.util';
 
 const angular_common: Imports = [NgTemplateOutlet, RouterLink];
 const material_modules: Imports = [MatButtonModule, MatCardModule, MatCheckboxModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule];
-const components: Imports = [DaySelectorComponent, ProgramExpeditionComponent, PageTitleComponent];
+const components: Imports = [DaySelectorComponent, ProgramCampingComponent, ProgramExpeditionComponent, PageTitleComponent];
 
 /** Mes consignes d'expédition du jour, toutes expéditions, et présence d'une expédition en préparation. */
 interface ExpeditionTotals {
@@ -58,21 +61,23 @@ interface PastProgram {
     dayInstructions: string | null;
 }
 
-/** Page « Mon programme » : expéditions et chantiers du jour du citoyen connecté, chaque bloc masquable pour la journée. */
+/** Page « Mon programme » : camping, expéditions et chantiers du jour du citoyen connecté, chaque bloc masquable pour la journée. */
 @Component({
     selector: 'mho-my-program',
     templateUrl: './my-program.component.html',
     styleUrls: ['./my-program.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    providers: [PlanningStore],
+    providers: [PlanningStore, MyCampingStore],
     imports: [...angular_common, ...material_modules, ...components, IconApComponent]
 })
 export class MyProgramComponent implements OnInit {
 
     protected readonly store: PlanningStore = inject(PlanningStore);
     protected readonly day_store: DayExpeditionsStore = inject(DayExpeditionsStore);
+    protected readonly camping: MyCampingStore = inject(MyCampingStore);
+    protected readonly HORDES_IMG_REPO: string = HORDES_IMG_REPO;
 
-    /** Carte de la ville, chargée seulement si j'ai une expédition à afficher. */
+    /** Carte de la ville, chargée seulement si j'ai une expédition ou un lieu de camping à afficher. */
     protected readonly map: WritableSignal<Town | undefined> = signal(undefined);
     protected readonly ruins: Signal<readonly Ruin[]> = toSignal(
         inject(ApiService).getRuins().pipe(catchError((): Observable<Ruin[]> => of([]))),
@@ -127,9 +132,10 @@ export class MyProgramComponent implements OnInit {
         const town_id: number | undefined = getTown()?.town_id;
         const day: number = this.store.selected_day();
         if (town_id === undefined) {
-            return { expedition: false, buildings: false };
+            return { camping: false, expedition: false, buildings: false };
         }
         return {
+            camping: isHidden(this.storage, hiddenKey(town_id, day, 'camping')),
             expedition: isHidden(this.storage, hiddenKey(town_id, day, 'expedition')),
             buildings: isHidden(this.storage, hiddenKey(town_id, day, 'buildings'))
         };
@@ -190,6 +196,8 @@ export class MyProgramComponent implements OnInit {
     /** Jour à venir : consignes sans case (rien ne peut encore être fait). */
     protected readonly future: Signal<boolean> = computed((): boolean => this.store.selected_day() > this.store.current_day);
     // Bandeaux des blocs masqués : numéro du jour collé à la lettre, traduits d'un bloc (le gabarit y glisserait une espace).
+    /** Bandeau du camping masqué. */
+    protected readonly hidden_camping_label: Signal<string> = computed((): string => $localize`Camping masqué pour J${this.store.selected_day()}:day:`);
     /** Bandeau de l'expédition masquée. */
     protected readonly hidden_expedition_label: Signal<string> = computed((): string => $localize`Expédition masquée pour J${this.store.selected_day()}:day:`);
     /** Bandeau des chantiers masqués. */
@@ -199,6 +207,7 @@ export class MyProgramComponent implements OnInit {
         effect((): void => {
             const day: number = this.store.selected_day();
             const town_id: number | undefined = getTown()?.town_id;
+            untracked((): void => this.camping.showDay(day));
             if (town_id !== undefined) {
                 // load lit l'état du store : sans untracked, chaque mise à jour du hub relancerait l'effet.
                 untracked((): void => this.day_store.load(town_id, day));
@@ -206,7 +215,7 @@ export class MyProgramComponent implements OnInit {
         });
         effect((): void => {
             const town_id: number | undefined = getTown()?.town_id;
-            if (this.my_expeditions().length === 0 || town_id === undefined || town_id === this.map_town_id) {
+            if ((this.my_expeditions().length === 0 && this.camping.place() === null) || town_id === undefined || town_id === this.map_town_id) {
                 return;
             }
             this.map_town_id = town_id;
@@ -255,6 +264,7 @@ export class MyProgramComponent implements OnInit {
 
     public ngOnInit(): void {
         this.store.load();
+        this.camping.load();
     }
 
     /**

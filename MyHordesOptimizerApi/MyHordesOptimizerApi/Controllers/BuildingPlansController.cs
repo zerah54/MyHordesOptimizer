@@ -152,7 +152,7 @@ namespace MyHordesOptimizerApi.Controllers
             }
             catch (MhoTechnicalException exception)
             {
-                return BadRequest(exception.Message);
+                return InvalidRequest(exception);
             }
         }
     }

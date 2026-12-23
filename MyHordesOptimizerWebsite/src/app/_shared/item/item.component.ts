@@ -30,6 +30,7 @@ import { ActionOutcome, ChargeChance, ItemActionEffects } from '../../_abstract_
 import { Recipe } from '../../_abstract_model/types/recipe.class';
 import { RecipeResultItem } from '../../_abstract_model/types/recipe-result-item.class';
 import { TownDetails } from '../../_abstract_model/types/town-details.class';
+import { WHOLE_ZONE } from '../../_abstract_model/types/wishlist-zone';
 import { ItemImgPipe } from '../../_core/pipes/item-img.pipe';
 import { getTown } from '../../_core/utilities/localstorage.util';
 import { IconApComponent } from '../icon-ap/icon-ap.component';
@@ -253,7 +254,7 @@ export class ItemComponent implements OnInit {
      * @param {Item} item
      */
     protected addItemToWishlist(item: Item): void {
-        this.wishlist_services.addItemToWishlist(item, 0)
+        this.wishlist_services.addItemToWishlist(item, WHOLE_ZONE)
             .pipe(takeUntilDestroyed(this.destroy_ref))
             .subscribe(() => {
                 // Mutation en place D'ABORD : préserve le partage de référence avec le tableau

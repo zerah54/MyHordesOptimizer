@@ -27,6 +27,7 @@ namespace MyHordesOptimizerApi.Services.Impl.PreTowns.Mergers
                     Uid = source.Uid,
                     Name = source.Name,
                     Priority = source.Priority,
+                    ZoneMin = source.ZoneMin,
                     ZoneXpa = source.ZoneXpa,
                     Depot = source.Depot,
                     Count = source.Count

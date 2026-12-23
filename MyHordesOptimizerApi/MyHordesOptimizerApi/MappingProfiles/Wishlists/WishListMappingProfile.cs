@@ -56,6 +56,7 @@ namespace MyHordesOptimizerApi.MappingProfiles.Wishlists
               .ForMember(dest => dest.Depot, opt => opt.MapFrom(src => src.Depot))
               .ForMember(dest => dest.ShouldSignal, opt => opt.MapFrom(src => src.ShouldSignal))
               .ForMember(dest => dest.Priority, opt => opt.MapFrom(src => src.Priority))
+              .ForMember(dest => dest.ZoneMin, opt => opt.MapFrom(src => src.ZoneMin ?? 0))
               .ForMember(dest => dest.ZoneXpa, opt => opt.MapFrom(src => src.ZoneXPa))
               .ForMember(dest => dest.Count, opt => opt.MapFrom(src => src.Count));
 

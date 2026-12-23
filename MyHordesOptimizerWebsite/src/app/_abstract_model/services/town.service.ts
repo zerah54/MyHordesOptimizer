@@ -22,7 +22,7 @@ import {
 
 import { SnackbarService } from '../../_core/services/snackbar.service';
 import { TownContextService } from '../../_core/services/town-context.service';
-import { getExternalAppId, getOwnTown, getTown, getUserId, } from '../../_core/utilities/localstorage.util';
+import { getOwnTown, getTown, getUserId, } from '../../_core/utilities/localstorage.util';
 import { HistoryVersion } from '../../_shared/version-selector/history-version.interface';
 import { BankInfoDTO } from '../dto/bank-info.dto';
 import { BankVersionDTO } from '../dto/bank-version.dto';
@@ -149,7 +149,7 @@ export class TownService extends GlobalService {
         };
 
         return super.post<ExternalToolsUpdateJobStateDTO>(
-            this.API_URL + `/ExternalTools/Update/Start?userKey=${getExternalAppId()}&userId=${getUserId()}`,
+            this.API_URL + `/ExternalTools/Update/Start?userId=${getUserId()}`,
             JSON.stringify({
                 map: { toolsToUpdate: tools_to_update },
                 townDetails: town_details
@@ -196,7 +196,7 @@ export class TownService extends GlobalService {
      */
     private getExternalToolsUpdateStatus(job_id: string): Observable<ExternalToolsUpdateJobStateDTO> {
         return super.get<ExternalToolsUpdateJobStateDTO>(
-            this.API_URL + `/ExternalTools/Update/Status?userKey=${getExternalAppId()}&userId=${getUserId()}&jobId=${job_id}`,
+            this.API_URL + `/ExternalTools/Update/Status?userId=${getUserId()}&jobId=${job_id}`,
             true,
             undefined,
             true)

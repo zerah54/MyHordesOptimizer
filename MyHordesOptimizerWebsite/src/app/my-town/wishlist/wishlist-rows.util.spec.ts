@@ -1,4 +1,3 @@
-import { WishlistDepot } from '../../_abstract_model/enum/wishlist-depot.enum';
 import { Item } from '../../_abstract_model/types/item.class';
 import { WishlistGroup } from '../../_abstract_model/types/wishlist-group.class';
 import { WishlistInfo } from '../../_abstract_model/types/wishlist-info.class';
@@ -11,12 +10,12 @@ function buildItem(id: number, name: string, group_uid: string | null, priority:
     return Object.assign(new WishlistItem(), {
         item: Object.assign(new Item(), { id, label: { [LOCALE]: name } }),
         count: 1, bank_count: 0, bag_count: 0, chest_count: 0, map_cell_item_count: 0,
-        priority, depot: WishlistDepot.BANK, zone_x_pa: 0, group_uid
+        priority, do_not_bring_back: false, zone_min: 0, zone_x_pa: 0, group_uid
     });
 }
 
 function buildGroup(uid: string, name: string, priority: number = 0, count: number = 30): WishlistGroup {
-    return Object.assign(new WishlistGroup(), { uid, name, priority, zone_x_pa: 0, depot: WishlistDepot.BANK, count });
+    return Object.assign(new WishlistGroup(), { uid, name, priority, zone_min: 0, zone_x_pa: 0, do_not_bring_back: false, count });
 }
 
 function buildInfo(items: WishlistItem[], groups: WishlistGroup[]): WishlistInfo {

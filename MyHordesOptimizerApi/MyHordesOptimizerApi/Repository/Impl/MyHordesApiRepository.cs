@@ -7,6 +7,7 @@ using MyHordesOptimizerApi.Dtos.MyHordes.Town;
 using MyHordesOptimizerApi.Providers.Interfaces;
 using MyHordesOptimizerApi.Repository.Abstract;
 using MyHordesOptimizerApi.Repository.Interfaces;
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -114,6 +115,9 @@ namespace MyHordesOptimizerApi.Repository.Impl
             return base.GetAsync<Dictionary<string, MyHordesApiPictoDto>>(url);
         }
 
+        /// <summary>Un vétéran dépasse les 30 s accordées aux autres appels.</summary>
+        private static readonly TimeSpan UserPictosTimeout = TimeSpan.FromSeconds(90);
+
         // Total des pictos d'un joueur + détail par ville de tout son historique, en un seul appel.
         // Fonctionne pour n'importe quel joueur (le champ n'est pas réservé au compte connecté), avec
         // la userkey de l'appelant.
@@ -128,7 +132,7 @@ namespace MyHordesOptimizerApi.Repository.Impl
             // `titles` et `comments` en sont volontairement exclus — chacun déclenche des requêtes
             // supplémentaires côté MyHordes, et on n'en fait rien.
             url = AddParameterToQuery(url, _parameterFields, "id,rewards.fields(id,rare,number,img,name,desc),playedMaps.fields(mapId,mapName,season,phase,score,sp,dtype,survival,type,day,rewards)");
-            return base.GetAsync<MyHordesUserDetailsDto>(url);
+            return base.GetAsync<MyHordesUserDetailsDto>(url, timeout: UserPictosTimeout);
         }
 
         // Identité de N joueurs quelconques en un appel. getUsersAPI ne tronque PAS la liste d'ids

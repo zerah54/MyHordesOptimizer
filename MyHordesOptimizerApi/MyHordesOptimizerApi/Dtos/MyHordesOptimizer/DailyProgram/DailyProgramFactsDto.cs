@@ -10,6 +10,8 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.DailyProgram
         public bool IsCitizen { get; set; }
         public bool HasEffectivePlan { get; set; }
         public bool IsPlaced { get; set; }
+        /// <summary>A sa place dans la nuit de camping retenue pour ce jour.</summary>
+        public bool IsCamper { get; set; }
         public List<ExpeditionCitizenDto> OpenPlaces { get; set; } = new();
         public CitizenDto? Me { get; set; }
     }

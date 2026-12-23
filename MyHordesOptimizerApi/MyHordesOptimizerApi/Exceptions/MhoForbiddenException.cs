@@ -7,9 +7,13 @@ namespace MyHordesOptimizerApi.Exceptions
     /// citoyen, ou identifiant (partie, citoyen, consigne, sac) appartenant à une autre ville. Traduite en
     /// 403 par ApiExceptionFilter ; côté hub SignalR, le client reçoit l'erreur d'invocation générique.
     /// </summary>
-    public class MhoForbiddenException : Exception
+    public class MhoForbiddenException : MhoException
     {
-        public MhoForbiddenException(string? message) : base(message)
+        public MhoForbiddenException(string? message, PlayerMessage? playerMessage = null) : base(message, playerMessage)
+        {
+        }
+
+        public MhoForbiddenException(PlayerMessage playerMessage) : base(playerMessage.Fr, playerMessage)
         {
         }
     }

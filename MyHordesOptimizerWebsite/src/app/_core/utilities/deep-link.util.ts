@@ -6,7 +6,7 @@ import { filter, map, Observable, startWith } from 'rxjs';
  * (fiche ouverte, ligne surlignée…). La recherche globale de l'en-tête les emploie, et n'importe
  * quel lien partagé peut en faire autant.
  */
-export const DEEP_LINK_PARAMS: Readonly<{ item: string; building: string; ruin: string; citizen: string; day: string; plan: string }> = {
+export const DEEP_LINK_PARAMS: Readonly<{ item: string; building: string; ruin: string; citizen: string; day: string; plan: string; simulation: string }> = {
     item: 'item',
     building: 'building',
     ruin: 'ruin',
@@ -14,7 +14,9 @@ export const DEEP_LINK_PARAMS: Readonly<{ item: string; building: string; ruin: 
     /** Jour affiché par une page de planification (Chantiers, Veilles). */
     day: 'day',
     /** Proposition affichée par une page de planification, dans le jour donné par `day`. */
-    plan: 'plan'
+    plan: 'plan',
+    /** Scénario affiché par la page Campings. */
+    simulation: 'simulation'
 };
 
 /** Identifiant porté par un paramètre de lien profond, ou `null` s'il est absent ou invalide. */

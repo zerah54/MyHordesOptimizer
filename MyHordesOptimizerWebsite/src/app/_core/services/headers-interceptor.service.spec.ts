@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpRequest, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { TokenWithMeDTO } from '../../_abstract_model/dto/token-with-me.dto';
@@ -42,7 +43,7 @@ describe('headersInterceptor', (): void => {
         setUser(null);
         setTown(null);
         TestBed.configureTestingModule({
-            providers: [provideHttpClient(withXhr(), withInterceptors([headersInterceptor])), provideHttpClientTesting()]
+            providers: [provideHttpClient(withXhr(), withInterceptors([headersInterceptor])), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'de' }]
         });
         http_client = TestBed.inject(HttpClient);
         http_mock = TestBed.inject(HttpTestingController);
@@ -54,6 +55,14 @@ describe('headersInterceptor', (): void => {
         localStorage.clear();
         setUser(null);
         setTown(null);
+    });
+
+    it('demande les messages de l\'API dans la langue du site', (): void => {
+        setTokenWithMeWithExpirationDate(new TokenWithMe(tokenBody('jeton')));
+
+        http_client.get('/a').subscribe();
+
+        expect(http_mock.expectOne('/a').request.headers.get('Accept-Language')).toBe('de');
     });
 
     it('plusieurs appels sans jeton valide n\'en demandent qu\'un', (): void => {
