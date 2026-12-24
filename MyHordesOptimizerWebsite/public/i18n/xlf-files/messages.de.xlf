@@ -450,6 +450,10 @@
         <source>Nom du thème</source>
         <target state="final">Name des Themas</target>
       </trans-unit>
+      <trans-unit id="3399432343968579277" datatype="html">
+        <source>Lieux et campeurs</source>
+        <target state="translated">Orte und Camper</target>
+      </trans-unit>
       <trans-unit id="8780270810415322734" datatype="html" approved="yes">
         <source>Second Souffle</source>
         <target state="final">Zweite Lunge</target>
@@ -850,6 +854,10 @@
         <source>aller simple · retour +<x id="back" equiv-text="back"/> PA</source>
         <target state="final">einfach · Rückweg +<x id="back" equiv-text="back"/> AP</target>
       </trans-unit>
+      <trans-unit id="8331895047404862183" datatype="html">
+        <source>&lt;p&gt;Un scénario est une suite de nuits. Créez-en plusieurs pour comparer des stratégies ; son menu permet de le renommer, de le dupliquer ou de le supprimer.&lt;/p&gt; &lt;p&gt;« Retenir pour la ville » désigne le scénario suivi par la ville, marqué d&apos;une étoile. Il ne peut pas être supprimé. Les nuits passées sont communes à tous les scénarios et ne se modifient plus.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;Ein Szenario ist eine Folge von Nächten. Erstelle mehrere, um Strategien zu vergleichen; über sein Menü lässt es sich umbenennen, duplizieren oder löschen.&lt;/p&gt; &lt;p&gt;„Für die Stadt auswählen“ bestimmt das Szenario, dem die Stadt folgt; es ist mit einem Stern markiert. Es kann nicht gelöscht werden. Vergangene Nächte gelten für alle Szenarien gemeinsam und lassen sich nicht mehr ändern.&lt;/p&gt;</target>
+      </trans-unit>
       <trans-unit id="8332478813279888013" datatype="html" approved="yes">
         <source>Aucun résultat</source>
         <target state="final">Keine Ergebnisse</target>
@@ -877,6 +885,10 @@
       <trans-unit id="8351709155803852805" datatype="html">
         <source>Tenue de camouflage à porter</source>
         <target state="translated">Tarnanzug anzuziehen</target>
+      </trans-unit>
+      <trans-unit id="3010030709566514145" datatype="html">
+        <source>Modifier le plan à plusieurs</source>
+        <target state="translated">Den Plan gemeinsam bearbeiten</target>
       </trans-unit>
       <trans-unit id="3010819442113072629" datatype="html" approved="yes">
         <source>Empêche d&apos;être terrorisé à cause d&apos;un objet</source>
@@ -1041,6 +1053,10 @@
       <trans-unit id="9198102479076144688" datatype="html">
         <source>Encombrant</source>
         <target state="translated">Sperrig</target>
+      </trans-unit>
+      <trans-unit id="848343661851944609" datatype="html">
+        <source>Régler un campeur</source>
+        <target state="translated">Einen Camper einstellen</target>
       </trans-unit>
       <trans-unit id="8487168000877643051" datatype="html" approved="yes">
         <source>Ressource</source>
@@ -1241,6 +1257,10 @@
       <trans-unit id="8648912876673109537" datatype="html" approved="yes">
         <source>Ne pas ramener</source>
         <target state="final">Nicht mitbringen</target>
+      </trans-unit>
+      <trans-unit id="864967038483526541" datatype="html">
+        <source>Calcul et proposition</source>
+        <target state="translated">Berechnung und Vorschlag</target>
       </trans-unit>
       <trans-unit id="5382458688695417420" datatype="html" approved="yes">
         <source>Banque</source>
@@ -1750,9 +1770,9 @@
         <source>Pertes prévues cette nuit</source>
         <target state="translated">Erwartete Verluste heute Nacht</target>
       </trans-unit>
-      <trans-unit id="6913107867687575453" datatype="html">
-        <source>Les pages de « Ma ville » rassemblent ce que la ville sait d&apos;elle-même : carte, banque, citoyens, statistiques, liste de courses, expéditions, chantiers et veilles. Elles apparaissent dans le menu quand vous êtes connecté et incarné dans une ville. Les pages Chantiers et Veilles ont leur propre tutoriel.</source>
-        <target state="translated">Die Seiten von „Meine Stadt“ versammeln, was die Stadt über sich selbst weiß: Karte, Bank, Bürger, Statistiken, Einkaufsliste, Expeditionen, Konstruktionen und Nachtwachen. Sie erscheinen im Menü, wenn du angemeldet bist und in einer Stadt spielst. Die Seiten Konstruktionen und Nachtwächter haben ihr eigenes Tutorial.</target>
+      <trans-unit id="4885669511392278827" datatype="html">
+        <source>Les pages de « Ma ville » rassemblent ce que la ville sait d&apos;elle-même : carte, banque, citoyens, statistiques, liste de courses, expéditions, chantiers, veilles et campings. Elles apparaissent dans le menu quand vous êtes connecté et incarné dans une ville. Les pages Chantiers, Veilles et Campings ont leur propre tutoriel.</source>
+        <target state="translated">Die Seiten von „Meine Stadt“ versammeln, was die Stadt über sich selbst weiß: Karte, Bank, Bürger, Statistiken, Einkaufsliste, Expeditionen, Konstruktionen, Nachtwachen und Campings. Sie erscheinen im Menü, wenn du angemeldet bist und in einer Stadt spielst. Die Seiten Konstruktionen, Nachtwächter und Campings haben ihr eigenes Tutorial.</target>
       </trans-unit>
       <trans-unit id="6915017092560181799" datatype="html" approved="yes">
         <source>Liste de taches</source>
@@ -1794,6 +1814,10 @@
         <source>Objet de décoration</source>
         <target state="final">Einrichtungsgegenstand</target>
       </trans-unit>
+      <trans-unit id="4893071030998457969" datatype="html">
+        <source>La page Campings de MyHordes Optimizer : préparer un camping massif, répartir les campeurs et calculer leurs chances de survie.</source>
+        <target state="translated">Die Seite Campings von MyHordes Optimizer: ein Massencamping vorbereiten, die Camper verteilen und ihre Überlebenschancen berechnen.</target>
+      </trans-unit>
       <trans-unit id="4893719607784277279" datatype="html" approved="yes">
         <source>le groupe</source>
         <target state="final">die Gruppe</target>
@@ -1817,6 +1841,10 @@
       <trans-unit id="5684971926721196687" datatype="html" approved="yes">
         <source>Thème de la carte</source>
         <target state="final">Kartenthema</target>
+      </trans-unit>
+      <trans-unit id="5686686131524747008" datatype="html">
+        <source>&lt;p&gt;« Proposer » calcule les améliorations, les objets et les tombes de toute la nuit ; « Proposer l&apos;équipement… », dans le menu d&apos;un lieu, ne porte que sur ce lieu.&lt;/p&gt; &lt;ul&gt; &lt;li&gt;« Assurer cette nuit » amène chacun à son plafond pour le moins de PA ;&lt;/li&gt; &lt;li&gt;« Préparer la suite » améliore en plus les cases pour les nuits suivantes ;&lt;/li&gt; &lt;li&gt;limitez les objets de défense, les objets de camping (au total et par campeur) et les PA.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Le résultat compare avant et après ; rien ne change avant « Appliquer ». L&apos;ordre des campeurs n&apos;est pas revu : appliquez d&apos;abord l&apos;ordre conseillé. Pour toute la nuit, les lieux prêts restent tels quels.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;„Vorschlagen“ berechnet die Verbesserungen, die Gegenstände und die Gräber der ganzen Nacht; „Ausrüstung vorschlagen…“ im Menü eines Ortes betrifft nur diesen Ort.&lt;/p&gt; &lt;ul&gt; &lt;li&gt;„Diese Nacht absichern“ bringt alle für möglichst wenig AP an ihre Obergrenze;&lt;/li&gt; &lt;li&gt;„Die Folgezeit vorbereiten“ verbessert zusätzlich die Felder für die folgenden Nächte;&lt;/li&gt; &lt;li&gt;begrenze die Verteidigungsgegenstände, die Campinggegenstände (insgesamt und pro Camper) und die AP.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Das Ergebnis vergleicht vorher und nachher; vor „Anwenden“ ändert sich nichts. Die Reihenfolge der Camper wird nicht überprüft: Wende zuerst die empfohlene Reihenfolge an. Bei der ganzen Nacht bleiben bereite Orte unverändert.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="5687940404519702050" datatype="html">
         <source>en banque</source>
@@ -2815,6 +2843,10 @@
       <trans-unit id="3485164006062720488" datatype="html">
         <source>Revalider le budget</source>
         <target state="translated">Budget erneut validieren</target>
+      </trans-unit>
+      <trans-unit id="3486809344048125291" datatype="html">
+        <source>&lt;ul&gt; &lt;li&gt;saisissez les améliorations simples et les objets de défense prévus ; l&apos;aménagement est affiché avant et après la journée ;&lt;/li&gt; &lt;li&gt;l&apos;aménagement de départ vient de la carte ou des nuits précédentes du plan. Le crayon le corrige ;&lt;/li&gt; &lt;li&gt;à 10 améliorations, la case n&apos;en accepte plus : une alerte signale celles en trop ;&lt;/li&gt; &lt;li&gt;le nombre de zombies vient de la carte, et se corrige aussi.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="translated">&lt;ul&gt; &lt;li&gt;gib die geplanten einfachen Verbesserungen und Verteidigungsgegenstände ein; die Einrichtung wird vor und nach dem Tag angezeigt;&lt;/li&gt; &lt;li&gt;die anfängliche Einrichtung stammt von der Karte oder aus den vorherigen Nächten des Plans. Mit dem Stift lässt sie sich korrigieren;&lt;/li&gt; &lt;li&gt;bei 10 Verbesserungen nimmt das Feld keine weiteren mehr auf: Eine Warnung weist auf die überzähligen hin;&lt;/li&gt; &lt;li&gt;die Anzahl der Zombies stammt von der Karte und lässt sich ebenfalls korrigieren.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="3487914015264584995" datatype="html" approved="yes">
         <source>Dézoomer</source>
@@ -4523,6 +4555,10 @@
         <source>Aucun score pour l&apos;instant.</source>
         <target state="final">Noch keine Punktzahl.</target>
       </trans-unit>
+      <trans-unit id="8163527652076144454" datatype="html">
+        <source>Placer les campeurs</source>
+        <target state="translated">Die Camper platzieren</target>
+      </trans-unit>
       <trans-unit id="8168765646794661881" datatype="html">
         <source>Retour</source>
         <target state="translated">Zurück</target>
@@ -5191,6 +5227,10 @@
         <source>Manque</source>
         <target state="final">Fehlend</target>
       </trans-unit>
+      <trans-unit id="6122927637929892007" datatype="html">
+        <source>Appliquer </source>
+        <target state="translated">Anwenden </target>
+      </trans-unit>
       <trans-unit id="612607195050082912" datatype="html" approved="yes">
         <source>Au moins un mort</source>
         <target state="final">Mindestens ein Toter</target>
@@ -5366,6 +5406,10 @@
       <trans-unit id="3684500265697292670" datatype="html" approved="yes">
         <source>Terminer</source>
         <target state="final">Beenden</target>
+      </trans-unit>
+      <trans-unit id="3687147923784024551" datatype="html">
+        <source>&lt;p&gt;Choisissez un jour, puis « Nuit vide » ou « Reprendre la nuit du jour… », qui recopie les lieux et les campeurs de la dernière nuit prévue. Chaque nuit est numérotée : CM1, CM2…&lt;/p&gt; &lt;p&gt;Trois cases s&apos;appliquent à toute la nuit :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Nuit&lt;/strong&gt; : les campeurs se cachent à partir de 19 h ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Phare&lt;/strong&gt; : reprend les chantiers de la ville, et se corrige à la main ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Ville dévastée&lt;/strong&gt; : à cocher pour prévoir la dévastation. La case ne se modifie plus quand la ville est déjà dévastée.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="translated">&lt;p&gt;Wähle einen Tag und dann „Leere Nacht“ oder „Nacht von Tag … übernehmen“, womit die Orte und Camper der letzten geplanten Nacht kopiert werden. Jede Nacht ist nummeriert: CM1, CM2…&lt;/p&gt; &lt;p&gt;Drei Kontrollkästchen gelten für die ganze Nacht:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Nacht&lt;/strong&gt;: Die Camper verstecken sich ab 19 Uhr;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Leuchtturm&lt;/strong&gt;: wird aus den Konstruktionen der Stadt übernommen und lässt sich von Hand korrigieren;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Zerstörte Stadt&lt;/strong&gt;: anzukreuzen, um die Zerstörung einzuplanen. Das Kontrollkästchen lässt sich nicht mehr ändern, wenn die Stadt bereits zerstört ist.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="3696553302854150474" datatype="html" approved="yes">
         <source>serveur Discord de MyHordes Optimizer</source>
@@ -5555,6 +5599,10 @@
         <source>Raccourcir le scénario</source>
         <target state="translated">Szenario verkürzen</target>
       </trans-unit>
+      <trans-unit id="5526675701973036268" datatype="html">
+        <source>La page « Campings » de « Ma ville » prépare un camping à plusieurs, nuit après nuit : qui dort où, dans quel ordre, avec quel équipement et avec quelles chances de survie. Seuls les citoyens de la ville peuvent la modifier.</source>
+        <target state="translated">Die Seite „Campings“ von „Meine Stadt“ bereitet ein gemeinsames Camping vor, Nacht für Nacht: wer wo schläft, in welcher Reihenfolge, mit welcher Ausrüstung und mit welchen Überlebenschancen. Nur die Bürger der Stadt können sie bearbeiten.</target>
+      </trans-unit>
       <trans-unit id="5538995656858426728" datatype="html" approved="yes">
         <source>Courant</source>
         <target state="final">Häufig</target>
@@ -5718,6 +5766,10 @@
       <trans-unit id="8134020872097067377" datatype="html" approved="yes">
         <source>Aucune consigne</source>
         <target state="final">Keine Anweisung</target>
+      </trans-unit>
+      <trans-unit id="8136981719903256573" datatype="html">
+        <source>&lt;p&gt;Plusieurs citoyens peuvent modifier le plan en même temps. Chaque modification est enregistrée aussitôt et apparaît chez les autres.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;Mehrere Bürger können den Plan gleichzeitig bearbeiten. Jede Änderung wird sofort gespeichert und erscheint bei den anderen.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="8138603639839515061" datatype="html">
         <source>Du haut des remparts, Vous vous sentez hésitant et le moral faible. Il n&apos;y aura peut-être pas de lendemain pour vous...</source>
@@ -5911,9 +5963,9 @@
         <source>En veille</source>
         <target state="translated">Auf Wache</target>
       </trans-unit>
-      <trans-unit id="4160637687093543290" datatype="html">
-        <source>Appliquer</source>
-        <target state="translated">Anwenden</target>
+      <trans-unit id="1231338574796030400" datatype="html">
+        <source> Appliquer </source>
+        <target state="translated"> Anwenden </target>
       </trans-unit>
       <trans-unit id="4160937902456696686" datatype="html" approved="yes">
         <source>&lt;p&gt;Ajoute un champ de recherche (sans tenir compte des majuscules ni des accents) aux listes choisies :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;&lt;strong&gt;Chantiers&lt;/strong&gt;, avec « Masquer les chantiers terminés » (un chantier terminé mais endommagé reste affiché) ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Destinataires&lt;/strong&gt; d&apos;un message depuis votre maison ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Décharge&lt;/strong&gt;, avec les cases « Peut être jeté » et « Peut être récupéré » ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Appâts&lt;/strong&gt; des pièges ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Registre&lt;/strong&gt; : la recherche porte sur les lignes affichées ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Liste des citoyens&lt;/strong&gt; : nom, connexion, métier, habitation, dehors ou en ville, banni ou non ;&lt;/li&gt; &lt;li&gt;&lt;strong&gt;Omniscience&lt;/strong&gt; : nom, connexion, habitation, métier, contenu du coffre (ou coffre vide), activité.&lt;/li&gt; &lt;/ul&gt;</source>
@@ -6198,6 +6250,10 @@
       <trans-unit id="6991726837977069835" datatype="html" approved="yes">
         <source>Aller simple · <x id="link" equiv-text="link"/></source>
         <target state="final">Nur Hinweg · <x id="link" equiv-text="link"/></target>
+      </trans-unit>
+      <trans-unit id="6992486335138312680" datatype="html">
+        <source>&lt;p&gt;« Ajouter un lieu » cherche une case par bâtiment ou par coordonnées ; les cases les plus favorables sont en premier. Une case ne peut servir qu&apos;à un seul lieu.&lt;/p&gt; &lt;p&gt;Chaque lieu tient sur une ligne ; la flèche le déplie pour le modifier. Son menu permet de nommer le groupe, de changer de case ou de supprimer le lieu.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;„Ort hinzufügen“ sucht ein Feld nach Ruine oder nach Koordinaten; die günstigsten Felder stehen zuerst. Ein Feld kann nur für einen einzigen Ort verwendet werden.&lt;/p&gt; &lt;p&gt;Jeder Ort steht in einer Zeile; der Pfeil klappt ihn zum Bearbeiten aus. Über sein Menü lässt sich die Gruppe benennen, das Feld wechseln oder der Ort löschen.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="1010971657496305969" datatype="html" approved="yes">
         <source>Blessé (PA max réduit)</source>
@@ -6526,6 +6582,10 @@
       <trans-unit id="5956461158010502750" datatype="html" approved="yes">
         <source>Enregistrer dans un fichier Excel</source>
         <target state="final">In eine Excel-Datei speichern</target>
+      </trans-unit>
+      <trans-unit id="5964948104649110683" datatype="html">
+        <source>Nuits</source>
+        <target state="translated">Nächte</target>
       </trans-unit>
       <trans-unit id="6533959590839709981" datatype="html">
         <source>Proposées à chacun</source>
@@ -7575,6 +7635,10 @@
         <source>Noël</source>
         <target state="final">Weihnachten</target>
       </trans-unit>
+      <trans-unit id="5739519733992781813" datatype="html">
+        <source>Proposer l&apos;équipement</source>
+        <target state="translated">Die Ausrüstung vorschlagen</target>
+      </trans-unit>
       <trans-unit id="8180162587413296657" datatype="html" approved="yes">
         <source>Halloween</source>
         <target state="final">Halloween</target>
@@ -7590,6 +7654,10 @@
       <trans-unit id="5344623683730509987" datatype="html" approved="yes">
         <source>Un grand merci à Renack, sans qui ni le script ni le site n&apos;existeraient puisqu&apos;il a fait tout le backend !</source>
         <target state="final">Ein großes Dankeschön an Renack, ohne den weder das Skript noch die Seite existieren würden, da er das gesamte Backend erstellt hat! </target>
+      </trans-unit>
+      <trans-unit id="5346221458140118508" datatype="html">
+        <source>Consignes et lieu prêt</source>
+        <target state="translated">Anweisungen und bereiter Ort</target>
       </trans-unit>
       <trans-unit id="3079822284604019418" datatype="html" approved="yes">
         <source>Merci aussi à Bigonoud, qui a accepté de mettre les mains dans le code pour nous aider au développement.</source>
@@ -7826,6 +7894,10 @@
       <trans-unit id="2203355246154702076" datatype="html" approved="yes">
         <source>Ancienneté</source>
         <target state="final">Alter</target>
+      </trans-unit>
+      <trans-unit id="1408576892844635070" datatype="html">
+        <source>&lt;p&gt;Un lieu et un campeur peuvent avoir leurs consignes. Pour un lieu, la page en suggère d&apos;après le plan, par exemple qui doit prendre la tombe ou s&apos;il faut finir par les objets de défense : cliquez dessus pour les ajouter.&lt;/p&gt; &lt;p&gt;Cochez « Prêt » quand la préparation du lieu est terminée.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;Ein Ort und ein Camper können eigene Anweisungen haben. Für einen Ort schlägt die Seite welche anhand des Plans vor, zum Beispiel wer das Grab nehmen soll oder ob die Verteidigungsgegenstände zuletzt installiert werden müssen: Klicke darauf, um sie hinzuzufügen.&lt;/p&gt; &lt;p&gt;Kreuze „Bereit“ an, wenn die Vorbereitung des Ortes abgeschlossen ist.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="2204515186863985500" datatype="html" approved="yes">
         <source>Le calcul a échoué.</source>
@@ -8114,6 +8186,10 @@
       <trans-unit id="6170567665994422959" datatype="html" approved="yes">
         <source>reste</source>
         <target state="final">noch</target>
+      </trans-unit>
+      <trans-unit id="6175831187821216509" datatype="html">
+        <source>&lt;ul&gt; &lt;li&gt;glissez un citoyen de « Non placés » vers un lieu, ou choisissez-le dans « Ajouter un campeur… » ;&lt;/li&gt; &lt;li&gt;l&apos;ordre des campeurs est leur ordre de cachette : glissez-les pour le changer ;&lt;/li&gt; &lt;li&gt;si un autre ordre donne plus de survivants, « Ordre conseillé » le propose et « Appliquer » le met en place.&lt;/li&gt; &lt;/ul&gt;</source>
+        <target state="translated">&lt;ul&gt; &lt;li&gt;ziehe einen Bürger von „Nicht platziert“ auf einen Ort oder wähle ihn unter „Camper hinzufügen…“ aus;&lt;/li&gt; &lt;li&gt;die Reihenfolge der Camper ist ihre Versteckreihenfolge: Ziehe sie, um sie zu ändern;&lt;/li&gt; &lt;li&gt;wenn eine andere Reihenfolge mehr Überlebende ergibt, schlägt „Empfohlene Reihenfolge“ sie vor und „Anwenden“ übernimmt sie.&lt;/li&gt; &lt;/ul&gt;</target>
       </trans-unit>
       <trans-unit id="4237269440618232008" datatype="html" approved="yes">
         <source>Reprend le jour, le chaos, la dévastation et l&apos;attaque estimée de votre ville</source>
@@ -8839,6 +8915,10 @@
         <source>En tant qu&apos;application (recommandé)</source>
         <target state="final">Als Anwendung (empfohlen)</target>
       </trans-unit>
+      <trans-unit id="744921139187806435" datatype="html">
+        <source>&lt;p&gt;Dans un lieu déplié, chaque campeur a ses réglages :&lt;/p&gt; &lt;ul&gt; &lt;li&gt;le nombre de campings avant cette nuit, nuits du plan comprises ;&lt;/li&gt; &lt;li&gt;le niveau de sa capacité Repos, s&apos;il en a une ;&lt;/li&gt; &lt;li&gt;ses objets de camping : ceux de son sac, ou le nombre que vous saisissez ;&lt;/li&gt; &lt;li&gt;la tombe et, pour un éclaireur, la tenue de camouflage.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Les campings et le niveau de Repos sont enregistrés sur la fiche du citoyen, et pas seulement dans le plan.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;In einem ausgeklappten Ort hat jeder Camper seine Einstellungen:&lt;/p&gt; &lt;ul&gt; &lt;li&gt;die Anzahl der Campings vor dieser Nacht, einschließlich der Nächte des Plans;&lt;/li&gt; &lt;li&gt;die Stufe seiner Fähigkeit Ruhe, falls er eine hat;&lt;/li&gt; &lt;li&gt;seine Campinggegenstände: die aus seinem Rucksack oder die Anzahl, die du eingibst;&lt;/li&gt; &lt;li&gt;das Grab und, bei einem Aufklärer, der Tarnanzug.&lt;/li&gt; &lt;/ul&gt; &lt;p&gt;Die Campings und die Stufe von Ruhe werden im Profil des Bürgers gespeichert und nicht nur im Plan.&lt;/p&gt;</target>
+      </trans-unit>
       <trans-unit id="5076656428261469244" datatype="html">
         <source>Cassés en banque</source>
         <target state="translated">Kaputt in der Bank</target>
@@ -8978,6 +9058,10 @@
       <trans-unit id="4950790309610034661" datatype="html" approved="yes">
         <source>Rouge</source>
         <target state="final">Rot</target>
+      </trans-unit>
+      <trans-unit id="4952918787187990395" datatype="html">
+        <source>Installation d&apos;OD en dernier</source>
+        <target state="translated">Verteidigungsgegenstände zuletzt installieren</target>
       </trans-unit>
       <trans-unit id="4953585636073109797" datatype="html">
         <source><x id="passage" equiv-text="passage"/>e passage</source>
@@ -9142,6 +9226,10 @@
       <trans-unit id="3943521149039151436" datatype="html">
         <source>Modifier le groupe</source>
         <target state="translated">Gruppe bearbeiten</target>
+      </trans-unit>
+      <trans-unit id="3944351301963926650" datatype="html">
+        <source>&lt;p&gt;Chaque campeur a sa chance de survie. Son survol donne la phrase du jeu, puis sa marge ou ce qu&apos;il lui manque pour atteindre son plafond.&lt;/p&gt; &lt;p&gt;L&apos;en-tête résume la nuit : survivants attendus, campeurs sous leur plafond, citoyens non placés, places libres et PA de camping. Les objets de camping et de défense prévus sont comparés à ceux des sacs, des coffres, de la banque et de la carte.&lt;/p&gt;</source>
+        <target state="translated">&lt;p&gt;Jeder Camper hat seine Überlebenschance. Beim Darüberfahren erscheint der Satz des Spiels, dann sein Spielraum oder das, was ihm bis zu seiner Obergrenze fehlt.&lt;/p&gt; &lt;p&gt;Die Kopfzeile fasst die Nacht zusammen: erwartete Überlebende, Camper unter ihrer Obergrenze, nicht platzierte Bürger, freie Plätze und Camping-AP. Die geplanten Camping- und Verteidigungsgegenstände werden mit denen der Rucksäcke, der Truhen, der Bank und der Karte verglichen.&lt;/p&gt;</target>
       </trans-unit>
       <trans-unit id="3944681034821004227" datatype="html" approved="yes">
         <source>&lt;p&gt;L&apos;onglet n&apos;apparaît que si vous êtes incarné dans une ville. Il liste les objets de la banque et leur quantité ; un objet cassé porte la mention « (Cassé) » et une bordure rouge. Un clic sur un objet affiche son détail (mêmes informations que les tooltips détaillés).&lt;/p&gt; &lt;p&gt;Les objets absents de la liste de courses sont suivis d&apos;un bouton caddie : un clic les y ajoute.&lt;/p&gt;</source>
@@ -9646,6 +9734,10 @@
       <trans-unit id="3467702983559704700" datatype="html">
         <source>Actions sur le lieu</source>
         <target state="translated">Aktionen zum Ort</target>
+      </trans-unit>
+      <trans-unit id="3467768713072046779" datatype="html">
+        <source>Aménager la case</source>
+        <target state="translated">Das Feld einrichten</target>
       </trans-unit>
       <trans-unit id="6165437996825931371" datatype="html" approved="yes">
         <source>Paramètre</source>
