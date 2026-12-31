@@ -4,6 +4,7 @@ using MyHordesOptimizerApi.Dtos.MyHordes;
 using MyHordesOptimizerApi.Dtos.MyHordes.Building;
 using MyHordesOptimizerApi.Dtos.MyHordes.Items;
 using MyHordesOptimizerApi.Dtos.MyHordes.Town;
+using MyHordesOptimizerApi.Exceptions;
 using MyHordesOptimizerApi.Providers.Interfaces;
 using MyHordesOptimizerApi.Repository.Abstract;
 using MyHordesOptimizerApi.Repository.Interfaces;
@@ -115,8 +116,13 @@ namespace MyHordesOptimizerApi.Repository.Impl
             return base.GetAsync<Dictionary<string, MyHordesApiPictoDto>>(url);
         }
 
-        /// <summary>Un vétéran dépasse les 30 s accordées aux autres appels.</summary>
+        /// <summary>MyHordes coupe lui-même vers 31 s : au-delà des 30 s des autres appels, pour recevoir les réponses de la dernière seconde.</summary>
         private static readonly TimeSpan UserPictosTimeout = TimeSpan.FromSeconds(90);
+
+        public const string UserPictosFields = "id,rewards.fields(id,rare,number,img,name,desc),playedMaps.fields(mapId,mapName,season,phase,score,sp,dtype,survival,type,day,rewards)";
+
+        /// <summary>Comme <see cref="UserPictosFields"/>, sans les pictos de chaque ville.</summary>
+        public const string UserPictosFieldsWithoutTownDetail = "id,rewards.fields(id,rare,number,img,name,desc),playedMaps.fields(mapId,mapName,season,phase,score,sp,dtype,survival,type,day)";
 
         // Total des pictos d'un joueur + détail par ville de tout son historique, en un seul appel.
         // Fonctionne pour n'importe quel joueur (le champ n'est pas réservé au compte connecté), avec
@@ -124,14 +130,29 @@ namespace MyHordesOptimizerApi.Repository.Impl
         // APPEL LOURD : `rewards` dans playedMaps coûte une requête SQL par ville côté MyHordes (>100
         // pour un vétéran) et n'y est pas caché. À ne déclencher qu'à la demande, jamais en routine.
         // `rewards` de playedMaps doit rester NU : avec des sous-champs, MyHordes renvoie un objet vide.
-        public Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId)
+        // Au-delà d'environ 31 s, MyHordes répond par un corps vide ou une page HTML : l'appel est alors
+        // refait sans le détail par ville, pour importer au moins le total et l'historique.
+        public async Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId)
+        {
+            try
+            {
+                return await GetUserPictosAsync(userId, UserPictosFields);
+            }
+            catch (MyHordesApiException e) when (e.PlayerMessage == PlayerMessages.MyHordesMaintenance)
+            {
+                Logger.LogInformation("GetUserPictos: réponse inexploitable pour {UserId}, nouvel essai sans le détail par ville", userId);
+                return await GetUserPictosAsync(userId, UserPictosFieldsWithoutTownDetail);
+            }
+        }
+
+        private Task<MyHordesUserDetailsDto> GetUserPictosAsync(int userId, string fields)
         {
             var url = GenerateUrl(EndpointUser);
             url = AddParameterToQuery(url, "id", userId.ToString());
             // `rewards` du joueur porte les libellés (4 langues) : ils alimentent le référentiel Picto.
             // `titles` et `comments` en sont volontairement exclus — chacun déclenche des requêtes
             // supplémentaires côté MyHordes, et on n'en fait rien.
-            url = AddParameterToQuery(url, _parameterFields, "id,rewards.fields(id,rare,number,img,name,desc),playedMaps.fields(mapId,mapName,season,phase,score,sp,dtype,survival,type,day,rewards)");
+            url = AddParameterToQuery(url, _parameterFields, fields);
             return base.GetAsync<MyHordesUserDetailsDto>(url, timeout: UserPictosTimeout);
         }
 

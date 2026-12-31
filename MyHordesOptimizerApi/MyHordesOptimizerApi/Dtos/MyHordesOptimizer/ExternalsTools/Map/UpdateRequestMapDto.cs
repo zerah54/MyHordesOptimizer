@@ -12,6 +12,9 @@ namespace MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Map
         /// <summary>Marqueurs de métiers relevés pour Gest'Hordes seul, envoyés avec sa mise à jour /majScript.</summary>
         [JsonProperty("gestHordesCell")]
         public UpdateCellInfoDto? GestHordesCell { get; set; }
+        /// <summary>Page du désert relevée pour MHO à chaque mise à jour, lue seulement quand MyHordes ne répond pas.</summary>
+        [JsonProperty("pageCell")]
+        public UpdateCellInfoDto? PageCell { get; set; }
         [JsonProperty("toolsToUpdate")]
         public UpdateRequestMapToolsToUpdateDetailsDto ToolsToUpdate { get; set; } = null!;
     }

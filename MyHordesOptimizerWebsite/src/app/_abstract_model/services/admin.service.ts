@@ -1,5 +1,6 @@
+import { isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse, HttpResponse, HttpStatusCode } from '@angular/common/http';
-import { Injectable, signal, WritableSignal } from '@angular/core';
+import { inject, Injectable, PLATFORM_ID, signal, WritableSignal } from '@angular/core';
 import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
 
 import { ImportJobKey, ImportJobStateDTO } from '../dto/import-job-state.dto';
@@ -8,8 +9,13 @@ import { GlobalService } from './_global.service';
 @Injectable({ providedIn: 'root' })
 export class AdminService extends GlobalService {
     public readonly isAdmin: WritableSignal<boolean> = signal<boolean>(false);
+    private readonly is_browser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
 
+    /** Faux sans appel à l'API pendant le prérendu, où personne n'est connecté. */
     public checkIsAdmin(): Observable<boolean> {
+        if (!this.is_browser) {
+            return of(false);
+        }
         return super.get<boolean>(`${this.API_URL}/admin/is-admin`).pipe(
             tap((result: HttpResponse<boolean>) => this.isAdmin.set(result.body ?? false)),
             map((result: HttpResponse<boolean>) => result.body ?? false),

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.AspNetCore.TestHost;
@@ -13,11 +14,15 @@ using MyHordesOptimizerApi.Dtos.MyHordes.Building;
 using MyHordesOptimizerApi.Dtos.MyHordes.Items;
 using MyHordesOptimizerApi.Dtos.MyHordes.Town;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools;
+using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Bags;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Map;
 using MyHordesOptimizerApi.Models;
 using MyHordesOptimizerApi.Repository.Interfaces;
+using MyHordesOptimizerApi.Services.Impl;
+using MyHordesOptimizerApi.Services.Interfaces;
 using MyHordesOptimizerApi.Services.Interfaces.ExternalTools;
 using MyHordesOptimizerApiIntegrationTests.ApplicationFactory;
+using MyHordesOptimizerApiIntegrationTests.Fakes;
 using Xunit;
 
 namespace MyHordesOptimizerApiIntegrationTests.Services
@@ -36,7 +41,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
 
         private static int SeedTown(MhoContext context)
         {
-            var townId = new Random().Next(1, int.MaxValue);
+            var townId = new Random().Next(1, PreTownIds.Offset);
             context.Towns.Add(new Town { IdTown = townId, Name = "test-town-" + Guid.NewGuid().ToString("N")[..8], MapId = townId });
             context.SaveChanges();
             return townId;
@@ -270,6 +275,100 @@ namespace MyHordesOptimizerApiIntegrationTests.Services
             var addonCell = new UpdateCellInfoDto { X = 1, Y = 0, CitizenId = null };
             var (cell, oldLastUpdateId) = await RunMapUpdate(new MyHordesZone { X = TownX + 1, Y = TownY }, "cell", addonCell);
             cell.IdLastUpdateInfo.Should().NotBe(oldLastUpdateId);
+        }
+
+        /// <summary>MyHordes en quota dépassé, ville en chaos : la case lue par l'addon est enregistrée, la carte reste signalée en échec.</summary>
+        [Fact]
+        public async Task UpdateExternalsTools_QuotaDepasse_CaseEnChaos_Enregistree()
+        {
+            var addonCell = new UpdateCellInfoDto { X = 1, Y = 0, Zombies = 3, ZoneEmpty = true, Objects = new List<UpdateObjectDto>(), CitizenId = new List<int>() };
+
+            var (cell, oldLastUpdateId, townId) = await RunMapUpdateWithoutMyHordes("cell", isChaos: true, addonCell, ownTown: true);
+
+            cell.NbZombie.Should().Be(3);
+            cell.IsDryed.Should().BeTrue();
+            cell.IsNeverVisited.Should().BeFalse();
+            cell.IdLastUpdateInfo.Should().NotBeNull().And.NotBe(oldLastUpdateId);
+            var context = NewContext();
+            context.MapCellItems.AsNoTracking().Any(item => item.IdCell == cell.IdCell).Should().BeFalse("le sol lu est vide");
+            context.MapCellDigUpdates.AsNoTracking().Any(night => night.IdTown == townId).Should().BeFalse("la nuit attend une réponse de MyHordes, qui donne le vent");
+        }
+
+        /// <summary>Sans l'option chaos, la page part à part : elle remplace la case que MyHordes n'a pas donnée, ville en chaos ou non.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task UpdateExternalsTools_QuotaDepasse_SansOptionChaos_Enregistree(bool isChaos)
+        {
+            var addonCell = new UpdateCellInfoDto { X = 1, Y = 0, Zombies = 3, CitizenId = new List<int>() };
+
+            var (cell, oldLastUpdateId, _) = await RunMapUpdateWithoutMyHordes("api", isChaos, addonCell, ownTown: true);
+
+            cell.NbZombie.Should().Be(3);
+            cell.IdLastUpdateInfo.Should().NotBe(oldLastUpdateId);
+        }
+
+        /// <summary>Sans réponse de MyHordes, rien ne prouve que le joueur est dans la ville envoyée : ni celle du jeton ni la sienne, rien n'est écrit.</summary>
+        [Fact]
+        public async Task UpdateExternalsTools_QuotaDepasse_VilleDUnAutre_RienNEstEcrit()
+        {
+            var addonCell = new UpdateCellInfoDto { X = 1, Y = 0, Zombies = 3, CitizenId = new List<int>() };
+
+            var (cell, oldLastUpdateId, _) = await RunMapUpdateWithoutMyHordes("cell", isChaos: true, addonCell, ownTown: false);
+
+            cell.NbZombie.Should().BeNull();
+            cell.IdLastUpdateInfo.Should().Be(oldLastUpdateId);
+        }
+
+        /// <summary>Met à jour une case connue, garnie d'un objet, alors que MyHordes répond 429, puis la relit.</summary>
+        private async Task<(MapCell Cell, int OldLastUpdateId, int TownId)> RunMapUpdateWithoutMyHordes(string mhoMode, bool isChaos, UpdateCellInfoDto addonCell, bool ownTown)
+        {
+            using var factory = _factory.WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureTestServices(services =>
+                {
+                    services.AddScoped<IMyHordesApiRepository>(_ => new ThrowingMyHordesApiRepository(HttpStatusCode.TooManyRequests, "Quota dépassé"));
+                    // L'hôte de test enregistre un ITownAccessService permissif : on le remplace par le vrai.
+                    services.AddScoped<ITownAccessService, TownAccessService>();
+                });
+            });
+            using var scope = factory.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<MhoContext>();
+            var service = scope.ServiceProvider.GetRequiredService<IExternalToolsService>();
+
+            var townId = SeedTown(context);
+            var oldLastUpdate = new LastUpdateInfo { DateUpdate = DateTime.UtcNow.AddDays(-1) };
+            context.LastUpdateInfos.Add(oldLastUpdate);
+            context.SaveChanges();
+            var knownCell = new MapCell { IdTown = townId, X = TownX + addonCell.X, Y = TownY - addonCell.Y, IsNeverVisited = true, IdLastUpdateInfo = oldLastUpdate.IdLastUpdateInfo };
+            context.MapCells.Add(knownCell);
+            context.SaveChanges();
+            context.MapCellItems.Add(new MapCellItem { IdCell = knownCell.IdCell, IdItem = context.Items.Select(item => item.IdItem).First(), IsBroken = false, Count = 1 });
+            context.SaveChanges();
+
+            scope.ServiceProvider.GetRequiredService<MyHordesOptimizerApi.Providers.Interfaces.IUserInfoProvider>().TownDetail =
+                new MyHordesOptimizerApi.Dtos.MyHordesOptimizer.SimpleMeTownDetailDto { TownId = ownTown ? townId : townId - 1 };
+
+            var response = await service.UpdateExternalsTools(new UpdateRequestDto
+            {
+                Map = new UpdateRequestMapDto
+                {
+                    ToolsToUpdate = new UpdateRequestMapToolsToUpdateDetailsDto
+                    {
+                        IsMyHordesOptimizer = mhoMode,
+                        IsGestHordes = "none",
+                        IsFataMorgana = "none",
+                        IsBigBrothHordes = "none"
+                    },
+                    Cell = mhoMode == "cell" ? addonCell : null,
+                    PageCell = mhoMode == "cell" ? null : addonCell
+                },
+                TownDetails = new UpdateTownDetailsDto { TownId = townId, TownX = TownX, TownY = TownY, IsChaos = isChaos }
+            });
+
+            response.MapResponseDto.MhoApiStatus.Should().Be("Quota dépassé");
+            var cell = context.MapCells.AsNoTracking().Single(mapCell => mapCell.IdCell == knownCell.IdCell);
+            return (cell, oldLastUpdate.IdLastUpdateInfo, townId);
         }
 
         private MhoContext NewContext() => _factory.Services.CreateScope().ServiceProvider.GetRequiredService<MhoContext>();

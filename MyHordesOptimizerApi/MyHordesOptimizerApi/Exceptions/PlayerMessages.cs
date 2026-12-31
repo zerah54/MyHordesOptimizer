@@ -86,6 +86,13 @@ namespace MyHordesOptimizerApi.Exceptions
             "Kontingent überschritten. In ein paar Minuten sollte alles wieder funktionieren.",
             "Cuota superada. Todo debería volver a funcionar en unos minutos.");
 
+        /// <summary>Complète l'échec de la carte quand MyHordes n'a pas répondu.</summary>
+        public static readonly PlayerMessage PageReadingsSaved = new(
+            "Les informations lues sur la page ont quand même été enregistrées.",
+            "The information read on the page was saved anyway.",
+            "Die auf der Seite gelesenen Informationen wurden trotzdem gespeichert.",
+            "La información leída en la página se ha guardado de todos modos.");
+
         public static readonly PlayerMessage InvalidUserKey = new(
             "Clé d'utilisateur invalide.",
             "Invalid user key.",

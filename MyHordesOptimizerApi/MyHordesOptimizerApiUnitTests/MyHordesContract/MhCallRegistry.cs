@@ -42,7 +42,11 @@ namespace MyHordesOptimizerApiUnitTests.MyHordesContract
             // n'est pas soumis à la même contrainte.
             new(nameof(MyHordesApiRepository.GetUserPictosAsync), MhEndpoints.User,
                 typeof(MyHordesUserDetailsDto),
-                "id,rewards.fields(id,rare,number,img,name,desc),playedMaps.fields(mapId,mapName,season,phase,score,type,day,rewards)"),
+                MyHordesApiRepository.UserPictosFields),
+
+            new(nameof(MyHordesApiRepository.UserPictosFieldsWithoutTownDetail), MhEndpoints.User,
+                typeof(MyHordesUserDetailsDto),
+                MyHordesApiRepository.UserPictosFieldsWithoutTownDetail),
 
             new(nameof(MyHordesApiRepository.GetUsersIdentityAsync), MhEndpoints.Users,
                 typeof(MyHordesUserDto),

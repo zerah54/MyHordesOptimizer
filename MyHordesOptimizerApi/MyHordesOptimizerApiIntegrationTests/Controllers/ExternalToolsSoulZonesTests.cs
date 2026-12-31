@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.AspNetCore.TestHost;
@@ -13,6 +14,7 @@ using MyHordesOptimizerApi.Dtos.MyHordes.Building;
 using MyHordesOptimizerApi.Dtos.MyHordes.Town;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools;
 using MyHordesOptimizerApi.Dtos.MyHordesOptimizer.ExternalsTools.Map;
+using MyHordesOptimizerApi.Exceptions;
 using MyHordesOptimizerApi.Models;
 using MyHordesOptimizerApi.Repository.Interfaces;
 using MyHordesOptimizerApi.Services.Interfaces.ExternalTools;
@@ -26,6 +28,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
     {
         private const int TownX = 100;
         private const int TownY = 100;
+        private const string QuotaReached = "Quota dépassé";
 
         private readonly MyHordesOptimizerApplicationFactory _factory;
 
@@ -34,7 +37,8 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             _factory = factory;
         }
 
-        private async Task<(int Town, int Shaman)> Run(Func<int, int, MyHordesUserDetailsDto> response, List<UpdateSoulAnchorDto>? souls, params (int X, int Y)[] seeded)
+        /// <summary><paramref name="response"/> null : MyHordes répond 429, le joueur est déjà chaman en base.</summary>
+        private async Task<(int Town, int Shaman)> Run(Func<int, int, MyHordesUserDetailsDto>? response, List<UpdateSoulAnchorDto>? souls, params (int X, int Y)[] seeded)
         {
             var fakeRepo = new FakeRepo();
             using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped<IMyHordesApiRepository>(_ => fakeRepo)));
@@ -45,8 +49,12 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             {
                 db.MapSoulZones.Add(new MapSoulZone { IdTown = town, X = x, Y = y, CreatedAt = DateTime.UtcNow.AddHours(-2) });
             }
+            if (response == null)
+            {
+                db.Towns.Single(t => t.IdTown == town).IdShaman = alive;
+            }
             db.SaveChanges();
-            fakeRepo.Response = response(town, alive);
+            fakeRepo.Response = response?.Invoke(town, alive);
 
             var request = new UpdateRequestDto
             {
@@ -61,7 +69,7 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             userInfo.TownDetail = new MyHordesOptimizerApi.Dtos.MyHordesOptimizer.SimpleMeTownDetailDto { TownId = town };
             userInfo.UserId = alive;
             var result = await scope.ServiceProvider.GetRequiredService<IExternalToolsService>().UpdateExternalsTools(request);
-            result.MapResponseDto.MhoApiStatus.Should().Be(MyHordesOptimizerApi.Extensions.EnumExtensions.GetDescription(ExternalToolsUpdateResponseType.Ok));
+            result.MapResponseDto.MhoApiStatus.Should().Be(response == null ? QuotaReached : MyHordesOptimizerApi.Extensions.EnumExtensions.GetDescription(ExternalToolsUpdateResponseType.Ok));
             return (town, alive);
         }
 
@@ -126,10 +134,17 @@ namespace MyHordesOptimizerApiIntegrationTests.Controllers
             Zones(town).Should().Equal((TownX + 3, TownY - 4));
         }
 
+        [Fact]
+        public async Task Souls_MyHordesQuotaReached_StillReplaceZones()
+        {
+            var (town, _) = await Run(null, Souls((3, 4)), (7, 7));
+            Zones(town).Should().Equal((TownX + 3, TownY - 4));
+        }
+
         private sealed class FakeRepo : IMyHordesApiRepository
         {
-            public MyHordesUserDetailsDto Response { get; set; } = null!;
-            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => Task.FromResult<MyHordesUserDetailsDto>(Response);
+            public MyHordesUserDetailsDto? Response { get; set; }
+            public Task<MyHordesUserDetailsDto> GetMapForToolsUpdateAsync() => Response != null ? Task.FromResult(Response) : throw new MyHordesApiException(QuotaReached, HttpStatusCode.TooManyRequests);
             public Task<Dictionary<string, MyHordesItem>> GetItemsAsync() => throw new NotImplementedException();
             public Task<MyHordesUserDetailsDto> GetMeAsync() => throw new NotImplementedException();
             public Task<MyHordesUserDetailsDto> GetMeIdentityAsync() => throw new NotImplementedException();

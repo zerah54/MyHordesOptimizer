@@ -616,90 +616,19 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                             var realY = updateRequestDto.TownDetails.TownY - updateCellDto.Y;
 
                             var cellToUpdate = listCells.Single(cell => cell.X == realX && cell.Y == realY);
-                            cellToUpdate.IdLastUpdateInfo = newLastUpdate!.IdLastUpdateInfo;
-
-                            // Chaque valeur n'est reportée que si l'addon l'a envoyée : ce bloc sert aussi aux
-                            // zombies tués et aux relevés des métiers, qui n'envoient que leurs propres champs.
-                            // Reportées sans condition, les valeurs absentes effaçaient les zombies, les zombies
-                            // tués, l'état « épuisée » relevé juste avant par l'API, et le sol de la case.
-                            if (updateCellDto.Zombies.HasValue)
+                            foreach (var bounds in PageCellReading.Apply(updateCellDto, cellToUpdate, allCell, digObservations, newLastUpdate!.IdLastUpdateInfo))
                             {
-                                cellToUpdate.NbZombie = updateCellDto.Zombies;
-                            }
-                            if (updateCellDto.DeadZombies.HasValue)
-                            {
-                                cellToUpdate.NbZombieKilled = updateCellDto.DeadZombies;
-                            }
-                            // Note « zone épuisée » de la page du désert (#mgd-zone-note), affichée à tous
-                            // les métiers dès que la zone est vide : sa présence comme son absence comptent.
-                            if (updateCellDto.ZoneEmpty.HasValue)
-                            {
-                                var bounds = updateCellDto.ZoneEmpty.Value ? DigBounds.Depleted : DigBounds.NotDepleted;
-                                if (digObservations.Observe(cellToUpdate, bounds))
-                                {
-                                    RecordDigBounds(observedDigBounds, realX, realY, bounds);
-                                }
+                                RecordDigBounds(observedDigBounds, realX, realY, bounds);
                             }
                             if (updateCellDto.Objects != null)
                             {
                                 // Sol relevé par l'addon (ville en chaos, où l'API n'en donne pas) : il remplace
                                 // celui de la case.
                                 listCellItems.RemoveAll(item => item.IdCellNavigation == cellToUpdate || (cellToUpdate.IdCell != 0 && item.IdCell == cellToUpdate.IdCell));
-                                var items = Mapper.Map<List<MapCellItem>>(updateCellDto.Objects);
-                                items.ForEach(item =>
-                                {
-                                    item.IdCell = cellToUpdate.IdCell;
-                                    item.IdCellNavigation = cellToUpdate;
-                                });
-                                listCellItems.AddRange(items);
+                                listCellItems.AddRange(MapPageFloor(updateCellDto.Objects, cellToUpdate));
                                 cellsWithKnownFloor.Add(cellToUpdate);
-                                cellToUpdate.IdFloorLastUpdateInfo = newLastUpdate!.IdLastUpdateInfo;
                             }
-
-                            // Relevés des métiers Fouineur et Éclaireur : ils portent sur la case
-                            // courante et sur les quatre cases adjacentes, d'où l'application sur
-                            // l'ensemble des cases de la ville et non sur la seule case courante.
-                            var jobBounds = allCell.ApplyJobRadars(digObservations,
-                                realX,
-                                realY,
-                                updateCellDto.ScavZoneLevel,
-                                updateCellDto.ScoutZoneLvl,
-                                scoutVisits: null,
-                                scoutVisitsEntered: false,
-                                updateCellDto.ScavNextCells,
-                                updateCellDto.ScoutNextCells,
-                                newLastUpdate!.IdLastUpdateInfo);
-                            if (jobBounds.HasValue)
-                            {
-                                RecordDigBounds(observedDigBounds, realX, realY, jobBounds.Value);
-                            }
-
-                            if (updateCellDto.CitizenId?.Any() == true)
-                            {
-                                var citizenModels = await dbContext.TownCitizens.Where(citizen => citizen.IdTown == townId
-                                                                                 && updateCellDto.CitizenId!.Contains(citizen.IdUser))
-                                                                         .ToListAsync();
-                                foreach (var citizen in citizenModels)
-                                {
-                                    citizen.PositionX = realX;
-                                    citizen.PositionY = realY;
-                                    citizen.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
-                                }
-                                // En chaos, la liste lue en jeu fait foi pour la case : qui y était sans y figurer n'y est plus.
-                                // Hors chaos, MyHordes fournit les positions.
-                                var positionsEntered = await dbContext.Towns.AnyAsync(town => town.IdTown == townId && (town.IsChaos || town.IsDevasted));
-                                var leftCitizens = !positionsEntered ? new List<TownCitizen>() : await dbContext.TownCitizens.Where(citizen => citizen.IdTown == townId
-                                                                                 && citizen.PositionX == realX && citizen.PositionY == realY
-                                                                                 && !updateCellDto.CitizenId!.Contains(citizen.IdUser))
-                                                                         .ToListAsync();
-                                foreach (var citizen in leftCitizens)
-                                {
-                                    citizen.PositionX = null;
-                                    citizen.PositionY = null;
-                                    citizen.IdLastUpdateInfo = newLastUpdate.IdLastUpdateInfo;
-                                }
-                                // Enregistré avec la carte : un seul SaveChanges, donc une seule version d'historique.
-                            }
+                            await PlacePageCitizensAsync(dbContext, townId, updateCellDto.CitizenId, realX, realY, newLastUpdate.IdLastUpdateInfo);
                         }
                         foreach (var (observedCell, observedBounds) in digObservations.ApplyAuthoritative())
                         {
@@ -743,14 +672,9 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                         await dbContext.SaveChangesAsync();
                         // Après le SaveChanges du sol (une zone vidée par cette synchro doit être vue à 0 case) ;
                         // aucun ChangeTracker.Clear() ne doit s'intercaler avant le SaveChanges suivant.
-                        if (updateRequestDto.Souls != null && townEntity != null && IsShamanOfTown(dbContext, townEntity, townId, UserInfoProvider.UserId))
+                        if (townEntity != null)
                         {
-                            var anchors = updateRequestDto.Souls
-                                .Select(soul => (X: updateRequestDto.TownDetails.TownX + soul.X, Y: updateRequestDto.TownDetails.TownY - soul.Y))
-                                .ToList();
-                            scope.ServiceProvider.GetRequiredService<MyHordesOptimizerApi.Services.Interfaces.ISoulZoneService>()
-                                .ReplaceFromShaman(dbContext, townId, UserInfoProvider.UserId, anchors, DateTime.UtcNow);
-                            await dbContext.SaveChangesAsync();
+                            await ReplaceSoulZonesAsync(scope.ServiceProvider, dbContext, townEntity, updateRequestDto);
                         }
                         await transaction.CommitAsync();
                         sink.Succeeded(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Map);
@@ -759,7 +683,14 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
                     {
                         LogUpdateFailure(e, "carte MHO", updateRequestDto);
                         response.MapResponseDto.MhoApiStatus = e.Message;
-                        sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Map, PlayerMessages.ForToolFailure(e).In(sink.Language));
+                        var message = PlayerMessages.ForToolFailure(e).In(sink.Language);
+                        // Ici et non dans une tâche à part : les sacs, statuts et fouilles attendent la fin de celle-ci.
+                        if (PageCellReading.IsMyHordesUnavailable(e)
+                            && await TrySavePageReadingsAsync(updateRequestDto, resolvedTownId, newLastUpdate!.IdLastUpdateInfo, observedDigBounds))
+                        {
+                            message = $"{message} {PlayerMessages.PageReadingsSaved.In(sink.Language)}";
+                        }
+                        sink.Failed(ExternalToolId.MyHordesOptimizer, ExternalToolUpdateUnits.Map, message);
                     }
                 });
                 tasks.Add(mhoTask);
@@ -1809,6 +1740,141 @@ namespace MyHordesOptimizerApi.Services.Impl.ExternalTools
         }
 
         #endregion
+
+        /// <summary>
+        /// MyHordes n'a pas répondu : enregistre ce que l'addon a lu sur la page (case du joueur, zones d'âmes),
+        /// dans une ville et une case déjà connues. La régénération nocturne n'est pas appliquée : sans la carte,
+        /// la nuit serait enregistrée avec un vent et un niveau inconnus, définitivement.
+        /// </summary>
+        /// <returns><c>true</c> si quelque chose a été enregistré.</returns>
+        private async Task<bool> TrySavePageReadingsAsync(UpdateRequestDto request, int resolvedTownId, int lastUpdateInfoId, Dictionary<(int X, int Y), DigBounds> observedDigBounds)
+        {
+            var pageCell = PageCellReading.WithoutMyHordes(request);
+            if (pageCell == null && request.Souls == null)
+            {
+                return false;
+            }
+            try
+            {
+                var mapId = request.TownDetails.TownId;
+                // MyHordes n'a pas confirmé la ville du joueur : il faut celle du jeton, ou en être citoyen.
+                await TownAccessService.EnsureCanWriteTownAsync(resolvedTownId, mapId);
+                await using var townLock = await TownSyncLock.AcquireTownAsync(-mapId);
+                using var scope = ServiceScopeFactory.CreateScope();
+                var dbContext = scope.ServiceProvider.GetRequiredService<MhoContext>();
+                await using var transaction = await dbContext.Database.BeginTransactionAsync();
+
+                var townId = await dbContext.ResolveTownIdAsync(mapId);
+                var town = await dbContext.Towns.FirstOrDefaultAsync(town => town.IdTown == townId);
+                if (town == null)
+                {
+                    return false;
+                }
+                using var historyDay = MapHistoryScope.Begin(townId, null, UserInfoProvider.UserId);
+
+                var saved = false;
+                MapCell? cell = null;
+                IReadOnlyList<DigBounds> observedBounds = Array.Empty<DigBounds>();
+                if (pageCell != null)
+                {
+                    var realX = request.TownDetails.TownX + pageCell.X;
+                    var realY = request.TownDetails.TownY - pageCell.Y;
+                    var townCells = await dbContext.MapCells.Where(mapCell => mapCell.IdTown == townId).ToListAsync();
+                    cell = townCells.FirstOrDefault(mapCell => mapCell.X == realX && mapCell.Y == realY);
+                    if (cell != null)
+                    {
+                        var digObservations = DigObservations.ForTown(dbContext, town, town.Day, MyHordesScrutateurConfiguration, () => townCells);
+                        observedBounds = PageCellReading.Apply(pageCell, cell, townCells, digObservations, lastUpdateInfoId);
+                        cell.IsVisitedToday = true;
+                        cell.IsNeverVisited = false;
+                        if (pageCell.Objects != null)
+                        {
+                            var knownItemIds = await dbContext.Items.Select(item => item.IdItem).ToHashSetAsync();
+                            var knownObjects = FilterKnownItems(knownItemIds, pageCell.Objects, "Case sans MyHordes", townId, UserInfoProvider.UserId);
+                            dbContext.MapCellItems.RemoveRange(await dbContext.MapCellItems.Where(item => item.IdCell == cell.IdCell).ToListAsync());
+                            dbContext.MapCellItems.AddRange(MapPageFloor(knownObjects, cell));
+                        }
+                        await PlacePageCitizensAsync(dbContext, townId, pageCell.CitizenId, realX, realY, lastUpdateInfoId);
+                        await dbContext.SaveChangesAsync();
+                        saved = true;
+                    }
+                }
+                saved |= await ReplaceSoulZonesAsync(scope.ServiceProvider, dbContext, town, request);
+                await transaction.CommitAsync();
+                foreach (var bounds in observedBounds)
+                {
+                    RecordDigBounds(observedDigBounds, cell!.X, cell.Y, bounds);
+                }
+                return saved;
+            }
+            catch (Exception e)
+            {
+                LogUpdateFailure(e, "case MHO sans MyHordes", request);
+                return false;
+            }
+        }
+
+        /// <summary>Objets au sol relevés par l'addon, rattachés à leur case.</summary>
+        private List<MapCellItem> MapPageFloor(List<UpdateObjectDto> objects, MapCell cell)
+        {
+            var items = Mapper.Map<List<MapCellItem>>(objects);
+            items.ForEach(item =>
+            {
+                item.IdCell = cell.IdCell;
+                item.IdCellNavigation = cell;
+            });
+            return items;
+        }
+
+        /// <summary>Place sur la case les citoyens lus par l'addon. L'appelant enregistre : un seul SaveChanges avec la carte, donc une seule version d'historique.</summary>
+        private static async Task PlacePageCitizensAsync(MhoContext dbContext, int townId, List<int>? citizenIds, int x, int y, int lastUpdateInfoId)
+        {
+            if (citizenIds is not { Count: > 0 })
+            {
+                return;
+            }
+            var presentCitizens = await dbContext.TownCitizens
+                .Where(citizen => citizen.IdTown == townId && citizenIds.Contains(citizen.IdUser))
+                .ToListAsync();
+            foreach (var citizen in presentCitizens)
+            {
+                citizen.PositionX = x;
+                citizen.PositionY = y;
+                citizen.IdLastUpdateInfo = lastUpdateInfoId;
+            }
+            // En chaos, la liste lue en jeu fait foi pour la case : qui y était sans y figurer n'y est plus.
+            // Hors chaos, MyHordes fournit les positions.
+            if (!await dbContext.Towns.AnyAsync(town => town.IdTown == townId && (town.IsChaos || town.IsDevasted)))
+            {
+                return;
+            }
+            var leftCitizens = await dbContext.TownCitizens
+                .Where(citizen => citizen.IdTown == townId && citizen.PositionX == x && citizen.PositionY == y && !citizenIds.Contains(citizen.IdUser))
+                .ToListAsync();
+            foreach (var citizen in leftCitizens)
+            {
+                citizen.PositionX = null;
+                citizen.PositionY = null;
+                citizen.IdLastUpdateInfo = lastUpdateInfoId;
+            }
+        }
+
+        /// <summary>Remplace les zones d'âmes par celles relevées, si le joueur est le chaman de la ville.</summary>
+        /// <returns><c>true</c> si elles ont été enregistrées.</returns>
+        private async Task<bool> ReplaceSoulZonesAsync(IServiceProvider services, MhoContext dbContext, Town town, UpdateRequestDto request)
+        {
+            if (request.Souls == null || !IsShamanOfTown(dbContext, town, town.IdTown, UserInfoProvider.UserId))
+            {
+                return false;
+            }
+            var anchors = request.Souls
+                .Select(soul => (X: request.TownDetails.TownX + soul.X, Y: request.TownDetails.TownY - soul.Y))
+                .ToList();
+            services.GetRequiredService<MyHordesOptimizerApi.Services.Interfaces.ISoulZoneService>()
+                .ReplaceFromShaman(dbContext, town.IdTown, UserInfoProvider.UserId, anchors, DateTime.UtcNow);
+            await dbContext.SaveChangesAsync();
+            return true;
+        }
 
         /// <summary>
         /// Retient la fourchette de fouilles restantes observée pour une case, croisée avec celles déjà
